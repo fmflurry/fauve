@@ -919,6 +919,11 @@ test('presets keep two looks and personalities for the same companion', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await button('Change Onyx').click();
   await button('Presets').click();
+  await expect(page.getByRole('button', { name: /^Morning/ })).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 667 });
+  const choices = page.locator('fauve-companion-forge .choices');
+  expect(await choices.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: /^Evening/ }).click();
   await expect(page.getByRole('heading', { name: 'Your presets' })).toBeVisible();
   await expect(button('Apply')).toBeInViewport({ ratio: 1 });
