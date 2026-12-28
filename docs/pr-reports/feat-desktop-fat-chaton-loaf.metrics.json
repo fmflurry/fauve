@@ -5,8 +5,8 @@
     "pr": null
   },
   "prs": [],
-  "wall_ms": 2559000,
-  "active_ms": 2559000,
+  "wall_ms": 3159000,
+  "active_ms": 3159000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": 0,
@@ -18,15 +18,15 @@
   "tools": [
     {
       "name": "Bash",
-      "count": 156
+      "count": 193
     },
     {
       "name": "Read",
-      "count": 57
+      "count": 64
     },
     {
       "name": "mcp__ccd_turn__update_plan",
-      "count": 16
+      "count": 19
     },
     {
       "name": "Write",
@@ -34,22 +34,26 @@
     },
     {
       "name": "Skill",
-      "count": 5
+      "count": 6
     },
     {
       "name": "mcp__ccd_turn__wrap_up",
-      "count": 4
+      "count": 5
     },
     {
       "name": "SubagentHandback",
-      "count": 4
+      "count": 5
     },
     {
       "name": "Agent",
-      "count": 2
+      "count": 3
     }
   ],
   "skills": [
+    {
+      "name": "angular-cop",
+      "count": 1
+    },
     {
       "name": "comment-judge",
       "count": 1
@@ -77,8 +81,12 @@
       "calls": 0
     },
     {
+      "name": "cop",
+      "calls": 319
+    },
+    {
       "name": "code-reviewer",
-      "calls": 268
+      "calls": 1
     },
     {
       "name": "security-reviewer",
@@ -88,22 +96,23 @@
   "tool_failures": 0,
   "failure_tools": [],
   "duration_ms": {
-    "n": 248,
-    "sum": 687446,
-    "mean": 2772,
+    "n": 294,
+    "sum": 886174,
+    "mean": 3014,
     "max": 146281
   },
-  "guard_blocks": 2,
+  "guard_blocks": 3,
   "guards": {
-    "git": 2
+    "git": 2,
+    "pr-visual-report": 1
   },
-  "review_rounds": 0,
+  "review_rounds": 2,
   "fix_rounds": 1,
   "tokens": null,
   "tokens_known": 0,
-  "events": 539,
+  "events": 648,
   "first_ts": "2026-12-28T15:00:07Z",
-  "last_ts": "2026-12-28T15:42:46Z",
+  "last_ts": "2026-12-28T15:52:46Z",
   "partial": false,
   "coverage": {
     "collected": true,
