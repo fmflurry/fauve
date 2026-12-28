@@ -23,7 +23,7 @@
   height: 1.25rem;
 }
 
-.providers {
+.providers[popover] {
   position: fixed;
   inset: auto;
   width: min(17rem, calc(100vw - 4.25rem));
@@ -51,7 +51,7 @@
   display: grid;
   flex: none;
   place-items: center;
-  padding: 0.2rem;
+  padding: 0.45rem;
   border: 0;
   border-radius: var(--round);
   background: transparent;
@@ -63,8 +63,8 @@
 }
 
 .refresh svg {
-  width: 0.9rem;
-  height: 0.9rem;
+  width: 1.05rem;
+  height: 1.05rem;
 }
 
 .refresh:disabled {
@@ -91,6 +91,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.4rem;
+  flex-wrap: wrap;
 }
 
 .provider-name {
@@ -120,27 +121,47 @@
   opacity: 0.6;
 }
 
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1.6rem;
+}
+
+.windows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.family {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
 .meter {
   display: grid;
-  grid-template-columns: 3.2rem minmax(0, 1fr) 2.1rem auto;
-  align-items: center;
-  gap: 0.35rem;
+  grid-template-columns: auto auto;
+  gap: 0.22rem 0.4rem;
+  margin-top: 0.25rem;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
   font-size: 0.7rem;
 }
 
 .track {
-  height: 0.28rem;
+  grid-column: 1 / -1;
+  height: 0.35rem;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--text) 12%, transparent);
 }
 
 .fill {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent);
+  background: var(--s3, var(--accent));
 }
 
 .meter.warn .fill {
@@ -151,14 +172,15 @@
   background: var(--red);
 }
 
+.window,
 .value {
   color: var(--text);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
+  font-weight: 500;
 }
 
-.reset {
-  white-space: nowrap;
+.reset,
+.left {
+  text-align: right;
 }
 
 .quiet {
