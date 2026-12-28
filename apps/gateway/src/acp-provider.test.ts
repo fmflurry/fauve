@@ -1459,15 +1459,17 @@ describe('ACP steering', () => {
       turn('WAIT_CORRECTION', { steering }),
     );
     let answer = '';
+    let original = '';
     for await (const chunk of output) {
       if (typeof chunk !== 'string') continue;
-      if (chunk === 'Working. ') {
+      if (chunk.startsWith('Working in ')) {
+        original = chunk.slice('Working in '.length);
         expect(steering.send).toBeNull();
         expect(await steering.correct?.('SHOW Use the updated build settings')).toBe(true);
       } else answer += chunk;
     }
     expect(JSON.parse(answer)).toMatchObject({
-      sessionId: 'sess-1',
+      sessionId: original,
       prompt: expect.stringContaining('Use the updated build settings'),
     });
     expect(steering.correct).toBeUndefined();

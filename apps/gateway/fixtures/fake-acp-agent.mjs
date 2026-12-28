@@ -516,7 +516,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     }
     if (text.includes('WAIT_CORRECTION')) {
       waitingForCancel = true;
-      chunk(sessionId, 'Working. ');
+      chunk(sessionId, 'Working in ' + sessionId);
       continue;
     }
     if (text.includes('WAIT_STEER')) {
