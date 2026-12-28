@@ -132,8 +132,8 @@ describe('FallbackChoicesFacade', () => {
     facade.want('opencode', null);
     facade.want('codex', 'gpt-5.5');
 
-    const lists = facade.store.get('MODEL_LISTS')().data ?? {};
-    expect(Object.values(lists).map((entry) => entry?.status)).toEqual(['Success', 'Error']);
+    const lists = facade.store.get('MODEL_LISTS')().data;
+    expect(Object.values(lists?.status ?? {})).toEqual(['Success', 'Error']);
 
     activeId.set('server-b');
     facade.want('opencode', null);

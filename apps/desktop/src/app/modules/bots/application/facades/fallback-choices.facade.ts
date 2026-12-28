@@ -82,8 +82,9 @@ export class FallbackChoicesFacade {
   }
 
   list(agent: string, model: string | null): FallbackModels | null {
-    const entry = this.store.get('MODEL_LISTS')().data?.[key(agent, model)];
-    return entry?.status === 'Error' ? 'error' : (entry?.data ?? null);
+    const data = this.store.get('MODEL_LISTS')().data;
+    const id = key(agent, model);
+    return data?.status[id] === 'Error' ? 'error' : (data?.entities[id] ?? null);
   }
 
   @Untracked()

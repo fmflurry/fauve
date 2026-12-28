@@ -267,7 +267,7 @@ describe('SketchesFacade', () => {
     facade.wantPictures(['shot-a', 'shot-gone']);
 
     expect(facade.store.get('SKETCHES')().status).toBe('Success');
-    expect(facade.store.get('PICTURES').for('shot-a')().data).toBe('blob:shot-a');
+    expect(facade.store.get('PICTURES')().data?.entities['shot-a']).toBe('blob:shot-a');
     expect(facade.pictures()).toEqual({ 'shot-a': 'blob:shot-a', 'shot-gone': '' });
   });
 

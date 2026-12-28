@@ -20,15 +20,15 @@ export class BrowserControlFacade {
   readonly shown = computed(() => this.store.get('SHOWN')().data ?? null);
 
   phase(botId: string): string | null {
-    return this.bots.browserPhaseFor(botId) ?? this.phases()?.[botId]?.data ?? null;
+    return this.bots.browserPhaseFor(botId) ?? this.phases()?.entities[botId] ?? null;
   }
 
   changing(botId: string): boolean {
-    return this.phases()?.[botId]?.isLoading === true;
+    return this.phases()?.isLoading[botId] === true;
   }
 
   error(botId: string): string | null {
-    const errors = this.phases()?.[botId]?.errors;
+    const errors = this.phases()?.errors[botId];
     return errors !== undefined && errors.length > 0
       ? (errors[0]?.message ?? translate('Could not take the browser over'))
       : null;
