@@ -206,6 +206,7 @@ import { newDeviceToken, newPairingCode, sha256Text } from './device-crypto.js';
 import { isCronExpression, nextCron } from './cron.js';
 import { createDecisionGate, type DecisionGate } from './decision-gate.js';
 import { resolveDeviceOrigin } from './device-origin.js';
+import { quickCommand } from './live-followup.js';
 import { SessionDispatcher, publicSession } from './session-dispatch.js';
 import { converse } from './voice-companion.js';
 import { askRouter, mergeNotes, prepareRouter } from './orchestrator.js';
@@ -3455,9 +3456,13 @@ async function postMessage(
         ? calls.worker(sender.id, botId, callId, requestId)
         : undefined;
   if (
-    orchestrates(options, botId) &&
-    routable(parsed.data.content) &&
-    !shoppingIntent(parsed.data.content)
+    (options.dispatcher &&
+      !voiceCall &&
+      !followUpCallId &&
+      quickCommand.test(parsed.data.content.trim())) ||
+    (orchestrates(options, botId) &&
+      routable(parsed.data.content) &&
+      !shoppingIntent(parsed.data.content))
   ) {
     const picked = isRecord(body.value) ? body.value.sessionId : undefined;
     try {
@@ -3881,7 +3886,8 @@ async function steerMessage(
   }
   const supplied =
     isRecord(body.value) && typeof body.value.requestId === 'string' ? body.value.requestId : '';
-  if (shoppingIntent(parsed.data.content)) {
+  const quick = !voiceCallId(body.value) && quickCommand.test(parsed.data.content.trim());
+  if (!quick && shoppingIntent(parsed.data.content)) {
     writeJson(res, 409, notSteerable, options.corsOrigin);
     return;
   }
@@ -3892,8 +3898,7 @@ async function steerMessage(
   const viewing = viewingOf(options, botId, body.value);
   if (
     options.dispatcher !== undefined &&
-    orchestrates(options, botId) &&
-    routable(parsed.data.content) &&
+    (quick || (orchestrates(options, botId) && routable(parsed.data.content))) &&
     !(
       isRecord(body.value) &&
       (body.value.screenshotPng !== undefined ||

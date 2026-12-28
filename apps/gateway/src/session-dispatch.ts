@@ -34,6 +34,7 @@ import {
   type SteerTurn,
   type TurnSession,
 } from './chat-turn.js';
+import { followUp, quickAnswer, quickCommand, unavailable } from './live-followup.js';
 import { effectiveAgent } from './model-catalog.js';
 import { mergeNotesAbove, routingArchive, routingHistory } from './orchestrator.js';
 import { printable } from './printable.js';
@@ -47,6 +48,7 @@ import {
 import { agentSessionKeptMs, closeDue, evictable } from './session-prune.js';
 import {
   applyRoutePolicy,
+  isFollowUp,
   routeByRule,
   routeByTopic,
   routeContinuation,
@@ -120,6 +122,8 @@ type Queued = {
   readonly voice?: VoiceContext;
 };
 
+type SideAnswer = { messageId: string; answer: Promise<ServerEvent[]> };
+
 type Running = {
   readonly stop: AbortController;
   readonly requestId: string;
@@ -147,6 +151,7 @@ export function withSession(store: BotStore, botId: string, sessionId: string): 
 }
 
 export class SessionDispatcher {
+  private readonly questions = new Map<string, SideAnswer>();
   private readonly chains = new Map<string, Promise<unknown>>();
   private readonly running = new Map<string, Running>();
   private readonly waiting = new Map<string, (Queued & { readonly sessionId: string })[]>();
@@ -155,6 +160,7 @@ export class SessionDispatcher {
 
   hasWork(): boolean {
     return (
+      this.questions.size > 0 ||
       this.chains.size > 0 ||
       this.running.size > 0 ||
       [...this.waiting.values()].some((rows) => rows.length > 0)
@@ -314,8 +320,13 @@ export class SessionDispatcher {
           }
         : undefined;
     try {
-      const events = await this.serial(bot.id, () =>
-        this.route(bot, message, input.requestId, explicit, delivery, startedAt),
+      const events = await this.dispatchRoute(
+        bot,
+        message,
+        input.requestId,
+        explicit,
+        delivery,
+        startedAt,
       );
       if (
         !message.spoken &&
@@ -361,7 +372,7 @@ export class SessionDispatcher {
       yield* known;
       return;
     }
-    yield* await this.serial(bot.id, () => this.route(bot, user, requestId, explicit));
+    yield* await this.dispatchRoute(bot, user, requestId, explicit);
   }
 
   private decided(bot: Bot, user: ChatMessage, requestId: string): ServerEvent[] | null {
@@ -522,7 +533,9 @@ export class SessionDispatcher {
     return next;
   }
 
-  private async route(
+  // Reserve the answer under the routing lock, but release it before the
+  // model runs. Retries of the same request join the original answer.
+  private async dispatchRoute(
     bot: Bot,
     message: ChatMessage,
     requestId: string,
@@ -530,7 +543,55 @@ export class SessionDispatcher {
     speech?: CallDelivery,
     startedAt = performance.now(),
   ): Promise<ServerEvent[]> {
+    const result = await this.serial(bot.id, () =>
+      this.route(bot, message, requestId, explicit, speech, startedAt),
+    );
+    return Array.isArray(result) ? result : result.answer;
+  }
+
+  private ask(bot: Bot, message: ChatMessage, requestId: string, session?: SessionRow): SideAnswer {
+    const pending = this.questions.get(bot.id);
+    const turn = session && this.options.turns.list(bot.id).find((t) => t.sessionId === session.id);
+    const queued =
+      this.list(bot.id).queued?.some((row) => row.messageId === message.replyToId) ?? false;
+    const result = pending
+      ? Promise.resolve('Quick Ask is busy. Try /btw again in a moment.')
+      : quickAnswer(this.options.deps(), bot, message, session, turn, queued).catch(
+          () => unavailable,
+        );
+    const answer = result
+      .then((text) => {
+        if (!this.options.store.getMessage(bot.id, message.id)) return [];
+        return this.apply(
+          bot,
+          message,
+          requestId,
+          { kind: 'self', text },
+          'rule',
+          '',
+          undefined,
+          true,
+        );
+      })
+      .finally(() => {
+        if (!pending) this.questions.delete(bot.id);
+      });
+    const side = { messageId: message.id, answer };
+    if (!pending) this.questions.set(bot.id, side);
+    return side;
+  }
+
+  private async route(
+    bot: Bot,
+    message: ChatMessage,
+    requestId: string,
+    explicit: string | null,
+    speech?: CallDelivery,
+    startedAt = performance.now(),
+  ): Promise<ServerEvent[] | SideAnswer> {
     const { store } = this.options;
+    const pending = this.questions.get(bot.id);
+    if (pending?.messageId === message.id) return pending;
     const stored = store.getMessage(bot.id, message.id);
     const known = stored === null ? [] : this.decided(bot, stored, requestId);
     if (known !== null) {
@@ -554,6 +615,20 @@ export class SessionDispatcher {
     const voiceSession = own(callSession);
     const replySession = own(replied?.sessionId);
     const selected = explicit === 'new' ? 'new' : own(explicit);
+    const active = open.filter((row) => this.running.has(row.id));
+    const newest = () =>
+      own(routingHistory(store, message, now).findLast((row) => row.role === 'user')?.sessionId);
+    if (!speech && quickCommand.test(message.content.trim())) {
+      const context = message.replyToId ? replySession : explicit ? own(explicit) : newest();
+      return this.ask(bot, message, requestId, context ?? undefined);
+    }
+    const plain =
+      !speech &&
+      callSession === undefined &&
+      !message.screenshotId &&
+      !message.attachments?.length &&
+      !message.content.trimStart().startsWith('/');
+    const cue = plain && active.length ? followUp(message.content) : null;
     if (callSession !== undefined && !selected && !replySession && !voiceSession) {
       return this.apply(
         bot,
@@ -573,16 +648,48 @@ export class SessionDispatcher {
       sessions: open,
       now,
     });
-    if (rule !== null) {
+    if (
+      rule?.to === 'session' &&
+      this.running.has(rule.session.id) &&
+      cue === 'question' &&
+      !(selected && this.options.deps().stage?.seen(message.id))
+    ) {
+      return this.ask(bot, message, requestId, rule.session);
+    }
+    // A shared issue number identifies a subject, not necessarily a job.
+    // Let the router decide whether the new request needs the running worker.
+    const sharedSubject =
+      plain &&
+      rule?.to === 'session' &&
+      rule.evidence.startsWith('entity:') &&
+      this.running.has(rule.session.id) &&
+      cue !== 'correction' &&
+      cue !== 'dependency';
+    if (rule !== null && !sharedSubject) {
       const outcome: RouteOutcome =
         rule.to === 'new'
           ? { kind: 'new', title: null, intent: null, evidence: rule.evidence }
           : {
               kind: rule.session.state === 'closed' ? 'reopen' : 'session',
               sessionId: rule.session.id,
-              evidence: rule.evidence,
+              evidence: cue === 'dependency' || cue === 'correction' ? cue : rule.evidence,
             };
       return this.apply(bot, message, requestId, outcome, 'rule', '', speech);
+    }
+    if (
+      plain &&
+      active.length === 1 &&
+      active[0] &&
+      (cue === 'correction' || cue === 'dependency')
+    ) {
+      return this.apply(
+        bot,
+        message,
+        requestId,
+        { kind: 'session', sessionId: active[0].id, evidence: cue },
+        'rule',
+        '',
+      );
     }
     const archive = routingArchive(store, message, now);
     const semantic = briefQuestionEnabled(bot, this.options.deps());
@@ -657,7 +764,7 @@ export class SessionDispatcher {
         this.log(`router: bot=${bot.id} threw: ${printable(String(error))}`);
       }
     }
-    const outcome = applyRoutePolicy(
+    let outcome = applyRoutePolicy(
       answer,
       store.listOpenSessions(bot.id),
       message.content,
@@ -666,6 +773,30 @@ export class SessionDispatcher {
       now,
       classify,
     );
+    if (plain && active.length) {
+      const target =
+        outcome.kind === 'session'
+          ? own(outcome.sessionId)
+          : outcome.kind === 'new' && outcome.evidence === 'unmatched' && cue
+            ? active.length === 1
+              ? active[0]
+              : newest()
+            : null;
+      if (
+        target &&
+        this.running.has(target.id) &&
+        (outcome.kind === 'session' || outcome.kind === 'new')
+      ) {
+        const evidence = outcome.evidence;
+        const intent = isFollowUp(evidence) ? evidence : cue;
+        if (intent === 'question') return this.ask(bot, message, requestId, target);
+        if (intent === 'parallel' || (!intent && ['topic', 'match'].includes(evidence))) {
+          outcome = { kind: 'new', title: null, intent: null, evidence: 'parallel' };
+        } else if (intent) {
+          outcome = { kind: 'session', sessionId: target.id, evidence: intent };
+        }
+      }
+    }
     this.log(
       `router: bot=${bot.id} decision=${outcome.kind} reason=${outcome.kind === 'self' ? 'self' : outcome.evidence.split(':')[0]}`,
     );
@@ -681,6 +812,7 @@ export class SessionDispatcher {
     by: RouteDecider,
     ack: string,
     speech?: CallDelivery,
+    quick = false,
   ): Promise<ServerEvent[]> {
     const { store } = this.options;
     const deps = this.options.deps();
@@ -692,6 +824,7 @@ export class SessionDispatcher {
         botId: bot.id,
         role: 'assistant',
         content: outcome.text,
+        ...(quick ? { replyToId: message.id } : {}),
         createdAt: nowIso,
         sourceDeviceId: null,
         screenshotId: null,
@@ -705,7 +838,7 @@ export class SessionDispatcher {
           sessionId: null,
           mode: 'answered',
           by,
-          evidence: 'self',
+          evidence: quick ? 'quick' : 'self',
         },
         nowIso,
       );
@@ -795,8 +928,9 @@ export class SessionDispatcher {
         '',
       );
     }
-    // A probable match may wait for a running turn, but must never interrupt it.
-    const queueOnly = ['topic', 'match', 'continuation'].includes(outcome.evidence);
+    const queueOnly =
+      outcome.evidence === 'dependency' ||
+      (!!speech && ['topic', 'match', 'continuation'].includes(outcome.evidence));
     const mode = await this.deliver(
       bot,
       session,
@@ -804,7 +938,7 @@ export class SessionDispatcher {
       requestId,
       opened,
       ack,
-      queueOnly,
+      queueOnly ? 'wait' : outcome.evidence === 'correction' ? 'correct' : 'steer',
       speech,
       outcome.kind === 'new' ? outcome.classification : undefined,
     );
@@ -864,7 +998,7 @@ export class SessionDispatcher {
     requestId: string,
     opened: boolean,
     ack: string,
-    queueOnly: boolean,
+    delivery: 'wait' | 'correct' | 'steer',
     speech?: CallDelivery,
     classification?: QuestionClass,
   ): Promise<RouteMode> {
@@ -884,7 +1018,9 @@ export class SessionDispatcher {
     const running = this.running.get(session.id);
     if (
       running !== undefined &&
-      (queueOnly || message.screenshotId !== null || (message.attachments?.length ?? 0) > 0)
+      (delivery === 'wait' ||
+        message.screenshotId !== null ||
+        (message.attachments?.length ?? 0) > 0)
     ) {
       running.queue.push(queued);
       return 'queued';
@@ -896,6 +1032,7 @@ export class SessionDispatcher {
         requestId,
         sourceDeviceId: message.sourceDeviceId,
         stored: tagged,
+        correction: delivery === 'correct',
       });
       if (taken) {
         running.steered.push({ message: tagged, requestId });
@@ -1266,6 +1403,7 @@ export class SessionDispatcher {
       message !== null &&
       (message.sessionId !== undefined ||
         store.routeOf(messageId) !== null ||
+        quickCommand.test(message.content.trim()) ||
         (this.options.orchestrates?.(botId) === true && isPlainChat(message.content)))
     );
   }
@@ -1325,7 +1463,7 @@ export class SessionDispatcher {
     }
     for (const { bot, entry } of unrouted) {
       try {
-        await this.serial(bot.id, () => this.route(bot, entry.message, entry.requestId, null));
+        await this.dispatchRoute(bot, entry.message, entry.requestId, null);
         started += 1;
       } catch (error) {
         this.log(`resume: bot=${bot.id} could not route a message: ${printable(String(error))}`);

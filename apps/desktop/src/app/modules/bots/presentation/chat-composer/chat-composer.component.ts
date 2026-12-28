@@ -1445,7 +1445,8 @@ export class ChatComposer {
       });
       return;
     }
-    const target = this.sessions.target() ?? undefined;
+    const quick = /^\/btw(?:\s|$)/iu.test(text.trimStart());
+    const target = this.sessions.target() ?? (quick ? this.sessions.filter() : null) ?? undefined;
     const [only] = waiting;
     const photo = waiting.length === 1 && only?.kind === 'image' ? only.dataBase64 : undefined;
     if (
@@ -1460,6 +1461,7 @@ export class ChatComposer {
       return;
     }
     this.sessions.takeTarget();
+    if (quick) this.sessions.clearFilter();
     this.prepared = undefined;
     this.clearDraft();
   }
