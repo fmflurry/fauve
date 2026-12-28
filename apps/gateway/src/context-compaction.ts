@@ -162,7 +162,7 @@ export function summarySplit(
 
 export function summarizerInstructions(botName: string): string {
   return [
-    `You are ${printable(botName)}, a golem in Fauve. Your conversation with the owner has grown too long for your context, so you are writing notes to your future self. The next session starts from these notes and the newest messages only.`,
+    `You are ${printable(botName)}, an agent in Fauve. Your conversation with the owner has grown too long for your context, so you are writing notes to your future self. The next session starts from these notes and the newest messages only.`,
     'Write dense notes, in the language of the conversation, under these headings: Goals of the owner; Decisions; Facts; Open tasks; Files and paths; Current work; Warnings.',
     'Keep names, numbers, commands, paths, URLs, and the owner preferences exactly. Fold the previous notes in: keep what still holds, drop what was finished or replaced.',
     'Never write a secret: no password, token, key, or credential, even if the conversation shows one.',

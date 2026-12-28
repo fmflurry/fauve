@@ -127,7 +127,7 @@ export function medicHealth(
     const failed = failedCount();
     if (failed)
       warnings.push(
-        `Routines whose latest run failed: ${failed}. Ask me to check the affected golems.`,
+        `Routines whose latest run failed: ${failed}. Ask me to check the affected agents.`,
       );
     if (!warnings.length) return;
     // At most one health reminder per week, including across gateway restarts.

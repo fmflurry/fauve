@@ -30,7 +30,7 @@ const permissionRows: readonly {
   {
     id: 'golems.chat',
     get label() {
-      return translate('Use the shared golems');
+      return translate('Use the shared agents');
     },
     get detail() {
       return translate('Read and send messages, answer their cards, and dictate.');
@@ -39,7 +39,7 @@ const permissionRows: readonly {
   {
     id: 'golems.configure',
     get label() {
-      return translate('Change the shared golems');
+      return translate('Change the shared agents');
     },
     get detail() {
       return translate(

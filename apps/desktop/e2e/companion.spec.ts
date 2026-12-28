@@ -70,7 +70,7 @@ test('offers more agents with a signed-in CLI and opens the same controls later 
   });
 
   await connect(page);
-  await page.getByRole('button', { name: 'Keep the golem list' }).click();
+  await page.getByRole('button', { name: 'Keep the agent list' }).click();
   const panel = page.locator('fauve-agent-setup');
   await expect(panel).toContainText('Settings › This server › Agents');
   await expect(panel.locator('.chosen')).toContainText('Codex');
@@ -96,7 +96,7 @@ test('the owner shapes a golem, wakes it and hands it a first task', async ({ pa
   await connect(page);
   await expect(page.getByRole('heading', { name: 'It starts with a few stones.' })).toBeVisible();
   await page.route('**/v1/providers/usage*', (route) => route.fulfill({ json: { providers: [] } }));
-  await page.getByRole('button', { name: 'Shape my golem' }).click();
+  await page.getByRole('button', { name: 'Create my agent' }).click();
   await expect(page.getByRole('heading', { name: 'Connect your agents' })).toBeVisible();
   await page.getByRole('button', { name: 'Later', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Lynx', exact: true })).toHaveAttribute(
@@ -164,7 +164,7 @@ test('the owner shapes a golem, wakes it and hands it a first task', async ({ pa
   });
   await field.fill('Which boat should I rent?');
   await field.press('Enter');
-  const words = page.getByRole('region', { name: 'What your golem says' });
+  const words = page.getByRole('region', { name: 'What your agent says' });
   await expect(words).toContainText('Echo: Which boat should I rent?');
 
   await words.getByRole('button', { name: 'Open the conversation' }).click();
@@ -211,8 +211,8 @@ test('the golem list stays one step behind, with a door back', async ({ page }) 
   await connect(page);
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible({ timeout: 45_000 });
   await page.getByRole('button', { name: 'Behind the scenes' }).click();
-  await page.getByRole('button', { name: 'All golems' }).click();
-  const list = page.getByRole('complementary', { name: 'Golems' });
+  await page.getByRole('button', { name: 'All agents' }).click();
+  const list = page.getByRole('complementary', { name: 'Agents' });
   const back = list.getByRole('link', { name: 'Talk to Onyx' });
   await expect(back).toBeVisible();
   await expect(list.getByRole('navigation', { name: 'Views' })).toHaveCount(0);
@@ -220,12 +220,12 @@ test('the golem list stays one step behind, with a door back', async ({ page }) 
   await expect(list.locator('fauve-project-focus')).toHaveCount(0);
   const hunter = list.getByRole('button', { name: 'Bug hunter', exact: true });
   await expect(hunter).toBeVisible();
-  await list.getByRole('textbox', { name: 'Search golems' }).fill('hunter');
+  await list.getByRole('textbox', { name: 'Search agents' }).fill('hunter');
   await expect(list.getByRole('button', { name: 'Onyx', exact: true })).toBeHidden();
   await hunter.click();
-  await expect(page.getByRole('button', { name: /^Golem: Bug hunter/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Agent: Bug hunter/ })).toBeVisible();
   await back.click();
-  await expect(page.getByRole('region', { name: 'What your golem says' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'What your agent says' })).toBeVisible();
 });
 
 test('its settings change the provider and the model', async ({ page, request }) => {
@@ -266,7 +266,7 @@ test('its settings change the provider and the model', async ({ page, request })
   await expect(page.locator('fauve-chat-page .tabbar .tab')).toBeHidden();
   await page.getByRole('button', { name: 'Behind the scenes' }).click();
   await page.getByRole('button', { name: /memory, routines and model/ }).click();
-  const panel = page.getByRole('region', { name: 'Golem panel' });
+  const panel = page.getByRole('region', { name: 'Agent panel' });
   await panel.getByRole('button', { name: /^Model/ }).click();
   const menu = page.locator('#fauve-model-menu');
   await menu.getByRole('button', { name: 'Codex' }).click();
@@ -297,7 +297,7 @@ test('a board opens beside the golem, which knows what is on screen', async ({ p
   await field.fill('What is left to do here?');
   await field.press('Enter');
   expect((await sent).postDataJSON()).toMatchObject({ viewing: { kind: 'boards', id } });
-  const words = page.getByRole('region', { name: 'What your golem says' });
+  const words = page.getByRole('region', { name: 'What your agent says' });
   await expect(words).toContainText('Echo: What is left to do here?');
 
   await places.getByRole('button', { name: 'Onyx' }).click();
@@ -608,12 +608,12 @@ test('a phone shows the golem above, then the conversation under it', async ({
   await expect(field).toHaveText('First draft');
 
   await page.getByRole('button', { name: 'Behind the scenes' }).tap();
-  await page.getByRole('button', { name: 'All golems' }).tap();
+  await page.getByRole('button', { name: 'All agents' }).tap();
   const back = page.getByRole('link', { name: 'Talk to Onyx' });
   await expect(back).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Views' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Bug hunter', exact: true }).tap();
-  await page.getByRole('button', { name: 'Back to golems' }).tap();
+  await page.getByRole('button', { name: 'Back to agents' }).tap();
   await back.tap();
   await expect(home).toBeVisible();
   await context.close();
@@ -732,7 +732,7 @@ test('over the keyboard of a phone, what the golem does stays under the bar', as
   await page.locator('.talk').getByRole('button', { name: 'Send' }).tap();
 
   const status = page
-    .getByRole('region', { name: 'What your golem says' })
+    .getByRole('region', { name: 'What your agent says' })
     .getByRole('status')
     .filter({ hasText: doing });
   await expect(status).toBeVisible();
@@ -776,7 +776,7 @@ test('what is in hand opens beside the golem, down to what one of them did', asy
   await expect(lately).toContainText('Answered');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('heading', { name: 'In hand' })).toBeHidden();
-  await expect(page.getByRole('region', { name: 'What your golem says' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'What your agent says' })).toBeVisible();
 });
 
 test('a call stands under the golem, and follows the owner in a window elsewhere', async ({
@@ -791,7 +791,7 @@ test('a call stands under the golem, and follows the owner in a window elsewhere
   );
   await connect(page);
   await page.getByRole('button', { name: 'Start voice call' }).click({ timeout: 45_000 });
-  const words = page.getByRole('region', { name: 'What your golem says' });
+  const words = page.getByRole('region', { name: 'What your agent says' });
   await expect(words).toContainText('Go ahead, I am listening.');
   const docked = page.locator('fauve-companion-home').getByRole('region', { name: 'Voice call' });
   await expect(docked).toContainText('Listening');
@@ -827,7 +827,7 @@ test('a call stands under the golem, and follows the owner in a window elsewhere
   await expect(docked).toContainText('Microphone off');
 
   await page.getByRole('button', { name: 'Behind the scenes' }).click();
-  await page.getByRole('button', { name: 'All golems' }).click();
+  await page.getByRole('button', { name: 'All agents' }).click();
   await expect(floating).toBeVisible();
   await page.getByRole('link', { name: 'Talk to Onyx' }).click();
   await expect(floating).toBeHidden();

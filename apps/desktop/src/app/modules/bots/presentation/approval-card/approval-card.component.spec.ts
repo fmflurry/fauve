@@ -90,7 +90,7 @@ describe('ApprovalCard', () => {
   });
 
   it.each([
-    ['bot_delete', 'Delete golem'],
+    ['bot_delete', 'Delete agent'],
     ['channel_delete', 'Delete channel'],
     ['medic_admin', 'Medic admin'],
     ['board_coder', 'Board coder'],

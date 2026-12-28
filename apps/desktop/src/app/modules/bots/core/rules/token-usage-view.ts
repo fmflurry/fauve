@@ -118,7 +118,12 @@ export const sessionSorts: readonly { readonly key: UsageSortKey; readonly label
       return translate('Last turn');
     },
   },
-  { key: 'golem', label: 'Golem' },
+  {
+    key: 'golem',
+    get label() {
+      return translate('Agent');
+    },
+  },
   {
     key: 'title',
     get label() {
@@ -166,7 +171,7 @@ export function sessionFacts(
       ? String(session.turns)
       : `${session.turns} (${session.unknownTurns} unknown)`;
   const facts: SessionFact[] = [
-    { label: 'Golem', value: session.golemName },
+    { label: translate('Agent'), value: session.golemName },
     { label: translate('Provider'), value: session.provider, provider: true },
     { label: translate('Model'), value: session.model ?? '—' },
     count(translate('Total'), session.totalTokens),

@@ -419,7 +419,7 @@ export class ChatPage implements AttachmentView {
       (total === 1
         ? translate('1 message waiting to send')
         : translate('{0} messages waiting to send', total)) +
-      (elsewhere > 0 ? translate(' ({0} for other golems)', elsewhere) : '')
+      (elsewhere > 0 ? translate(' ({0} for other agents)', elsewhere) : '')
     );
   });
   readonly picker = signal<{

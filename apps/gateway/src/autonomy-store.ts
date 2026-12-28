@@ -138,7 +138,7 @@ export function createAutonomyStore(db: DatabaseSync, transaction: (work: () => 
     budgetError(bot: string, now: Date, id?: string | null): string | null {
       const limit = policyFor(bot).dailyTokens;
       if (limit && spending(bot, now).tokens >= limit)
-        return 'Golem daily token limit reached. Resets at 00:00 UTC.';
+        return 'Agent daily token limit reached. Resets at 00:00 UTC.';
       if (id) {
         const max = planFor(id).dailyTokens;
         if (max && spending(bot, now, id).tokens >= max)

@@ -9,6 +9,6 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Fauve sends speech to your own server for dictation and calls. Calls keep using the microphone in the background until you mute or hang up.</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Fauve asks Microsoft Outlook to show the email a golem flagged for you, when you click Open in my mail app.</string>
+	<string>Fauve asks Microsoft Outlook to show the email an agent flagged for you, when you click Open in my mail app.</string>
 </dict>
 </plist>

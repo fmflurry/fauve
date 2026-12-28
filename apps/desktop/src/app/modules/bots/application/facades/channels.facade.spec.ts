@@ -288,7 +288,7 @@ describe('ChannelsFacade', () => {
 
     port.failure = new Error('');
     facade.stop('g2');
-    expect(facade.error()).toBe('The golem did not stop');
+    expect(facade.error()).toBe('The agent did not stop');
     facade.stop();
     expect(facade.error()).toBe('The channel did not stop');
   });
@@ -623,12 +623,12 @@ describe('ChannelsFacade', () => {
       facade.open('a');
       facade.startEdit();
       facade.toggleEditGolem('shared');
-      port.failure = new GatewayRequestError('sealed_golem', 'A golem shared with a member');
+      port.failure = new GatewayRequestError('sealed_golem', 'An agent shared with a member');
 
       facade.saveEdit();
 
       expect(facade.editDraft()?.others).toEqual(['g2', 'shared']);
-      expect(facade.editError()).toBe('A golem shared with a member');
+      expect(facade.editError()).toBe('An agent shared with a member');
       expect(facade.error()).toBeNull();
       expect(facade.busy()).toBe(false);
       facade.cancelEdit();

@@ -53,9 +53,9 @@ async function open(page: Page, golem: string): Promise<void> {
   await page.getByLabel('Gateway URL').fill(gatewayUrl);
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.locator('.server-status')).toContainText(gatewayHost);
-  await page.getByRole('button', { name: 'Add golem' }).click();
-  await page.getByLabel('Golem name').fill(golem);
-  await page.getByRole('button', { name: 'Create golem' }).click();
+  await page.getByRole('button', { name: 'Add agent' }).click();
+  await page.getByLabel('Agent name').fill(golem);
+  await page.getByRole('button', { name: 'Create agent' }).click();
   await page.locator('aside').getByRole('button', { name: golem, exact: true }).last().click();
   await page.getByLabel('Message', { exact: true }).fill(message);
   await page.getByRole('button', { name: 'Send' }).click();
@@ -78,12 +78,12 @@ test('a secret form submitted twice never puts a value in the chat', async ({
   await passwordField.fill(firstPassword);
   await ui.getByRole('button', { name: 'Save to vault' }).click();
   await expect(page.locator('.rich', { hasText: refs })).not.toHaveCount(0);
-  await expect(ui.getByText("Stored in this golem's vault as AMAZON_PASSWORD")).toBeVisible();
+  await expect(ui.getByText("Stored in this agent's vault as AMAZON_PASSWORD")).toBeVisible();
 
   await emailField.fill(email);
   await passwordField.fill(secondPassword);
   await ui.getByRole('button', { name: 'Save to vault' }).click();
-  await expect(ui.getByText("Stored in this golem's vault as AMAZON_PASSWORD")).toBeVisible();
+  await expect(ui.getByText("Stored in this agent's vault as AMAZON_PASSWORD")).toBeVisible();
 
   const bots = (await (await request.get(`${gatewayUrl}/v1/bots`)).json()) as {
     bots: { id: string; name: string }[];

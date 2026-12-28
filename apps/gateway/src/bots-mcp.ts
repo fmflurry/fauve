@@ -81,11 +81,11 @@ const tools = [
   {
     name: 'ask_bot',
     description:
-      'Hand a message or a task to another Fauve golem. Name it by its name or id from the golem list. By default it returns as soon as the message is queued for that golem. When that golem ends the task, its completion report (done or failed) comes back to you on its own, as a new turn of yours: never ask it to report back or relay its result by hand. Pass wait: true only for a quick question whose answer you need in this turn.',
+      'Hand a message or a task to another Fauve agent. Name it by its name or id from the agent list. By default it returns as soon as the message is queued for that agent. When that agent ends the task, its completion report (done or failed) comes back to you on its own, as a new turn of yours: never ask it to report back or relay its result by hand. Pass wait: true only for a quick question whose answer you need in this turn.',
     inputSchema: {
       type: 'object',
       properties: {
-        bot: { type: 'string', description: "The other golem's name or id" },
+        bot: { type: 'string', description: "The other agent's name or id" },
         message: { type: 'string', description: 'What to ask or tell it' },
         wait: {
           type: 'boolean',
@@ -113,11 +113,11 @@ const tools = [
   {
     name: 'delegate_channel',
     description:
-      "Hand one part of this channel's task to another golem of the channel. It answers in the channel, under its own name; you stay the bearer and answer the owner.",
+      "Hand one part of this channel's task to another agent of the channel. It answers in the channel, under its own name; you stay the bearer and answer the owner.",
     inputSchema: {
       type: 'object',
       properties: {
-        bot: { type: 'string', description: "The participant golem's name or id" },
+        bot: { type: 'string', description: "The participant agent's name or id" },
         message: { type: 'string', description: 'What it should do, in a few sentences' },
       },
       required: ['bot', 'message'],

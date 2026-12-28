@@ -23,7 +23,7 @@ export class InstallationChoice {
       id: 'both',
       name: 'Gateway + client',
       get description() {
-        return translate('Run your golems and chat with them here.');
+        return translate('Run your agents and chat with them here.');
       },
       get help() {
         return translate(
@@ -53,7 +53,7 @@ export class InstallationChoice {
         return translate('Gateway only');
       },
       get description() {
-        return translate('Host golems for your other devices.');
+        return translate('Host agents for your other devices.');
       },
       get help() {
         return translate(

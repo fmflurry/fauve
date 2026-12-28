@@ -48,7 +48,7 @@ describe('channel stop', () => {
       atlas,
       nova,
       { id: 'gone', name: 'Kiln', role: 'delegate' },
-      { id: 'ghost', name: 'Golem', role: 'delegate' },
+      { id: 'ghost', name: 'Agent', role: 'delegate' },
     ]);
   });
 
@@ -71,7 +71,7 @@ describe('channel stop', () => {
       'Atlas bears this channel, so its whole turn stops',
     );
     expect(stopConfirmation({ kind: 'turn' }, 'Atlas')).toMatchObject({
-      heading: 'Stop every golem?',
+      heading: 'Stop every agent?',
       confirmLabel: 'Stop all',
     });
   });

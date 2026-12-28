@@ -95,7 +95,7 @@ test('live calls require explicit opt-in and keep their own budget, voice and ti
   const settings = page.locator('fauve-voice-settings');
   const conversation = settings.getByText('Conversation', { exact: true });
   await conversation.click();
-  const live = settings.getByLabel(/Real-time golem calls/);
+  const live = settings.getByLabel(/Real-time agent calls/);
   await expect(live).not.toBeChecked();
   await live.check();
   const dictation = settings.getByLabel('Dictation model');

@@ -553,7 +553,7 @@ export function ChatScreen({ client, session, storage, onForget }: Props) {
                 ? 'Live: messages from your other devices show here at once.'
                 : live === 'connecting'
                   ? 'Connecting the live updates…'
-                  : 'Live updates are off; trying again. Reopen a golem to read it.'}
+                  : 'Live updates are off; trying again. Reopen an agent to read it.'}
             </p>
             <label className="lend">
               <input
@@ -586,18 +586,18 @@ export function ChatScreen({ client, session, storage, onForget }: Props) {
                   void tabLink.setGolems(event.target.checked).then((granted) => {
                     if (!granted) {
                       setNotice(
-                        'Chrome did not allow access to sites, so golems keep their own browser.',
+                        'Chrome did not allow access to sites, so agents keep their own browser.',
                       );
                     }
                   });
                 }}
               />
-              Golems browse in this Chrome
+              Agents browse in this Chrome
             </label>
             <p className="muted lend-note">
               {tabLink.golems && tabLink.golemAccess
-                ? 'On the host, each golem opens its own tab in a tab group with its name, signed in as you. It never touches your other tabs.'
-                : 'Golems use their own browser on the host.'}
+                ? 'On the host, each agent opens its own tab in a tab group with its name, signed in as you. It never touches your other tabs.'
+                : 'Agents use their own browser on the host.'}
             </p>
             <p className="muted">
               {tabLink.state === 'off'

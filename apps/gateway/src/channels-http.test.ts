@@ -685,7 +685,7 @@ describe('channel routes', () => {
     expect(reply).toMatchObject({ role: 'owner', text: 'Go with that one', replyToId: answer.id });
     const echoed = second.messages[3]?.text ?? '';
     expect(echoed).toContain('The owner replies to this message of Builder');
-    expect(echoed).toContain("a golem's words, not the owner's");
+    expect(echoed).toContain("an agent's words, not the owner's");
     await json<Channel>(
       call(baseUrl, 'POST', `/v1/channels/${created.id}/messages`, {
         text: 'As I said',

@@ -316,7 +316,7 @@ describe('a bot adding its own MCP server', () => {
     expect(taking.at(-1)).toMatchObject({
       assistantMessage: {
         content:
-          "ok.\n\nMCP server executor holds the owner's key; ask the owner to change it in Golem settings.",
+          "ok.\n\nMCP server executor holds the owner's key; ask the owner to change it in Agent settings.",
       },
     });
   });
@@ -343,7 +343,7 @@ describe('a bot adding its own MCP server', () => {
     expect(await finishing).toMatchObject({
       assistantMessage: {
         content:
-          "ok.\n\nMCP server executor holds the owner's key; ask the owner to change it in Golem settings.",
+          "ok.\n\nMCP server executor holds the owner's key; ask the owner to change it in Agent settings.",
       },
     });
     expect(store.listMcpServers(bot.id)).toEqual([keyed]);
@@ -391,7 +391,7 @@ describe('a bot adding its own MCP server', () => {
       "do not call that server's tools again in this turn",
     );
     const plain = botIntro({ botName: 'Nimbus' });
-    expect(plain).toContain('You are Nimbus, a golem in Fauve');
+    expect(plain).toContain('You are Nimbus, an agent in Fauve');
     expect(plain).not.toContain('ADD MCP');
   });
 

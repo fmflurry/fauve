@@ -18,14 +18,14 @@ import { defaultToolOutputMaxChars } from './tool-output.js';
 
 const areas = {
   general: 'Appearance, shortcuts, mail and desktop updates are local to the device.',
-  companion: 'Your golem, manner and presets. Entry preference is local.',
+  companion: 'Your agent, manner and presets. Entry preference is local.',
   servers: 'Only the current server is visible. Saved connections are local.',
   server: 'This server, defaults, approvals, routing and speech. Selected changes with approval.',
   agents: 'Installed agents',
   skills: 'Skill library metadata',
   connectors: 'Shared MCP and connector status',
   devices: 'Devices (host only)',
-  marketplace: 'Browse and add local golems or catalog plugins with approval',
+  marketplace: 'Browse and add local agents or catalog plugins with approval',
   plugins:
     'Installed plugins and activation with approval. Use Medic for grants or removal. Use plugin_catalog and plugin_read for accessible records.',
   usage:
@@ -35,7 +35,7 @@ const areas = {
   members: 'Permissions and sharing',
   secrets: 'Vault metadata only',
   backups: 'Backup status and dates only',
-  golems: 'Private golems. Use search_messages and read_message for chat history when available.',
+  golems: 'Private agents. Use search_messages and read_message for chat history when available.',
   routines: 'Private schedules',
   boards: 'Boards. Use list_cards and get_card when available.',
   channels: 'Shared channels. Use read_channel to read one.',

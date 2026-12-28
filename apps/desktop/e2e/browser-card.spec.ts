@@ -14,9 +14,9 @@ async function open(page: Page, golem: string, spec: unknown): Promise<void> {
   await page.getByLabel('Gateway URL').fill(gatewayUrl);
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.locator('.server-status')).toContainText(gatewayHost);
-  await page.getByRole('button', { name: 'Add golem' }).click();
-  await page.getByLabel('Golem name').fill(golem);
-  await page.getByRole('button', { name: 'Create golem' }).click();
+  await page.getByRole('button', { name: 'Add agent' }).click();
+  await page.getByLabel('Agent name').fill(golem);
+  await page.getByRole('button', { name: 'Create agent' }).click();
   await page.locator('aside').getByRole('button', { name: golem, exact: true }).last().click();
   await page.getByLabel('Message', { exact: true }).fill(block(spec));
   await page.getByRole('button', { name: 'Send' }).click();
@@ -74,7 +74,7 @@ test('fill from the vault stores a new value first, and the chat gets only the r
   await expect(value).toHaveAttribute('autocomplete', 'off');
   await value.fill(password);
   await card.getByRole('button', { name: 'Fill' }).click();
-  await expect(card.getByText("Stored in this golem's vault as CLUB_PASSWORD")).toBeVisible();
+  await expect(card.getByText("Stored in this agent's vault as CLUB_PASSWORD")).toBeVisible();
   await expect(value).toHaveValue('');
   await expect(
     page

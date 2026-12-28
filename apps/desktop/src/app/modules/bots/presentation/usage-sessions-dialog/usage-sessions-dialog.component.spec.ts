@@ -141,7 +141,7 @@ describe('the full session list (ADR 0262)', () => {
     const { fixture, fake, host } = setup();
     settle(fixture);
     const button = [...host.querySelectorAll<HTMLButtonElement>('.sorts button')].find((entry) =>
-      entry.textContent?.trim().startsWith('Golem'),
+      entry.textContent?.trim().startsWith('Agent'),
     )!;
     button.click();
     fixture.detectChanges();

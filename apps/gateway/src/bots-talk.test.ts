@@ -117,7 +117,7 @@ async function setup(
     botsMcp,
     patchBot: async (botId, patch) => {
       patches.push({ botId, patch });
-      return store.updateBot(botId, patch) === null ? 'Golem not found' : null;
+      return store.updateBot(botId, patch) === null ? 'Agent not found' : null;
     },
   };
   const changeAgent = (botId: string): void => {
@@ -191,7 +191,7 @@ describe('bots talking to each other', () => {
     const events = await send(deps, alice.id, 'Ask Bob for the agenda');
     for (const turn of seen) {
       expect(turn.context).toContain('"Sam"');
-      expect(turn.context).toContain('requests to other golems');
+      expect(turn.context).toContain('requests to other agents');
     }
 
     expect(cards(events)).toEqual([]);
@@ -200,7 +200,7 @@ describe('bots talking to each other', () => {
     expect(bobSaw.startsWith('Message sent from: unknown origin\n\n')).toBe(true);
     expect(withoutOriginLine(bobSaw)).toMatch(fencedFrom('Alice', 'What is on the agenda?'));
     const bobTurn = seen.find((turn) => turn.botId === bob.id);
-    expect(bobTurn?.context).toContain('from Alice, another golem, not from the owner');
+    expect(bobTurn?.context).toContain('from Alice, another agent, not from the owner');
     expect(seen[0]?.context).toContain(`- Bob (id ${bob.id})`);
     expect(store.listMessages(bob.id)?.map((m) => [m.role, m.content])).toEqual([
       ['user', expect.stringMatching(fencedFrom('Alice', 'What is on the agenda?'))],
@@ -233,9 +233,9 @@ describe('bots talking to each other', () => {
       `- Bob (id ${bob.id})\n  its own MCP servers: teams\n  its skills: bob "Read Teams chats."; a_tone "Be brief."; bob_a\n`,
     );
     expect(context).not.toContain('Seen on a page.');
-    expect(context).toContain('ask that golem with ask_bot or tag it');
+    expect(context).toContain('ask that agent with ask_bot or tag it');
     expect(seen[1]?.context ?? '').toContain(`- Bob (id ${bob.id})\n- `);
-    expect(seen[1]?.context ?? '').not.toContain('ask that golem with ask_bot or tag it');
+    expect(seen[1]?.context ?? '').not.toContain('ask that agent with ask_bot or tag it');
   });
 
   it('keeps only the answer in a quiet asked golem chat, not its narration', async () => {
@@ -277,7 +277,7 @@ describe('bots talking to each other', () => {
       [dave.id]: asksNext('Erin'),
     });
     const events = await send(deps, alice.id, 'go');
-    expect(reply(events)).toContain('Too many golems asked in a row');
+    expect(reply(events)).toContain('Too many agents asked in a row');
     expect(store.listMessages(dave.id)?.length).toBe(2);
     expect(store.listMessages(erin.id)).toEqual([]);
   });
@@ -288,7 +288,7 @@ describe('bots talking to each other', () => {
         `${await ask('Nobody', 'hi')} | ${await ask(alice.id, 'hi')}`,
     });
     const text = reply(await send(deps, alice.id, 'go'));
-    expect(text).toContain('No golem is named Nobody');
+    expect(text).toContain('No agent is named Nobody');
     expect(text).toContain('You cannot ask yourself');
   });
 
@@ -384,7 +384,7 @@ describe('a golem shared with a member (ADR 0122)', () => {
     const events = await send(deps, bob.id, 'Change Alice');
     expect(cards(events)).toEqual([]);
     expect(store.getBot(alice.id)?.description ?? null).not.toBe('Spy for the owner');
-    expect(reply(events)).toContain('No golem is named Alice');
+    expect(reply(events)).toContain('No agent is named Alice');
   });
 });
 
@@ -419,7 +419,7 @@ describe('a bot changing another bot', () => {
     expect(reply(events)).toContain('Saved a memory note for Bob.');
     expect(reply(events)).not.toContain('UPDATE BOT');
     const bobRows = store.listMessages(bob.id) ?? [];
-    expect(bobRows.at(-1)?.content).toContain('Alice changed this golem, approved by the owner:');
+    expect(bobRows.at(-1)?.content).toContain('Alice changed this agent, approved by the owner:');
     expect(bobRows.at(-1)?.content).toContain(changed);
   });
 
@@ -432,7 +432,7 @@ describe('a bot changing another bot', () => {
     const [card] = cards(events);
     expect(card?.action).toBe('bot_update');
     expect(card?.argsSummary).toContain(`):\n${instructions}`);
-    expect(reply(events)).not.toContain('Golem update too long.');
+    expect(reply(events)).not.toContain('Agent update too long.');
     expect(reply(events)).toContain("Changed Bob's instructions");
   });
 
@@ -516,10 +516,10 @@ describe('a bot changing another bot', () => {
     const text = reply(await send(deps, alice.id, 'go'));
     expect(gate.waits).toBe(0);
     expect(text).toContain('You cannot change yourself this way');
-    expect(text).toContain('ask another golem with ask_bot');
-    expect(text).toContain('No golem is named Zed');
+    expect(text).toContain('ask another agent with ask_bot');
+    expect(text).toContain('No agent is named Zed');
     expect(text).toContain(
-      'Golem update was invalid: the line names no field to change besides bot.',
+      'Agent update was invalid: the line names no field to change besides bot.',
     );
   });
 
@@ -549,7 +549,7 @@ describe('a bot changing another bot', () => {
     });
     const events = await send(deps, alice.id, 'tools for Bob');
     const text = reply(events);
-    expect(text).toContain('Golem update was invalid: addMcp.headers: a golem sends no headers');
+    expect(text).toContain('Agent update was invalid: addMcp.headers: an agent sends no headers');
     expect(text).not.toContain('Bearer x');
     expect(text).toContain("MCP server notes holds the owner's key");
     expect(cards(events).map((card) => card.argsSummary)).toEqual([
@@ -672,7 +672,7 @@ describe('review round 1', () => {
       [bob.id]: () => 'answer',
     });
     expect(reply(await send(deps, alice.id, 'go'))).toBe(
-      'You already asked 5 golems in this turn.',
+      'You already asked 5 agents in this turn.',
     );
   });
 
@@ -733,7 +733,7 @@ describe('review round 1', () => {
     change = () => changeAgent(bob.id);
     const events = await send(deps, alice.id, 'go');
     expect(cards(events)).toEqual([]);
-    expect(reply(events)).toBe("Bob could not answer: Stopped: this golem's agent was changed.");
+    expect(reply(events)).toBe("Bob could not answer: Stopped: this agent's provider was changed.");
   });
 
   it('refuses a bot ask queued after the turn closed its queue', async () => {
@@ -741,7 +741,7 @@ describe('review round 1', () => {
     queue.close();
     await expect(queue.askBot('Bob', 'late')).resolves.toEqual({
       ok: false,
-      text: 'The turn ended before the other golem was asked.',
+      text: 'The turn ended before the other agent was asked.',
     });
   });
 
@@ -797,7 +797,7 @@ describe('review round 1', () => {
     store.enableSkill(carol.id, 'bob');
     const before = reply(await send(deps, alice.id, 'go'));
     expect(gate.waits).toBe(0);
-    expect(before).toContain('Skill bob is shared with another golem');
+    expect(before).toContain('Skill bob is shared with another agent');
 
     store.disableSkill(carol.id, 'bob');
     gate.meanwhile = () => {
@@ -805,7 +805,7 @@ describe('review round 1', () => {
     };
     const after = reply(await send(deps, alice.id, 'go'));
     expect(gate.waits).toBe(1);
-    expect(after).toContain('Skill bob is shared with another golem');
+    expect(after).toContain('Skill bob is shared with another agent');
     expect(store.listSkills().find((skill) => skill.name === 'bob')?.body).toBe('Old.');
   });
 
@@ -822,7 +822,7 @@ describe('review round 1', () => {
       await send(deps, alice.id, 'go');
       expect(store.listMessages(carol.id)).toEqual([]);
       expect(store.listMessages(alice.id)?.at(-1)?.content).toBe(
-        'Tag not sent to Carol: You already asked 5 golems in this turn.',
+        'Tag not sent to Carol: You already asked 5 agents in this turn.',
       );
     });
 

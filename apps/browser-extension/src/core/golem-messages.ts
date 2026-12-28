@@ -49,5 +49,5 @@ export function readGolemRunAnswer(value: unknown): GolemTabAnswer {
   const parsed = parseGolemTabAnswer(value);
   return parsed.success
     ? parsed.data
-    : { ok: false, code: 'failed', error: 'The extension could not run the golem’s step.' };
+    : { ok: false, code: 'failed', error: 'The extension could not run the agent’s step.' };
 }

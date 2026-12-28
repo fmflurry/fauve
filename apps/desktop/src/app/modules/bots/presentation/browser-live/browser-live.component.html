@@ -89,9 +89,9 @@
     [attr.tabindex]="takenOver() || theatre() ? 0 : null"
     [attr.aria-label]="
       takenOver()
-        ? tr('Golem browser: click, type, and scroll here')
+        ? tr('Agent browser: click, type, and scroll here')
         : theatre()
-          ? tr('Golem browser: connecting')
+          ? tr('Agent browser: connecting')
           : null
     "
     (pointerdown)="notePointer($event)"
@@ -105,7 +105,7 @@
         #softKeys
         class="soft-keys"
         tabindex="-1"
-        [attr.aria-label]="tr('Type into the golem\'s page')"
+        [attr.aria-label]="tr('Type into the agent\'s page')"
         autocapitalize="off"
         autocomplete="off"
         autocorrect="off"
@@ -116,7 +116,7 @@
       ></textarea>
     }
     @if (frame(); as src) {
-      <img #shot [src]="src" [alt]="tr('Live view of the golem\'s browser')" draggable="false" />
+      <img #shot [src]="src" [alt]="tr('Live view of the agent\'s browser')" draggable="false" />
     } @else if (loading()) {
       <div class="skeleton" aria-busy="true"></div>
     }
@@ -131,7 +131,7 @@
     class="theatre"
     role="dialog"
     aria-modal="true"
-    [attr.aria-label]="tr('Golem browser')"
+    [attr.aria-label]="tr('Agent browser')"
     [style.top.px]="visible()?.top"
     [style.height.px]="visible()?.height"
     [style.bottom]="visible() === null ? null : 'auto'"

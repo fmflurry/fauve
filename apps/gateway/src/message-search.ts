@@ -101,7 +101,7 @@ export function createMessageSearch(dbPath: string): MessageSearch {
 
   let looking = 0;
   const askForGolem = async <Result>(request: object): Promise<Result> => {
-    if (looking >= golemsMax) throw new Error('too many golems are searching');
+    if (looking >= golemsMax) throw new Error('too many agents are searching');
     looking += 1;
     try {
       return await ask<Result>(request);

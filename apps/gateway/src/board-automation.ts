@@ -183,7 +183,7 @@ export function workItemQueue(
         current,
         current.workItemReview === 'creating'
           ? interrupted
-          : 'Cannot verify Azure DevOps or the golem assessment. ' + question,
+          : 'Cannot verify Azure DevOps or the agent assessment. ' + question,
       );
     }
   }
