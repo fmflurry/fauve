@@ -2,11 +2,11 @@
   "feature": {
     "repo": "fmflurry/fauve",
     "branch": "fix/desktop-companion-selector-layout",
-    "pr": null
+    "pr": 5
   },
-  "prs": [],
-  "wall_ms": 973000,
-  "active_ms": 130000,
+  "prs": [5],
+  "wall_ms": 1271000,
+  "active_ms": 428000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": null,
@@ -23,13 +23,13 @@
   "duration_ms": null,
   "guard_blocks": 0,
   "guards": {},
-  "review_rounds": 0,
-  "fix_rounds": 0,
+  "review_rounds": 2,
+  "fix_rounds": 1,
   "tokens": null,
   "tokens_known": 0,
-  "events": 6,
+  "events": 19,
   "first_ts": "2026-12-28T15:41:24Z",
-  "last_ts": "2026-12-28T15:57:37Z",
+  "last_ts": "2026-12-28T16:02:35Z",
   "partial": true,
   "coverage": {
     "collected": false,

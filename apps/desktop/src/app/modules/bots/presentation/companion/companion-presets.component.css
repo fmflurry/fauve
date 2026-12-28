@@ -165,6 +165,10 @@ svg {
     gap: 0.35rem;
   }
 
+  p {
+    line-height: 1.2;
+  }
+
   .draft {
     margin-bottom: 0;
   }
