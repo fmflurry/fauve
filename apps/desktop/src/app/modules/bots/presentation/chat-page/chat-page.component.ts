@@ -391,6 +391,7 @@ export class ChatPage implements AttachmentView {
   readonly modelLabel = this.facade.botModelLabel;
   readonly models = this.facade.models;
   readonly modelsLoaded = this.facade.modelsLoaded;
+  readonly loadingEfforts = this.facade.loadingEfforts;
   readonly modelsError = this.facade.modelsError;
   readonly modelsSignedOut = this.facade.modelsSignedOut;
   readonly hostSignIn = this.providerSignIn.signIn;
@@ -841,7 +842,12 @@ export class ChatPage implements AttachmentView {
     effect((onCleanup) => {
       const list = this.transcript()?.nativeElement;
       if (list !== undefined) {
-        onCleanup(watchReaderScroll(list, this.stick));
+        onCleanup(
+          watchReaderScroll(list, this.stick, () => {
+            this.measureEdges(list);
+            if (list.scrollTop < showEarlierPx) this.showEarlier();
+          }),
+        );
       }
     });
     effect((onCleanup) => {
@@ -966,16 +972,6 @@ export class ChatPage implements AttachmentView {
 
   setModel(model: string | null): void {
     this.facade.setModel(model);
-  }
-
-  onTranscriptScroll(): void {
-    const list = this.transcript()?.nativeElement;
-    if (list !== undefined) {
-      this.measureEdges(list);
-      if (list.scrollTop < showEarlierPx) {
-        this.showEarlier();
-      }
-    }
   }
 
   showEarlier(): void {

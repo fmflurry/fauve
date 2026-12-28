@@ -26,6 +26,8 @@ const face = signal<{ id: string } | null>({ id: 'moss' });
 const connections = signal<{ id: string }[]>([{ id: 'mini' }]);
 
 async function open(url = '/', load = () => Promise.resolve<typeof Companion>(Companion)) {
+  // Another suite can leave the workshop selected in this worker's storage.
+  localStorage.removeItem(entryKey);
   TestBed.configureTestingModule({
     providers: [
       provideRouter([
