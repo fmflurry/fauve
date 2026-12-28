@@ -104,17 +104,17 @@ export class SecretsSection {
 
   private grantSummary(secret: SecretView): string {
     if (secret.allGolems) {
-      return translate('All golems');
+      return translate('All agents');
     }
     const count = secret.botIds.length;
     if (count === 0) {
-      return translate('No golem');
+      return translate('No agent');
     }
-    return count === 1 ? this.golemName(secret.botIds[0]) : `${count} golems`;
+    return count === 1 ? this.golemName(secret.botIds[0]) : `${count} ${translate('agents')}`;
   }
 
   golemName(botId: string | undefined): string {
-    return this.golems().find((golem) => golem.id === botId)?.name ?? translate('its golem');
+    return this.golems().find((golem) => golem.id === botId)?.name ?? translate('its agent');
   }
 
   reference(secret: SecretView): string {

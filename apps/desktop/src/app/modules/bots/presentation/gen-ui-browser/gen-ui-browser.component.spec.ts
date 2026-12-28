@@ -206,7 +206,7 @@ describe('GenUiBrowser (ADR 0256)', () => {
     ]);
     expect(sent.join('\n')).not.toContain(password);
     expect(value.value).toBe('');
-    expect(host.textContent).toContain("Stored in this golem's vault as TASKBOARD_PASSWORD");
+    expect(host.textContent).toContain("Stored in this agent's vault as TASKBOARD_PASSWORD");
     expect(host.textContent).not.toContain(password);
   });
 
@@ -214,7 +214,7 @@ describe('GenUiBrowser (ADR 0256)', () => {
     const keepSecret = vi.fn<KeepSecret>();
     const { sent, press, host } = render({ secrets: [secrets[1]!], keepSecret });
     expect(host.querySelector('.only')?.textContent).toBe('Password');
-    expect(host.textContent).toContain("For the page this golem's browser has open");
+    expect(host.textContent).toContain("For the page this agent's browser has open");
     press('Fill');
     expect(keepSecret).not.toHaveBeenCalled();
     expect(sent[0]).toContain('{{secrets.TASKBOARD_PASSWORD}}');
@@ -294,7 +294,7 @@ describe('GenUiBrowser take control (ADR 0257)', () => {
     control.phases.set({ [botId]: 'taken_over' });
     fixture.detectChanges();
     expect(button('Take control')).toBeNull();
-    expect(host.textContent).toContain('the golem cannot drive it until you release it');
+    expect(host.textContent).toContain('the agent cannot drive it until you release it');
     button('Full screen')?.click();
     fixture.detectChanges();
     expect(control.calls).toEqual([`show ${botId}`]);

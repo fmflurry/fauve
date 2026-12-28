@@ -39,7 +39,7 @@ const signedOut: Office365SignIn = {
 function connector(overrides: Partial<ConnectorView> & Pick<ConnectorView, 'id'>): ConnectorView {
   return {
     name: overrides.id === 'office365' ? 'Microsoft 365' : 'Apple apps',
-    summary: 'Shared by every golem. It asks before each tool.',
+    summary: 'Shared by every agent. It asks before each tool.',
     serverName: overrides.id,
     enabled: false,
     available: true,

@@ -318,10 +318,10 @@ describe('SecretsSection', () => {
     const summary = (name: string): string | undefined =>
       host.querySelector(`[data-secret="${name}"] [data-secret-summary]`)?.textContent?.trim();
     expect(summary('API_KEY')).toBe('Nimbus');
-    expect(summary('OPENAI_KEY')).toBe('All golems');
-    expect(summary('NONE_YET')).toBe('No golem');
-    expect(summary('TWO')).toBe('2 golems · a.io');
-    expect(summary('MANY_SITES')).toBe('All golems · 2 sites');
+    expect(summary('OPENAI_KEY')).toBe('All agents');
+    expect(summary('NONE_YET')).toBe('No agent');
+    expect(summary('TWO')).toBe('2 agents · a.io');
+    expect(summary('MANY_SITES')).toBe('All agents · 2 sites');
     const row = host.querySelector('[data-secret="API_KEY"] [data-secret-toggle]');
     expect(row?.textContent).toContain('API_KEY');
     expect(row?.textContent).toContain('2026-11-23');

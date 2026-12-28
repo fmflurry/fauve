@@ -28,7 +28,7 @@ export function connectorDefinitions(options: {
       id: 'apple-apps',
       name: 'Apple apps',
       summary:
-        'Mail, Calendar, Contacts, Reminders, Notes, Messages, and Safari on the host Mac, for every golem. It asks before each tool.',
+        'Mail, Calendar, Contacts, Reminders, Notes, Messages, and Safari on the host Mac, for every agent. It asks before each tool.',
       serverName: appleAppsServerName,
       hostOnly: true,
       server: apple,
@@ -41,7 +41,7 @@ export function connectorDefinitions(options: {
       id: 'office365',
       name: 'Microsoft 365',
       summary:
-        'Outlook mail, calendar, contacts, and OneDrive on your Microsoft 365 account, for every golem. It asks before each tool.',
+        'Outlook mail, calendar, contacts, and OneDrive on your Microsoft 365 account, for every agent. It asks before each tool.',
       serverName: office365ServerName,
       hostOnly: false,
       server: office365Server,

@@ -108,14 +108,14 @@ export function missingVisual(
   if (language === 'fr') {
     const reason = {
       denied: ' L’action dans le navigateur a été refusée.',
-      unavailable: ' Le navigateur du golem est indisponible pour cette demande.',
+      unavailable: ' Le navigateur de l’agent est indisponible pour cette demande.',
       available: '',
     };
     return `Aucune ${map ? 'carte' : 'image'} n’a été jointe à cette réponse.${reason[browser]}`;
   }
   const reason = {
     denied: ' The browser action was denied.',
-    unavailable: ' The golem’s browser is unavailable for this request.',
+    unavailable: ' The agent’s browser is unavailable for this request.',
     available: '',
   };
   return `No ${map ? 'map' : 'image'} was attached to this reply.${reason[browser]}`;

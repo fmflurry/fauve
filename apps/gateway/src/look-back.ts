@@ -85,7 +85,7 @@ export const lookBackTools = [
 ] as const;
 
 export const lookBackInstruction = (scope: LookBackScope): string =>
-  `You can look back. search_messages of fauve-bots finds every earlier message word for word${scope === 'everything' ? ', in your chat, in the chats of the other golems that are not shared, in the channels and on the boards' : ' of this chat, in every session, open or closed'}, and read_message gives one in full. When the owner speaks of something said, sent or shown before and you do not see it, search before you answer. If the first search finds nothing, try other words, then the time alone. Never ask the owner to send again what you can find, and never say that something is lost before you have searched.`;
+  `You can look back. search_messages of fauve-bots finds every earlier message word for word${scope === 'everything' ? ', in your chat, in the chats of the other agents that are not shared, in the channels and on the boards' : ' of this chat, in every session, open or closed'}, and read_message gives one in full. When the owner speaks of something said, sent or shown before and you do not see it, search before you answer. If the first search finds nothing, try other words, then the time alone. Never ask the owner to send again what you can find, and never say that something is lost before you have searched.`;
 
 const pad = (value: number): string => String(value).padStart(2, '0');
 

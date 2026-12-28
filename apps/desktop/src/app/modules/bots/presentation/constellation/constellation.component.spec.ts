@@ -58,10 +58,10 @@ describe('ConstellationView', () => {
     expect(root.querySelectorAll('g.node.project')).toHaveLength(2);
     expect(root.querySelectorAll('g.node.golem')).toHaveLength(2);
     expect(root.querySelectorAll('.links line')).toHaveLength(3);
-    expect(node(fixture, 'Golem Bob').classList).toContain('bridge');
-    expect(node(fixture, 'Golem Ada').classList).not.toContain('bridge');
+    expect(node(fixture, 'Agent Bob').classList).toContain('bridge');
+    expect(node(fixture, 'Agent Ada').classList).not.toContain('bridge');
     expect(node(fixture, 'Project Shop').getAttribute('aria-label')).toBe(
-      'Project Shop: 3 active cards, 2 golems',
+      'Project Shop: 3 active cards, 2 agents',
     );
     expect(root.querySelector('svg')?.getAttribute('viewBox')).toMatch(/^-?[\d.]+ -?[\d.]+ /);
   });
@@ -73,7 +73,7 @@ describe('ConstellationView', () => {
     fixture.componentInstance.projectPicked.subscribe((id) => projects.push(id));
     fixture.componentInstance.golemPicked.subscribe((id) => picked.push(id));
     node(fixture, 'Project Blog').dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    node(fixture, 'Golem Ada').dispatchEvent(
+    node(fixture, 'Agent Ada').dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
     );
     expect(projects).toEqual(['blog']);

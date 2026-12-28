@@ -85,7 +85,7 @@ export async function runNoteTurn(
     deps.store.deleteMessage(assistantId);
     return true;
   }
-  const name = deps.store.getBot(botId)?.name ?? 'Golem';
+  const name = deps.store.getBot(botId)?.name ?? 'Agent';
   deps.notify?.({
     title: name,
     body: assistant,

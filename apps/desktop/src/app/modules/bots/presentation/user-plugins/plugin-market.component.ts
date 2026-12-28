@@ -33,7 +33,7 @@ import { UserPluginsFacade } from '@/modules/bots/application/facades/user-plugi
         } @else if (review() === m) {
           <p>{{ tr('Fields · {0}', labels(m.fields)) }}</p>
           <fauve-plugin-import-review #checks [manifest]="m" [expanded]="true" />
-          <p>{{ tr('Local installation without data or golem access.') }}</p>
+          <p>{{ tr('Local installation without data or agent access.') }}</p>
           <div class="bar">
             <button
               class="primary"

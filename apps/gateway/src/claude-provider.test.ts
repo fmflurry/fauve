@@ -115,7 +115,7 @@ describe('claude code provider', () => {
       provider().complete({ botName: 'Nimbus', messages: [{ role: 'user', content: 'hello' }] }),
     );
     expect(reply).toBe(
-      '[You are Nimbus, a golem in Fauve, a personal multi-golem assistant app. You run on a private host and chat through the desktop or phone app. Reply in a natural, conversational way.] hello',
+      '[You are Nimbus, an agent in Fauve, a personal multi-agent assistant app. You run on a private host and chat through the desktop or phone app. Reply in a natural, conversational way.] hello',
     );
     expect(provider().label).toBe('Claude · sonnet · medium');
     expect(provider().labelFor('opus')).toBe('Claude · opus · medium');
@@ -131,7 +131,7 @@ describe('claude code provider', () => {
     }
     expect(chunks[0]).toEqual({ kind: 'status', text: 'Working through it' });
     expect(chunks.slice(1).join('')).toBe(
-      '[You are Nimbus, a golem in Fauve, a personal multi-golem assistant app. You run on a private host and chat through the desktop or phone app. Reply in a natural, conversational way.] THINK',
+      '[You are Nimbus, an agent in Fauve, a personal multi-agent assistant app. You run on a private host and chat through the desktop or phone app. Reply in a natural, conversational way.] THINK',
     );
   });
 
@@ -145,10 +145,10 @@ describe('claude code provider', () => {
       }),
     );
     expect(reply).toBe(
-      `[You are Nimbus, a golem in Fauve, a personal multi-golem assistant app. You run on a private host and chat through the desktop or phone app. Reply in a natural, conversational way.\n\n${deviceOriginInstruction}\n\nAbout you from Golem settings: A cheerful weather nerd.\n\n${statusInstruction}\n\n${toolBatchingInstruction}\n\n${memoryInstruction}\n\n${learnSkillInstruction}\n\n${chatContentInstruction}\n\n${verifyInstruction}\n\n${interfaceInstruction}\n\n${manualInstruction}\n\nMemory: likes rain] SYSTEM`,
+      `[You are Nimbus, an agent in Fauve, a personal multi-agent assistant app. You run on a private host and chat through the desktop or phone app. Reply in a natural, conversational way.\n\n${deviceOriginInstruction}\n\nAbout you from Agent settings: A cheerful weather nerd.\n\n${statusInstruction}\n\n${toolBatchingInstruction}\n\n${memoryInstruction}\n\n${learnSkillInstruction}\n\n${chatContentInstruction}\n\n${verifyInstruction}\n\n${interfaceInstruction}\n\n${manualInstruction}\n\nMemory: likes rain] SYSTEM`,
     );
     expect(botIntro({ botName: 'Nimbus', botDescription: ' ' })).toBe(
-      `You are Nimbus, a golem in Fauve, a personal multi-golem assistant app. You run on a private host and chat through the desktop or phone app. Reply in a natural, conversational way.\n\n${deviceOriginInstruction}\n\n${statusInstruction}\n\n${toolBatchingInstruction}\n\n${memoryInstruction}\n\n${learnSkillInstruction}\n\n${chatContentInstruction}\n\n${verifyInstruction}\n\n${interfaceInstruction}\n\n${manualInstruction}`,
+      `You are Nimbus, an agent in Fauve, a personal multi-agent assistant app. You run on a private host and chat through the desktop or phone app. Reply in a natural, conversational way.\n\n${deviceOriginInstruction}\n\n${statusInstruction}\n\n${toolBatchingInstruction}\n\n${memoryInstruction}\n\n${learnSkillInstruction}\n\n${chatContentInstruction}\n\n${verifyInstruction}\n\n${interfaceInstruction}\n\n${manualInstruction}`,
     );
   });
 

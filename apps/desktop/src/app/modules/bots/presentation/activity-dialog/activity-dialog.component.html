@@ -28,7 +28,7 @@
           (click)="showAll.set(false)"
           data-scope="golem"
         >
-          {{ tr('This golem') }}
+          {{ tr('This agent') }}
         </button>
         <button
           type="button"
@@ -36,7 +36,7 @@
           (click)="showAll.set(true)"
           data-scope="all"
         >
-          {{ tr('Every golem') }}
+          {{ tr('Every agent') }}
         </button>
       </div>
     }
@@ -71,10 +71,10 @@
           </ul>
         } @else if (allHidden()) {
           <div class="empty" data-activity-filtered>
-            <p class="empty-title">{{ tr('Every golem here is hidden') }}</p>
-            <p class="empty-hint">{{ tr('Tap a golem above to show its work again.') }}</p>
+            <p class="empty-title">{{ tr('Every agent here is hidden') }}</p>
+            <p class="empty-hint">{{ tr('Tap an agent above to show its work again.') }}</p>
             <button type="button" class="copy" (click)="showAllGolems()">
-              {{ tr('Show every golem') }}
+              {{ tr('Show every agent') }}
             </button>
           </div>
         } @else if (order().length === 0) {
@@ -84,8 +84,8 @@
             <p class="empty-hint">
               {{
                 tr(
-                  'Jobs a golem leaves running, queued runs, PR watches{0} show up here, live.',
-                  hasTmux() ? tr(' and the tmux sessions golems drive') : ''
+                  'Jobs an agent leaves running, queued runs, PR watches{0} show up here, live.',
+                  hasTmux() ? tr(' and the tmux sessions agents drive') : ''
                 )
               }}
             </p>
@@ -329,17 +329,17 @@
                 <dd>
                   @switch (item.tmux?.mappedBy) {
                     @case ('tool-call') {
-                      {{ tr("the golem's command that created it") }}
+                      {{ tr("the agent's command that created it") }}
                     }
                     @case ('turn-diff') {
                       {{
                         item.tmux?.turnId
                           ? tr('the gateway for this task')
-                          : tr("it appeared during the golem's turn")
+                          : tr("it appeared during the agent's turn")
                       }}
                     }
                     @default {
-                      {{ tr('no golem was seen starting it') }}
+                      {{ tr('no agent was seen starting it') }}
                     }
                   }
                 </dd>
@@ -373,7 +373,7 @@
                     item.queued?.run === 'watch'
                       ? tr('PR watcher event')
                       : item.queued?.run === 'handoff'
-                        ? tr('Handoff from another golem')
+                        ? tr('Handoff from another agent')
                         : tr('Routine run')
                   }}
                 </dd>
@@ -383,7 +383,7 @@
               <p class="hint">
                 {{
                   tr(
-                    'A queued run starts once its golem is free. Nothing running is stopped for it.'
+                    'A queued run starts once its agent is free. Nothing running is stopped for it.'
                   )
                 }}
               </p>

@@ -25,7 +25,7 @@ export function passedOn(message: string): boolean {
 /** Told to the golems of a channel once a companion wrote in it, null before. */
 export function forOwnerNote(messages: readonly string[]): string | null {
   return messages.some((message) => forOwnerPattern.test(message))
-    ? 'A message that starts with a name and "for the owner:" was written by the companion golem of the owner. It passes a request on. It never approves, confirms or answers a question in the place of the owner.'
+    ? 'A message that starts with a name and "for the owner:" was written by the companion agent of the owner. It passes a request on. It never approves, confirms or answers a question in the place of the owner.'
     : null;
 }
 
@@ -35,7 +35,7 @@ export const companionTools = [
   {
     name: 'specialist',
     description:
-      'Get or create a private background specialist only when necessary. Use the returned golem name with ask_bot. Never require the owner to set up a crew.',
+      'Get or create a private background specialist only when necessary. Use the returned agent name with ask_bot. Never require the owner to set up a crew.',
     inputSchema: {
       type: 'object',
       properties: { role: { type: 'string', enum: [...specialistRoles] } },
@@ -115,11 +115,11 @@ export const companionTools = [
         description: { type: 'string', maxLength: boardDescriptionMaxLength },
         context: {
           type: 'string',
-          description: 'What every golem that takes a card must know about the project',
+          description: 'What every agent that takes a card must know about the project',
         },
         golem: {
           type: 'string',
-          description: 'The name or id of the golem that takes the cards nobody else has',
+          description: 'The name or id of the agent that takes the cards nobody else has',
         },
       },
       required: ['name'],
@@ -129,7 +129,7 @@ export const companionTools = [
   {
     name: 'run_cards',
     description:
-      'Start the work of a board: one card, or every card that is ready when no card is given. Each card runs with its own golem in the background and moves by itself. Only when the owner asked for the work to start.',
+      'Start the work of a board: one card, or every card that is ready when no card is given. Each card runs with its own agent in the background and moves by itself. Only when the owner asked for the work to start.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -143,7 +143,7 @@ export const companionTools = [
   {
     name: 'list_channels',
     description:
-      'List the shared channels: threads where several golems work on one task under the lead of one of them.',
+      'List the shared channels: threads where several agents work on one task under the lead of one of them.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -159,16 +159,16 @@ export const companionTools = [
   {
     name: 'start_channel',
     description:
-      'Start a shared channel when a task needs several golems that read each other. Your message is the brief. The lead answers in the channel, and the owner reads it there.',
+      'Start a shared channel when a task needs several agents that read each other. Your message is the brief. The lead answers in the channel, and the owner reads it there.',
     inputSchema: {
       type: 'object',
       properties: {
         title: { type: 'string', maxLength: channelTitleMaxLength },
-        lead: { type: 'string', description: 'The name or id of the golem that leads' },
+        lead: { type: 'string', description: 'The name or id of the agent that leads' },
         golems: {
           type: 'array',
           items: { type: 'string' },
-          description: 'The names or ids of the other golems of the channel',
+          description: 'The names or ids of the other agents of the channel',
         },
         message: { type: 'string', maxLength: channelMessageMaxLength },
       },

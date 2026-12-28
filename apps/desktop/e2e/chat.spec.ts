@@ -101,12 +101,12 @@ test('shows the built-in Medic and the connection status', async ({ page }) => {
   await expect(page).toHaveTitle('Fauve');
   await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Create golem' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Create agent' })).toHaveCount(0);
   await page.getByLabel('Gateway URL').fill(gatewayUrl);
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
   await expect(page.locator('aside').getByText('Medic', { exact: true })).toBeVisible();
-  await expect(page.getByText('No golems yet, create one')).toHaveCount(0);
+  await expect(page.getByText('No agents yet, create one')).toHaveCount(0);
   await expect(page.locator('.server-status')).toContainText(gatewayHost);
   await expect(page.locator('.dot.live')).toHaveAttribute('aria-label', 'Connected');
   await expect(
@@ -161,14 +161,14 @@ test('resizes, hides, searches, pins, and marks a bot unread', async ({ page }) 
     .filter({ has: page.getByRole('button', { name: cedar, exact: true }) })
     .locator('.tag');
   await expect(cedarTag).toHaveText('Tree facts');
-  await page.getByLabel('Search golems').fill('ced');
+  await page.getByLabel('Search agents').fill('ced');
   await expect(page.getByRole('button', { name: cedar, exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: maple, exact: true })).toBeHidden();
-  await page.getByLabel('Search golems').fill('');
+  await page.getByLabel('Search agents').fill('');
 
   const pinSaved = layoutSaved(page);
   await page.getByRole('button', { name: `Pin ${maple}`, exact: true }).click();
-  const pinned = page.getByRole('region', { name: 'Pinned golems' });
+  const pinned = page.getByRole('region', { name: 'Pinned agents' });
   await expect(pinned.getByRole('button', { name: maple, exact: true })).toBeVisible();
   await pinSaved;
   await page.reload();
@@ -192,7 +192,7 @@ test('resizes, hides, searches, pins, and marks a bot unread', async ({ page }) 
   ).toBeVisible();
 
   await page.getByRole('button', { name: `Set description for ${cedar}`, exact: true }).click();
-  const descriptionField = page.getByLabel('Golem description', { exact: true });
+  const descriptionField = page.getByLabel('Agent description', { exact: true });
   await expect(descriptionField).toHaveValue('Tree facts');
   await descriptionField.fill('Forest notes');
   const saved = page.waitForResponse(
@@ -621,10 +621,10 @@ test('replaces the browser menu with a menu for what was right-clicked', async (
   await expect(menu.getByRole('menuitem', { name: 'Pin', exact: true })).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: 'Move up' })).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: 'Set description' })).toBeVisible();
-  await expect(menu.getByRole('menuitem').last()).toHaveText('Delete golem…');
+  await expect(menu.getByRole('menuitem').last()).toHaveText('Delete agent…');
   await menu.getByRole('menuitem', { name: 'Pin', exact: true }).click();
   await expect(menu).toHaveCount(0);
-  const pinned = page.getByRole('region', { name: 'Pinned golems' });
+  const pinned = page.getByRole('region', { name: 'Pinned agents' });
   await expect(pinned.getByRole('heading', { name: 'Pinned' })).toBeVisible();
   await expect(pinned.getByRole('button', { name: 'Willow', exact: true })).toBeVisible();
   await pinned.getByRole('button', { name: 'Willow', exact: true }).click({ button: 'right' });
@@ -978,9 +978,9 @@ test('denies a sandbox write from the approval card', async ({ page }) => {
   await page.getByRole('button', { name: 'Send' }).click();
   const card = page.getByRole('region', { name: /^Approval: / });
   await expect(card).toBeVisible();
-  await page.getByRole('button', { name: 'Show golem panel' }).click();
+  await page.getByRole('button', { name: 'Show agent panel' }).click();
   await expect(
-    page.getByRole('region', { name: 'Golem panel' }).getByRole('button', { name: /^Approvals/ }),
+    page.getByRole('region', { name: 'Agent panel' }).getByRole('button', { name: /^Approvals/ }),
   ).toHaveCount(0);
   await card.getByRole('button', { name: 'Deny' }).click();
   await expect(
@@ -1053,11 +1053,11 @@ test('shows a fact saved for every golem where its Memory saved row leads', asyn
   const card = page.getByRole('region', { name: /^Approval: / });
   await card.getByRole('button', { name: 'Approve once' }).click();
   await main.getByRole('button', { name: 'Memory saved. Open memory' }).click();
-  const panel = page.getByRole('region', { name: 'Golem panel' });
-  const shared = panel.getByRole('list', { name: 'Shared by every golem' });
+  const panel = page.getByRole('region', { name: 'Agent panel' });
+  const shared = panel.getByRole('list', { name: 'Shared by every agent' });
   await expect(shared.getByText(fact, { exact: true })).toBeVisible();
 
-  await panel.getByRole('button', { name: 'Golem settings', exact: true }).click();
+  await panel.getByRole('button', { name: 'Agent settings', exact: true }).click();
   const row = panel.locator('.bot-settings').getByRole('button', { name: /^Memory/ });
   await expect(row).toContainText(/\d+ shared/);
   await row.click();
@@ -1069,8 +1069,8 @@ test('shows a fact saved for every golem where its Memory saved row leads', asyn
 test('saves memory and takes over the browser after approval', async ({ page }) => {
   await connectDefault(page);
   await createNamedBot(page, 'Atlas');
-  await page.getByRole('button', { name: 'Show golem panel' }).click();
-  const panel = page.getByRole('region', { name: 'Golem panel' });
+  await page.getByRole('button', { name: 'Show agent panel' }).click();
+  const panel = page.getByRole('region', { name: 'Agent panel' });
   await panel.getByRole('button', { name: /^Model/ }).click();
   await expect(page.locator('#fauve-model-menu')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -1083,7 +1083,7 @@ test('saves memory and takes over the browser after approval', async ({ page }) 
   await expect(levels).toBeHidden();
   await expect(notifications).toContainText('Sparse');
   await panel.getByRole('button', { name: /^Memory/ }).click();
-  await expect(panel.getByRole('list', { name: 'Only this golem' })).toContainText(
+  await expect(panel.getByRole('list', { name: 'Only this agent' })).toContainText(
     'Nothing here yet',
   );
 
@@ -1116,7 +1116,7 @@ test('saves memory and takes over the browser after approval', async ({ page }) 
     'aria-pressed',
     'true',
   );
-  await panel.getByRole('button', { name: 'Golem settings', exact: true }).click();
+  await panel.getByRole('button', { name: 'Agent settings', exact: true }).click();
   await panel.getByRole('button', { name: /^Browser/ }).click();
   await expect(panel).toContainText('running');
   const live = panel.locator('fauve-browser-live');
@@ -1125,7 +1125,7 @@ test('saves memory and takes over the browser after approval', async ({ page }) 
   await expect(live.getByRole('status')).toContainText('restart the gateway');
   await expect(live.locator('.skeleton')).toHaveCount(0);
   await panel.getByRole('button', { name: 'Take over' }).click();
-  const window = page.getByRole('dialog', { name: 'Golem browser' });
+  const window = page.getByRole('dialog', { name: 'Agent browser' });
   await expect(window).toBeVisible();
   for (const label of ['Back', 'Forward', 'Reload', 'Address', 'Exit full screen']) {
     await expect(window.getByLabel(label, { exact: true })).toBeVisible();
@@ -1137,12 +1137,12 @@ test('saves memory and takes over the browser after approval', async ({ page }) 
   await window.getByRole('button', { name: 'Exit full screen' }).click();
   await expect(window).toHaveCount(0);
   await panel.getByRole('button', { name: 'Full screen' }).click();
-  await expect(page.getByRole('dialog', { name: 'Golem browser' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Agent browser' })).toBeVisible();
   await page
-    .getByRole('dialog', { name: 'Golem browser' })
+    .getByRole('dialog', { name: 'Agent browser' })
     .getByRole('button', { name: 'Release' })
     .click();
-  await expect(page.getByRole('dialog', { name: 'Golem browser' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Agent browser' })).toHaveCount(0);
   await expect(panel).toContainText('running');
 });
 
@@ -1162,8 +1162,8 @@ test('deletes the files ticked in a golem’s Files tab, a picture among them', 
   writeFileSync(path.join(workspace, 'notes.md'), '# keep me');
   writeFileSync(path.join(workspace, 'report.bin'), Buffer.from([0, 1, 2, 3]));
 
-  await page.getByRole('button', { name: 'Show golem panel' }).click();
-  const panel = page.getByRole('region', { name: 'Golem panel' });
+  await page.getByRole('button', { name: 'Show agent panel' }).click();
+  const panel = page.getByRole('region', { name: 'Agent panel' });
   await panel.getByRole('button', { name: /^Files/ }).click();
   await panel.getByLabel('Select emu-screen.png').check();
   await panel.getByLabel('Select report.bin').check();
@@ -1183,7 +1183,7 @@ test('deletes the files ticked in a golem’s Files tab, a picture among them', 
 test('creates a routine and sends a message after approval', async ({ page }) => {
   await connectDefault(page);
   await createNamedBot(page, 'Relay');
-  await page.getByRole('button', { name: 'Show golem panel' }).click();
+  await page.getByRole('button', { name: 'Show agent panel' }).click();
   await page.getByRole('button', { name: /^Routines/ }).click();
   const routines = page.getByRole('region', { name: 'Routines' });
   await expect(routines).toContainText('No routines');
@@ -1312,7 +1312,7 @@ test('keeps a message sent while the server is offline and sends it when it is b
   await page.getByRole('button', { name: 'Send' }).click();
   const main = page.getByRole('main');
   await expect(main.getByText('Not sent yet: waiting for the server')).toBeVisible();
-  await expect(page.getByText("is offline. Golems on this server can't reply")).toBeVisible();
+  await expect(page.getByText("is offline. Agents on this server can't reply")).toBeVisible();
 
   offline = false;
   await expect(main.getByText('Echo: hello later', { exact: true })).toBeVisible({
@@ -1325,8 +1325,8 @@ test('keeps a message sent while the server is offline and sends it when it is b
 test('edits the server settings, which hold what every bot shares', async ({ page }) => {
   await connectDefault(page);
   await createNamedBot(page, 'Quill');
-  await page.getByRole('button', { name: 'Show golem panel' }).click();
-  const panel = page.getByRole('region', { name: 'Golem panel' });
+  await page.getByRole('button', { name: 'Show agent panel' }).click();
+  const panel = page.getByRole('region', { name: 'Agent panel' });
   await expect(panel.getByRole('button', { name: /^Memory/ })).toBeVisible();
   await expect(panel.getByRole('button', { name: /^Shared memory/ })).toHaveCount(0);
 
@@ -1360,7 +1360,7 @@ test('edits the server settings, which hold what every bot shares', async ({ pag
   await page.getByRole('button', { name: 'This server', exact: true }).click();
   await identity.click();
   await expect(page.getByLabel('Display name')).toHaveValue(macMini);
-  await page.getByRole('button', { name: 'Shared by every golem', exact: true }).click();
+  await page.getByRole('button', { name: 'Shared by every agent', exact: true }).click();
 
   const shared = page.getByRole('button', { name: /^Shared memory/ });
   await shared.click();
@@ -1417,7 +1417,7 @@ test('drags a bot into a section, and it stays there after a reload', async ({ p
   await page.getByLabel('Section name').fill(section);
   await page.getByRole('button', { name: 'Create section' }).click();
   const target = page.getByRole('region', { name: section, exact: true });
-  await expect(target.getByText('Drop a golem here')).toBeVisible();
+  await expect(target.getByText('Drop an agent here')).toBeVisible();
 
   await dragIntoSection(page, bot, target);
   await expect(target.getByRole('button', { name: bot, exact: true })).toBeVisible();
@@ -1444,7 +1444,7 @@ test('scrolls the sidebar to a section out of view while a bot is dragged', asyn
   await page.getByLabel('Section name').fill(section);
   await page.getByRole('button', { name: 'Create section' }).click();
   const target = page.getByRole('region', { name: section, exact: true });
-  await expect(target.getByText('Drop a golem here')).toBeVisible();
+  await expect(target.getByText('Drop an agent here')).toBeVisible();
 
   const foot = page.locator('#fauve-side-panel .sidebar-foot');
   const footHeight = (await foot.boundingBox())?.height ?? 0;
@@ -1475,7 +1475,7 @@ test('keeps the sidebar live after a section is folded while its bot is dragged'
   await page.getByLabel('Section name').fill(section);
   await page.getByRole('button', { name: 'Create section' }).click();
   const target = page.getByRole('region', { name: section, exact: true });
-  await expect(target.getByText('Drop a golem here')).toBeVisible();
+  await expect(target.getByText('Drop an agent here')).toBeVisible();
   await dragIntoSection(page, bot, target);
   const row = target.getByRole('button', { name: bot, exact: true });
   await expect(row).toBeVisible();
@@ -1507,7 +1507,7 @@ test('deletes a bot after asking, and keeps Medic', async ({ page }) => {
   await createNamedBot(page, bot);
   const menu = page.getByRole('menu');
   await page.getByRole('button', { name: bot, exact: true }).click({ button: 'right' });
-  await menu.getByRole('menuitem', { name: 'Delete golem…' }).click();
+  await menu.getByRole('menuitem', { name: 'Delete agent…' }).click();
   const dialog = page.getByRole('alertdialog', { name: `Delete ${bot}?` });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
@@ -1516,14 +1516,14 @@ test('deletes a bot after asking, and keeps Medic', async ({ page }) => {
   await expect(page.getByRole('button', { name: bot, exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: bot, exact: true }).click({ button: 'right' });
-  await menu.getByRole('menuitem', { name: 'Delete golem…' }).click();
+  await menu.getByRole('menuitem', { name: 'Delete agent…' }).click();
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByRole('button', { name: bot, exact: true })).toHaveCount(0);
   await page.reload();
   await expect(page.locator('aside').getByText(bot, { exact: true })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Medic', exact: true }).click({ button: 'right' });
-  await expect(menu.getByRole('menuitem', { name: 'Delete golem…' })).toHaveCount(0);
+  await expect(menu.getByRole('menuitem', { name: 'Delete agent…' })).toHaveCount(0);
   await page.keyboard.press('Escape');
 });
 
@@ -1532,7 +1532,7 @@ test('drags a bot into an empty Pinned list', async ({ page }) => {
   const run = `${test.info().repeatEachIndex}.${test.info().retry}`;
   const bot = `Lodestar ${run}`;
   await createNamedBot(page, bot);
-  const pinned = page.getByRole('region', { name: 'Pinned golems' });
+  const pinned = page.getByRole('region', { name: 'Pinned agents' });
   const names = await pinned
     .locator('li .row')
     .evaluateAll((rows) => rows.map((row) => row.getAttribute('aria-label') ?? ''));
@@ -1560,7 +1560,7 @@ test('drags a bot into an empty Pinned list', async ({ page }) => {
   await page.mouse.move(from.x + 30, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(from.x + 30, from.y + from.height / 2 + 10, { steps: 5 });
-  await expect(pinned.getByText('Drop a golem here to pin it')).toBeVisible();
+  await expect(pinned.getByText('Drop an agent here to pin it')).toBeVisible();
   const to = await pinned.locator('ul').boundingBox();
   if (to === null) {
     throw new Error('the Pinned list should show during the drag');
@@ -1574,7 +1574,7 @@ test('drags a bot into an empty Pinned list', async ({ page }) => {
   await page.reload();
   await expect(
     page
-      .getByRole('region', { name: 'Pinned golems' })
+      .getByRole('region', { name: 'Pinned agents' })
       .getByRole('button', { name: bot, exact: true }),
   ).toBeVisible();
 });
@@ -1592,7 +1592,7 @@ test('a long skill list scrolls in the panel, not the whole window', async ({ pa
     expect(saved.every((response) => response.ok())).toBe(true);
     await connectDefault(page);
     await createNamedBot(page, `Tall ${test.info().retry}`);
-    await page.getByRole('button', { name: 'Show golem panel' }).click();
+    await page.getByRole('button', { name: 'Show agent panel' }).click();
     const panel = page.locator('fauve-bot-panel');
     await panel.getByRole('button', { name: /^Skills/ }).click();
     await panel.getByText(/^Other skills in the library/).click();
@@ -1610,15 +1610,15 @@ test('a long skill list scrolls in the panel, not the whole window', async ({ pa
 test('resizes the golem panel from its left edge across tabs and reloads', async ({ page }) => {
   await connectDefault(page);
   await createNamedBot(page, `Divider ${test.info().retry}`);
-  await page.getByRole('button', { name: /^Golem: Divider/ }).click();
+  await page.getByRole('button', { name: /^Agent: Divider/ }).click();
   await page.locator('.golem-menu button').filter({ hasText: 'Browser control' }).click();
   const panel = page.locator('fauve-bot-panel');
-  const handle = page.getByRole('separator', { name: 'Resize golem panel' });
+  const handle = page.getByRole('separator', { name: 'Resize agent panel' });
   await expect(panel).toHaveCSS('width', '320px');
   await expect(handle).toBeVisible();
   const box = await panel.boundingBox();
   if (!box) {
-    throw new Error('Missing golem panel');
+    throw new Error('Missing agent panel');
   }
   const x = box.x + 2;
   const y = box.y + box.height - 30;
@@ -1627,7 +1627,7 @@ test('resizes the golem panel from its left edge across tabs and reloads', async
   await page.mouse.move(x - 180, y);
   await page.mouse.up();
   await expect(panel).toHaveCSS('width', '500px');
-  await panel.getByRole('button', { name: 'Golem settings' }).click();
+  await panel.getByRole('button', { name: 'Agent settings' }).click();
   await expect(handle).toHaveAttribute('aria-valuenow', '500');
   await page.reload();
   await expect(panel).toHaveCSS('width', '500px');
@@ -1639,9 +1639,9 @@ test('resizes the golem panel from its left edge across tabs and reloads', async
   await page.setViewportSize({ width: 740, height: 720 });
   await expect(page.locator('main')).toHaveCSS('width', '240px');
   await expect(panel).toHaveCSS('width', '280px');
-  await page.getByRole('button', { name: 'Hide golem panel' }).click();
+  await page.getByRole('button', { name: 'Hide agent panel' }).click();
   await expect(handle).toHaveCount(0);
-  await page.getByRole('button', { name: 'Show golem panel' }).click();
+  await page.getByRole('button', { name: 'Show agent panel' }).click();
   await page.getByRole('separator', { name: 'Resize side panel' }).press('Enter');
   await page.setViewportSize({ width: 1280, height: 760 });
   await expect(panel).toHaveCSS('width', '500px');
@@ -1669,13 +1669,13 @@ test('on a phone, the golem panel scrolls and closes', async ({ page }) => {
   });
   expect(saved.ok()).toBe(true);
 
-  const golemTab = page.getByRole('button', { name: new RegExp(`^Golem: ${name}`) });
+  const golemTab = page.getByRole('button', { name: new RegExp(`^Agent: ${name}`) });
   const panel = page.locator('fauve-bot-panel');
   await golemTab.click();
   await page.locator('.golem-menu button').filter({ hasText: 'Settings' }).click();
   await panel.getByRole('button', { name: /^Memory/ }).click();
   await expect(panel).toBeVisible();
-  await expect(page.getByRole('separator', { name: 'Resize golem panel' })).toHaveCount(0);
+  await expect(page.getByRole('separator', { name: 'Resize agent panel' })).toHaveCount(0);
   await expect(panel.getByText('Note 0', { exact: true })).toBeVisible();
   const scrolled = await panel.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
@@ -1683,7 +1683,7 @@ test('on a phone, the golem panel scrolls and closes', async ({ page }) => {
   });
   expect(scrolled).toBe(true);
   await panel.evaluate((el) => (el.scrollTop = 0));
-  await page.getByRole('button', { name: 'Close golem panel' }).click();
+  await page.getByRole('button', { name: 'Close agent panel' }).click();
   await expect(panel).toHaveCount(0);
   await golemTab.click();
   await page.locator('.golem-menu button').filter({ hasText: 'Memory' }).click();
@@ -1705,21 +1705,21 @@ test('on a phone, the golem list is home and a golem opens its chat over it', as
   await page.setViewportSize({ width: 390, height: 664 });
   await connectDefault(page);
   const home = page.locator('aside');
-  const title = page.getByRole('heading', { name: 'Golems', level: 1 });
+  const title = page.getByRole('heading', { name: 'Agents', level: 1 });
   await expect(title).toHaveClass(/\bsr-only\b/);
-  await expect(home.getByRole('link', { name: 'Golems', exact: true })).toBeVisible();
+  await expect(home.getByRole('link', { name: 'Agents', exact: true })).toBeVisible();
   await expect(page.locator('nav.rail[aria-label="Navigation"]')).toHaveCount(0);
   await expect(home.getByRole('button', { name: 'Providers' })).toBeVisible();
   await expect(home.getByRole('link', { name: 'Settings' })).toBeVisible();
   const name = `Homebound ${test.info().retry}`;
   await createNamedBot(page, name);
   await expect(home).toHaveCount(0);
-  await expect(page.getByRole('button', { name: new RegExp(`^Golem: ${name}`) })).toBeVisible();
-  await page.getByRole('button', { name: 'Back to golems' }).click();
+  await expect(page.getByRole('button', { name: new RegExp(`^Agent: ${name}`) })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to agents' }).click();
   await expect(title).toBeFocused();
   await home.getByRole('button', { name, exact: true }).last().click();
   await page.reload();
-  await expect(home.getByRole('link', { name: 'Golems', exact: true })).toBeVisible();
+  await expect(home.getByRole('link', { name: 'Agents', exact: true })).toBeVisible();
   await expect(title).toBeAttached();
 });
 
@@ -1748,8 +1748,8 @@ test.describe('on a touch phone', () => {
       (actions?.y ?? 0) + (actions?.height ?? 0) / 2,
     );
     await expect(home).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /^Golem: Medic/ })).toBeVisible();
-    await page.getByRole('button', { name: 'Back to golems' }).click();
+    await expect(page.getByRole('button', { name: /^Agent: Medic/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Back to agents' }).click();
     await expect(home.locator('li.selected .row-actions')).toHaveCSS('opacity', '1');
     await expect(home.locator('li.selected .row-actions')).toHaveCSS('pointer-events', 'auto');
   });
@@ -1885,9 +1885,9 @@ test.describe('on a touch phone', () => {
     await expect(message).not.toHaveClass(/swiping/);
     const transcript = page.locator('.transcript');
     await swipe(transcript, 120, 360);
-    await expect(page.getByRole('button', { name: 'Back to golems' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Back to agents' })).toBeVisible();
     await swipe(transcript, 4, 300);
-    await expect(page.getByRole('heading', { name: 'Golems', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Agents', level: 1 })).toBeVisible();
   });
 
   test('the photo button offers the camera and the library, and a large photo still goes', async ({
@@ -1983,7 +1983,7 @@ test.describe('on a touch phone', () => {
     await finger({ x: (box?.x ?? 0) + 12, y }, (box?.x ?? 0) + 140);
     await expect(page.locator('.reply-bar')).toContainText('touch me');
     await finger({ x: 6, y: y + 60 }, 320);
-    await expect(page.getByRole('heading', { name: 'Golems', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Agents', level: 1 })).toBeVisible();
   });
 });
 
@@ -2036,7 +2036,7 @@ test('the golem tab offers open tabs, the browser and the settings, and a routin
   await connectDefault(page);
   const name = `Runner ${test.info().repeatEachIndex}.${test.info().retry}`;
   await createNamedBot(page, name);
-  const golemTab = page.getByRole('button', { name: /^Golem: Runner/ });
+  const golemTab = page.getByRole('button', { name: /^Agent: Runner/ });
   await golemTab.click();
   const menu = page.locator('.golem-menu button');
   await expect(menu).toHaveText([/Browser control/, /Settings/]);
@@ -2224,14 +2224,14 @@ test('picks each fallback agent, model, and effort in the server settings', asyn
     await page.getByRole('button', { name: 'This server', exact: true }).click();
     await page.getByRole('button', { name: 'Models & defaults' }).click();
     const fallbacks = page.getByRole('group', { name: 'Provider fallback' });
-    await expect(fallbacks.getByLabel('Agent of fallback 1')).toHaveValue('opencode');
+    await expect(fallbacks.getByLabel('Fallback provider 1')).toHaveValue('opencode');
     await fallbacks.getByLabel('Model of fallback 1').selectOption('opencode-go/kimi');
     await expect(fallbacks.getByLabel('Model of fallback 1')).toHaveValue('opencode-go/kimi');
     await fallbacks.getByLabel('Reasoning effort of fallback 1').selectOption('max');
     await fallbacks.getByRole('button', { name: 'Add a fallback' }).click();
-    await expect(fallbacks.getByLabel('Agent of fallback 2')).toHaveValue('claude');
-    await fallbacks.getByLabel('Agent of fallback 2').selectOption('codex');
-    await expect(fallbacks.getByLabel('Agent of fallback 2')).toHaveValue('codex');
+    await expect(fallbacks.getByLabel('Fallback provider 2')).toHaveValue('claude');
+    await fallbacks.getByLabel('Fallback provider 2').selectOption('codex');
+    await expect(fallbacks.getByLabel('Fallback provider 2')).toHaveValue('codex');
     await page.screenshot({ path: testInfo.outputPath('fallback-list.png') });
     await expect
       .poll(
@@ -2250,7 +2250,7 @@ test('picks each fallback agent, model, and effort in the server settings', asyn
     await fallbacks.getByRole('button', { name: 'Remove fallback 2' }).click();
     await fallbacks.getByRole('button', { name: 'Remove fallback 1' }).click();
     await expect(
-      fallbacks.getByText('Off: a failed agent ends the message with its error.'),
+      fallbacks.getByText('Off: a failed provider ends the message with its error.'),
     ).toBeVisible();
   } finally {
     await page.request.patch(settingsUrl, { data: { providerFallbacks: null } });
@@ -2352,7 +2352,7 @@ test('a photo chosen from the computer goes with the message', async ({ page }) 
 test('persists golem budgets and a routine goal across panel openings', async ({ page }) => {
   await connectDefault(page);
   await createNamedBot(page, 'Steward');
-  await page.getByRole('button', { name: 'Show golem panel' }).click();
+  await page.getByRole('button', { name: 'Show agent panel' }).click();
   await page.getByRole('button', { name: /^Routines/ }).click();
   await page.getByLabel('Routine name').fill('Review queue');
   await page.getByLabel('Schedule').fill('0 * * * *');
@@ -2364,7 +2364,7 @@ test('persists golem budgets and a routine goal across panel openings', async ({
   const panel = page.getByRole('region', { name: 'Goals and budgets' });
   await panel.getByLabel('Daily tokens across all turns').fill('50000');
   await panel.getByLabel('Nightly review').check();
-  await panel.getByRole('button', { name: 'Save golem settings' }).click();
+  await panel.getByRole('button', { name: 'Save agent settings' }).click();
   await expect(panel.getByRole('status')).toHaveText('Saved.');
   await panel.locator('summary').filter({ hasText: 'Review queue' }).click();
   await panel.getByLabel('Daily tokens for this routine').fill('4000');

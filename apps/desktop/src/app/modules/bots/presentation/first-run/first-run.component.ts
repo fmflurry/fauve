@@ -693,7 +693,7 @@ export class FirstRun {
         if (error)
           this.warnings.update((items) => [
             ...items,
-            choice.name + translate(' was created. Check its agent and appearance. ') + error,
+            choice.name + translate(' was created. Check its provider and appearance. ') + error,
           ]);
         this.choose(template);
         void this.create();

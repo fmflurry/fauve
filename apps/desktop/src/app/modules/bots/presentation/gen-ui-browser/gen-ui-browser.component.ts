@@ -114,7 +114,7 @@ export class GenUiBrowser {
     const hosts = this.hosts() ?? [];
     return hosts.length > 0
       ? translate('For {0}', hosts.join(', '))
-      : translate("For the page this golem's browser has open");
+      : translate("For the page this agent's browser has open");
   });
 
   private timers: ReturnType<typeof setTimeout>[] = [];

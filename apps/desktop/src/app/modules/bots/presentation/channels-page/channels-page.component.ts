@@ -226,7 +226,7 @@ export class ChannelsPage {
 
   protected get intro() {
     return translate(
-      'A channel is a lasting thread with several golems. The bearer replies to you and can ask the others to help.',
+      'A channel is a lasting thread with several agents. The bearer replies to you and can ask the others to help.',
     );
   }
 
@@ -440,7 +440,7 @@ export class ChannelsPage {
         }
         if (target !== null && (channel === null || !stopTargetLive(target, channel))) {
           this.stopTarget.set(null);
-          this.announcement.set(translate('The golem finished; nothing was stopped.'));
+          this.announcement.set(translate('The agent finished; nothing was stopped.'));
         }
       });
     });
@@ -646,7 +646,7 @@ export class ChannelsPage {
 
   private person(id: string): Person {
     const golem = this.golemsById().get(id) ?? null;
-    return { id, name: golem?.name ?? translate('Deleted golem'), golem };
+    return { id, name: golem?.name ?? translate('Deleted agent'), golem };
   }
 
   protected open(channel: ChannelSummary): void {

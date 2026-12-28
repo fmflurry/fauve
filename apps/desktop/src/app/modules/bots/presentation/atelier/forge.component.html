@@ -79,14 +79,14 @@
           />
         }
       </div>
-      <strong>{{ name().trim() || tr('Unnamed golem') }}</strong>
+      <strong>{{ name().trim() || tr('Unnamed agent') }}</strong>
       <fauve-tool-keys [keys]="keys()" />
     </div>
     <div class="controls">
-      <h2 id="forge-title">{{ born() ? tr('Your golem is ready') : tr('Forge a golem') }}</h2>
+      <h2 id="forge-title">{{ born() ? tr('Your agent is ready') : tr('Create an agent') }}</h2>
       <fieldset [disabled]="busy() || born() || partial()">
         <label
-          >{{ tr('Golem name')
+          >{{ tr('Agent name')
           }}<input
             #title
             required
@@ -118,7 +118,7 @@
           }
         </div>
         <label
-          >{{ tr('Agent')
+          >{{ tr('Provider')
           }}<span class="harness-select">
             @if (agent(); as harness) {
               <fauve-harness-logo [agent]="harness" />
@@ -155,7 +155,7 @@
         </button>
         @if (!partial()) {
           <button class="primary" [disabled]="!name().trim() || busy() || born()">
-            {{ born() ? tr('Ready') : busy() ? tr('Assembling…') : tr('Create golem') }}
+            {{ born() ? tr('Ready') : busy() ? tr('Assembling…') : tr('Create agent') }}
           </button>
         }
       </footer>

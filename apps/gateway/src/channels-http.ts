@@ -58,9 +58,9 @@ const invalidChannel = failure('invalid_channel', 'The channel request is invali
 const notRunning = failure('channel_not_running', 'No turn of this channel is running');
 const golemNotWorking = failure(
   'golem_not_working',
-  'That golem is not working in this channel now',
+  'That agent is not working in this channel now',
 );
-const runUnavailable = failure('run_unavailable', 'This gateway cannot run a golem turn');
+const runUnavailable = failure('run_unavailable', 'This gateway cannot run an agent turn');
 const invalidAttachment = failure('invalid_attachment', 'The attached file is invalid');
 const messageTaken = failure('message_exists', 'Another channel holds a message with this id');
 
@@ -75,18 +75,18 @@ const refusals: Record<ChannelRefusal, { status: number; body: ApiError }> = {
     status: 409,
     body: failure('channel_no_bearer', 'The channel has no bearer; reassign it first'),
   },
-  unknown_golem: { status: 400, body: failure('unknown_golem', 'The golem does not exist') },
+  unknown_golem: { status: 400, body: failure('unknown_golem', 'The agent does not exist') },
   sealed_golem: {
     status: 400,
-    body: failure('sealed_golem', 'A golem shared with a member cannot join a channel'),
+    body: failure('sealed_golem', 'An agent shared with a member cannot join a channel'),
   },
   not_participant: {
     status: 400,
-    body: failure('not_participant', 'Choose a golem that belongs to this channel'),
+    body: failure('not_participant', 'Choose an agent that belongs to this channel'),
   },
   participants_limit: {
     status: 400,
-    body: failure('participants_limit', 'A channel has at most 8 golems'),
+    body: failure('participants_limit', 'A channel has at most 8 agents'),
   },
   full: {
     status: 409,
@@ -441,7 +441,7 @@ async function fromCard(http: ChannelsHttp): Promise<void> {
     return;
   }
   if (card.golemId === null) {
-    http.write(409, failure('card_unassigned', 'Pick a golem for the card first'));
+    http.write(409, failure('card_unassigned', 'Pick an agent for the card first'));
     return;
   }
   const deps = http.chat();
@@ -745,7 +745,7 @@ export function reassignChannel(
   now: string,
 ) {
   const golem = store.getBot(bearerId);
-  const name = golem === null ? 'another golem' : oneLine(golem.name).slice(0, 80);
+  const name = golem === null ? 'another agent' : oneLine(golem.name).slice(0, 80);
   return store.reassignChannel(
     id,
     bearerId,

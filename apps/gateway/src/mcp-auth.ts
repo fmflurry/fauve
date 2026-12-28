@@ -26,7 +26,7 @@ export function saysNeedsSignIn(text: string, name: string): boolean {
 export class McpSignInNeededError extends LastingProviderError {
   constructor(readonly server: string) {
     super(
-      `Stopped: MCP server ${server} needs the owner's sign-in; sign in from Golem settings so its tools run again.`,
+      `Stopped: MCP server ${server} needs the owner's sign-in; sign in from Agent settings so its tools run again.`,
     );
     this.name = 'McpSignInNeededError';
   }

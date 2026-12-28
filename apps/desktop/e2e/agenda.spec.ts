@@ -28,13 +28,13 @@ test('enables Agenda separately, creates a local event and a reminder, edits and
   await expect(enable).not.toBeChecked();
   await enable.click();
   await expect(enable).toBeChecked();
-  await expect(page.getByRole('switch', { name: 'Accès des golems' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Accès des agents' })).not.toBeChecked();
   await page.route('**/v1/plugins/agenda', async (route) => {
     if (route.request().method() === 'POST')
       await route.fulfill({ status: 409, json: { error: 'changed' } });
     else await route.continue();
   });
-  const access = page.getByRole('switch', { name: 'Accès des golems' });
+  const access = page.getByRole('switch', { name: 'Accès des agents' });
   await access.click();
   await expect(page.getByText(/Impossible d’enregistrer les modifications/)).toBeVisible();
   await expect(access).not.toBeChecked();

@@ -1,3 +1,4 @@
+import { translate } from '@/core/i18n';
 import { textHash } from '@fauve/shared';
 
 export type ProjectStar = {
@@ -115,7 +116,7 @@ export function constellation(
     bodies.push({
       kind: 'golem',
       id: golemId,
-      label: known.get(golemId)?.name ?? 'Golem',
+      label: known.get(golemId)?.name ?? translate('Agent'),
       color: null,
       active: 0,
       r: golemRadius,

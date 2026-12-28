@@ -86,7 +86,7 @@ describe('loadBots', () => {
       async () => new Response(JSON.stringify({ bots: [{ name: 'x' }] }), { status: 200 }),
     );
     await expect(loadBots('http://127.0.0.1:4937', fetchImpl)).rejects.toThrow(
-      'Golem list is invalid',
+      'Agent list is invalid',
     );
   });
 });

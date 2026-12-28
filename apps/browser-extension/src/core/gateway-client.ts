@@ -65,7 +65,7 @@ export async function readChatStream(
       let timer: ReturnType<typeof setTimeout> | undefined;
       const idle = new Promise<never>((_, reject) => {
         timer = setTimeout(
-          () => reject(new GatewayError(0, 'stream_idle', 'The golem stopped answering')),
+          () => reject(new GatewayError(0, 'stream_idle', 'The agent stopped answering')),
           idleMs,
         );
       });
@@ -174,7 +174,7 @@ export class GatewayClient {
   async listBots(): Promise<Bot[]> {
     const payload = await this.json('/v1/bots');
     if (!isRecord(payload) || !Array.isArray(payload.bots)) {
-      throw new GatewayError(200, 'invalid_json', 'The golem list is invalid');
+      throw new GatewayError(200, 'invalid_json', 'The agent list is invalid');
     }
     return payload.bots.flatMap((entry) => {
       const parsed = parseBot(entry);

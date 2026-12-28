@@ -124,7 +124,7 @@ describe('token usage view', () => {
     expect(sessionLine(session)).toMatch(/^Nimbus · Dec \d{1,2}, \d{2}:\d{2}$/);
     const facts = sessionFacts(session, 9_600);
     expect(facts.map((fact) => fact.label)).toEqual([
-      'Golem',
+      'Agent',
       'Provider',
       'Model',
       'Total',

@@ -2,7 +2,7 @@
   @if (!staged && (sidebar.open() || sidebar.phone())) {
     <nav id="fauve-side-panel" class="boards" [attr.aria-label]="tr('Boards')">
       @if (!inHome && sidebar.phone()) {
-        <a class="back" routerLink="/" (click)="homeView.select('golems')">{{ tr('← Golems') }}</a>
+        <a class="back" routerLink="/" (click)="homeView.select('golems')">{{ tr('← Agents') }}</a>
       }
       @if (facade.board() !== null) {
         <a class="to-boards" routerLink="/boards">{{ tr('← All boards') }}</a>
@@ -167,8 +167,10 @@
               class="channel"
               [title]="
                 board.golemIds.length === 0
-                  ? tr('Give a card a golem, or add one in Edit board, to open the project channel')
-                  : tr('Open the channel this project shares with its golems')
+                  ? tr(
+                      'Give a card an agent, or add one in Edit board, to open the project channel'
+                    )
+                  : tr('Open the channel this project shares with its agents')
               "
               [disabled]="board.golemIds.length === 0 && board.channelId === null"
               (click)="openProjectChannel(board.id)"
@@ -549,7 +551,7 @@
           <p class="quiet">
             {{
               tr(
-                'Each star is a project, each dot a golem. A golem shared by projects links their stars.'
+                'Each star is a project, each dot an agent. An agent shared by projects links their stars.'
               )
             }}
           </p>
@@ -574,11 +576,11 @@
       </section>
     } @else {
       <section class="empty">
-        <h2>{{ tr('Plan work for your golems') }}</h2>
+        <h2>{{ tr('Plan work for your agents') }}</h2>
         <p>
           {{
             tr(
-              'A board holds the cards of one project. Give each card a golem, link the cards that wait on others, and run them: each runs as a turn of its golem, and its report comes back to the card for your review.'
+              'A board holds the cards of one project. Give each card an agent, link the cards that wait on others, and run them: each runs as a turn of its agent, and its report comes back to the card for your review.'
             )
           }}
         </p>

@@ -117,11 +117,11 @@ describe('ContextEditFacade', () => {
     facade.saveMemories({ kind: 'bot', botId: nimbus }, [], nimbus);
     expect(facade.memories()).toEqual(['a', 'b']);
     expect(facade.error()).toBe(
-      'The golem changed its memory meanwhile, so it was reloaded. Edit again.',
+      'The agent changed its memory meanwhile, so it was reloaded. Edit again.',
     );
     facade.saveMemories({ kind: 'shared' }, [], null);
     expect(facade.error()).toBe(
-      'A golem changed the shared memory meanwhile, so it was reloaded. Edit again.',
+      'An agent changed the shared memory meanwhile, so it was reloaded. Edit again.',
     );
   });
 

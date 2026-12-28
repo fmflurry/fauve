@@ -10,7 +10,7 @@ test('phone settings keep the search on return and open direct links without a s
   const rows = list.getByRole('button');
   const sections = [
     'General',
-    'Your golem',
+    'Your agent',
     'Servers',
     'This server',
     'Marketplace',

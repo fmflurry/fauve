@@ -45,7 +45,7 @@ export type ExtensionBrowser = GolemBrowser & {
 };
 
 export const extensionMissingMessage =
-  "The golem browser is set to the host's Chrome, but no Fauve extension is connected from the host. Ask the owner to open the Fauve side panel in Chrome on the host, or to set the golem browser to Auto or Playwright in Settings.";
+  "The agent browser is set to the host's Chrome, but no Fauve extension is connected from the host. Ask the owner to open the Fauve side panel in Chrome on the host, or to set the agent browser to Auto or Playwright in Settings.";
 
 export const extensionTabGoneMessage =
   "Your tab in the host's Chrome is closed; open a page again with browser_open.";
@@ -208,7 +208,7 @@ export function createGolemBrowser(deps: {
           ? 'playwright'
           : backendFor(botId, true);
       if (options?.forScreenshot && backend === 'extension') {
-        throw new Error('Screenshots require Auto or Playwright in the Golem browser setting.');
+        throw new Error('Screenshots require Auto or Playwright in the Agent browser setting.');
       }
       if (backend === 'extension' && !deps.extension.connected()) {
         throw new Error(extensionMissingMessage);

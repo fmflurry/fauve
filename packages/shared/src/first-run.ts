@@ -134,7 +134,7 @@ export const golemTemplates: readonly GolemTemplate[] = [
     description: 'Reproduces bugs, finds the root cause and writes clear reports',
     tone: 'Skeptical and factual. Reproduce first, then narrow it down, then explain the cause.',
     avoid:
-      'Never claim a cause without evidence. Report the steps, the expected and the actual result. Hand the fix to a coding golem.',
+      'Never claim a cause without evidence. Report the steps, the expected and the actual result. Hand the fix to a coding agent.',
     servers: [],
     capabilities: ['bots', 'browser', 'board'],
     appearance: {

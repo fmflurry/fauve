@@ -294,12 +294,12 @@ describe('awakening a companion', () => {
 describe('what each golem hears', () => {
   it('tells the companion it is the only one the owner talks to, in the manner they chose', async () => {
     const { store } = await freshStore();
-    expect(await heardBy(store, chefGolemId)).not.toContain("the owner's companion golem");
+    expect(await heardBy(store, chefGolemId)).not.toContain("the owner's companion agent");
 
     awaken(store);
     const context = await heardBy(store, chefGolemId);
 
-    expect(context).toContain("You are the owner's companion golem");
+    expect(context).toContain("You are the owner's companion agent");
     expect(context).toContain('"Direct and brief"');
   });
 

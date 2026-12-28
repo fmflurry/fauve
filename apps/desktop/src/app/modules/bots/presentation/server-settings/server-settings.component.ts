@@ -159,7 +159,7 @@ export class ServerSettingsSection {
         return translate('Shared memory');
       },
       get summary() {
-        return translate('Notes every golem reads');
+        return translate('Notes every agent reads');
       },
       icon: partIcons.memory,
     },
@@ -169,7 +169,7 @@ export class ServerSettingsSection {
         return translate('Shared files');
       },
       get summary() {
-        return translate('Files every golem opens');
+        return translate('Files every agent opens');
       },
       icon: partIcons.workspace,
     },
@@ -179,7 +179,7 @@ export class ServerSettingsSection {
         return translate('Skill library');
       },
       get summary() {
-        return translate('Skills any golem can learn');
+        return translate('Skills any agent can learn');
       },
       icon: partIcons.skills,
     },
@@ -189,7 +189,7 @@ export class ServerSettingsSection {
         return translate('MCP servers');
       },
       get summary() {
-        return translate('Tools every golem can call');
+        return translate('Tools every agent can call');
       },
       icon: partIcons.mcp,
     },

@@ -4,7 +4,7 @@ const gatewayUrl = process.env['FAUVE_E2E_GATEWAY_URL'] ?? 'http://127.0.0.1:493
 
 const reportHtml = `<!doctype html><html><head><title>Quarterly report</title>
 <style>body{font:16px system-ui;margin:2rem;background:#f8fafc;color:#0f172a}h1{color:#4f46e5}</style>
-</head><body><h1>Quarterly report</h1><p id="state">Static page, as the golem wrote it.</p>
+</head><body><h1>Quarterly report</h1><p id="state">Static page, as the agent wrote it.</p>
 <script>document.getElementById('state').textContent = 'A script ran';</script></body></html>`;
 
 async function pasteImage(chat: Page): Promise<void> {
@@ -79,7 +79,7 @@ test('New tab opens a page scriptless, text and a picture natively, and a PDF ty
   await pageTab.waitForLoadState();
   expect(pageTab.url()).toContain('/v1/attachments/');
   await expect(pageTab.locator('h1')).toHaveText('Quarterly report');
-  await expect(pageTab.locator('#state')).toHaveText('Static page, as the golem wrote it.');
+  await expect(pageTab.locator('#state')).toHaveText('Static page, as the agent wrote it.');
   expect(await pageTab.evaluate(() => window.opener)).toBeNull();
   await pageTab.setViewportSize({ width: 900, height: 360 });
   await pageTab.screenshot({ path: testInfo.outputPath('tab-html.png') });

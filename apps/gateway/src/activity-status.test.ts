@@ -102,7 +102,7 @@ describe('toolStatus', () => {
 
   it('reads MCP tool ids, browser tools, and ask_bot as what they do', () => {
     expect(toolStatus('mcp__apple-apps__mail_search', 'other')).toBe('Mail search');
-    expect(toolStatus('mcp__fauve-bots__ask_bot', 'other')).toBe('Talking with another golem');
+    expect(toolStatus('mcp__fauve-bots__ask_bot', 'other')).toBe('Talking with another agent');
     expect(toolStatus('fauve-browser_open_page', 'other')).toBe('Browsing the web');
     expect(toolStatus('browser_click', undefined)).toBe('Browsing the web');
   });

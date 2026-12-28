@@ -64,8 +64,6 @@ type MemoryList = {
   readonly entries: readonly string[];
 };
 
-const noMemoryYet = 'No memory yet. The golem proposes memories as you chat, or add one here.';
-
 const titles: Record<ContextKind, string> = {
   get memory() {
     return translate('Memory');
@@ -131,7 +129,11 @@ export class ContextDetail {
 
   readonly title = computed(() => titles[this.kind()]);
   readonly memoryLists = computed<readonly MemoryList[]>(() => {
-    const plain = { heading: null, noun: 'memory', empty: noMemoryYet };
+    const plain = {
+      heading: null,
+      noun: 'memory',
+      empty: translate('No memory yet. The agent proposes memories as you chat, or add one here.'),
+    };
     if (this.kind() === 'sharedMemory') {
       return this.edits.sharedMemoryLoaded()
         ? [{ ...plain, scope: 'shared', entries: this.edits.sharedMemories() }]
@@ -145,12 +147,12 @@ export class ContextDetail {
       ? [
           {
             ...own,
-            heading: translate('Only this golem'),
+            heading: translate('Only this agent'),
             empty: translate('Nothing here yet. Facts that only matter for its own role go here.'),
           },
           {
             scope: 'shared',
-            heading: translate('Shared by every golem'),
+            heading: translate('Shared by every agent'),
             noun: translate('shared memory'),
             empty: translate('Nothing here yet. Facts about you, such as your family, go here.'),
             entries: this.edits.sharedMemories(),
@@ -338,7 +340,7 @@ export class ContextDetail {
   readonly confirmFilesBody = computed(() => {
     const one = this.pickedFiles().length === 1;
     const who =
-      this.kind() === 'shared' ? translate('Every golem loses') : translate('This golem loses');
+      this.kind() === 'shared' ? translate('Every agent loses') : translate('This agent loses');
     return translate('{0} {1}. This cannot be undone.', who, one ? 'it' : 'them');
   });
 
@@ -831,7 +833,7 @@ export class ContextDetail {
       return translate('Not used yet');
     }
     const count = skill.uses === 1 ? 'once' : `${skill.uses} times`;
-    const who = this.botId() === null ? '' : translate(' across all golems');
+    const who = this.botId() === null ? '' : translate(' across all agents');
     return translate(
       'Used {0}{1} · last {2}',
       count,

@@ -36,20 +36,20 @@ export type ParseResult =
   { readonly ok: true; readonly command: Command } | { readonly ok: false; readonly error: string };
 
 export const usage = `Usage:
-  fauve run "<golem>" "<task>" [--wait] [--json] [--timeout <seconds>]
+  fauve run "<agent>" "<task>" [--wait] [--json] [--timeout <seconds>]
   fauve follow <run-id> [--json] [--timeout <seconds>]
-  fauve golems [--json]
-  fauve watch <branch | #pr> [--golem "<golem>"] [--session <id>] [--note "<text>"] [--json]
+  fauve agents [--json]
+  fauve watch <branch | #pr> [--agent "<agent>"] [--session <id>] [--note "<text>"] [--json]
   fauve watches [--json]
 
 Options:
   --wait               Wait for the run and print its report (exit 0 done, 1 failed)
   --json               Print one JSON object instead of text
   --timeout <seconds>  How long --wait follows the run (default 1800)
-  --golem <golem>      watch: the golem told when the PR opens, fails, or merges
-                       (default: the gateway's dev golem; the shipper still ships it)
-  --session <id>       watch: the cloud session working on the branch, for the golem's note
-  --note <text>        watch: what the branch is for, for the golem's note
+  --agent <agent>      watch: the agent told when the PR opens, fails, or merges
+                       (default: the gateway's dev agent; the shipper still ships it)
+  --session <id>       watch: the cloud session working on the branch, for the agent's note
+  --note <text>        watch: what the branch is for, for the agent's note
   --url <url>          The loopback API (default ${defaultUrl}, env FAUVE_LOCAL_API_URL)
   --token-file <path>  The token file (default ~/.config/fauve/local-api-token,
                        env FAUVE_LOCAL_API_TOKEN_FILE)
@@ -133,6 +133,7 @@ export function parseArgs(
         tokenFile = given;
         break;
       }
+      case '--agent':
       case '--golem':
       case '--session':
       case '--note': {
@@ -140,7 +141,7 @@ export function parseArgs(
         if (given === null || given.trim().length === 0) {
           return { ok: false, error: `${flag} needs a value` };
         }
-        if (flag === '--golem') {
+        if (flag === '--agent' || flag === '--golem') {
           golem = given.trim();
         } else if (flag === '--session') {
           session = given.trim();
@@ -183,10 +184,10 @@ export function parseArgs(
         task === undefined ||
         task.trim().length === 0
       ) {
-        return { ok: false, error: 'run needs a golem and a task: fauve run "<golem>" "<task>"' };
+        return { ok: false, error: 'run needs an agent and a task: fauve run "<agent>" "<task>"' };
       }
       if (extra.length > 0) {
-        return { ok: false, error: 'run takes one golem and one task; quote the task' };
+        return { ok: false, error: 'run takes one agent and one task; quote the task' };
       }
       if (timeoutGiven && !wait) {
         return { ok: false, error: '--timeout only counts with --wait' };
@@ -227,9 +228,10 @@ export function parseArgs(
         return { ok: false, error: 'watches takes no argument' };
       }
       return { ok: true, command: { kind: 'watches', ...common } };
+    case 'agents':
     case 'golems':
       if (args.length > 0) {
-        return { ok: false, error: 'golems takes no argument' };
+        return { ok: false, error: 'agents takes no argument' };
       }
       return { ok: true, command: { kind: 'golems', ...common } };
     default:

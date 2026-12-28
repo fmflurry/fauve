@@ -433,7 +433,7 @@ export class PrWatcher {
     });
     if (!queued) {
       this.options.log?.(
-        `pr-watch: #${event.pr.number} ${event.state}: no golem "${printable(event.golem)}"; dropped`,
+        `pr-watch: #${event.pr.number} ${event.state}: no agent "${printable(event.golem)}"; dropped`,
       );
       this.dropPending(event.id);
     }

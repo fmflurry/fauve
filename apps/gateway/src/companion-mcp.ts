@@ -55,20 +55,20 @@ type Args = Record<string, unknown>;
 const threadMessagesMax = 20;
 const threadMessageMax = 1500;
 const channelsListed = 50;
-const noWork: Outcome = { text: 'Golems cannot work on this gateway now.', failed: true };
+const noWork: Outcome = { text: 'Agents cannot work on this gateway now.', failed: true };
 
 const cardRefusals: Record<CardRunRefusal, string> = {
   running: 'That card is already running.',
-  no_golem: 'That card has no golem. Give it one first.',
-  unknown_golem: 'The golem of that card no longer exists. Give the card another one.',
-  sealed_golem: 'The golem of that card is shared with a member and takes no card.',
+  no_golem: 'That card has no agent. Give it one first.',
+  unknown_golem: 'The agent of that card no longer exists. Give the card another one.',
+  sealed_golem: 'The agent of that card is shared with a member and takes no card.',
   blocked: 'That card waits for another card to be done.',
 };
 
 const channelRefusals: Partial<Record<ChannelRefusal, string>> = {
   not_found: 'That channel no longer exists.',
   archived: 'That channel is archived. Start a new one.',
-  no_bearer: 'That channel has no golem to lead it. The owner picks one in the channel.',
+  no_bearer: 'That channel has no agent to lead it. The owner picks one in the channel.',
   running: 'That channel just started to work. Write in it again.',
   full: 'That channel is full. Start a new one.',
   limit: 'There are too many channels. The owner has to delete one first.',
@@ -254,7 +254,7 @@ function runCards({ store, work }: CompanionMcpOptions, args: Args): Outcome {
     return {
       text:
         started.length === 0
-          ? 'No card is ready: a card needs a golem, a place in To do, and nothing left to wait for.'
+          ? 'No card is ready: a card needs an agent, a place in To do, and nothing left to wait for.'
           : `Started ${started.map(nameOf).join(', ')}.`,
     };
   }
@@ -521,7 +521,7 @@ function stateOf(channel: ChannelSummary): string {
 }
 
 function nameOfBot(store: BotStore, id: string): string {
-  return oneLine(store.getBot(id)?.name ?? 'a deleted golem');
+  return oneLine(store.getBot(id)?.name ?? 'a deleted agent');
 }
 
 const quoted = (name: string): string => JSON.stringify(oneLine(name));

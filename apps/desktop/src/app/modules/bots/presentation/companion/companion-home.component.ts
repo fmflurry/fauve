@@ -831,7 +831,7 @@ export class CompanionHome {
   }
 
   protected asker(botId: string): string {
-    return this.bots.bots().find((bot) => bot.id === botId)?.name ?? 'A golem';
+    return this.bots.bots().find((bot) => bot.id === botId)?.name ?? translate('An agent');
   }
 
   protected backstage(): void {

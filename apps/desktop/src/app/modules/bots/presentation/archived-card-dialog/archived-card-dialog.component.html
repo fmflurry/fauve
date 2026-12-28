@@ -72,7 +72,7 @@
             (keydown.enter)="onReportClick($event)"
           ></div>
         } @else {
-          <p class="quiet">{{ tr('No report from a golem.') }}</p>
+          <p class="quiet">{{ tr('No report from an agent.') }}</p>
         }
       </section>
     </div>
@@ -80,7 +80,7 @@
     <aside class="side" [attr.aria-label]="tr('Card details')">
       <dl class="facts">
         <div>
-          <dt class="field-label">Golem</dt>
+          <dt class="field-label">{{ tr('Agent') }}</dt>
           <dd>{{ golem() }}</dd>
         </div>
         <div>

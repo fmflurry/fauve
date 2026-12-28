@@ -42,7 +42,7 @@ test('Take control drives the browser full screen, and leaving or Release comes 
   }
 
   await card.getByRole('button', { name: 'Take control' }).click();
-  const window = page.getByRole('dialog', { name: 'Golem browser' });
+  const window = page.getByRole('dialog', { name: 'Agent browser' });
   await expect(window).toBeVisible();
   await expect(window.getByLabel('Address')).toBeEnabled();
   await expect(window.getByRole('button', { name: 'Release' })).toBeEnabled();
@@ -51,7 +51,7 @@ test('Take control drives the browser full screen, and leaving or Release comes 
 
   await window.getByRole('button', { name: 'Exit full screen' }).click();
   await expect(window).toHaveCount(0);
-  await expect(card.getByText('the golem cannot drive it until you release it')).toBeVisible();
+  await expect(card.getByText('the agent cannot drive it until you release it')).toBeVisible();
   expect(await phase(request, 'Pilot')).toBe('taken_over');
 
   await card.getByRole('button', { name: 'Full screen' }).click();
@@ -70,7 +70,7 @@ test('on a phone, the card takes control and the window fills the screen', async
   await open(page, 'Pocket');
   const card = page.locator('fauve-gen-ui-browser').last();
   await card.getByRole('button', { name: 'Take control' }).click();
-  const window = page.getByRole('dialog', { name: 'Golem browser' });
+  const window = page.getByRole('dialog', { name: 'Agent browser' });
   await expect(window).toBeVisible();
   const box = await window.boundingBox();
   expect(box?.width).toBe(390);
