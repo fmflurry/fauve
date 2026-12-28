@@ -2,7 +2,6 @@ import { createServer, type Server } from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import {
@@ -66,14 +65,16 @@ describe('the plain Chrome of a sign-in', () => {
     try {
       const plain = await launchPlainChrome(dir, `${site.url}login`, {
         allowPrivate: true,
-        // Chromium does not start as root, as in a container, while its sandbox is on.
-        extraArgs: ['--headless=new', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])],
+        // Exit normally after loading the page so the browser can persist the test session.
+        extraArgs: [
+          '--headless=new',
+          '--dump-dom',
+          ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
+        ],
       });
       try {
         await expect.poll(() => site.logins, { timeout: 15_000 }).toBe(1);
-        // Let Chrome close its last tab and flush the profile. Sending SIGTERM
-        // during the last image request can discard the pending cookie write.
-        await Promise.race([plain.closed, delay(20_000, undefined, { ref: false })]);
+        await plain.closed;
       } finally {
         await plain.close();
       }
@@ -104,7 +105,7 @@ async function cookieSite(): Promise<{
         'content-type': 'text/html',
         'set-cookie': 'session=signed-in; Max-Age=3600; Path=/',
       });
-      res.end('<body onload="window.close()"><p>signed in</p><img src="/signed-in"></body>');
+      res.end('<p>signed in</p><img src="/signed-in">');
       return;
     }
     // Counted when the cookie comes back: at /login the browser does not have it yet.

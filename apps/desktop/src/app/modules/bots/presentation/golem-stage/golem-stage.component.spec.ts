@@ -1,10 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { mascotAppearance } from '@fauve/shared';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { GolemStage } from '@/modules/bots/presentation/golem-stage/golem-stage.component';
 
 // The test browser has no WebGL, which is the case this covers.
 describe('GolemStage without a graphics card', () => {
+  beforeAll(async () => {
+    // Keep the first compilation of the lazy 3D engine out of the fallback render check.
+    await import('./engine/golem-scene');
+  });
+
   async function raise(rubble: boolean) {
     const fixture = TestBed.createComponent(GolemStage);
     let woke = 0;

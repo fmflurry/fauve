@@ -6,7 +6,8 @@ const gatewayUrl = new URL(process.env['FAUVE_E2E_GATEWAY_URL'] ?? 'http://127.0
 export default defineConfig({
   testDir: './e2e',
   timeout: 30_000,
-  workers: 2,
+  // The suites share one gateway. Parallel software rendering on CI also stalls typing and taps.
+  workers: process.env['CI'] ? 1 : 2,
   use: {
     baseURL: 'http://127.0.0.1:4200',
     // Behind the companion, the golem list is the workshop. Only companion.spec.ts comes in front.
@@ -29,9 +30,8 @@ export default defineConfig({
     },
     {
       name: 'webkit-phone',
-      // On hosted Linux the phone renders in software. Allow multi-screen journeys
-      // to finish without extending the deadline for each individual assertion.
-      timeout: process.env['CI'] ? 240_000 : 30_000,
+      // On hosted Linux runners the phone viewport renders the 3D stage in software.
+      timeout: process.env['CI'] ? 90_000 : 30_000,
       expect: { timeout: process.env['CI'] ? 12_000 : 5_000 },
       use: {
         ...devices['iPhone 13'],
@@ -65,8 +65,7 @@ export default defineConfig({
       },
     },
     {
-      // Measure typing and scrolling with the same optimizations as the shipped app.
-      command: 'pnpm start --configuration production --no-prebundle --no-hmr',
+      command: 'pnpm start',
       url: 'http://127.0.0.1:4200',
       reuseExistingServer: false,
       timeout: 120_000,

@@ -22,19 +22,17 @@
   display: none;
 }
 
-/* Once folded, size the chat from the composer instead of the full-height grid row. */
-.shell.solo.folded {
-  display: block;
-}
-
 .solo.folded .transcript-frame {
   display: none;
 }
 
+.solo.folded main {
+  justify-content: flex-end;
+}
+
 /* At home the chat is only as tall as its composer. Leave room for the greeting and ideas. */
 .solo.folded fauve-chat-composer {
-  --folded-height: clamp(10rem, var(--visual-height, 100dvh) - 22rem, 60dvh);
-  max-height: var(--folded-height);
+  max-height: clamp(10rem, var(--visual-height, 100dvh) - 22rem, 60dvh);
 }
 
 .solo .transcript {
