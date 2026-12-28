@@ -27,8 +27,7 @@ export function ngCommand(
 const plainWindowsArg = /^[A-Za-z0-9_\-+=.,:/\\@]+$/;
 
 /**
- * One argument quoted for the cmd.exe line Node builds when `shell` is true: it joins the command
- * and its arguments with spaces and quotes nothing, so a path with a space would split in two.
+ * Quote a single argument for cmd.exe so a path with a space stays together.
  */
 export function quoteWindowsArg(arg) {
   const text = String(arg);
@@ -45,7 +44,8 @@ export function quoteWindowsArg(arg) {
  */
 export function binCommand(command, args, { platform = process.platform } = {}) {
   if (platform === 'win32') {
-    return { command, args: args.map(quoteWindowsArg), shell: true };
+    // Node deprecates passing a separate argument list with shell: true (DEP0190).
+    return { command: [command, ...args].map(quoteWindowsArg).join(' '), args: [], shell: true };
   }
   return { command, args: [...args], shell: false };
 }
