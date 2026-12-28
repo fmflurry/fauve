@@ -640,6 +640,7 @@ export class GolemScene {
   private useProp(body: Body, action: WorkProp | null, delta: number, ease: number): void {
     if (!this.tools) {
       this.tools = new WorkProps(body.plan, body.stone.uGlow.value, body.arms.right.geometry);
+      this.tools.group.position.y = -(body.feline?.sink ?? 0);
       body.torso.add(this.tools.group);
     }
     const tools = this.tools;
@@ -877,6 +878,7 @@ export class GolemScene {
       torso.add(feline.group);
       feline.group.position.y = -plan.standing;
       feline.group.scale.setScalar(0.78);
+      handset.group.position.y = -feline.sink;
     }
     const warmth: IUniform<number> = { value: 0 };
     if (aura === 'embers') {

@@ -7,6 +7,7 @@ import {
   type MascotAppearance,
 } from '@fauve/shared';
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crown, mossTufts } from './crown';
 import { boulder, carve, cuts, FacetMap, seededRandom } from './stones';
 import { drawSigil, stoneRecipes } from './palette';
@@ -259,6 +260,60 @@ const felineBuilds = {
   pebble: { width: 0.86, height: 0.78, depth: 0.91, head: 1.03, face: 0.92 },
 };
 
+/** A smooth skin around its own middle: `a` turns around the front, `b` goes from front to back. */
+type Shell = (a: number, b: number) => T.Vector3;
+/** Where a ring of seams crosses the shell, for each turn around the front. */
+type Ring = (a: number) => number;
+type Tabby = {
+  /** Turn and size of the dark stones, set between the others as stripes. */
+  readonly stripes: readonly (readonly [number, number])[];
+  /** Turns of the plain seams. */
+  readonly splits: readonly number[];
+  /** Half the width of a stripe at each ring. */
+  readonly widths: readonly number[];
+};
+
+/** Le Fat Chaton in its own shape: a cat loaf, with no neck, tucked paws and a wrapped tail. */
+const loafBuild = {
+  build: { width: 1, height: 1, depth: 1, head: 1.05, face: 0.98 },
+  middle: [0, 0.72, -0.16],
+  headHeight: 1.84,
+  headFront: 0.2,
+  mark: { height: 0.7, depth: 1.105 },
+  head: {
+    stripes: [
+      [-2.86, 0.75],
+      [-0.28, 0.75],
+      [0.13, 1.05],
+      [1.09, 0.85],
+      [PI / 2, 1.15],
+      [2.05, 0.85],
+      [3.01, 1.05],
+    ],
+    splits: [-2.2, -1.86, -1.3, -0.86],
+    widths: [0.034, 0.12, 0.085, 0.03],
+  },
+  body: {
+    stripes: [
+      [-2.86, 0.7],
+      [-0.28, 0.7],
+      [0.12, 1.1],
+      [0.56, 0.9],
+      [2.58, 0.9],
+      [3.02, 1.1],
+    ],
+    splits: [-2.1, -1.04, 1.16, 1.98],
+    widths: [0.03, 0.105, 0.09, 0.03],
+  },
+} as const;
+const loafRings: readonly Ring[] = [
+  // The bib runs up under the chin, which hides where the two shells meet.
+  (a) => 0.545 - 0.055 * cos(2 * a) + 0.13 * Math.max(0, sin(a)) ** 3,
+  (a) => 1.3 + 0.07 * cos(4 * a + 0.8),
+  (a) => 2 + 0.06 * cos(5 * a),
+  (a) => 2.6 + 0.04 * sin(a * 5),
+];
+
 /** Build one seeded stone animal. The generator is local to this model. */
 export function createFeline(look: MascotAppearance, species: FelineKind, glowMap: T.Texture) {
   const preset = felineLooks[species];
@@ -266,7 +321,8 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
   const dark = skin('#30262b', 'bare', 0.52);
   const traits = felineTraits({ ...look, species });
   const chunky = look.shape === 'chunky';
-  const build = felineBuilds[look.shape];
+  const loaf = chunky && species === 'fat-chaton';
+  const build = loaf ? loafBuild.build : felineBuilds[look.shape];
   function rock(g: Node3, mat: T.Material, pos: XYZ, radii: XYZ, turn = 0, n = 22, rough = 0.084) {
     const stone = boulder(v(), v(1, 1, 1), rand, n, rough),
       map = new FacetMap([stone]);
@@ -320,6 +376,109 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
       rz * sPow(cos(b), 0.92),
     );
   }
+  /** Broad and low, with a flat underside. */
+  function loafShell(a: number, b: number) {
+    const h = sin(b),
+      rise = sin(a) * h;
+    // The underside is squarer than the back, so that the loaf sits instead of balancing.
+    const up = sPow(rise, rise > 0 ? 0.88 : 0.6);
+    return v(
+      1.62 * sPow(cos(a) * h, 0.84) * (1 - 0.16 * Math.max(0, up)),
+      up * (up > 0 ? 0.8 : 0.7),
+      1.27 * sPow(cos(b), 0.86),
+    );
+  }
+  /** One bevelled stone of a shell, between two rings and two seams that run across them. */
+  function plate(
+    shell: Shell,
+    [near, far]: readonly [Ring, Ring],
+    [from, to]: readonly [readonly number[], readonly number[]],
+    i: number,
+    across = 22,
+    along = 20,
+  ) {
+    const lift = 0.013 * rand();
+    return patch(
+      across,
+      along,
+      (u, t) => {
+        const f = t * t * (3 - 2 * t);
+        const aa = from[i] * (1 - u) + from[i + 1] * u,
+          bb = to[i] * (1 - u) + to[i + 1] * u;
+        const a = aa + (bb - aa) * f;
+        const theta = near(a) * (1 - t) + far(a) * t;
+        const p = shell(a, theta);
+        const edge = Math.min(u, 1 - u, t, 1 - t);
+        const convex = 0.042 * Math.pow(Math.max(0, 1 - edge / 0.104), 2);
+        const rough =
+          0.007 * (sin(9 * p.x + 4 * p.z) + cos(7 * p.y + 9 * p.z)) +
+          0.004 * sin(15 * p.x - 10 * p.y);
+        const bevel = convex + 0.06 * Math.pow(Math.max(0, 1 - edge / 0.045), 2);
+        const fac = 1 + lift + rough - bevel;
+        return [p.multiplyScalar(fac), Math.min(1, bevel * 13 + 0.11 * rand() * 0.1)];
+      },
+      true,
+    );
+  }
+  /** The stone that closes a shell at the back. */
+  function cap(shell: Shell, ring: Ring) {
+    return patch(
+      88,
+      18,
+      (u, t) => {
+        const a = u * TAU,
+          b = ring(a) * (1 - t) + PI * t;
+        const bevel = 0.107 * Math.max(0, 1 - t / 0.12) ** 2;
+        return [
+          shell(a, b).multiplyScalar(1.006 + 0.012 * sin(a * 4) * sin(t * PI) - bevel),
+          Math.min(1, bevel * 13),
+        ];
+      },
+      true,
+    );
+  }
+  /** A shell whose stripes are stones of their own. One geometry, tinted stone by stone. */
+  function inlaid(shell: Shell, rings: readonly Ring[], { stripes, splits, widths }: Tabby) {
+    const turns = [
+      ...stripes.map(([turn, size]) => ({ turn, size, dark: true })),
+      ...splits.map((turn) => ({ turn, size: 0, dark: false })),
+    ].sort((one, other) => one.turn - other.turn);
+    const dark = turns.flatMap((seam) => (seam.dark ? [true, false] : [false]));
+    const seams = widths.map((wide, k) => {
+      const edges = turns.flatMap((seam) => {
+        const at = seam.turn + 0.07 * sin(3 * seam.turn + 1.9 * k);
+        return seam.dark ? [at - wide * seam.size, at + wide * seam.size] : [at];
+      });
+      return [...edges, edges[0] + TAU];
+    });
+    const stones: T.BufferGeometry[] = [];
+    const set = (geo: T.BufferGeometry, stripe: boolean) => {
+      geo.computeBoundingBox();
+      // Lighter on the back, as if the oven had been hotter below.
+      const high = geo.boundingBox?.getCenter(v()).y ?? 0;
+      const tint = stripe
+        ? loafTints.stripe
+        : loafTints.low
+            .clone()
+            .lerp(loafTints.high, T.MathUtils.smoothstep(high, -0.45, 0.75))
+            .multiplyScalar(0.93 + 0.14 * rand());
+      const paint = new Float32Array(geo.getAttribute('position').count * 3);
+      for (let at = 0; at < paint.length; at += 3) tint.toArray(paint, at);
+      geo.setAttribute('color', new T.BufferAttribute(paint, 3));
+      stones.push(geo);
+    };
+    for (let k = 0; k + 1 < rings.length; k++)
+      dark.forEach((stripe, i) =>
+        set(
+          plate(shell, [rings[k], rings[k + 1]], [seams[k], seams[k + 1]], i, stripe ? 8 : 14, 14),
+          stripe,
+        ),
+      );
+    set(cap(shell, rings[rings.length - 1]), false);
+    const shellStones = mergeGeometries(stones);
+    stones.forEach((geo) => geo.dispose());
+    return shellStones;
+  }
   function brow(a: number) {
     const t = abs(cos(a)),
       d = sin(a);
@@ -340,56 +499,19 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
       [-0.055, 0.46, 1.29, 1.92, 2.46, 3.28, 3.84, 4.42, 5.02, 5.92, TAU - 0.055],
       [0.1, 0.68, 1.12, 1.8, 2.57, 3.21, 3.73, 4.56, 5.14, 5.75, TAU + 0.1],
     ];
-    const rings: ((angle: number) => number)[] = [
+    const rings: Ring[] = [
       brow,
       (a) => 1.51 + 0.105 * cos(4 * a + 0.8) + 0.052 * sin(5 * a),
       (a) => 2.3 + 0.1 * cos(5 * a),
       (a) => 2.664 + 0.06 * sin(a * 5),
     ];
-    for (let k = 0; k < 3; k++)
-      for (let i = 0; i < 10; i++) {
-        const lift = 0.013 * rand();
-        const geo = patch(
-          22,
-          20,
-          (u, t) => {
-            const f = t * t * (3 - 2 * t);
-            const aa = bands[k][i] * (1 - u) + bands[k][i + 1] * u,
-              bb = bands[k + 1][i] * (1 - u) + bands[k + 1][i + 1] * u;
-            const a = aa + (bb - aa) * f;
-            const theta = rings[k](a) * (1 - t) + rings[k + 1](a) * t;
-            const p = surface(a, theta);
-            const edge = Math.min(u, 1 - u, t, 1 - t);
-            const convex = 0.042 * Math.pow(Math.max(0, 1 - edge / 0.104), 2);
-            const rough =
-              0.007 * (sin(9 * p.x + 4 * p.z) + cos(7 * p.y + 9 * p.z)) +
-              0.004 * sin(15 * p.x - 10 * p.y);
-            const bevel = convex + 0.06 * Math.pow(Math.max(0, 1 - edge / 0.045), 2);
-            const fac = 1 + lift + rough - bevel;
-            return [p.multiplyScalar(fac), Math.min(1, bevel * 13 + 0.11 * rand() * 0.1)];
-          },
-          true,
-        );
-        mesh(parent, geo, mat);
-      }
-    mesh(
-      parent,
-      patch(
-        88,
-        18,
-        (u, t) => {
-          const a = u * TAU,
-            b = rings[3](a) * (1 - t) + PI * t;
-          const bevel = 0.107 * Math.max(0, 1 - t / 0.12) ** 2;
-          return [
-            surface(a, b).multiplyScalar(1.006 + 0.012 * sin(a * 4) * sin(t * PI) - bevel),
-            Math.min(1, bevel * 13),
-          ];
-        },
-        true,
-      ),
-      mat,
-    );
+    if (loaf) mesh(parent, inlaid(surface, rings, loafBuild.head), mat);
+    else {
+      for (let k = 0; k < 3; k++)
+        for (let i = 0; i < 10; i++)
+          mesh(parent, plate(surface, [rings[k], rings[k + 1]], [bands[k], bands[k + 1]], i), mat);
+      mesh(parent, cap(surface, rings[3]), mat);
+    }
     const c = group(parent, -0.07, 0.88, 0.04);
     const foliage = crown(opt.look.sprout, { moss, eyes: C(opt.glow) }, glowMap, opt.seed + 4);
     c.add(foliage);
@@ -497,20 +619,36 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
     });
     return mesh(g, geo, mat);
   }
+  /** Three flat sides that melt into each other at the corners, one of them up. */
+  function triangle(a: number) {
+    const sum = [-PI / 2, PI / 6, (5 * PI) / 6].reduce(
+      (all, side) => all + Math.max(0, cos(a - side)) ** 5,
+      0,
+    );
+    return sum ** (-1 / 5);
+  }
   function ear(head: Node3, s: number, base: T.Material, shade: T.Material, rim: T.Material) {
     const lynx = traits.ears === 'tufted',
       caracal = traits.ears === 'plumed',
-      pointed = traits.ears === 'pointed';
-    const root = group(head, s * (lynx ? 0.805 : 0.883), lynx ? 0.628 : 0.58, -0.075);
-    const radii = pointed
-      ? [0.46, 0.53]
-      : caracal
-        ? [0.376, 0.6]
-        : lynx
-          ? [0.465, 0.485]
-          : traits.ears === 'small'
-            ? [0.373, 0.388]
-            : [0.446, 0.46];
+      pointed = traits.ears === 'pointed',
+      catlike = loaf && pointed;
+    const root = group(
+      head,
+      s * (catlike ? 0.68 : lynx ? 0.805 : 0.883),
+      catlike ? 0.72 : lynx ? 0.628 : 0.58,
+      -0.075,
+    );
+    const radii = catlike
+      ? [0.32, 0.31]
+      : pointed
+        ? [0.46, 0.53]
+        : caracal
+          ? [0.376, 0.6]
+          : lynx
+            ? [0.465, 0.485]
+            : traits.ears === 'small'
+              ? [0.373, 0.388]
+              : [0.446, 0.46];
     // Carved outer lip with an inset darker bowl.
     const profile = [
       [0.006, -0.254],
@@ -532,7 +670,13 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
         const z = profile[i][1] * (1 - t) + profile[i + 1][1] * t;
         const a = u * TAU,
           d = sin(a);
-        let k = pointed ? 1 - 0.222 * sin(3 * a) : lynx || caracal ? 1 - 0.158 * sin(3 * a) : 1;
+        let k = catlike
+          ? triangle(a)
+          : pointed
+            ? 1 - 0.222 * sin(3 * a)
+            : lynx || caracal
+              ? 1 - 0.158 * sin(3 * a)
+              : 1;
         k *= 1 + 0.021 * cos(5 * a) + 0.011 * sin(9 * a);
         const p = v(radii[0] * r * cos(a) * k, radii[1] * r * d * k, z);
         if (lynx) {
@@ -578,19 +722,30 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
             [1.12, 0.367, 0.12],
             [1.19, 0.435, 0.22],
           ]
-        : [
-            [0.5, 0.4, 0.1],
-            [1, 0.23, -0.09],
-            [1.48, 0.21, 0.03],
-            [1.81, 0.42, 0.18],
-            [1.88, 0.84, 0.3],
-            [1.62, 1.122, 0.37],
-            [1.36, 1.012, 0.42],
-          ]
+        : loaf
+          ? [
+              [0.75, 0.32, -0.42],
+              [1.3, 0.25, -0.2],
+              [1.6, 0.21, 0.36],
+              [1.55, 0.21, 0.98],
+              [1.24, 0.22, 1.5],
+              [0.98, 0.28, 1.72],
+              [0.86, 0.42, 1.76],
+            ]
+          : [
+              [0.5, 0.4, 0.1],
+              [1, 0.23, -0.09],
+              [1.48, 0.21, 0.03],
+              [1.81, 0.42, 0.18],
+              [1.88, 0.84, 0.3],
+              [1.62, 1.122, 0.37],
+              [1.36, 1.012, 0.42],
+            ]
     ).map(([x, y, z]) => v(x * s, y, z));
     const line = new T.CatmullRomCurve3(pts),
       pieces: T.Group[] = [];
-    const total = short ? 4 : 9;
+    const wrapped = loaf && !short;
+    const total = short ? 4 : wrapped ? 11 : 9;
     const lengths: number[] = [];
     for (let i = 0; i < total; i++) {
       const a = line.getPointAt(i / total),
@@ -614,7 +769,9 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
           let r = 1 - 0.18 * Math.pow(2 * t - 1, 6);
           if (i === total - 1 && t > 0.37)
             r = Math.sqrt(Math.max(0.0001, 1 - ((t - 0.37) / 0.63) ** 2)) * 1.035;
-          const pt = v(w * r * cos(ang), length * (t - 0.5) * 1.14, w * r * sin(ang));
+          // Along a tight curl the stones need more of each other to stay in touch.
+          const reach = wrapped ? 1.42 : 1.14;
+          const pt = v(w * r * cos(ang), length * (t - 0.5) * reach, w * r * sin(ang));
           return [pt, 0.55 * Math.pow(2 * t - 1, 8)];
         },
         true,
@@ -634,6 +791,12 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
       const knots = Array.from({ length: total + 1 }, (_, i) => {
         const u = i / total,
           pt = line.getPointAt(u);
+        if (wrapped) {
+          // Only the tip taps: the rest lies against the body.
+          pt.y += u ** 5 * 0.13 * (1 + sin(t * 1.6));
+          pt.x += u ** 5 * 0.06 * cos(t * 1.6) * s;
+          return pt;
+        }
         pt.y += u * u * 0.16 * (1 + sin(t * 1.6 + u * 3));
         pt.x += 0.12 * u * u * cos(t * 1.6 + u * 3) * s;
         pt.z += 0.44 * u * u * sin(t * 1.37 + u * 3);
@@ -677,16 +840,26 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
     const torso = group(body);
     torso.scale.set(build.width, build.height, build.depth);
     head.scale.set(build.head, build.face, 1);
-    const headHeight =
-      1.968 + (build.height - 1) * 1.13 + (build.face - 1) * 0.63 + (chunky ? 0.06 : 0);
+    const headHeight = loaf
+      ? loafBuild.headHeight
+      : 1.968 + (build.height - 1) * 1.13 + (build.face - 1) * 0.63 + (chunky ? 0.06 : 0);
     head.position.y = headHeight;
-    const main = skin(o.hue, traits.coat, traits.coat === 'graphite' ? 0.46 : 0.8),
+    if (loaf) head.position.z = loafBuild.headFront;
+    // The stripes of the loaf are stones, so its shader has none to paint.
+    const coat = inlay ? 'bare' : traits.coat;
+    const main = skin(o.hue, coat, traits.coat === 'graphite' ? 0.46 : 0.8),
       mild = skin(o.hue),
       shade = skin(o.dark),
       pad = skin(traits.accent);
-    const mask = skin(o.hue, traits.coat, traits.coat === 'graphite' ? 0.41 : 0.75, true);
+    const mask = skin(o.hue, coat, traits.coat === 'graphite' ? 0.41 : 0.75, true);
+    mask.vertexColors = loaf;
     const stone = stoneRecipes[sculpt.stone];
-    for (const layer of [mask, main, mild]) {
+    if (inlay) {
+      main.color.multiply(loafTints.low);
+      mild.color.multiply(loafTints.low);
+      shade.color.copy(C(o.hue).multiply(loafTints.stripe));
+    }
+    for (const layer of inlay ? [mask, main, mild, shade] : [mask, main, mild]) {
       layer.roughness = stone.roughness;
       layer.color.multiplyScalar(stone.shade / stoneRecipes[preset.stone].shade);
     }
@@ -751,6 +924,16 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
         wedge(plume, pad, 0.73, -0.37, 0.136, 0.275, -0.561, 0.255, 0.327, 0.055);
         rock(plume, shade, [0.96, -0.12, 0.525], [0.226, 0.15, 0.115], -0.47, 13);
       }
+      if (loaf) {
+        // The leg hides in the loaf until it waves: at rest only the toes show.
+        const pivot = group(body, s * 0.45, 0.98, 0.54);
+        arms.push(pivot);
+        rock(pivot, main, [0, -0.45, 0.02], [0.21, 0.4, 0.2], -0.13 * s);
+        const toes = group(pivot, 0, -0.03, 0.36);
+        toes.scale.setScalar(0.88);
+        paw(toes, pad, shade);
+        continue;
+      }
       const hip = group(g, s * 0.649 * build.width, 0, 0);
       hip.scale.set(chunky ? 1.12 : 1, Math.min(build.height, 1.04), build.depth);
       rock(hip, main, [0, 0.43, -0.11], [0.414, 0.475, 0.47], 0.195 * s);
@@ -768,7 +951,23 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
       const socks = chunky || traits.accent !== preset.paw || [2, 4, 6, 8, 9].includes(preset.seed);
       paw(pivot, socks ? pad : mild, shade);
     }
-    if (chunky) {
+    if (loaf) {
+      const shell = group(torso, ...loafBuild.middle);
+      mesh(shell, inlaid(loafShell, loafRings, loafBuild.body), mask);
+      // Dark behind the seams, as the visor is behind those of the head.
+      mesh(
+        shell,
+        patch(40, 24, (u, t) => [loafShell(u * TAU, PI * t).multiplyScalar(0.88), 0.8], true),
+        dark,
+      );
+      const bib = patch(
+        48,
+        14,
+        (u, t) => [loafShell(u * TAU, (loafRings[0](u * TAU) + 0.03) * t).multiplyScalar(0.965)],
+        true,
+      );
+      mesh(shell, bib, pad);
+    } else if (chunky) {
       // A low, broad belly, a cream bib and tiny tucked paws.
       const belly = new T.SphereGeometry(1, 36, 23);
       belly.scale(0.9, 0.725, 0.75);
@@ -781,8 +980,8 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
       rock(torso, shade, [0, 0.523, 0.249], [0.588, 0.526, 0.414], 0, 30);
       rock(torso, mild, [0, 0.879, 0.479], [0.42, 0.45, 0.285], 0.13, 18, 0.03);
     }
-    const markHeight = chunky ? 0.716 : 0.86 * build.height;
-    const markDepth = 0.805 * build.depth;
+    const markHeight = loaf ? loafBuild.mark.height : chunky ? 0.716 : 0.86 * build.height;
+    const markDepth = loaf ? loafBuild.mark.depth : 0.805 * build.depth;
     // Project the selected symbol onto a polished stone medallion.
     const tile = new T.CanvasTexture(drawSigil((o.look.sculpt ?? defaultSculpt).sigil, 256));
     const mark = new T.ShaderMaterial({
@@ -833,6 +1032,14 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
   }
 
   const sculpt = look.sculpt ?? defaultSculpt;
+  const inlay = loaf && traits.coat === 'sunset';
+  const loafTints = inlay
+    ? {
+        low: new T.Color(0.9, 0.72, 0.5),
+        high: new T.Color(1.08, 1.2, 0.92),
+        stripe: new T.Color(0.46, 0.17, 0.16),
+      }
+    : { low: C('white'), high: C('white'), stripe: C('white') };
   const m = mascot({
     ...preset,
     hue: look.color,
@@ -882,7 +1089,9 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
           : traits.ears === 'plumed'
             ? 0.28
             : traits.ears === 'pointed'
-              ? 0.21
+              ? loaf
+                ? 0.33
+                : 0.21
               : 0.56) +
           0.03 * tempo +
           0.17 * twitch +
@@ -907,6 +1116,8 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
   animate(0);
   return {
     group: g,
+    /** How much lower than the rig expects the head sits, for what is held up to it. */
+    sink: loaf ? 0.22 : 0,
     animate,
     dispose() {
       const mats = new Set<T.Material>([dark]);
