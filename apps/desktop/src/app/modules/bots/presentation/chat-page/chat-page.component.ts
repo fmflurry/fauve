@@ -31,6 +31,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import {
+  messageMaxLength,
   shoppingReply,
   mascotAppearance,
   sessionStateLabel,
@@ -242,6 +243,7 @@ const boardTagStart = boardTag('');
     './chat-page.component.css',
     './chat-page.tabs.css',
     './chat-page.transcript.css',
+    './chat-page.queue.css',
     './chat-page.solo.css',
     './chat-page.loading.css',
   ],
@@ -299,6 +301,24 @@ export class ChatPage implements AttachmentView {
     const all = this.facade.messages();
     return only === null ? all : all.filter((message) => message.sessionId === only);
   });
+  readonly quickLength = messageMaxLength - '/btw '.length;
+  readonly quickFor = signal<string | null>(null);
+  private readonly quickField = viewChild<ElementRef<HTMLInputElement>>('quickField');
+
+  openQuickAsk(id: string): void {
+    this.quickFor.set(id);
+    afterNextRender(() => this.quickField()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  askNow(event: Event, message: ChatMessage, text: string): void {
+    event.preventDefault();
+    const question = text.trim();
+    if (question && this.facade.send('/btw ' + question, undefined, message)) {
+      this.quickFor.set(null);
+      this.sessions.clearFilter();
+    }
+  }
+
   readonly sessionMarks = computed(() => {
     const known = this.sessions.byId();
     const marks = new Map<string, GolemSession>();

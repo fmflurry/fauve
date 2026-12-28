@@ -1143,7 +1143,7 @@ export class BotsFacade {
   send(
     content: string,
     screenshotPng?: string,
-    replying = true,
+    replying: boolean | ChatMessage = true,
     sessionId?: string,
     attachments?: readonly OwnerFile[],
     voiceCallId?: string,
@@ -1156,7 +1156,9 @@ export class BotsFacade {
       this.localError.set(translate('Select an agent first'));
       return false;
     }
-    const replyToId = replying ? this.replyingTo()?.id : undefined;
+    if (typeof replying === 'object' && replying.botId !== botId) return false;
+    const replyToId =
+      typeof replying === 'object' ? replying.id : replying ? this.replyingTo()?.id : undefined;
     const offline = this.offlineState();
     const waiting = offline || this.sendingIds().has(botId);
     if (
@@ -1181,7 +1183,7 @@ export class BotsFacade {
       );
       return false;
     }
-    if (replyToId !== undefined) {
+    if (replying === true && replyToId !== undefined) {
       this.replyingToState.set(null);
     }
     this.noticeState.set(null);

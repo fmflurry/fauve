@@ -525,6 +525,11 @@ for await (const line of createInterface({ input: process.stdin })) {
       send({ id: promptId, result: { stopReason: 'end_turn' } });
       continue;
     }
+    if (text.includes('WAIT_CORRECTION')) {
+      waitingForCancel = true;
+      chunk(sessionId, 'Working in ' + sessionId);
+      continue;
+    }
     if (text.includes('WAIT_STEER')) {
       waitingForSteer = true;
       chunk('sess-1', 'Working. ');
