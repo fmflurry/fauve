@@ -32,6 +32,15 @@ export class UpdateCheck {
   private started = false;
   private checks = 0;
 
+  private readonly deferredKey = computed(
+    () => `fauve.updateLater.${this.connection.activeId()}.${this.latest()}.${this.appVersion}`,
+  );
+  private readonly dismissed = signal('');
+  readonly deferred = computed(() => {
+    const key = this.deferredKey();
+    return this.dismissed() === key || readSession(key) === '1';
+  });
+
   readonly appVersion = fauveVersion;
   readonly latest = this.latestState.asReadonly();
   readonly freshness = this.freshnessState.asReadonly();
@@ -75,6 +84,12 @@ export class UpdateCheck {
     void this.refresh();
   }
 
+  later(): void {
+    const key = this.deferredKey();
+    this.dismissed.set(key);
+    writeSession(key, '1');
+  }
+
   reload(): void {
     const latest = this.latestState();
     if (latest !== null) {
@@ -102,7 +117,12 @@ export class UpdateCheck {
       reloadedFor: readSession(reloadedForKey),
     });
     this.freshnessState.set(freshness);
-    if (freshness === 'reload' && !this.guard.busy() && writeSession(reloadedForKey, version)) {
+    if (
+      freshness === 'reload' &&
+      !this.deferred() &&
+      !this.guard.busy() &&
+      writeSession(reloadedForKey, version)
+    ) {
       this.reloadPage();
     }
     return build;

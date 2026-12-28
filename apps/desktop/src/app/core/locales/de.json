@@ -2217,6 +2217,7 @@
   "Restart server": "Server neu starten",
   "Restart the gateway using the method you used to install it.": "Starte das Gateway mit der Methode neu, mit der du es installiert hast.",
   "Restart the server to go back to {0}": "Starte den Server neu, um zu {0} zurückzukehren",
+  "Restarting {0} briefly disconnects everyone.": "Beim Neustart von {0} werden alle kurz getrennt.",
   "Restarting…": "Wird neu gestartet…",
   "Restore": "Wiederherstellen",
   "Restore at next restart": "Beim nächsten Neustart wiederherstellen",
