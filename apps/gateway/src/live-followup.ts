@@ -10,24 +10,24 @@ import { fenced } from './browser-mcp.js';
 import { botProvider, type ChatTurnDeps } from './chat-turn.js';
 import { routerModel } from './orchestrator.js';
 import { redactOwnerMessage } from './owner-secrets.js';
+import type { FollowUp } from './session-router.js';
 import type { SessionRow } from './session-store.js';
 
 export const quickCommand = /^\/btw(?:\s+|$)/iu;
-export type FollowUp = 'question' | 'correction' | 'dependency' | 'parallel';
 
 // Older routers return just a topic. These cues also cover timeouts and
 // providers without a router. A question mark alone can still mean "do this".
 export function followUp(text: string): FollowUp | null {
   const line = text.trim();
   if (
-    /^(?:actually|correction|instead[, ]|no[,!]|don't |do not |stop\b|wait[,!]|en fait|non[,!]|plutôt|ne (?:fais|lance|modifie) pas|arrête\b)/iu.test(
+    /^(?:actually|correction|instead[, ]|no[,!]|don't |do not |stop\b|wait[,!]|corrige ça|refais ça|en fait|non[,!]|plutôt|ne (?:fais|lance|modifie) pas|arrête\b)/iu.test(
       line,
     ) ||
     /\b(?:instead of|instead[.!]*$|rather than|au lieu de|plutôt que)\b/iu.test(line)
   )
     return 'correction';
   if (
-    /^(?:after (?:that|this|you|the |it)|once (?:you|it|that|this|the |done)|when (?:you|it|that|this|the )|wait (?:for|until)|then\b|une fois|quand (?:tu|vous|ce|c[’']|le |la )|dès que|après (?:ça|cela|avoir|le |la )|ensuite\b)|\b(?:whenever you can|when done|quand tu auras fini)\b/iu.test(
+    /^(?:after (?:that|this|you|the |it)|once (?:you|it|that|this|the |done)|when (?:you |it |that |this |the )|wait (?:for|until)|then\b|une fois|quand (?:tu|vous|ce|c[’']|le |la )|dès que|après (?:ça|cela|avoir|le |la )|ensuite\b)|\b(?:whenever you can|when done|quand tu auras fini)\b/iu.test(
       line,
     )
   )

@@ -48,6 +48,7 @@ import {
 import { agentSessionKeptMs, closeDue, evictable } from './session-prune.js';
 import {
   applyRoutePolicy,
+  isFollowUp,
   routeByRule,
   routeByTopic,
   routeContinuation,
@@ -618,12 +619,8 @@ export class SessionDispatcher {
     const newest = () =>
       own(routingHistory(store, message, now).findLast((row) => row.role === 'user')?.sessionId);
     if (!speech && quickCommand.test(message.content.trim())) {
-      return this.ask(
-        bot,
-        message,
-        requestId,
-        replySession ?? ((selected !== 'new' && selected) || newest()) ?? undefined,
-      );
+      const context = message.replyToId ? replySession : explicit ? own(explicit) : newest();
+      return this.ask(bot, message, requestId, context ?? undefined);
     }
     const plain =
       !speech &&
@@ -659,7 +656,16 @@ export class SessionDispatcher {
     ) {
       return this.ask(bot, message, requestId, rule.session);
     }
-    if (rule !== null) {
+    // A shared issue number identifies a subject, not necessarily a job.
+    // Let the router decide whether the new request needs the running worker.
+    const sharedSubject =
+      plain &&
+      rule?.to === 'session' &&
+      rule.evidence.startsWith('entity:') &&
+      this.running.has(rule.session.id) &&
+      cue !== 'correction' &&
+      cue !== 'dependency';
+    if (rule !== null && !sharedSubject) {
       const outcome: RouteOutcome =
         rule.to === 'new'
           ? { kind: 'new', title: null, intent: null, evidence: rule.evidence }
@@ -782,13 +788,7 @@ export class SessionDispatcher {
         (outcome.kind === 'session' || outcome.kind === 'new')
       ) {
         const evidence = outcome.evidence;
-        const intent =
-          evidence === 'question' ||
-          evidence === 'correction' ||
-          evidence === 'dependency' ||
-          evidence === 'parallel'
-            ? evidence
-            : cue;
+        const intent = isFollowUp(evidence) ? evidence : cue;
         if (intent === 'question') return this.ask(bot, message, requestId, target);
         if (intent === 'parallel' || (!intent && ['topic', 'match'].includes(evidence))) {
           outcome = { kind: 'new', title: null, intent: null, evidence: 'parallel' };
@@ -1403,6 +1403,7 @@ export class SessionDispatcher {
       message !== null &&
       (message.sessionId !== undefined ||
         store.routeOf(messageId) !== null ||
+        quickCommand.test(message.content.trim()) ||
         (this.options.orchestrates?.(botId) === true && isPlainChat(message.content)))
     );
   }
