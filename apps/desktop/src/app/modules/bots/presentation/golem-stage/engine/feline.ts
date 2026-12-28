@@ -273,9 +273,9 @@ type Tabby = {
   readonly widths: readonly number[];
 };
 
-/** Le Fat Chaton in its own shape: a cat loaf, with no neck, tucked paws and a wrapped tail. */
+/** Le Fat Chaton in its own shape: a cat loaf on four paws, with no neck and its tail along one side. */
 const loafBuild = {
-  build: { width: 1, height: 1, depth: 1, head: 1.05, face: 0.98 },
+  build: { width: 1, height: 1, depth: 1, head: 1.09, face: 0.99 },
   middle: [0, 0.72, -0.16],
   headHeight: 1.84,
   headFront: 0.2,
@@ -713,7 +713,8 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
     const short = traits.tail === 'bob',
       tassel = traits.tail === 'tassel',
       s = o.tail;
-    const rig = group(root, s * (build.width - 1) * (short ? 0.7 : 0.14), 0, -0.54);
+    const out = loaf && short ? 0.78 : (build.width - 1) * (short ? 0.7 : 0.14);
+    const rig = group(root, s * out, 0, -0.54);
     const pts = (
       short
         ? [
@@ -725,12 +726,12 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
         : loaf
           ? [
               [0.75, 0.32, -0.42],
-              [1.3, 0.25, -0.2],
-              [1.6, 0.21, 0.36],
-              [1.55, 0.21, 0.98],
-              [1.24, 0.22, 1.5],
-              [0.98, 0.28, 1.72],
-              [0.86, 0.42, 1.76],
+              [1.3, 0.25, -0.3],
+              [1.68, 0.21, 0.14],
+              [1.76, 0.21, 0.72],
+              [1.72, 0.25, 1.2],
+              [1.66, 0.46, 1.46],
+              [1.68, 0.74, 1.5],
             ]
           : [
               [0.5, 0.4, 0.1],
@@ -810,7 +811,7 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
       });
     };
   }
-  function paw(g: Node3, mat: T.Material, pads: T.Material) {
+  function paw(g: Node3, mat: T.Material, pads?: T.Material) {
     for (let j = -1; j < 2; j++)
       rock(
         g,
@@ -822,6 +823,7 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
         0.022,
       );
     rock(g, mat, [0, -0.834, 0.109], [0.283, 0.226, 0.237], 0, 20);
+    if (!pads) return;
     for (let i = -1; i <= 1; i++)
       rock(
         g,
@@ -855,8 +857,8 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
     mask.vertexColors = loaf;
     const stone = stoneRecipes[sculpt.stone];
     if (inlay) {
-      main.color.multiply(loafTints.low);
-      mild.color.multiply(loafTints.low);
+      main.color.multiply(loafTints.limb);
+      mild.color.multiply(loafTints.limb);
       shade.color.copy(C(o.hue).multiply(loafTints.stripe));
     }
     for (const layer of inlay ? [mask, main, mild, shade] : [mask, main, mild]) {
@@ -880,6 +882,7 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
     }
     const leaf = helm(head, o, mask),
       eyes = visor(head, o);
+    const feet: T.Group[] = [];
     const arms: T.Group[] = [],
       ears: T.Group[] = [];
     const flick = tail(g, o, main, traits.coat === 'spots' ? dark : shade);
@@ -925,13 +928,17 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
         rock(plume, shade, [0.96, -0.12, 0.525], [0.226, 0.15, 0.115], -0.47, 13);
       }
       if (loaf) {
-        // The leg hides in the loaf until it waves: at rest only the toes show.
-        const pivot = group(body, s * 0.45, 0.98, 0.54);
+        // Front legs that flank the bib, and back paws that peek out from under the flanks.
+        const pivot = group(body, s * 0.77, 1.05, 0.82);
         arms.push(pivot);
-        rock(pivot, main, [0, -0.45, 0.02], [0.21, 0.4, 0.2], -0.13 * s);
-        const toes = group(pivot, 0, -0.03, 0.36);
-        toes.scale.setScalar(0.88);
-        paw(toes, pad, shade);
+        rock(pivot, main, [0, -0.2, 0], [0.27, 0.36, 0.27], 0.1 * s);
+        rock(pivot, main, [0, -0.52, 0.05], [0.25, 0.38, 0.25], -0.1 * s);
+        paw(group(pivot, 0, 0, 0.02), pad, shade);
+        const foot = group(g, s * 1.12, 0.97, 0.4);
+        foot.rotation.y = s * 0.5;
+        foot.scale.setScalar(0.9);
+        paw(foot, pad);
+        feet.push(foot);
         continue;
       }
       const hip = group(g, s * 0.649 * build.width, 0, 0);
@@ -1024,6 +1031,7 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
       ears,
       flick,
       arms,
+      feet,
       leaf,
       magic,
       point,
@@ -1037,9 +1045,10 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
     ? {
         low: new T.Color(0.9, 0.72, 0.5),
         high: new T.Color(1.08, 1.2, 0.92),
+        limb: new T.Color(0.96, 0.9, 0.64),
         stripe: new T.Color(0.46, 0.17, 0.16),
       }
-    : { low: C('white'), high: C('white'), stripe: C('white') };
+    : { low: C('white'), high: C('white'), limb: C('white'), stripe: C('white') };
   const m = mascot({
     ...preset,
     hue: look.color,
@@ -1118,6 +1127,8 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
     group: g,
     /** How much lower than the rig expects the head sits, for what is held up to it. */
     sink: loaf ? 0.22 : 0,
+    /** Front left, front right, then the back paws of the loaf. */
+    paws: [...arms, ...m.feet],
     animate,
     dispose() {
       const mats = new Set<T.Material>([dark]);

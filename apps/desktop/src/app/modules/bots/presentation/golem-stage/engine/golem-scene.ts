@@ -897,7 +897,7 @@ export class GolemScene {
         feline,
         torso,
         legs,
-        holds: holdsOf(plan, torso, left.pivot, right.pivot, legs),
+        holds: holdsOf(plan, torso, left.pivot, right.pivot, legs, feline?.sink),
         arms: { left, right },
         crown: top,
         moss: tuft,

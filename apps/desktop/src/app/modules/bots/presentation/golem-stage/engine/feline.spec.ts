@@ -1,4 +1,10 @@
-import { felineAppearance, felineKinds, mascotAppearance, type BotAppearance } from '@fauve/shared';
+import {
+  felineAppearance,
+  felineKinds,
+  mascotAppearance,
+  tailKinds,
+  type BotAppearance,
+} from '@fauve/shared';
 import { Box3, Mesh, Texture, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createFeline } from './feline';
@@ -9,9 +15,11 @@ const sculpt = (saved: BotAppearance) => {
   return createFeline(look, look.species, new Texture());
 };
 
+const boxOf = (part: Parameters<Box3['setFromObject']>[0]) => new Box3().setFromObject(part);
+
 const sizeOf = (saved: BotAppearance) => {
   const feline = sculpt(saved);
-  const box = new Box3().setFromObject(feline.group);
+  const box = boxOf(feline.group);
   feline.dispose();
   return { box, size: box.getSize(new Vector3()) };
 };
@@ -19,25 +27,43 @@ const sizeOf = (saved: BotAppearance) => {
 describe('Le Fat Chaton', () => {
   const chaton = felineAppearance('fat-chaton');
 
-  it('is a loaf: wider than tall, and resting on the ground', () => {
-    const { box, size } = sizeOf(chaton);
+  it('is a loaf: wider than tall, and lower than a lynx', () => {
+    const { size } = sizeOf(chaton);
     expect(size.x).toBeGreaterThan(size.y);
-    expect(Math.abs(box.min.y)).toBeLessThan(0.15);
     expect(size.y).toBeLessThan(sizeOf(felineAppearance('lynx')).size.y);
   });
 
-  it('is carved without a broken point, at rest and while it waves', () => {
+  it('stands on four paws, two on each side', () => {
     const feline = sculpt(chaton);
-    for (const delight of [0, 0.9]) {
-      feline.animate(1.3, 0.2, 0.1, delight);
-      feline.group.traverse((part) => {
-        if (!(part instanceof Mesh)) return;
-        const points = Array.from(part.geometry.getAttribute('position').array as Float32Array);
-        expect(points.every(Number.isFinite)).toBe(true);
-        expect(part.position.toArray().every(Number.isFinite)).toBe(true);
-      });
-    }
+    feline.group.updateMatrixWorld(true);
+    const boxes = feline.paws.map(boxOf);
+    expect(boxes).toHaveLength(4);
+    for (const box of boxes) expect(Math.abs(box.min.y)).toBeLessThan(0.1);
+    const sides = boxes.map((box) => Math.sign(box.getCenter(new Vector3()).x));
+    expect(sides.filter((side) => side > 0)).toHaveLength(2);
     feline.dispose();
+  });
+
+  it('raises a paw to wave, and nothing breaks on the way', () => {
+    const feline = sculpt(chaton);
+    const right = feline.paws[1];
+    if (!right) throw new Error('Missing right paw');
+    const reach = (delight: number) => {
+      feline.animate(1.3, 0.2, 0.1, delight);
+      feline.group.updateMatrixWorld(true);
+      feline.group.traverse((part) =>
+        expect(part.matrixWorld.elements.every(Number.isFinite)).toBe(true),
+      );
+      return boxOf(right).max.x;
+    };
+    expect(reach(0.9)).toBeGreaterThan(reach(0) + 0.3);
+    feline.dispose();
+  });
+
+  it.each(tailKinds)('shows its %s tail beside the body', (tail) => {
+    const { box } = sizeOf({ ...chaton, traits: { tail } });
+    // The tail grows on one side only.
+    expect(box.max.x).toBeGreaterThan(-box.min.x + 0.25);
   });
 
   it('keeps its lower head to itself, even when another feline borrows its proportions', () => {
@@ -50,5 +76,22 @@ describe('Le Fat Chaton', () => {
     expect(sinkOf({ ...chaton, shape: 'tall' })).toBe(0);
     for (const species of felineKinds.filter((kind) => kind !== 'fat-chaton'))
       expect(sinkOf({ ...felineAppearance(species), shape: 'chunky' })).toBe(0);
+  });
+});
+
+describe('the other felines', () => {
+  it('carves the lynx from the same stones as ever', () => {
+    const feline = sculpt(felineAppearance('lynx'));
+    let points = 0;
+    let spread = 0;
+    feline.group.traverse((part) => {
+      if (!(part instanceof Mesh)) return;
+      const { array, count } = part.geometry.getAttribute('position');
+      points += count;
+      for (const value of array) spread += Math.abs(value);
+    });
+    feline.dispose();
+    expect(points).toBe(52_684);
+    expect(spread).toBeCloseTo(63_821.475, 1);
   });
 });
