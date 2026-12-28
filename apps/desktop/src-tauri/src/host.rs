@@ -500,9 +500,11 @@ mod tests {
         assert_eq!(config.script_path, None);
         assert_eq!(host.state().kind, "client");
         assert!(host.state().wizard && !host.state().needs_data_dir);
+        assert!(host.can_discover_gateways());
         assert!(!host.controls_gateway());
         assert!(host.finish_wizard("server").is_err());
         host.finish_wizard("client").unwrap();
+        assert!(!host.can_discover_gateways());
         let (again, _) = launch();
         assert!(!again.state().wizard && !again.controls_gateway());
         let _ = fs::remove_dir_all(root);
@@ -517,6 +519,7 @@ mod tests {
         assert_eq!(config.log_file, Some(root.join("logs/gateway.log")));
         let state = host.state();
         assert!(state.needs_data_dir && state.wizard);
+        assert!(host.can_discover_gateways());
         assert_eq!(state.kind, "bundled");
         assert!(config
             .extra_env
@@ -655,6 +658,7 @@ mod tests {
         )));
         let (resumed, _) = resolve(&root, false);
         assert!(resumed.state().wizard);
+        assert!(!resumed.can_discover_gateways());
         assert_eq!(resumed.state().install_mode.as_deref(), Some("server"));
         assert!(resumed.finish_wizard("client").is_err());
         assert!(resumed.finish_wizard("both").is_err());
