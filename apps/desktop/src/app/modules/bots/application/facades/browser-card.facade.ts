@@ -11,20 +11,20 @@ export class BrowserCardFacade {
   readonly store = inject(BrowserCardStore);
   private readonly useCase = inject(BrowserCardUseCase);
 
-  private data() {
-    return this.store.get('CARDS')().data;
+  private slot(botId: string) {
+    return this.store.get('CARDS')().data?.[botId];
   }
 
   card(botId: string): BrowserCard | null {
-    return this.data()?.entities[botId] ?? null;
+    return this.slot(botId)?.data ?? null;
   }
 
   loading(botId: string): boolean {
-    return this.data()?.isLoading[botId] === true;
+    return this.slot(botId)?.isLoading === true;
   }
 
   error(botId: string): string | null {
-    const errors = this.data()?.errors[botId];
+    const errors = this.slot(botId)?.errors;
     return errors !== undefined && errors.length > 0
       ? (errors[0]?.message ?? translate('Could not read the browser'))
       : null;

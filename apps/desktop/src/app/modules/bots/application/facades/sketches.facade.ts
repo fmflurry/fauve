@@ -38,9 +38,9 @@ export class SketchesFacade {
   readonly error = this.errorState.asReadonly();
   readonly pictures = computed<Readonly<Record<string, string>>>(() => {
     const shown: Record<string, string> = {};
-    for (const [id, picture] of Object.entries(this.store.get('PICTURES')().data?.entities ?? {})) {
-      if (picture !== undefined) {
-        shown[id] = picture;
+    for (const [id, picture] of Object.entries(this.store.get('PICTURES')().data ?? {})) {
+      if (picture?.data !== undefined) {
+        shown[id] = picture.data;
       }
     }
     return shown;

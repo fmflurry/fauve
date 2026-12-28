@@ -26,6 +26,3 @@ overrides:
   'simple-plist>plist': '>=5.0.1 <6'
   'ws@>=7.0.0 <7.5.14': '>=7.5.14'
   'ws@>=8.0.0 <8.23.0': '>=8.23.0'
-patchedDependencies:
-  '@flurryx/store@1.4.0': patches/@flurryx__store@1.4.0.patch
-  flurryx@1.4.0: patches/flurryx@1.4.0.patch
