@@ -1,4 +1,9 @@
 .env.example
+/.agents/skills
+/.agents/plugins/fmflurry-harness
+/.claude
+/.codex
+/.vibe
 dist
 dist-firefox
 web-ext-artifacts
