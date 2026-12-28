@@ -63,6 +63,9 @@
         <p class="quiet">
           {{ tr('Your golems and files stay on the gateway. This computer connects as a client.') }}
         </p>
+        @if (clientOnly()) {
+          <fauve-language-picker />
+        }
         <form (submit)="$event.preventDefault(); pair()" (paste)="paste($event)">
           <fauve-gateway-finder
             [result]="discovery()"
@@ -151,13 +154,15 @@
           }
 
           <div class="actions">
-            <button
-              type="button"
-              [disabled]="saving()"
-              (click)="step.set('mode'); linked.set(false); code.set(''); pairError.set('')"
-            >
-              {{ tr('Back') }}
-            </button>
+            @if (!clientOnly()) {
+              <button
+                type="button"
+                [disabled]="saving()"
+                (click)="step.set('mode'); linked.set(false); code.set(''); pairError.set('')"
+              >
+                {{ tr('Back') }}
+              </button>
+            }
             <button
               class="primary"
               type="submit"
