@@ -1,0 +1,364 @@
+<form class="bench" (submit)="next($event)">
+  <header>
+    <h1 #head tabindex="-1">{{ heading() }}</h1>
+    <button type="button" class="dice" (click)="surprise()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="4" width="16" height="16" rx="4.5" />
+        <path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" />
+      </svg>
+      {{ tr('Surprise me') }}
+    </button>
+  </header>
+
+  <nav [attr.aria-label]="tr('Steps')">
+    @for (entry of steps; track entry.id) {
+      <button
+        type="button"
+        [attr.aria-current]="step() === $index ? 'step' : null"
+        (click)="go($index)"
+      >
+        {{ entry.label }}
+      </button>
+    }
+  </nav>
+
+  <div class="choices" #choices>
+    @switch (current()) {
+      @case ('presets') {
+        <fauve-companion-presets [profile]="profile()" (picked)="preview($event)" />
+      }
+      @case ('body') {
+        <fieldset>
+          <legend>
+            {{ tr('Species') }} <b>{{ speciesLabel() }}</b>
+          </legend>
+          <div class="options four cats">
+            @for (cat of cats; track cat.id) {
+              <button
+                type="button"
+                [attr.aria-label]="cat.label"
+                [title]="cat.label"
+                [attr.aria-pressed]="look().species === cat.id"
+                (click)="selectSpecies(cat.id)"
+              >
+                <img [src]="'fauves/' + cat.id + '.webp'" alt="" />
+              </button>
+            }
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>
+            {{ tr('Shape') }} <b>{{ look().species ? '' : title(look().shape) }}</b>
+          </legend>
+          <div class="options three tall">
+            @for (shape of shapes; track shape.id) {
+              <button
+                type="button"
+                [attr.aria-label]="shape.label"
+                [title]="shape.label"
+                [attr.aria-pressed]="!look().species && look().shape === shape.id"
+                (click)="set({ shape: shape.id, species: undefined })"
+              >
+                <svg class="body" viewBox="2 5 60 42" aria-hidden="true">
+                  <defs>
+                    <radialGradient [id]="'forge-' + shape.id" cx="0.32" cy="0.12" r="1">
+                      <stop offset="0" class="bright" />
+                      <stop offset="0.45" class="plain" />
+                      <stop offset="1" class="deep" />
+                    </radialGradient>
+                  </defs>
+                  <polygon
+                    [attr.points]="shape.path"
+                    [attr.fill]="'url(#forge-' + shape.id + ')'"
+                    [attr.stroke]="'url(#forge-' + shape.id + ')'"
+                  />
+                  <rect class="visor" x="15" y="18.5" width="34" height="18" rx="7.5" />
+                  <g class="gaze" transform="translate(14 18)">
+                    <path [attr.d]="gazePath()" />
+                    <path [attr.d]="gazePath()" transform="translate(36 0) scale(-1 1)" />
+                  </g>
+                </svg>
+              </button>
+            }
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>
+            {{ tr('Crown') }} <b>{{ title(look().sprout) }}</b>
+          </legend>
+          <div class="options five">
+            @for (crown of crowns(); track crown.id) {
+              <button
+                type="button"
+                [attr.aria-label]="crown.label"
+                [title]="crown.label"
+                [attr.aria-pressed]="look().sprout === crown.id"
+                (click)="set({ sprout: crown.id })"
+              >
+                <svg class="crown" viewBox="22 0 19 14" aria-hidden="true">
+                  @for (part of crown.parts; track $index) {
+                    @switch (part.kind) {
+                      @case ('stem') {
+                        <path [attr.d]="part.d" fill="none" [attr.stroke]="look().moss" />
+                      }
+                      @case ('path') {
+                        <path [attr.d]="part.d" [attr.fill]="part.fill" />
+                      }
+                      @case ('circle') {
+                        <circle
+                          [attr.cx]="part.cx"
+                          [attr.cy]="part.cy"
+                          [attr.r]="part.r"
+                          [attr.fill]="part.fill"
+                        />
+                      }
+                      @case ('ellipse') {
+                        <ellipse
+                          [attr.cx]="part.cx"
+                          [attr.cy]="part.cy"
+                          [attr.rx]="part.rx"
+                          [attr.ry]="part.ry"
+                          [attr.fill]="part.fill"
+                          [attr.transform]="
+                            'rotate(' + part.rotate + ' ' + part.cx + ' ' + part.cy + ')'
+                          "
+                        />
+                      }
+                      @case ('rect') {
+                        <rect
+                          [attr.x]="part.x"
+                          [attr.y]="part.y"
+                          [attr.width]="part.width"
+                          [attr.height]="part.height"
+                          [attr.rx]="part.rx"
+                          [attr.fill]="part.fill"
+                        />
+                      }
+                      @case ('polygon') {
+                        <polygon
+                          [attr.points]="part.points"
+                          [attr.fill]="part.fill"
+                          [attr.opacity]="part.opacity"
+                        />
+                      }
+                    }
+                  }
+                </svg>
+              </button>
+            }
+          </div>
+        </fieldset>
+      }
+      @case ('stone') {
+        <fieldset>
+          <legend>
+            {{ tr('Stone') }} <b>{{ title(sculpt().stone) }}</b>
+          </legend>
+          <div class="options five">
+            @for (stone of stones; track stone.id) {
+              <button
+                type="button"
+                [attr.aria-label]="stone.label"
+                [title]="stone.label"
+                [attr.aria-pressed]="sculpt().stone === stone.id"
+                (click)="carve({ stone: stone.id })"
+              >
+                <i class="pebble" [style.background]="stone.face"></i>
+              </button>
+            }
+          </div>
+        </fieldset>
+        <fauve-companion-tones
+          [label]="tr('Tint')"
+          [value]="look().color"
+          [tones]="tints"
+          [range]="tintRange"
+          (picked)="set({ color: $event })"
+        />
+        <fauve-companion-tones
+          [label]="tr('Moss')"
+          [value]="look().moss"
+          [tones]="mosses"
+          [range]="mossRange"
+          (picked)="set({ moss: $event })"
+        />
+      }
+      @case ('light') {
+        <fauve-companion-tones
+          [label]="tr('Light')"
+          [value]="look().eyes"
+          [tones]="lights"
+          [range]="lightRange"
+          [lit]="true"
+          (picked)="set({ eyes: $event })"
+        />
+        <fieldset>
+          <legend>
+            {{ tr('Eyes') }} <b>{{ title(sculpt().gaze) }}</b>
+          </legend>
+          <div class="options four">
+            @for (gaze of gazes; track gaze.id) {
+              <button
+                type="button"
+                [attr.aria-label]="gaze.label"
+                [title]="gaze.label"
+                [attr.aria-pressed]="sculpt().gaze === gaze.id"
+                (click)="carve({ gaze: gaze.id })"
+              >
+                <svg viewBox="0 0 36 20" aria-hidden="true">
+                  <rect class="visor" width="36" height="20" rx="8" />
+                  <g class="gaze">
+                    <path [attr.d]="gaze.path" />
+                    <path [attr.d]="gaze.path" transform="translate(36 0) scale(-1 1)" />
+                  </g>
+                </svg>
+              </button>
+            }
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>
+            {{ tr('Mark') }} <b>{{ title(sculpt().sigil) }}</b>
+          </legend>
+          <div class="options eight">
+            @for (sigil of sigils; track sigil.id) {
+              <button
+                type="button"
+                [attr.aria-label]="sigil.label"
+                [title]="sigil.label"
+                [attr.aria-pressed]="sculpt().sigil === sigil.id"
+                (click)="carve({ sigil: sigil.id })"
+              >
+                <svg class="sigil" viewBox="-72 -72 144 144" aria-hidden="true">
+                  <path [attr.d]="sigil.path || 'M-30 30L30 -30'" [class.faint]="!sigil.path" />
+                </svg>
+              </button>
+            }
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>
+            {{ tr('Aura') }} <b>{{ title(sculpt().aura) }}</b>
+          </legend>
+          <div class="options three">
+            @for (aura of auras; track aura.id) {
+              <button
+                type="button"
+                [attr.aria-label]="aura.label"
+                [title]="aura.label"
+                [attr.aria-pressed]="sculpt().aura === aura.id"
+                (click)="carve({ aura: aura.id })"
+              >
+                <svg class="aura" viewBox="0 0 48 48" aria-hidden="true">
+                  <path [attr.d]="aura.path" [class.faint]="!aura.dots" />
+                  <path class="dots" [attr.d]="aura.dots" />
+                </svg>
+              </button>
+            }
+          </div>
+        </fieldset>
+      }
+      @case ('soul') {
+        <div class="name">
+          <input
+            [attr.aria-label]="tr('Name')"
+            name="golem-name"
+            autocomplete="off"
+            spellcheck="false"
+            [placeholder]="tr('Name it')"
+            [attr.maxlength]="nameMax"
+            [value]="name()"
+            (input)="name.set(value($event))"
+          />
+          <button type="button" class="dice" (click)="surpriseName()">{{ tr('Pick one') }}</button>
+        </div>
+        <fieldset>
+          <legend>{{ tr('How it speaks to you') }}</legend>
+          <div class="manners">
+            @for (entry of manners; track entry.id) {
+              <button
+                type="button"
+                [attr.aria-label]="entry.name"
+                [attr.aria-pressed]="words() === entry.text"
+                [attr.aria-describedby]="'manner-' + entry.id"
+                (click)="words.set(entry.text)"
+              >
+                <strong>{{ entry.name }}</strong>
+                <q [id]="'manner-' + entry.id">{{ voices[entry.id] }}</q>
+              </button>
+            }
+          </div>
+          <textarea
+            [attr.aria-label]="tr('Manner, in your own words')"
+            rows="2"
+            [placeholder]="tr('Or say it in your own words')"
+            [attr.maxlength]="wordsMax"
+            [value]="words()"
+            (input)="words.set(value($event))"
+          ></textarea>
+        </fieldset>
+        @if (golem() === null) {
+          <div class="switches">
+            @if (candidate(); as known) {
+              <label>
+                <span>
+                  <strong>{{ tr('Take over from {0}', known.name) }}</strong>
+                  {{
+                    tr(
+                      'It keeps the chat, the memory and the routines of {0}, and may use a browser, your boards, your plugins and your other golems. Otherwise your golem starts fresh.',
+                      known.name
+                    )
+                  }}
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  [checked]="takeOver()"
+                  (change)="takeOver.set(checked($event))"
+                />
+              </label>
+            }
+            <details>
+              <summary>{{ tr('Advanced · add a visible crew') }}</summary>
+              <label>
+                <span>
+                  <strong>{{ tr('Give it a crew') }}</strong>
+                  {{ tr('{0} work behind the scenes. The golems you have stay.', crewNames) }}
+                  <span class="crew" aria-hidden="true">
+                    @for (member of crewLooks; track member.id) {
+                      <fauve-bot-avatar [botId]="member.id" [appearance]="member.appearance" />
+                    }
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  [checked]="crew()"
+                  (change)="crew.set(checked($event))"
+                />
+              </label>
+            </details>
+          </div>
+        }
+      }
+    }
+  </div>
+
+  @if (error(); as problem) {
+    <p class="error" role="alert">{{ problem }}</p>
+  }
+  <footer>
+    <button type="button" class="back" (click)="back()">
+      {{ step() === 0 || golem() ? tr('Cancel') : tr('Back') }}
+    </button>
+    <button type="submit" class="primary" [disabled]="busy() || (ready() && unnamed())">
+      @if (!ready()) {
+        {{ tr('Next') }}
+      } @else if (golem()) {
+        {{ busy() ? tr('Saving…') : current() === 'presets' ? tr('Apply') : tr('Save') }}
+      } @else {
+        {{ busy() ? tr('Waking…') : tr('Wake {0}', name().trim() || tr('it')) }}
+      }
+    </button>
+  </footer>
+</form>

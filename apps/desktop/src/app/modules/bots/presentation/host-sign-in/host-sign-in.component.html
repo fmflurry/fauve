@@ -1,0 +1,79 @@
+@if (complete()) {
+  <p role="status">
+    <fauve-harness-logo [agent]="agent()" />
+    {{ tr('Signed in to {0}. You can resend your request.', label() || agent()) }}
+  </p>
+} @else {
+  @if (label(); as name) {
+    <strong><fauve-harness-logo [agent]="agent()" /> {{ tr('{0} is signed out', name) }}</strong>
+  }
+  @if (login.signIn()?.agent === agent() && login.signIn(); as session) {
+    @if (session.phase === 'starting') {
+      <p class="quiet" role="status">{{ tr('Starting the sign-in on the host…') }}</p>
+    } @else if (session.url; as url) {
+      <p class="quiet">
+        1.
+        <a
+          class="page-link"
+          [href]="url"
+          target="_blank"
+          rel="noopener noreferrer"
+          (click)="openSignInPage($event, url)"
+          >{{ tr('Open the sign-in page') }}</a
+        >
+        {{ tr('and sign in.') }}
+      </p>
+      @if (session.userCode; as code) {
+        <p class="quiet">
+          Enter <strong>{{ code }}</strong> {{ tr('on the sign-in page if asked.') }}
+        </p>
+      }
+      @if (!session.needsCode) {
+        <p class="quiet">{{ tr('2. Come back here once the page says you are signed in.') }}</p>
+        <button
+          type="button"
+          class="sign-in-button"
+          [disabled]="session.phase === 'finishing'"
+          (click)="login.confirm()"
+        >
+          {{ session.phase === 'finishing' ? tr('Checking…') : 'Done' }}
+        </button>
+      } @else {
+        <form class="sign-in-code" (submit)="submitSignInCode($event)">
+          <label class="quiet" [for]="codeId">{{ tr('2. Paste the code the page shows.') }}</label>
+          <input
+            [id]="codeId"
+            name="code"
+            class="code"
+            type="text"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            [placeholder]="tr('Code')"
+            [disabled]="session.phase === 'finishing'"
+          />
+          <button type="submit" class="sign-in-button" [disabled]="session.phase === 'finishing'">
+            {{ session.phase === 'finishing' ? tr('Signing in…') : tr('Finish|action') }}
+          </button>
+        </form>
+      }
+      @if (session.error; as problem) {
+        <p class="error" role="alert">{{ problem }}</p>
+      }
+      <button type="button" class="sign-in-cancel" (click)="login.cancel()">
+        {{ tr('Cancel') }}
+      </button>
+    } @else {
+      @if (session.error; as problem) {
+        <p class="error" role="alert">{{ problem }}</p>
+      }
+      <button type="button" class="sign-in-button" (click)="login.start(agent())">
+        {{ tr('Try again') }}
+      </button>
+    }
+  } @else {
+    <button type="button" class="sign-in-button" (click)="login.start(agent())">
+      {{ tr('Sign in') }}
+    </button>
+  }
+}

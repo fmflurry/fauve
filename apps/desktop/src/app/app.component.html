@@ -1,0 +1,32 @@
+<router-outlet #outlet="outlet" (activate)="arrival.start()" />
+@if (!outlet.isActivated) {
+  <div class="startup-skeleton" role="status" [attr.aria-label]="tr('Loading…')"></div>
+}
+<fauve-context-menu />
+@if (arrival.phase() === 'updated') {
+  <div class="update-notice updated" role="status">
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <circle cx="10" cy="10" r="10" />
+      <path d="m5.5 10 3 3 6-6" />
+    </svg>
+    {{ tr('Fauve updated') }}
+  </div>
+} @else if (!arrival.phase() && updates.ready() && !updates.dismissed()) {
+  <aside class="update-notice" [attr.aria-label]="tr('Desktop update')">
+    <div role="status">
+      <strong>{{ tr('Fauve {0} is ready', updates.ready()) }}</strong>
+      <p>{{ updates.restartError() || tr('Restart now or install when you quit Fauve.') }}</p>
+    </div>
+    <button
+      #restart
+      type="button"
+      [disabled]="updates.restarting() || updates.saving()"
+      (click)="updates.restart(restart)"
+    >
+      {{ updates.restarting() ? tr('Restarting…') : tr('Restart now') }}
+    </button>
+    <button type="button" [disabled]="updates.restarting()" (click)="updates.dismissed.set(true)">
+      {{ tr('Later') }}
+    </button>
+  </aside>
+}

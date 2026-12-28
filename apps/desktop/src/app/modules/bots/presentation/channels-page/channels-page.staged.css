@@ -1,0 +1,93 @@
+:host(.staged) {
+  height: 100%;
+  background: transparent;
+}
+
+:host(.staged) .page {
+  position: relative;
+  inset: auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+}
+
+:host(.staged) .content:not(.threaded) {
+  padding: var(--place-padding);
+}
+
+:host(.staged) .content.threaded {
+  margin-right: 1.4rem;
+}
+
+:host(.staged) .status:empty {
+  display: none;
+}
+
+:host(.staged) .content.threaded,
+:host(.staged) .new-form {
+  border: 1px solid var(--glass-edge);
+  border-radius: 1.4rem;
+  background: var(--glass);
+}
+
+:host(.staged) .new-form {
+  width: min(100%, 44rem);
+  padding: 1.4rem;
+}
+
+:host(.staged) .thread-head {
+  padding: 0.7rem 0.9rem 0.45rem;
+  background: none;
+}
+
+:host(.staged) .thread-back {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border-radius: var(--round);
+  background: var(--stone-fill);
+  font-size: 1.05rem;
+}
+
+:host(.staged) .title-tab svg {
+  display: none;
+}
+
+:host(.staged) h1 {
+  font-family: var(--voice);
+  font-size: 1.25rem;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+
+:host(.staged) .people {
+  padding: 0 0.9rem 0.7rem;
+  border-color: var(--glass-edge);
+}
+
+:host(.staged) .participants li {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+:host(.staged) .participants li.bearer {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+@media (max-width: 700px) {
+  :host(.staged) .content:not(.threaded) {
+    padding: 0.25rem 0.9rem;
+  }
+
+  :host(.staged) .content.threaded {
+    margin-right: 0;
+    border-width: 1px 0 0;
+    border-radius: 1.4rem 1.4rem 0 0;
+  }
+
+  :host(.staged) h1 {
+    font-size: 1.05rem;
+  }
+}

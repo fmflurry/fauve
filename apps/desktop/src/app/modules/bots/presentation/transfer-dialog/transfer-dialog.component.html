@@ -1,0 +1,85 @@
+<dialog
+  (cancel)="busy() ? $event.preventDefault() : waiting.set(false)"
+  #dialog
+  aria-labelledby="transfer-title"
+  (close)="closed.emit()"
+>
+  <h2 id="transfer-title">{{ tr('Continue in a channel') }}</h2>
+  <p>{{ tr('The channel keeps a copy of the conversation. The original chat stays here.') }}</p>
+  @if (waiting()) {
+    <p role="status">{{ tr('Waiting for the current reply so it goes into the channel too.') }}</p>
+  } @else {
+    @if (first().sessionId) {
+      <label
+        ><input type="checkbox" [checked]="all()" (change)="all.set(!all())" />
+        {{ tr('Entire session') }}</label
+      >
+    }
+    @if (!all()) {
+      <div class="choices">
+        @for (row of messages(); track row.id) {
+          <label [attr.data-first]="row.id === first().id ? '' : null"
+            ><input
+              type="checkbox"
+              [checked]="picked().includes(row.id)"
+              (change)="toggle(row.id)"
+            /><span
+              >{{ row.role === 'user' ? tr('You') : author() }} ·
+              {{ row.content.slice(0, 160) || row.attachments?.[0]?.name || tr('Image') }}</span
+            ></label
+          >
+        }
+      </div>
+    }
+    <label
+      >{{ tr('Destination')
+      }}<select #channel (change)="target.set(channel.value)">
+        <option value="">{{ tr('New channel') }}</option>
+        @for (c of channels(); track c.id) {
+          <option [value]="c.id">{{ c.title }}</option>
+        }
+      </select></label
+    >
+    @if (!target()) {
+      <input
+        #name
+        [attr.aria-label]="tr('Channel name')"
+        [placeholder]="tr('Channel name')"
+        maxlength="120"
+        [value]="title()"
+        (input)="title.set(name.value)"
+      />
+      <div class="people">
+        @for (bot of bots(); track bot.id) {
+          <label
+            ><input
+              type="checkbox"
+              [disabled]="
+                bot.id === first().botId ||
+                (participants().length >= max - 1 && !participants().includes(bot.id))
+              "
+              [checked]="bot.id === first().botId || participants().includes(bot.id)"
+              (change)="toggle(bot.id, true)"
+            />{{ bot.name }}</label
+          >
+        }
+      </div>
+    }
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+  }
+  <footer>
+    <button [disabled]="busy()" (click)="waiting.set(false); dialog.close()">
+      {{ tr('Cancel') }}</button
+    ><button
+      class="primary"
+      [disabled]="
+        busy() || waiting() || (!target() && !title().trim()) || (!all() && !picked().length)
+      "
+      (click)="submit()"
+    >
+      {{ tr('Continue in channel') }}
+    </button>
+  </footer>
+</dialog>

@@ -1,0 +1,96 @@
+@media (max-width: 760px) {
+  .layout {
+    grid-template-rows: auto 1fr;
+    padding-top: env(safe-area-inset-top);
+  }
+  .layout:has(.side) .pane {
+    padding: 0;
+  }
+  .side {
+    position: static;
+    height: auto;
+    padding: 0 0.9rem 1rem;
+    background: none;
+    border: 0;
+    gap: 0.85rem;
+  }
+  .back {
+    min-height: 44px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .back svg {
+    color: var(--accent);
+  }
+  .side .back {
+    margin-bottom: -0.85rem;
+  }
+  .up {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    border: 0;
+    padding: 0.7rem 0.9rem;
+    background: var(--bg);
+    border-radius: 0;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .station {
+    margin-bottom: 1rem;
+    padding: 0.65rem 0.85rem;
+  }
+  .side .station {
+    margin: 0;
+  }
+  .station fauve-workbench {
+    width: 39%;
+  }
+  .search {
+    font-size: 1rem;
+    min-height: 44px;
+  }
+  nav:not(:has(.quiet)) {
+    gap: 0;
+    background: var(--metal);
+    border-radius: var(--slab);
+    border: 1px solid var(--line);
+    box-shadow: var(--bevel);
+  }
+  nav button {
+    min-height: 3.35rem;
+    padding: 0.65rem 0.85rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text);
+    gap: 0.85rem;
+    border-radius: 0;
+    overflow-wrap: anywhere;
+  }
+  nav button:first-child {
+    border-top-left-radius: 0.85rem;
+    border-top-right-radius: 0.85rem;
+  }
+  nav button:last-child {
+    border-bottom-left-radius: 0.85rem;
+    border-bottom-right-radius: 0.85rem;
+  }
+  nav button + button {
+    border-top: 1px solid var(--line);
+  }
+  nav button:active {
+    background: var(--tab-face);
+  }
+  nav button svg:first-child {
+    width: 1.9rem;
+    height: 1.9rem;
+    padding: 0.35rem;
+    border-radius: 0.62rem 0.52rem 0.6rem 0.54rem;
+    background: var(--tab-face);
+    color: var(--accent);
+  }
+  nav .next {
+    margin-left: auto;
+    color: var(--muted);
+  }
+}

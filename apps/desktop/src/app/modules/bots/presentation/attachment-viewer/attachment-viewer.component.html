@@ -1,0 +1,124 @@
+<div class="backdrop" (click)="close()"></div>
+<section
+  class="viewer"
+  role="dialog"
+  aria-modal="true"
+  tabindex="-1"
+  [attr.aria-labelledby]="id + '-title'"
+>
+  <header class="viewer-head">
+    <h2 [id]="id + '-title'" [title]="file().name">{{ file().name }}</h2>
+    <span class="viewer-size">{{ size() }}</span>
+    <button
+      type="button"
+      class="head-action"
+      [attr.aria-label]="copyText() + ' ' + file().name"
+      [attr.title]="copyHint()"
+      [attr.aria-disabled]="blob() === undefined ? true : null"
+      (click)="copyFile.emit()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        @if (copyState() === 'copied') {
+          <path d="m5 12 5 5 9-10" />
+        } @else {
+          <rect x="9" y="9" width="11" height="11" rx="2" />
+          <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+        }
+      </svg>
+      <span class="head-label">{{ copyText() }}</span>
+    </button>
+    @if (outsideLabel(); as outside) {
+      <button
+        type="button"
+        class="head-action"
+        [attr.aria-label]="outsideTitle() ?? outside"
+        [attr.title]="outsideTitle()"
+        (click)="openOutside.emit()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+        </svg>
+        <span class="head-label">{{ outside }}</span>
+      </button>
+    }
+    @if (revealText(); as revealing) {
+      <button
+        type="button"
+        class="head-action"
+        [attr.aria-label]="revealing + ': ' + file().name"
+        (click)="reveal.emit()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        </svg>
+        <span class="head-label">{{ revealing }}</span>
+      </button>
+    }
+    @if (downloadable()) {
+      <button
+        type="button"
+        class="head-action"
+        [attr.aria-label]="tr('Download {0}', file().name)"
+        (click)="download.emit()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+        </svg>
+        <span class="head-label">{{ tr('Download') }}</span>
+      </button>
+    }
+    <button type="button" class="head-action close" [title]="tr('Close (Esc)')" (click)="close()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      <span class="head-label">{{ tr('Close') }}</span>
+    </button>
+  </header>
+  @let shown = view();
+  @switch (shown.kind) {
+    @case ('image') {
+      <fauve-zoomable-image
+        class="viewer-body viewer-image"
+        [src]="shown.url"
+        [alt]="file().name"
+        (dismissed)="close()"
+      />
+    }
+    @case ('page') {
+      <iframe
+        class="viewer-body viewer-page"
+        sandbox=""
+        referrerpolicy="no-referrer"
+        tabindex="0"
+        [src]="shown.page"
+        [title]="file().name"
+      ></iframe>
+    }
+    @case ('text') {
+      @if (shown.format === 'markdown') {
+        <div
+          class="viewer-body rich"
+          tabindex="0"
+          [innerHTML]="shown.text | markdown: [] : false"
+          (click)="richClick.emit($event)"
+          (keydown.enter)="richClick.emit($event)"
+        ></div>
+      } @else {
+        <pre class="viewer-body viewer-text" tabindex="0">{{ shown.text }}</pre>
+      }
+    }
+    @case ('loading') {
+      <p class="viewer-body viewer-note" role="status">{{ tr('Loading…') }}</p>
+    }
+    @case ('gone') {
+      <p class="viewer-body viewer-note">{{ tr('This file is not available.') }}</p>
+    }
+    @default {
+      <p class="viewer-body viewer-note">
+        @if (outsideLabel() !== null) {
+          {{ tr('This file has no preview here. Open it outside Fauve, or download it.') }}
+        } @else {
+          {{ tr('This file has no preview here. Download it to open it on this device.') }}
+        }
+      </p>
+    }
+  }
+</section>

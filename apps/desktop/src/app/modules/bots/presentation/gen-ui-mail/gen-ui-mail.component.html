@@ -1,0 +1,26 @@
+<div class="mail">
+  <span class="icon" aria-hidden="true">✉️</span>
+  <div class="text">
+    @if (mail().subject) {
+      <span class="subject">{{ mail().subject }}</span>
+    }
+    @if (mail().from) {
+      <span class="from">{{ mail().from }}</span>
+    }
+  </div>
+  <button
+    type="button"
+    class="open"
+    [disabled]="!enabled() || opening()"
+    [attr.title]="title()"
+    [attr.aria-label]="title()"
+    (click)="open()"
+  >
+    {{ opening() ? tr('Opening…') : mail().label }}
+  </button>
+</div>
+@if (line(); as said) {
+  <p class="line" [class.bad]="failed()" role="status">{{ said }}</p>
+} @else if (!enabled()) {
+  <p class="line">{{ title() }}.</p>
+}

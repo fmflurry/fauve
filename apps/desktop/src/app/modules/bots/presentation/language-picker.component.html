@@ -1,0 +1,9 @@
+<fauve-combobox
+  [name]="tr('Language')"
+  [options]="options()"
+  [value]="choice()"
+  (picked)="choose($event)"
+/>
+@if (failed()) {
+  <p role="alert">{{ tr('Could not load this language. Try again.') }}</p>
+}

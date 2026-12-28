@@ -1,0 +1,47 @@
+:host {
+  display: block;
+}
+.mail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.icon {
+  font-size: 1.25rem;
+}
+.text {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  min-width: 0;
+}
+.subject {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.from {
+  color: var(--muted);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.open {
+  background: var(--stone-ember);
+  border-color: color-mix(in srgb, var(--stone-light) 65%, black);
+  color: var(--on-accent);
+}
+.open:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.line {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.line.bad {
+  color: var(--warn);
+}

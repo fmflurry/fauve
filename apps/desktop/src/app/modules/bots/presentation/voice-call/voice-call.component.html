@@ -1,0 +1,345 @@
+@if (consent(); as respond) {
+  <fauve-confirm-dialog
+    [heading]="tr('Allow real-time channel calls?')"
+    [body]="
+      tr(
+        'Mistral will receive live microphone audio, the channel title, participant names, recent messages and work results. Mistral also checks replies for missed work. These calls use the real-time budget. This device will remember your choice for all channels on this server.'
+      )
+    "
+    [confirmLabel]="tr('Allow and call')"
+    (confirmed)="respond(true)"
+    (cancelled)="respond(false)"
+  />
+} @else if (active()) {
+  @if (!docked()) {
+    <div class="bounds" #bounds><ng-container [ngTemplateOutlet]="panel" /></div>
+  }
+} @else if (recovery()) {
+  @if (!docked()) {
+    <div class="bounds" #bounds><ng-container [ngTemplateOutlet]="recoveryPanel" /></div>
+  }
+} @else if (error()) {
+  <section role="alert">
+    <div class="info">
+      {{ error() }}
+      @if (settings()) {
+        <a routerLink="/settings" [queryParams]="{ section: 'server' }" fragment="voice">{{
+          tr('Voice settings')
+        }}</a>
+      }
+    </div>
+    <button type="button" [attr.aria-label]="tr('Dismiss call error')" (click)="error.set('')">
+      ×
+    </button>
+  </section>
+}
+
+@if (!active() && !recovery()) {
+  <ng-container *ngTemplateOutlet="activityLog" />
+}
+<ng-template #recoveryPanel>
+  <section
+    class="window recovery"
+    [attr.aria-label]="tr('Interrupted call')"
+    cdkDrag
+    [cdkDragBoundary]="bounds()?.nativeElement ?? ''"
+    [cdkDragDisabled]="docked()"
+    [class.docked]="docked()"
+    [style.--glow]="glow()"
+  >
+    <div class="handle" cdkDragHandle>
+      <strong>{{ name() }}</strong>
+      <button
+        type="button"
+        [attr.aria-label]="tr('Close')"
+        [title]="tr('Close')"
+        [disabled]="sending()"
+        (click)="dismiss()"
+      >
+        ×
+      </button>
+    </div>
+    <div class="recovery-body">
+      <div role="alert">{{ error() }}</div>
+      @if (settings()) {
+        <a routerLink="/settings" [queryParams]="{ section: 'server' }" fragment="voice">{{
+          tr('Voice settings')
+        }}</a>
+      }
+      @if (!recipient()) {
+        <p>{{ tr('The work golem is no longer available.') }}</p>
+      } @else if (offline()) {
+        <p>{{ tr('Waiting for the server to reconnect.') }}</p>
+      }
+      @if (draft() === null) {
+        <div class="actions">
+          <button
+            type="button"
+            class="primary"
+            [disabled]="!recipient() || offline()"
+            (click)="retry()"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M5 3h3l2 5-2 2q2 4 6 6l2-2 5 2v3q0 2-2 2C11 21 3 13 3 5q0-2 2-2Z" />
+            </svg>
+            {{ tr('Call back') }}
+          </button>
+          <button type="button" [disabled]="!recipient()" (click)="draft.set('')">
+            {{ tr('Message') }}
+          </button>
+        </div>
+      } @else {
+        <form (submit)="$event.preventDefault(); sendFollowUp()">
+          <label
+            >{{ tr('Message to {0}', recipient()) }}
+            <textarea
+              #message
+              rows="2"
+              [placeholder]="tr('Add a final instruction…')"
+              [maxLength]="messageLimit"
+              [disabled]="sending()"
+              [value]="draft()"
+              (input)="draft.set(message.value)"
+            ></textarea>
+          </label>
+          <div class="actions">
+            <button type="button" [disabled]="sending()" (click)="draft.set(null)">
+              {{ tr('Cancel') }}
+            </button>
+            <button
+              type="submit"
+              class="primary"
+              [disabled]="
+                !draft()?.trim() ||
+                !recipient() ||
+                sending() ||
+                (offline() && !!recovery()?.channel)
+              "
+            >
+              {{ sending() ? tr('Sending…') : offline() ? tr('Queue') : tr('Send') }}
+            </button>
+          </div>
+        </form>
+      }
+      <ng-container [ngTemplateOutlet]="activityLog" />
+    </div>
+  </section>
+</ng-template>
+<ng-template #activityLog>
+  @if (activity()[0]; as last) {
+    <section class="log" [attr.aria-label]="tr('Call activity')">
+      <details>
+        <summary>
+          <strong>{{ active() ? tr('Call log') : tr('Last call log') }}</strong>
+          <span>{{ last.message }}</span>
+        </summary>
+        <ol [attr.aria-label]="tr('Recent call events')">
+          @for (event of activity(); track event) {
+            <li>
+              <time>{{ event.time }}</time>
+              <span>{{ event.turn ? '#' + event.turn : '–' }}</span>
+              <span>{{ event.message }}</span>
+            </li>
+          }
+        </ol>
+      </details>
+      @if (!active() && !recovery()) {
+        <button type="button" [attr.aria-label]="tr('Clear call log')" (click)="activity.set([])">
+          ×
+        </button>
+      }
+    </section>
+  }
+</ng-template>
+<ng-template #panel>
+  <section
+    class="window"
+    cdkDrag
+    [cdkDragBoundary]="bounds()?.nativeElement ?? ''"
+    [cdkDragDisabled]="docked()"
+    [attr.aria-label]="tr('Voice call')"
+    [class.small]="minimized() && !line.pending()"
+    [class.docked]="docked()"
+    [style.--glow]="glow()"
+    [class.sized]="expandedSize()"
+    [style.width.px]="expandedSize()?.width"
+    [style.height.px]="expandedSize()?.height"
+  >
+    <div class="controls">
+      <button
+        type="button"
+        class="toggle"
+        [attr.aria-expanded]="!minimized()"
+        [attr.aria-label]="minimized() ? tr('Expand call') : tr('Minimize call')"
+        [title]="minimized() ? tr('Expand call') : tr('Minimize call')"
+        (click)="toggleWindow()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      <div class="handle" cdkDragHandle [attr.title]="docked() ? null : tr('Drag to move')">
+        @if (docked()) {
+          <fauve-call-meter [on]="sounding()" [toward]="hearing()" />
+        }
+        <span role="status">{{ label() }}</span>
+        <time>{{ duration() }}</time>
+      </div>
+      @if (talking()) {
+        <button
+          type="button"
+          [attr.aria-label]="tr('Stop speaking')"
+          [title]="tr('Stop speaking')"
+          (click)="interrupt()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor" />
+          </svg>
+        </button>
+      }
+      <button
+        type="button"
+        [class.off]="muted()"
+        [disabled]="!ready()"
+        [attr.aria-label]="muted() ? tr('Unmute microphone') : tr('Mute microphone')"
+        [attr.title]="muted() ? tr('Unmute') : tr('Mute')"
+        (click)="toggleMute()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <rect x="9" y="2" width="6" height="12" rx="3" />
+          <path d="M5 11a7 7 0 0014 0M12 18v4" />
+          @if (muted()) {
+            <path d="M2 2l20 20" stroke-width="2.6" />
+          }
+        </svg>
+      </button>
+      <button
+        class="hang"
+        type="button"
+        [attr.aria-label]="tr('End call')"
+        [title]="tr('End call')"
+        (click)="end()"
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path
+            d="M1 13q1-6 11-6t11 6v2q0 2-2 2l-4-1q-1-.3-1-2v-2q-4-1.6-8 0v2q0 1.7-1 2l-4 1q-2 0-2-2z"
+          />
+        </svg>
+      </button>
+    </div>
+    @if (line.pending(); as shared) {
+      <div class="shared" role="status">
+        <div>
+          <strong>{{ tr('With your next sentence') }}</strong
+          ><span>{{ shared.label }}</span>
+        </div>
+        <button
+          type="button"
+          [attr.aria-label]="tr('Remove from call')"
+          (click)="line.pending.set(null)"
+        >
+          ×
+        </button>
+      </div>
+    }
+    @if (error()) {
+      <div class="error" role="alert">{{ error() }}</div>
+    }
+    @if (!minimized()) {
+      <div class="body">
+        @if (!docked()) {
+          @if (bot(); as golem) {
+            <div class="face" cdkDragHandle [title]="tr('Drag to move')">
+              <fauve-call-meter [on]="sounding()" [toward]="hearing()" />
+              <fauve-golem-portrait
+                [stone]="true"
+                [botId]="golem.id"
+                [appearance]="golem.appearance"
+                [busy]="talking()"
+              />
+              <fauve-call-meter class="right" [on]="sounding()" [toward]="hearing()" />
+            </div>
+          }
+          <strong class="name" [title]="name()">{{ name() }}</strong>
+        }
+        <div class="info">
+          @if (realtime()) {
+            <span class="hint">{{
+              tr('Mistral Live · ${0} reserved', (reserved() / 100).toFixed(2))
+            }}</span>
+          } @else if (provider() === 'voxtral') {
+            <span class="hint">{{ tr('Audio sent to Mistral') }}</span>
+          }
+          @if (channelWork()) {
+            <span class="hint">{{
+              tr('Working in this channel · {0} pending', channelWork())
+            }}</span>
+          }
+          @if (companion() && !docked()) {
+            <label class="worker">
+              <span [class.busy]="working()">{{ working() ? tr('Working') : tr('Worker') }}</span>
+              <select
+                [attr.aria-label]="tr('Work golem')"
+                [disabled]="
+                  !!line.pending() ||
+                  (!realtime() && working()) ||
+                  thinking() ||
+                  hearing() ||
+                  !!pending()
+                "
+                #workerChoice
+                (change)="workerId.set(workerChoice.value)"
+              >
+                @for (other of workers(); track other.id) {
+                  <option [value]="other.id" [selected]="other.id === worker()?.id">
+                    {{ other.name }}
+                  </option>
+                }
+              </select>
+            </label>
+          }
+        </div>
+        @if (tasks().length) {
+          <fauve-call-tasks [tasks]="tasks()" [workers]="workers()" />
+        }
+        @if (captions().length) {
+          <div
+            role="log"
+            [attr.aria-label]="tr('Live transcript')"
+            #transcript
+            class="captions"
+            tabindex="0"
+            (scroll)="onScroll(transcript)"
+          >
+            @for (line of captions(); track line) {
+              <p [class.owner]="line.owner">
+                <strong>{{ line.speaker }}</strong
+                >{{ line.text }}
+                @if (line.shared) {
+                  <small class="reference">{{ tr('Shared · {0}', line.shared) }}</small>
+                }
+              </p>
+            }
+          </div>
+        }
+        <ng-container *ngTemplateOutlet="activityLog" />
+      </div>
+      @if (!docked()) {
+        <fauve-call-resize (resize)="size.set($event)" />
+      }
+    }
+  </section>
+</ng-template>

@@ -1,0 +1,140 @@
+/* The window that floats over the other pages. */
+.bounds {
+  position: fixed;
+  z-index: 30;
+  inset: calc(var(--visual-top, 0px) + env(safe-area-inset-top) + 0.65rem)
+    calc(env(safe-area-inset-right) + 0.65rem) auto calc(env(safe-area-inset-left) + 0.65rem);
+  height: calc(
+    var(--visual-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.3rem
+  );
+  pointer-events: none;
+}
+.window {
+  --status: color-mix(in srgb, var(--glow) 72%, var(--text));
+  position: absolute;
+  top: min(6vh, 3.5rem);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(24rem, 100%);
+  max-width: 100%;
+  max-height: calc(100% - min(6vh, 3.5rem));
+  padding: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--glow) 24%, var(--line));
+  border-radius: 1.7rem;
+  background:
+    radial-gradient(
+      90% 15rem at 50% 4rem,
+      color-mix(in srgb, var(--glow) 20%, transparent),
+      transparent
+    ),
+    var(--bg-raised);
+  box-shadow: 0 1.2rem 3.5rem rgb(0 0 0 / 50%);
+  color: var(--text);
+  pointer-events: auto;
+}
+.small {
+  width: min(20rem, 100%);
+  border-radius: 999px;
+}
+.body {
+  overflow: auto;
+  padding: 0 0.6rem 0.35rem;
+  overscroll-behavior: contain;
+}
+.sized .body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.sized .body > * {
+  flex-shrink: 0;
+}
+.sized .body .captions {
+  flex: 1;
+  min-height: 5rem;
+  max-height: none;
+}
+
+/* Under the feet of the golem: the buttons stay in reach, and what was said rises above them. */
+.docked {
+  position: static;
+  container-type: inline-size;
+  flex-direction: column-reverse;
+  width: 100%;
+  max-height: 100%;
+  margin-inline: auto;
+  border-color: color-mix(in srgb, var(--glow) 26%, var(--glass-edge));
+  background: linear-gradient(
+    color-mix(in srgb, var(--glow) 9%, var(--glass)),
+    color-mix(in srgb, var(--glow) 4%, var(--glass))
+  );
+  box-shadow: 0 1rem 2.5rem -1rem rgb(0 0 0 / 60%);
+}
+/* Beside a page there is little room, and the golem moves with the voice anyway. */
+@container (max-width: 23.5rem) {
+  .docked fauve-call-meter {
+    display: none;
+  }
+}
+.docked .handle {
+  cursor: default;
+  touch-action: auto;
+}
+.docked .body {
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem 0.6rem 0.5rem;
+  margin-bottom: 0.4rem;
+  border-bottom: 1px solid var(--glass-edge);
+}
+.docked .body > * {
+  flex-shrink: 0;
+}
+.docked .body .captions {
+  flex: 0 1 auto;
+  min-height: 6rem;
+  max-height: none;
+}
+.docked.small .toggle svg,
+.small:not(.docked) .toggle svg {
+  transform: rotate(180deg);
+}
+
+.toggle svg {
+  transition: transform 0.25s;
+}
+@media (max-width: 440px) {
+  .window:not(.docked) {
+    top: min(8vh, 4rem);
+    max-height: calc(100% - min(8vh, 4rem));
+  }
+  .controls {
+    gap: 0.25rem;
+  }
+}
+
+.shared {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.4rem;
+  font-size: 0.83rem;
+}
+.shared div {
+  flex: 1;
+  min-width: 0;
+}
+.shared strong {
+  color: var(--status);
+}
+.reference,
+.shared span {
+  color: var(--text);
+  font-weight: 400;
+  font-size: 0.8rem;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

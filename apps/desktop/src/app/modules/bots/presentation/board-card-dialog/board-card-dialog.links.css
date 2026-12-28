@@ -1,0 +1,84 @@
+.sketches {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+
+.sketch-list {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sketch-link {
+  overflow: hidden;
+  width: 100%;
+  padding: 0.3rem 0.45rem;
+  border: 0;
+  border-radius: 0.62rem 0.52rem 0.6rem 0.54rem;
+  background: none;
+  color: var(--accent);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sketch-link:hover {
+  background: var(--stone-hover);
+}
+
+.channel {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  justify-items: start;
+}
+
+.channel .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.7rem;
+  color: var(--accent);
+  font-size: 0.85rem;
+}
+
+.channel .running-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.channel .quiet,
+.sketches .quiet {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.run {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--bg-raised);
+}
+
+.feedback {
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--line);
+}
+
+.feedback button {
+  justify-self: end;
+}
+.work-item {
+  color: var(--accent);
+  font-size: 0.8rem;
+}

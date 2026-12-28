@@ -1,0 +1,699 @@
+<div
+  class="page"
+  [class.reading]="routeId() !== null"
+  [class.listing]="!asShelf && routeId() === null && !creating()"
+  fauveSidePanelGrid
+>
+  @if (!asShelf && (sidebar.open() || sidebar.phone())) {
+    <nav id="fauve-side-panel" class="side" [attr.aria-label]="tr('Channels')">
+      @if (!inHome && sidebar.phone()) {
+        <a class="back" routerLink="/" (click)="homeView.select('golems')">{{ tr('← Golems') }}</a>
+      }
+      <fauve-workspace-switch active="channels" />
+      <fauve-project-focus [boards]="projects()" (listOpened)="ensureProjects()" />
+      <button type="button" class="primary new" (click)="newChannel()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        {{ tr('New channel') }}
+      </button>
+      @if (shownChannels().length > 0) {
+        <ul class="list">
+          @for (entry of shownChannels(); track entry.id) {
+            <li>
+              <button
+                type="button"
+                class="entry"
+                [class.archived]="entry.state === 'archived'"
+                [attr.aria-current]="routeId() === entry.id ? 'page' : null"
+                (click)="open(entry)"
+              >
+                <span class="portrait" aria-hidden="true">
+                  @if (entry.bearerId; as id) {
+                    <fauve-golem-portrait [botId]="id" [appearance]="appearanceOf(id)" />
+                  } @else {
+                    <span>#</span>
+                  }
+                </span>
+                <span class="entry-title">
+                  @if (entry.running) {
+                    <span class="running-dot" aria-hidden="true"></span>
+                  }
+                  <span class="name">{{ entry.title }}</span>
+                  @if (entry.project) {
+                    <span class="tag">{{ tr('Project') }}</span>
+                  }
+                </span>
+                <span class="entry-meta"
+                  >{{ stateLabel(entry) }} · {{ when(entry.updatedAt) }}</span
+                >
+              </button>
+              <button
+                type="button"
+                class="delete-entry"
+                aria-haspopup="dialog"
+                [attr.aria-label]="tr('Delete channel {0}', entry.title)"
+                [title]="tr('Delete channel')"
+                [disabled]="facade.busy()"
+                (click)="deleting.set(entry)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 1 1h10q1 0 1-1l1-14M10 10v7m4-7v7" />
+                </svg>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else if (collection().length > 0) {
+        <p class="quiet">{{ tr('No channel in focus.') }}</p>
+      } @else {
+        <p class="quiet">{{ tr('No channel yet.') }}</p>
+        @if (sidebar.phone()) {
+          <fauve-workbench botId="channels" />
+          <p class="quiet">{{ intro }}</p>
+        }
+      }
+      @if (!sidebar.phone()) {
+        <fauve-side-panel-resize />
+      }
+    </nav>
+  }
+  @if (!asShelf && !sidebar.phone()) {
+    <fauve-side-panel-toggle controls="fauve-side-panel" />
+  }
+
+  <main class="content" [class.threaded]="!creating() && channel() !== null">
+    <p class="status" role="status" aria-live="polite">{{ announcement() }}</p>
+    @if (facade.error(); as problem) {
+      <p class="error" role="alert">
+        {{ problem }}
+        <button type="button" (click)="facade.dismissError()">{{ tr('Dismiss') }}</button>
+      </p>
+    }
+
+    @if (creating()) {
+      <form class="new-form" [attr.aria-label]="tr('New channel')" (submit)="create($event)">
+        <header>
+          <div>
+            <h1>{{ tr('New channel') }}</h1>
+            <p class="quiet">
+              {{ tr('Choose a bearer to reply to you and invite other golems to help.') }}
+            </p>
+          </div>
+          <fauve-workbench botId="channels" />
+        </header>
+        <label class="field">
+          <span class="field-label">{{ tr('Title') }}</span>
+          <input
+            type="text"
+            [maxLength]="titleMaxLength"
+            [value]="newTitle()"
+            (input)="onNewTitle($event)"
+          />
+        </label>
+        <label class="field">
+          <span class="field-label">{{ tr('Bearer') }}</span>
+          <select (change)="onBearer($event)">
+            @for (golem of golems(); track golem.id) {
+              <option [value]="golem.id" [selected]="golem.id === newBearer()">
+                {{ golem.name }}
+              </option>
+            }
+          </select>
+        </label>
+        <fieldset class="field">
+          <legend class="field-label">
+            {{ tr('Participants ({0} of {1})', newCount(), participantsMax) }}
+          </legend>
+          <div class="checks">
+            @for (golem of golems(); track golem.id) {
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="isOther(golem.id)"
+                  [disabled]="otherDisabled(golem.id)"
+                  (change)="onOther(golem.id, $event)"
+                />
+                <fauve-golem-portrait
+                  aria-hidden="true"
+                  [botId]="golem.id"
+                  [appearance]="golem.appearance"
+                />
+                <span>{{ golem.name }}</span>
+                @if (golem.id === newBearer()) {
+                  <span class="tag">{{ tr('Bearer') }}</span>
+                }
+              </label>
+            }
+          </div>
+        </fieldset>
+        <label class="field">
+          <span class="field-label">{{ tr('First message (optional)') }}</span>
+          <textarea
+            rows="4"
+            [maxLength]="messageMaxLength"
+            [value]="newMessage()"
+            (input)="onNewMessage($event)"
+          ></textarea>
+        </label>
+        @if (formError(); as problem) {
+          <p class="problem" role="alert">{{ problem }}</p>
+        }
+        <div class="form-actions">
+          <button type="button" (click)="cancelNew()">{{ tr('Cancel') }}</button>
+          <button type="submit" class="primary" [disabled]="!canCreate()">
+            {{ tr('Create channel') }}
+          </button>
+        </div>
+      </form>
+    } @else if (channel(); as open) {
+      <section class="thread-view" [attr.aria-label]="open.title">
+        <header class="thread-head">
+          <a
+            class="back thread-back"
+            [routerLink]="listPath"
+            [attr.aria-label]="threads ? tr('Back to threads') : tr('Back to channels')"
+            >←</a
+          >
+          <div class="title-group">
+            <div class="title-tab">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10 4 6 20M18 4l-4 16M5 9h15M4 15h15" />
+              </svg>
+              <h1 [title]="open.title">{{ open.title }}</h1>
+            </div>
+            <span
+              class="chip state"
+              [class.running]="open.running"
+              [attr.data-state]="open.state"
+              >{{ stateLabel(open) }}</span
+            >
+          </div>
+          @if (!sidebar.phone() && open.cardTitle !== null && open.boardId !== null) {
+            <button type="button" class="chip card" (click)="openCard()">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z" />
+              </svg>
+              {{ open.cardTitle }}
+            </button>
+          }
+          <fauve-activity-badge [botIds]="golemIds()" [compact]="sidebar.phone()" />
+          <span class="spacer"></span>
+          <div class="actions">
+            <button
+              type="button"
+              [attr.aria-haspopup]="workers().length > 1 ? 'true' : 'dialog'"
+              [attr.aria-expanded]="workers().length > 1 ? stopChoosing() : null"
+              class="stop"
+              [hidden]="!actions()?.stop"
+              [attr.aria-label]="tr('Stop')"
+              [title]="tr('Stop')"
+              [disabled]="!actions()?.stop || facade.busy()"
+              (click)="startStop()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z" /></svg
+              ><span>{{ tr('Stop') }}</span>
+            </button>
+            <button
+              type="button"
+              class="resume"
+              [hidden]="!actions()?.resume"
+              [attr.aria-label]="tr('Resume')"
+              [title]="tr('Resume')"
+              [disabled]="!actions()?.resume || facade.busy()"
+              (click)="facade.resume()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l12 8-12 8z" /></svg
+              ><span>{{ tr('Resume') }}</span>
+            </button>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              [hidden]="!actions()?.edit"
+              [attr.aria-label]="threads ? tr('Thread settings') : tr('Channel settings')"
+              [title]="threads ? tr('Thread settings') : tr('Channel settings')"
+              [disabled]="!actions()?.edit || facade.busy()"
+              (click)="facade.startEdit()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.49-.42h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.58.22-1.12.53-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 7.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 14.16a.5.5 0 0 0-.12.64l1.92 3.32c.13.23.4.32.64.22l2.39-.96c.5.41 1.05.72 1.63.94l.36 2.54c.05.24.26.42.49.42h3.8c.24 0 .44-.18.49-.42l.36-2.54c.58-.22 1.12-.53 1.63-.94l2.39.96c.24.1.51 0 .64-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"
+                /></svg
+              ><span>{{ tr('Settings') }}</span>
+            </button>
+            <button
+              #trigger
+              type="button"
+              [attr.aria-label]="threads ? tr('Thread actions') : tr('Channel actions')"
+              [title]="threads ? tr('Thread actions') : tr('Channel actions')"
+              popovertarget="channel-tools"
+              (click)="placeActions(trigger, tools)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-width="4" d="M5 12h.01M12 12h.01M19 12h.01" />
+              </svg>
+            </button>
+            <div #tools id="channel-tools" popover class="tools stone-menu">
+              @if (threads && bookmarks?.threadSources()?.get(open.id); as original) {
+                <button
+                  type="button"
+                  popovertarget="channel-tools"
+                  popovertargetaction="hide"
+                  (click)="bookmarks?.jump(original)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M9 5l-6 6 6 6M3 11h11a6 6 0 0 1 6 6v2" />
+                  </svg>
+                  <span>{{ tr('Go to message') }}</span>
+                </button>
+              }
+              @if (sidebar.phone() && open.cardTitle !== null && open.boardId !== null) {
+                <button
+                  type="button"
+                  popovertarget="channel-tools"
+                  popovertargetaction="hide"
+                  (click)="openCard()"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z" />
+                  </svg>
+                  <span class="card-title">{{ tr('Open card · {0}', open.cardTitle) }}</span>
+                </button>
+              }
+              <button
+                type="button"
+                popovertarget="channel-tools"
+                popovertargetaction="hide"
+                [hidden]="open.state === 'archived'"
+                [attr.aria-expanded]="reassigning()"
+                [disabled]="!actions()?.reassign || facade.busy() || reassignChoices().length === 0"
+                (click)="toggleReassign()"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 8h16l-4-4M20 16H4l4 4" /></svg
+                ><span>{{ tr('Reassign') }}</span>
+              </button>
+              <button
+                type="button"
+                popovertarget="channel-tools"
+                popovertargetaction="hide"
+                [hidden]="open.state === 'archived'"
+                [disabled]="!actions()?.archive || facade.busy()"
+                (click)="archiving.set(true)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4" /></svg
+                ><span>{{ tr('Archive|action') }}</span>
+              </button>
+              <hr />
+              <button
+                type="button"
+                popovertarget="channel-tools"
+                popovertargetaction="hide"
+                class="danger"
+                aria-haspopup="dialog"
+                [disabled]="facade.busy()"
+                (click)="deleting.set(open)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6" /></svg
+                ><span>{{ tr('Delete') }}</span>
+              </button>
+            </div>
+          </div>
+        </header>
+        <div class="people">
+          @if (actions()?.reassign && !bearer() && reassignChoices().length === 0) {
+            <span class="quiet">{{
+              tr('Create a golem first, then choose Reassign in Channel actions.')
+            }}</span>
+          } @else if (actions()?.reassign && !bearer()) {
+            <span class="quiet">{{
+              threads
+                ? tr('Choose Reassign in Thread actions to change the golem in charge.')
+                : tr('No bearer. Choose Reassign in Channel actions to continue.')
+            }}</span>
+          }
+          <ul class="participants" [attr.aria-label]="tr('Participants')">
+            @for (person of participants(); track person.id) {
+              <li
+                [class.bearer]="person.id === open.bearerId"
+                [class.working]="person.working"
+                [attr.aria-label]="
+                  tr(
+                    '{0}{1}{2}',
+                    person.name,
+                    !threads && person.id === open.bearerId ? tr(', bearer') : '',
+                    person.working ? tr(', working') : ''
+                  )
+                "
+              >
+                <fauve-golem-portrait
+                  aria-hidden="true"
+                  [botId]="person.id"
+                  [appearance]="person.golem?.appearance ?? null"
+                />
+                @if (!threads && person.id === open.bearerId) {
+                  <strong [title]="tr('Bearer')">{{ person.name }}</strong>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 6l5 4 4-7 4 7 5-4-2 11H5zM6 21h12" />
+                  </svg>
+                } @else {
+                  <span>{{ person.name }}</span>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+        @if (reassigning()) {
+          <div
+            class="reassign"
+            role="group"
+            [attr.aria-label]="threads ? tr('Hand the thread to') : tr('Hand the channel to')"
+          >
+            <span class="field-label">{{
+              threads ? tr('Hand the thread to') : tr('Hand the channel to')
+            }}</span>
+            @for (person of reassignChoices(); track person.id) {
+              <button type="button" (click)="reassign(person.id)">
+                <fauve-golem-portrait
+                  aria-hidden="true"
+                  [botId]="person.id"
+                  [appearance]="person.golem?.appearance ?? null"
+                />
+                {{ person.name }}
+              </button>
+            }
+            <button type="button" (click)="reassigning.set(false)">{{ tr('Cancel') }}</button>
+          </div>
+        }
+        @if (stopChoosing()) {
+          <div class="reassign" role="group" [attr.aria-label]="tr('Stop which golem')">
+            <span class="field-label">{{ tr('Stop which golem?') }}</span>
+            @for (worker of workers(); track worker.id) {
+              <button type="button" (click)="chooseWorker(worker)">
+                <fauve-golem-portrait
+                  aria-hidden="true"
+                  [botId]="worker.id"
+                  [appearance]="appearanceOf(worker.id)"
+                />
+                {{ worker.name }}
+                <span class="role">{{
+                  worker.role === 'bearer' ? tr('Bearer') : tr('Delegate')
+                }}</span>
+              </button>
+            }
+            <button type="button" (click)="chooseWholeTurn()">{{ tr('Stop all') }}</button>
+            <button type="button" class="link" (click)="stopChoosing.set(false)">
+              {{ tr('Cancel') }}
+            </button>
+          </div>
+        }
+
+        <ng-template #answer let-message>
+          @if (message.reactions?.length) {
+            <fauve-message-reactions
+              [reactions]="message.reactions"
+              (toggled)="canAnswer(message) && react(message, $event)"
+            />
+          }
+          @if (canAnswer(message)) {
+            <fauve-message-quick-actions
+              [withMore]="true"
+              (react)="toggleReactions(message)"
+              (reply)="replyTo(message)"
+              (more)="moreActions($event)"
+            />
+            @if (picker(); as strip) {
+              @if (strip.messageId === message.id) {
+                <div
+                  class="message-picker"
+                  role="group"
+                  [attr.aria-label]="strip.kind === 'react' ? tr('React') : tr('Forward to')"
+                  (keydown.escape)="picker.set(null)"
+                >
+                  @if (strip.kind === 'react') {
+                    <fauve-reaction-choices (picked)="react(message, $event)" />
+                  } @else {
+                    @for (golem of golems(); track golem.id) {
+                      <button type="button" (click)="forward(message, golem.id)">
+                        {{ golem.name }}
+                      </button>
+                    }
+                  }
+                  <button type="button" class="cancel" (click)="picker.set(null)">
+                    {{ tr('Cancel') }}
+                  </button>
+                </div>
+              }
+            }
+          }
+        </ng-template>
+
+        <fauve-machine-control-banner [botIds]="golemIds()" />
+        <ol #transcript class="transcript" [attr.aria-label]="tr('Thread')">
+          @for (message of facade.thread(); track message.id) {
+            @if (message.role === 'notice') {
+              <li class="notice">{{ message.text }}</li>
+            } @else if (message.authorKind === 'owner') {
+              <li
+                class="user"
+                [attr.data-message-id]="message.id"
+                (contextmenu)="messageMenu($event, message)"
+              >
+                @if (message.replyToId) {
+                  <blockquote class="message-quote">{{ quoteOf(message.replyToId) }}</blockquote>
+                }
+                @if (message.text.length > 0) {
+                  <div
+                    class="rich"
+                    [innerHTML]="
+                      message.text | markdown: botNames() : false : sketchTitles() : boardTitles()
+                    "
+                    [fauveMentionChips]="chipBots()"
+                    (click)="openLink($event)"
+                    (keydown.enter)="openLink($event)"
+                  ></div>
+                }
+                @if (message.attachments?.length) {
+                  <div class="attachments">
+                    <fauve-message-attachments [files]="message.attachments" [view]="files" />
+                  </div>
+                } @else if (message.fileName) {
+                  <p class="channel-delivery">{{ message.fileName }}</p>
+                }
+                <time class="message-time" [attr.datetime]="message.createdAt">{{
+                  when(message.createdAt)
+                }}</time>
+                @if (deliveryOf(message); as delivery) {
+                  <p
+                    class="channel-delivery"
+                    role="status"
+                    [attr.data-delivery]="message.outbox ?? message.delivery"
+                  >
+                    {{ delivery }}
+                    @if (message.outbox === 'failed') {
+                      <button type="button" (click)="facade.retry(message.id)">
+                        {{ tr('Retry') }}
+                      </button>
+                      <button type="button" (click)="facade.discard(message.id)">
+                        {{ tr('Remove') }}
+                      </button>
+                    }
+                  </p>
+                }
+                <ng-container
+                  [ngTemplateOutlet]="answer"
+                  [ngTemplateOutletContext]="{ $implicit: message }"
+                />
+              </li>
+            } @else if (
+              message.status !== 'running' || message.text.length || message.attachments?.length
+            ) {
+              <li
+                class="assistant"
+                [attr.data-message-id]="message.id"
+                [attr.data-role]="message.role"
+                [style.--bot-bubble]="tint(message).bubble"
+                [style.--bot-edge]="tint(message).edge"
+                (contextmenu)="messageMenu($event, message)"
+              >
+                <div class="author">
+                  <fauve-golem-portrait
+                    aria-hidden="true"
+                    [botId]="message.botId ?? message.authorName"
+                    [appearance]="golem(message.botId)?.appearance ?? null"
+                  />
+                  <strong>{{ message.authorName }}</strong>
+                  @if (!threads || message.role !== 'bearer') {
+                    <span class="role">{{ roleLabel(message) }}</span>
+                  }
+                  @if (message.status === 'stopped') {
+                    <span class="flag stopped">{{ tr('Stopped') }}</span>
+                  } @else if (message.status === 'failed') {
+                    <span class="flag failed">Failed</span>
+                  }
+                  <time class="meta" [attr.datetime]="message.createdAt">{{
+                    when(message.createdAt)
+                  }}</time>
+                </div>
+                @let card = signIns().get(message.id);
+                @if (card?.text ?? message.text; as text) {
+                  <div
+                    class="rich"
+                    [innerHTML]="
+                      text | markdown: botNames() : true : sketchTitles() : boardTitles()
+                    "
+                    [fauveMentionChips]="chipBots()"
+                    (click)="openLink($event)"
+                    (keydown.enter)="openLink($event)"
+                  ></div>
+                }
+                @if (card) {
+                  <fauve-host-sign-in class="card" [agent]="card.agent" [label]="card.label" />
+                }
+                @if (message.attachments?.length) {
+                  <div class="attachments" style="align-items: flex-start">
+                    <fauve-message-attachments [files]="message.attachments" [view]="files" />
+                  </div>
+                }
+                <ng-container
+                  [ngTemplateOutlet]="answer"
+                  [ngTemplateOutletContext]="{ $implicit: message }"
+                />
+              </li>
+            }
+          } @empty {
+            <li class="quiet empty-thread">
+              {{ tr('No message yet. Write the first one below.') }}
+            </li>
+          }
+          @if (!staged) {
+            @for (row of activity().rows; track row.id) {
+              <li [class.in-participants]="row.inParticipants">
+                <fauve-companion-activity
+                  [turn]="row"
+                  [step]="row.step"
+                  [compact]="true"
+                  [discreet]="discreet()"
+                />
+              </li>
+            }
+          }
+        </ol>
+
+        @if (open.state === 'archived') {
+          <p class="read-only">
+            {{
+              threads
+                ? tr('This thread is archived.')
+                : tr('This channel is archived. It reads, and no golem answers in it.')
+            }}
+          </p>
+        } @else {
+          <fauve-chat-composer
+            [sender]="post"
+            [channelCall]="facade.voiceCall()"
+            [draftKey]="storageKey(open.id)"
+            [placeholderText]="composerPlaceholder()"
+            [locked]="!actions()?.post"
+            [replyQuote]="replyQuote()"
+            (replyCancelled)="cancelReply()"
+          />
+        }
+      </section>
+    } @else if (threads && routeId() === null) {
+      @if (!staged) {
+        <a class="back" routerLink="/">{{ tr('← Golems') }}</a>
+      }
+      <fauve-thread-shelf
+        [threads]="collection()"
+        [golems]="golems()"
+        [originals]="bookmarks?.threadSources()"
+        [listed]="facade.listed()"
+        [busy]="facade.busy()"
+        (removed)="deleting.set($event)"
+      />
+    } @else if (staged && routeId() === null) {
+      <fauve-channel-shelf
+        [channels]="shownChannels()"
+        [total]="collection().length"
+        [golems]="golems()"
+        [busy]="facade.busy()"
+        (created)="newChannel()"
+        (removed)="deleting.set($event)"
+      >
+        <fauve-project-focus class="inline" [boards]="projects()" (listOpened)="ensureProjects()" />
+      </fauve-channel-shelf>
+    } @else if (routeId() === null) {
+      <section class="empty">
+        <fauve-workbench botId="channels" />
+        <h1>{{ tr('Channels') }}</h1>
+        <p>{{ intro }}</p>
+        <button type="button" class="primary" (click)="newChannel()">
+          {{ tr('New channel') }}
+        </button>
+      </section>
+    }
+  </main>
+
+  @if (deleting(); as target) {
+    <fauve-confirm-dialog
+      [heading]="tr('Delete {0}?', target.title)"
+      [body]="
+        threads
+          ? tr(
+              'This permanently deletes the thread and its attachments. The original message and its bookmark stay in place.'
+            )
+          : tr(
+              'This stops work and permanently deletes the entire thread and its attachments. Linked cards and boards stay. This cannot be undone.'
+            )
+      "
+      [confirmLabel]="tr('Delete')"
+      (confirmed)="deleting.set(null); facade.remove(target.id)"
+      (cancelled)="deleting.set(null)"
+    />
+  }
+  @if (archiving() && channel(); as open) {
+    <fauve-confirm-dialog
+      [heading]="tr('Archive {0}?', open.title)"
+      [body]="
+        tr(
+          'The thread stays readable, but no golem answers in it again. A linked card stays as it is.'
+        )
+      "
+      [confirmLabel]="tr('Archive|action')"
+      (confirmed)="confirmArchive()"
+      (cancelled)="archiving.set(false)"
+    />
+  }
+  @if (stopDialog(); as ask) {
+    <fauve-confirm-dialog
+      [heading]="ask.heading"
+      [body]="ask.body"
+      [confirmLabel]="ask.confirmLabel"
+      (confirmed)="confirmStop()"
+      (cancelled)="stopTarget.set(null)"
+    />
+  }
+  @if (files.viewing(); as viewed) {
+    <fauve-attachment-viewer
+      [file]="viewed"
+      [blob]="files.attachmentBlob(viewed)"
+      [url]="files.attachmentSrc(viewed)"
+      [page]="files.attachmentPreview(viewed)"
+      [size]="files.attachmentSize(viewed.size)"
+      [copyState]="files.copyState(viewed)"
+      [outsideLabel]="files.outside.label(viewed)"
+      [outsideTitle]="files.outside.title(viewed)"
+      [revealText]="files.outside.revealText()"
+      (openOutside)="files.outside.open(viewed)"
+      (reveal)="files.outside.reveal(viewed)"
+      (closed)="files.closeAttachment()"
+      (download)="files.downloadAttachment(viewed)"
+      (copyFile)="files.copyAttachment(viewed)"
+      (richClick)="openLink($event)"
+    />
+  }
+  @if (facade.editDraft() !== null) {
+    <fauve-channel-edit-dialog [golems]="golems()" />
+  }
+</div>

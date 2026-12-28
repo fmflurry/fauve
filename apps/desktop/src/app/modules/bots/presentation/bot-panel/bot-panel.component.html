@@ -1,0 +1,346 @@
+@if (phone()) {
+  <div
+    class="grabber"
+    aria-hidden="true"
+    (pointerdown)="startDrag($event)"
+    (pointermove)="moveDrag($event)"
+    (pointerup)="endDrag($event)"
+    (pointercancel)="cancelDrag()"
+  ></div>
+}
+<div class="panel-head">
+  <div class="tabs" role="group" [attr.aria-label]="tr('Golem panel')">
+    <button
+      type="button"
+      class="tab"
+      data-tab="golem"
+      [attr.aria-pressed]="tab() === 'golem'"
+      (click)="openTab('golem')"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.golem" /></svg>
+      {{ tr('Golem settings') }}
+    </button>
+    @for (option of openTabs(); track option.id) {
+      <span class="tab-wrap" [attr.data-current]="tab() === option.id">
+        <button
+          type="button"
+          class="tab"
+          [attr.data-tab]="option.id"
+          [attr.aria-pressed]="tab() === option.id"
+          [attr.title]="option.summary"
+          (click)="openTab(option.id)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons[option.id]" /></svg>
+          <span class="tab-label">{{ option.label }}</span>
+        </button>
+        <button
+          type="button"
+          class="tab-close"
+          [attr.aria-label]="tr('Close {0} tab', option.label)"
+          (click)="closeTab(option.id)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+        </button>
+      </span>
+    }
+  </div>
+  <button
+    type="button"
+    class="icon menu-toggle"
+    popovertarget="fauve-panel-parts"
+    [attr.aria-label]="tr('All parts of the golem')"
+    (click)="placeMenu($event)"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+  </button>
+  <div id="fauve-panel-parts" #partsMenu class="parts-menu stone-menu" popover>
+    @for (option of tabs(); track option.id) {
+      <button
+        type="button"
+        [attr.aria-current]="tab() === option.id ? 'true' : null"
+        (click)="openTab(option.id)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons[option.id]" /></svg>
+        <span class="label">{{ option.label }}</span>
+        <span class="summary">{{ option.summary }}</span>
+      </button>
+    }
+  </div>
+  <button
+    type="button"
+    class="icon close"
+    [attr.aria-label]="tr('Close golem panel')"
+    (click)="close()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" />
+    </svg>
+  </button>
+</div>
+
+@if (selectedBot(); as bot) {
+  @if (styling()) {
+    <fauve-style-creator
+      [botId]="bot.id"
+      [appearance]="bot.appearance"
+      (save)="saveLook(bot.id, $event)"
+      (closed)="closeStyling()"
+    />
+  } @else if (tab() === 'golem') {
+    <section class="bot-settings" [attr.aria-label]="tr('Golem settings')">
+      <button type="button" class="look" data-kind="style" (click)="styling.set(true)">
+        <span class="sr-only">{{ tr('Customize style, {0}', lookSummary()) }}</span>
+        <fauve-workbench [botId]="bot.id" [appearance]="bot.appearance" />
+        <span class="pencil" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+        </span>
+      </button>
+      <form class="fields" (submit)="$event.preventDefault()">
+        <label>
+          {{ tr('Name') }}
+          <input
+            [value]="bot.name"
+            [maxLength]="nameMaxLength"
+            (change)="onBotName($event)"
+            autocomplete="off"
+          />
+        </label>
+        <label>
+          {{ tr('Description') }}
+          <textarea
+            rows="3"
+            [value]="bot.description ?? ''"
+            [maxLength]="descriptionMaxLength"
+            (change)="onBotDescription($event)"
+            autocomplete="off"
+          ></textarea>
+        </label>
+      </form>
+      <h3>{{ tr('Behaves') }}</h3>
+      <ul class="rows">
+        @for (row of behaviorRows(); track row.kind) {
+          <li>
+            <button
+              type="button"
+              [attr.data-kind]="row.kind"
+              [attr.popovertarget]="'fauve-' + row.kind + '-menu'"
+              [disabled]="row.locked === true"
+              [attr.title]="row.locked ? tr('Only someone who may change this golem can') : null"
+              (click)="placeChoices($event, row.kind)"
+            >
+              <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path [attr.d]="behaviorIcons[row.kind]" />
+              </svg>
+              <span class="label">{{ row.label }}</span>
+              <span class="summary">{{ row.pick }}</span>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 10l5 5 5-5" />
+              </svg>
+            </button>
+          </li>
+        }
+      </ul>
+      <div id="fauve-notify-menu" class="choice-menu stone-menu" popover>
+        <p id="fauve-notify-heading">{{ tr('Notifications') }}</p>
+        <div
+          role="radiogroup"
+          aria-labelledby="fauve-notify-heading"
+          (click)="closeOnPick($event, 'notify')"
+          (keydown.enter)="closeOnPick($event, 'notify')"
+        >
+          @for (option of notificationOptions; track option.level) {
+            <label class="choice" [attr.data-level]="option.level">
+              <input
+                type="radio"
+                name="fauve-notification-level"
+                [value]="option.level"
+                [checked]="bot.notificationLevel === option.level"
+                (change)="onNotificationLevel(option.level)"
+              />
+              <span class="label">{{ option.label }}</span>
+              <span class="summary">{{ option.summary }}</span>
+            </label>
+          }
+        </div>
+      </div>
+      <div id="fauve-fallback-menu" class="choice-menu stone-menu" popover>
+        <p id="fauve-fallback-heading">{{ tr('When its agent fails') }}</p>
+        <div
+          role="radiogroup"
+          aria-labelledby="fauve-fallback-heading"
+          (click)="closeOnPick($event, 'fallback')"
+          (keydown.enter)="closeOnPick($event, 'fallback')"
+        >
+          @for (option of fallbackOptions; track option.choice) {
+            <label class="choice" [attr.data-choice]="option.choice">
+              <input
+                type="radio"
+                name="fauve-provider-fallback"
+                [value]="option.choice"
+                [checked]="fallback() === option.choice"
+                (change)="onProviderFallback(option.choice)"
+              />
+              <span class="label">{{ option.label }}</span>
+              <span class="summary">{{ option.summary }}</span>
+            </label>
+          }
+        </div>
+      </div>
+      <div id="fauve-sessions-menu" class="choice-menu stone-menu" popover>
+        <p id="fauve-sessions-heading">{{ tr('How it takes messages') }}</p>
+        <div
+          role="radiogroup"
+          aria-labelledby="fauve-sessions-heading"
+          (click)="closeOnPick($event, 'sessions')"
+          (keydown.enter)="closeOnPick($event, 'sessions')"
+        >
+          @for (option of sessionsOptions; track option.choice) {
+            <label class="choice" [attr.data-sessions]="option.choice">
+              <input
+                type="radio"
+                name="fauve-sessions-choice"
+                [value]="option.choice"
+                [checked]="sessionsChoice() === option.choice"
+                (change)="onSessionsChoice(option.choice)"
+              />
+              <span class="label">{{ option.label }}</span>
+              <span class="summary">{{ option.summary }}</span>
+            </label>
+          }
+        </div>
+      </div>
+      <div id="fauve-context-menu" class="choice-menu stone-menu" popover>
+        <p id="fauve-context-heading">{{ tr('Compact its context') }}</p>
+        <div
+          role="radiogroup"
+          aria-labelledby="fauve-context-heading"
+          (click)="closeOnPick($event, 'context')"
+          (keydown.enter)="closeOnPick($event, 'context')"
+        >
+          @for (option of contextChoices; track option.choice) {
+            <label class="choice" [attr.data-context]="option.choice">
+              <input
+                type="radio"
+                name="fauve-context-choice"
+                [value]="option.choice"
+                [checked]="contextChoice() === option.choice"
+                (change)="onContextChoice(option.choice)"
+              />
+              <span class="label">{{ option.label }}</span>
+              <span class="summary">{{ option.summary }}</span>
+            </label>
+          }
+        </div>
+      </div>
+      @if (bot.notificationLevel === 'sparse') {
+        <form class="fields guidance" (submit)="$event.preventDefault()">
+          <label>
+            {{ tr('When to notify you') }}
+            <textarea
+              rows="2"
+              [value]="bot.notificationGuidance ?? ''"
+              [maxLength]="guidanceMaxLength"
+              [placeholder]="tr('Only when a payment fails or a deploy breaks')"
+              (change)="onNotificationGuidance($event)"
+              autocomplete="off"
+            ></textarea>
+          </label>
+        </form>
+      }
+      @if (fallback() === 'own') {
+        <h3>{{ tr('Its fallback list') }}</h3>
+        @if (ownFallbacks(); as list) {
+          <fauve-fallback-list
+            [entries]="list"
+            [disabled]="fallbackSaving()"
+            (changed)="onOwnFallbacks($event)"
+          />
+        } @else if (serverListFailed()) {
+          <p class="quiet error" role="alert">
+            {{ tr("The server's fallback list could not be read.") }}
+          </p>
+        } @else if (serverHasNoList()) {
+          <p class="quiet">{{ tr('This server is older: another installed agent answers.') }}</p>
+        } @else {
+          <p class="quiet" role="status">{{ tr("Reading the server's fallback list…") }}</p>
+        }
+      }
+      @if (modelLabel(); as model) {
+        <h3>{{ tr('Brain') }}</h3>
+        <ul class="rows">
+          <li>
+            <button
+              type="button"
+              data-kind="model"
+              popovertarget="fauve-model-menu"
+              [disabled]="!canPickModel()"
+            >
+              <fauve-harness-logo [agent]="bot.agent ?? models()?.provider" />
+              <span class="label">{{ tr('Model') }}</span>
+              <span class="summary">{{ model }}</span>
+              @if (canPickModel()) {
+                <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7 10l5 5 5-5" />
+                </svg>
+              }
+            </button>
+          </li>
+        </ul>
+      }
+      <h3 id="fauve-capabilities-heading">{{ tr('Built-in tools') }}</h3>
+      <fauve-tool-keys [keys]="bot.capabilities" />
+      <ul class="capabilities" aria-labelledby="fauve-capabilities-heading">
+        @for (option of capabilityOptions; track option.capability) {
+          <li>
+            <label class="capability" [attr.data-capability]="option.capability">
+              <input
+                type="checkbox"
+                role="switch"
+                [checked]="bot.capabilities.includes(option.capability)"
+                [disabled]="capabilitySaving()"
+                (change)="onCapability(option.capability, $event)"
+              />
+              <span class="label">{{ option.label }}</span>
+              <span class="summary">{{ option.hint }}</span>
+            </label>
+          </li>
+        }
+      </ul>
+      @for (group of groups(); track group.label) {
+        <h3>{{ group.label }}</h3>
+        <ul class="rows">
+          @for (row of group.rows; track row.id) {
+            <li>
+              <button type="button" [attr.data-kind]="row.id" (click)="openTab(row.id)">
+                <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path [attr.d]="icons[row.id]" />
+                </svg>
+                <span class="label">{{ row.label }}</span>
+                <span class="summary">{{ row.summary }}</span>
+                <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      @if (bot.id !== doctorGolemId) {
+        <div class="danger-zone">
+          <button type="button" class="danger" (click)="askDelete(bot)">
+            {{ tr('Delete golem…') }}
+          </button>
+        </div>
+      }
+    </section>
+  } @else if (contextTab(); as kind) {
+    <fauve-context-detail
+      [kind]="kind"
+      [botId]="bot.id"
+      [embedded]="true"
+      [focusSkill]="focusSkill()"
+    />
+  }
+} @else {
+  <p class="quiet">{{ tr('No golem open') }}</p>
+}

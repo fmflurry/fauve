@@ -1,0 +1,34 @@
+<div class="filters" role="group" [attr.aria-label]="tr('Golems shown')" data-activity-filter>
+  @for (entry of entries(); track entry.key) {
+    <button
+      type="button"
+      class="capsule"
+      [class.off]="hidden().has(entry.key)"
+      [class.working]="entry.active > 0"
+      [style.--bot-edge]="color(entry)"
+      [attr.aria-pressed]="!hidden().has(entry.key)"
+      [attr.aria-label]="label(entry)"
+      [attr.title]="label(entry)"
+      [attr.data-golem-filter]="entry.key === other ? 'other' : entry.key"
+      (click)="toggle(entry.key)"
+    >
+      @if (entry.key !== other) {
+        <fauve-bot-avatar aria-hidden="true" [botId]="entry.key" [appearance]="entry.appearance" />
+      } @else {
+        <span class="other" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="8" />
+            <path d="M8 12h8" />
+          </svg>
+        </span>
+      }
+      <span class="name" aria-hidden="true">{{ entry.title }}</span>
+      <span class="count" aria-hidden="true">{{ entry.total }}</span>
+    </button>
+  }
+  @if (anyHidden()) {
+    <button type="button" class="all" data-filter-all (click)="showAll()">
+      {{ tr('Show all') }}
+    </button>
+  }
+</div>

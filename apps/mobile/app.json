@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Fauve",
+    "slug": "fauve",
+    "version": "0.228.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.fauve.mobile",
+      "icon": "./assets/icon.png"
+    },
+    "android": {
+      "package": "app.fauve.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#000000"
+      }
+    }
+  }
+}

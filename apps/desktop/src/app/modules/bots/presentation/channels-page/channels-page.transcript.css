@@ -1,0 +1,104 @@
+.transcript {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-height: 0;
+  padding: 1.4rem 1.5rem 2rem;
+  overflow: auto;
+}
+
+.transcript > li {
+  width: min(100%, 52rem);
+  margin: 0 auto;
+}
+
+.user {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.user > .rich {
+  max-width: min(80%, 36rem);
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--accent) 6%, var(--bubble-own));
+  border-bottom-right-radius: 0.25rem;
+}
+
+.author {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.85rem;
+}
+
+.author fauve-golem-portrait {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.assistant[data-role='delegation'] .role,
+.assistant[data-role='delegate'] .role {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  color: var(--accent);
+}
+
+.transcript > li.assistant[data-role='delegate'] > .rich {
+  border-style: dashed;
+}
+
+.flag.stopped {
+  color: var(--warn);
+}
+
+.flag.failed {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.notice {
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.attachments {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.read-only {
+  width: min(calc(100% - 3rem), 52rem);
+  margin: 0 auto 1rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px dashed var(--line);
+  border-radius: 0.6rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding-bottom: 4rem;
+  margin: auto;
+  max-width: 30rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.empty p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.45;
+}

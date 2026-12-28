@@ -1,0 +1,77 @@
+:host {
+  display: grid;
+  gap: 1rem;
+  padding-bottom: 2rem;
+}
+h3,
+p {
+  margin: 0;
+}
+p {
+  color: var(--text-muted, var(--text));
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.tools,
+header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.8rem;
+}
+article,
+details {
+  padding: 1rem;
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--slab);
+}
+article,
+form {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+}
+article > button {
+  margin-top: auto;
+}
+small {
+  margin-left: auto;
+  color: var(--accent);
+}
+fauve-display-case {
+  margin: -0.85rem -0.85rem 0;
+}
+input,
+select {
+  background: var(--bg-input);
+  border: 1px solid var(--line);
+  padding: 0.6rem;
+  border-radius: 0.55rem;
+  color: inherit;
+  font: inherit;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.55;
+}
+input:not([type='checkbox']) {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+details > * + * {
+  margin-top: 0.7rem;
+}

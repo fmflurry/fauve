@@ -1,0 +1,167 @@
+import {
+  DestroyRef,
+  Injectable,
+  InjectionToken,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { compareVersions, fauveVersion } from '@fauve/shared';
+import { GatewayConnection, hostedGatewayUrl } from '@/connection/gateway-connection';
+import { ReloadGuard } from '@/core/reload-guard';
+import { appFreshness, type AppFreshness, type AppSource } from '@/core/rules/app-freshness.rule';
+
+type ServerBuild = { version: string; sha: string | null };
+
+export const PAGE_RELOAD = new InjectionToken<() => void>('PAGE_RELOAD', {
+  providedIn: 'root',
+  factory: () => () => window.location.reload(),
+});
+
+const reloadedForKey = 'fauve.reloadedFor';
+
+@Injectable({ providedIn: 'root' })
+export class UpdateCheck {
+  private readonly connection = inject(GatewayConnection);
+  private readonly reloadPage = inject(PAGE_RELOAD);
+  private readonly guard = inject(ReloadGuard);
+  private readonly latestState = signal<string | null>(null);
+  private readonly freshnessState = signal<AppFreshness>('current');
+  private started = false;
+  private checks = 0;
+
+  readonly appVersion = fauveVersion;
+  readonly latest = this.latestState.asReadonly();
+  readonly freshness = this.freshnessState.asReadonly();
+  readonly serverBehind = computed(() => {
+    const server = this.latestState();
+    return server !== null && compareVersions(server, fauveVersion) < 0;
+  });
+  readonly available = computed(() => {
+    const latest = this.latestState();
+    return latest !== null && compareVersions(latest, fauveVersion) > 0;
+  });
+
+  constructor() {
+    const onVisible = (): void => {
+      if (this.started && document.visibilityState !== 'hidden') {
+        void this.refresh();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    inject(DestroyRef).onDestroy(() => document.removeEventListener('visibilitychange', onVisible));
+    let shownFor: string | null | undefined;
+    effect(() => {
+      const active = JSON.stringify([this.connection.activeId(), this.connection.current()]);
+      const changed = shownFor !== undefined && shownFor !== active;
+      shownFor = active;
+      untracked(() => {
+        if (changed && this.started) {
+          this.latestState.set(null);
+          this.freshnessState.set('current');
+          void this.refresh();
+        }
+      });
+    });
+  }
+
+  start(): void {
+    if (this.started) {
+      return;
+    }
+    this.started = true;
+    void this.refresh();
+  }
+
+  reload(): void {
+    const latest = this.latestState();
+    if (latest !== null) {
+      writeSession(reloadedForKey, latest);
+    }
+    this.reloadPage();
+  }
+
+  async refresh(expectedSha?: string): Promise<ServerBuild | null> {
+    const check = ++this.checks;
+    const base = this.connection.current();
+    const build = await this.serverBuild(base);
+    if (!build || check !== this.checks || this.connection.current() !== base) {
+      return null;
+    }
+    if (expectedSha && expectedSha !== build.sha) {
+      return build;
+    }
+    const { version } = build;
+    this.latestState.set(version);
+    const freshness = appFreshness({
+      appVersion: fauveVersion,
+      serverVersion: version,
+      source: appSource(base),
+      reloadedFor: readSession(reloadedForKey),
+    });
+    this.freshnessState.set(freshness);
+    if (freshness === 'reload' && !this.guard.busy() && writeSession(reloadedForKey, version)) {
+      this.reloadPage();
+    }
+    return build;
+  }
+
+  private async serverBuild(base: string): Promise<ServerBuild | null> {
+    try {
+      const token = this.connection.token();
+      const response = await fetch(`${base.replace(/\/+$/, '')}/health`, {
+        signal: AbortSignal.timeout(10_000),
+        cache: 'no-store',
+        headers: token.length === 0 ? {} : { authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) {
+        return null;
+      }
+      const payload: unknown = await response.json();
+      if (
+        typeof payload !== 'object' ||
+        payload === null ||
+        !('version' in payload) ||
+        ('ok' in payload && payload.ok !== true)
+      ) {
+        return null;
+      }
+      const version = (payload as { version: unknown }).version;
+      const sha = 'sha' in payload && typeof payload.sha === 'string' ? payload.sha : null;
+      return typeof version === 'string' && version.length > 0 ? { version, sha } : null;
+    } catch {
+      return null;
+    }
+  }
+}
+
+function appSource(base: string): AppSource {
+  const served = hostedGatewayUrl();
+  if (served === null) {
+    return 'none';
+  }
+  try {
+    return new URL(base).origin === served ? 'this-server' : 'another-server';
+  } catch {
+    return 'another-server';
+  }
+}
+
+function readSession(key: string): string | null {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeSession(key: string, value: string): boolean {
+  try {
+    sessionStorage.setItem(key, value);
+    return sessionStorage.getItem(key) === value;
+  } catch {
+    return false;
+  }
+}

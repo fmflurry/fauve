@@ -1,0 +1,92 @@
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.scope {
+  flex: none;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.sky {
+  background: var(--glass);
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.sky:hover {
+  color: var(--text);
+}
+
+.meter {
+  display: flex;
+  gap: 3px;
+  height: 0.4rem;
+  margin-top: auto;
+}
+
+.meter i {
+  flex: 1 1 0;
+  min-width: 0.4rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 11%, transparent);
+}
+
+.meter .done {
+  background: var(--tint);
+}
+
+.meter .running {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tint) 40%, transparent),
+    var(--tint),
+    color-mix(in srgb, var(--tint) 40%, transparent)
+  );
+  background-size: 200% 100%;
+  animation: work 2.4s linear infinite;
+}
+
+.meter .review {
+  background: var(--warn);
+}
+
+.meter .failed {
+  background: var(--red);
+}
+
+.meter + .foot {
+  margin-top: 0;
+  min-height: 1.75rem;
+}
+
+.fresh {
+  gap: 0.7rem;
+  cursor: default;
+}
+
+.fresh input {
+  width: 100%;
+  border-color: transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  text-align: center;
+}
+
+@keyframes work {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meter .running {
+    animation: none;
+  }
+}

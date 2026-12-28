@@ -1,0 +1,53 @@
+@if (current(); as video) {
+  <aside class="mini-player" [class.expanded]="expanded()" [attr.aria-label]="tr('YouTube player')">
+    <div class="mini-head">
+      <span class="mini-title" [title]="label()">{{ label() }}</span>
+      <button
+        type="button"
+        class="mini-button"
+        [attr.aria-label]="expanded() ? tr('Smaller player') : tr('Larger player')"
+        [title]="expanded() ? tr('Smaller') : tr('Larger')"
+        (click)="toggleSize()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          @if (expanded()) {
+            <path d="M9 4v5H4M15 20v-5h5" />
+          } @else {
+            <path d="M4 9V4h5M20 15v5h-5" />
+          }
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="mini-button"
+        [attr.aria-label]="tr('Open on YouTube')"
+        [title]="tr('Open on YouTube')"
+        (click)="openOnYoutube()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="mini-button"
+        [attr.aria-label]="tr('Close player')"
+        [title]="tr('Close')"
+        (click)="close()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+    </div>
+    @if (src(); as frame) {
+      <iframe
+        class="mini-frame"
+        [src]="frame"
+        [title]="label()"
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        allowfullscreen
+      ></iframe>
+    } @else {
+      <p class="mini-missing">{{ tr("This server's address cannot host the player.") }}</p>
+    }
+  </aside>
+}

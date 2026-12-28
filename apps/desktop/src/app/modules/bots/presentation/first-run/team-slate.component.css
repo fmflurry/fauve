@@ -1,0 +1,108 @@
+@import '@fontsource/patrick-hand/latin-400.css';
+:host {
+  display: block;
+  --rim: clamp(0.5rem, 1.3vw, 0.78rem);
+  --gold: #ffd08c;
+  --mint: #8aefd8;
+  color: #f8f6e8;
+}
+.presenter {
+  margin: -0.25rem auto -0.3rem;
+  position: relative;
+  width: min(19rem, 88%);
+}
+fauve-assembly-guide {
+  width: 53%;
+  margin: auto;
+}
+.glints {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+.slate {
+  margin: 0 4.8% 0.95rem;
+  isolation: isolate;
+  position: relative;
+  padding: 1.05rem 4.4% 1.4rem;
+  border-radius: 0.9rem;
+  border: var(--rim) solid transparent;
+  background:
+    radial-gradient(ellipse at 38% 36%, #2b4341, #172b2b 82%) padding-box,
+    repeating-linear-gradient(
+        2deg,
+        #ffa66618 0 1px,
+        transparent 2px 6px,
+        #1d050518 7px 8px,
+        transparent 9px 16px
+      )
+      border-box,
+    linear-gradient(113deg, #ba8057, #72472d 32%, #aa7247 65%, #63412e) border-box;
+  box-shadow:
+    inset 0 0 0 2px #100f0ebb,
+    inset 0 0 1.6rem #0a1617a8,
+    0 1px 0 2px #e2a261,
+    0 5px 0 2px #603c26,
+    0 12px 25px #0005;
+  font:
+    1.06rem/1.2 'Patrick Hand',
+    'Chalkboard SE',
+    cursive;
+}
+.slate:before,
+.slate:after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.slate:before {
+  inset: 0;
+  background: url('./chalk-dust.svg');
+  opacity: 0.13;
+  z-index: -1;
+}
+.slate:after {
+  inset: 0.48rem;
+  border: 1px solid #d5efdc50;
+  border-radius: 0.32rem;
+}
+.grip {
+  position: absolute;
+  width: 10.4%;
+  top: 12%;
+  left: -7.9%;
+  filter: drop-shadow(2px 6px 3px #0005);
+  pointer-events: none;
+}
+.grip.right {
+  left: auto;
+  right: -7.9%;
+  transform: scaleX(-1);
+}
+h2 {
+  margin: 0;
+  display: flex;
+  gap: 0.62rem;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+  font: inherit;
+  font-size: clamp(1.7rem, 4vw, 2.4rem);
+  text-shadow: 1px 0 #f8f6e882;
+}
+h2 svg,
+.tally svg {
+  width: 13%;
+  stroke: var(--gold);
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+}
+h2 svg:first-child {
+  transform: scaleX(-1);
+}
+.intro {
+  margin: 0.25rem auto 0.5rem;
+  text-align: center;
+  color: #cedfd6;
+}

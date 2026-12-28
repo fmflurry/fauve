@@ -1,0 +1,30 @@
+/* The same grain, cut edges and overhead light as the stones on the board. */
+.plugin-stone {
+  --light: var(--tint, var(--accent));
+  --face: color-mix(in srgb, var(--light) 6%, var(--bg-raised));
+  border: 1px solid color-mix(in srgb, var(--light) 18%, var(--glass-edge, var(--line)));
+  border-radius: 1.35rem 1rem 1.25rem 1.1rem / 1.1rem 1.3rem 1rem 1.25rem;
+  background:
+    var(--grain),
+    radial-gradient(
+      15rem 7rem at 2rem 0,
+      color-mix(in srgb, var(--light) 15%, transparent),
+      transparent
+    ),
+    linear-gradient(
+      168deg,
+      color-mix(in srgb, var(--face) 94%, white),
+      var(--face) 43%,
+      color-mix(in srgb, var(--face) 86%, black)
+    );
+  box-shadow:
+    inset 0 1px 0 #fff2,
+    inset 0 -0.16rem 0.3rem -0.1rem #0006,
+    0 0.5rem 0.85rem -0.7rem #000b;
+}
+.plugin-stone:is(a, button):hover {
+  border-color: color-mix(in srgb, var(--light) 55%, transparent);
+  box-shadow:
+    var(--bevel),
+    0 0 1.25rem -0.65rem color-mix(in srgb, var(--light) 45%, transparent);
+}

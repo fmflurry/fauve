@@ -1,0 +1,156 @@
+/* Lanes with no wall between them: a light at the head, and the stones below it. */
+.columns {
+  display: flex;
+  flex: 1;
+  gap: 0.1rem;
+  min-height: 0;
+  margin: 0 -0.7rem;
+  overflow-x: auto;
+}
+
+.columns[hidden] {
+  display: none;
+}
+
+.track {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-width: 10rem;
+  padding: 0.35rem 0.7rem 1.2rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 14%, transparent) transparent;
+  mask: linear-gradient(#000 calc(100% - 1.2rem), transparent);
+}
+
+/* A track without a card keeps out of the way, once there is a card somewhere. */
+.columns:has(.card) .track:not(:has(.card)) {
+  flex: 0 0 9.5rem;
+  min-width: 0;
+}
+
+.column {
+  --dot: var(--muted);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  border-radius: 1.1rem;
+}
+
+.column:last-child {
+  flex: 1 0 auto;
+}
+
+.column h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.25rem 0.35rem 0.6rem;
+  border-radius: 0.4rem;
+  background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--dot) var(--shine, 60%), transparent),
+      color-mix(in srgb, var(--dot) 12%, transparent) 55%,
+      transparent
+    )
+    0 100% / 100% 1px no-repeat;
+  font-family: var(--voice, inherit);
+  font-size: 0.92rem;
+  font-weight: 620;
+}
+
+.column h3:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+h3 .count {
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The gem on the chest of a golem, lit while the lane holds something. */
+.gem {
+  flex: none;
+  width: 0.52rem;
+  height: 0.52rem;
+  border-radius: 0.1rem;
+  background: var(--dot);
+  box-shadow: 0 0 0.55rem color-mix(in srgb, var(--dot) 80%, transparent);
+  rotate: 45deg;
+}
+
+.gem.out {
+  background: color-mix(in srgb, var(--dot) 22%, var(--bg));
+  box-shadow: inset 0 0.06rem 0.14rem rgb(0 0 0 / 60%);
+}
+
+/* A slot in the wall that sends the ready cards on their way. */
+.send {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.35rem;
+  max-width: 100%;
+  padding: 0.38rem 0.6rem 0.38rem 0.45rem;
+  border: 0;
+  border-radius: 0.7rem 0.6rem 0.75rem 0.65rem;
+  background: color-mix(in srgb, var(--bg) 42%, #000);
+  box-shadow:
+    inset 0 0.1rem 0.2rem rgb(0 0 0 / 55%),
+    0 1px 0 color-mix(in srgb, var(--text) 9%, transparent);
+  color: color-mix(in srgb, var(--lit) 72%, var(--text));
+  font-size: 0.77rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.send:hover {
+  box-shadow:
+    inset 0 0.1rem 0.2rem rgb(0 0 0 / 55%),
+    0 0 0 1px color-mix(in srgb, var(--lit) 50%, transparent),
+    0 0 1.1rem -0.2rem color-mix(in srgb, var(--lit) 70%, transparent);
+}
+
+.send svg {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: color-mix(in srgb, var(--lit) 28%, transparent);
+  stroke: var(--lit);
+  stroke-width: 2.3;
+  stroke-linejoin: round;
+}
+
+.column:not(:has(.card)) h3 {
+  --shine: 25%;
+}
+
+/* The bed of a stone that is not there yet. */
+.column:not(:has(.card))::after {
+  content: '';
+  height: 3.4rem;
+  border-radius: 1.1rem 0.9rem 1rem 0.95rem;
+  background: color-mix(in srgb, #000 12%, transparent);
+  box-shadow:
+    inset 0 0.14rem 0.4rem rgb(0 0 0 / 32%),
+    0 1px 0 color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.column.cdk-drop-list-receiving h3 {
+  background-size: 100% 2px;
+}
+
+.column.cdk-drop-list-dragging {
+  background: radial-gradient(
+    120% 14rem at 50% 0,
+    color-mix(in srgb, var(--dot) 17%, transparent),
+    transparent
+  );
+}

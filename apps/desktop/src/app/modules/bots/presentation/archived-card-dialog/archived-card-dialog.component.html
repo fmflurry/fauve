@@ -1,0 +1,106 @@
+<div
+  class="backdrop"
+  aria-hidden="true"
+  (mousedown)="$event.preventDefault()"
+  (click)="close()"
+></div>
+<div
+  class="card-dialog"
+  role="dialog"
+  tabindex="-1"
+  aria-modal="true"
+  [attr.aria-labelledby]="id + '-title'"
+  [attr.aria-describedby]="id + '-note'"
+  (keydown.escape)="close()"
+  (keydown)="trap($event)"
+>
+  <header>
+    <div class="heading">
+      <div class="meta">
+        <span class="archived-tag">{{ tr('Archived') }}</span>
+        <span [class]="'status ' + card().column">
+          <span class="dot" aria-hidden="true"></span>{{ columnLabel() }}
+        </span>
+        <span [class]="'priority ' + card().priority">{{ card().priority }}</span>
+        @for (tag of card().tags; track tag) {
+          <fauve-tag-sigil [tag]="tag" />
+        }
+        @if (card().runCount > 0) {
+          <span class="runs">{{
+            tr('Run {0} {1}', card().runCount, card().runCount === 1 ? tr('time') : tr('times'))
+          }}</span>
+        }
+      </div>
+      <h2 #heading tabindex="-1" [id]="id + '-title'">{{ card().title }}</h2>
+    </div>
+    <button type="button" class="icon" [attr.aria-label]="tr('Close card')" (click)="close()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" />
+      </svg>
+    </button>
+  </header>
+
+  <div class="body">
+    <div class="main">
+      @if (card().workItemUrl; as link) {
+        <a
+          [href]="link"
+          target="_blank"
+          rel="noopener noreferrer"
+          (click)="onReportClick($event)"
+          >{{ tr('Open work item ↗') }}</a
+        >
+      }
+      <section class="read" [attr.aria-labelledby]="id + '-task'">
+        <h3 class="field-label" [id]="id + '-task'">{{ tr('Task') }}</h3>
+        @if (card().description.trim().length > 0) {
+          <p class="task">{{ card().originalDescription ?? card().description }}</p>
+        } @else {
+          <p class="quiet">{{ tr('No task written.') }}</p>
+        }
+      </section>
+      @if (card().lastRun?.error; as problem) {
+        <p class="problem">{{ problem }}</p>
+      }
+      <section class="read" [attr.aria-labelledby]="id + '-report'">
+        <h3 class="field-label" [id]="id + '-report'">{{ tr('Last report') }}</h3>
+        @if (card().lastRun?.result; as result) {
+          <div
+            class="rich report"
+            [innerHTML]="result | markdown"
+            (click)="onReportClick($event)"
+            (keydown.enter)="onReportClick($event)"
+          ></div>
+        } @else {
+          <p class="quiet">{{ tr('No report from a golem.') }}</p>
+        }
+      </section>
+    </div>
+
+    <aside class="side" [attr.aria-label]="tr('Card details')">
+      <dl class="facts">
+        <div>
+          <dt class="field-label">Golem</dt>
+          <dd>{{ golem() }}</dd>
+        </div>
+        <div>
+          <dt class="field-label">{{ tr('Priority') }}</dt>
+          <dd class="cap">{{ card().priority }}</dd>
+        </div>
+        @for (row of dates(); track row.label) {
+          <div>
+            <dt class="field-label">{{ row.label }}</dt>
+            <dd>{{ row.value }}</dd>
+          </div>
+        }
+      </dl>
+    </aside>
+  </div>
+
+  <footer>
+    <p class="quiet note" [id]="id + '-note'">
+      {{ tr('Read only. Restore the card to change it.') }}
+    </p>
+    <button type="button" class="primary" (click)="close()">{{ tr('Close') }}</button>
+  </footer>
+</div>

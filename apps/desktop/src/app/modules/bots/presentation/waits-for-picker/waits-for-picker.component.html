@@ -1,0 +1,53 @@
+<div class="backdrop" (click)="cancel()"></div>
+<div
+  class="picker"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-labelledby]="id + '-title'"
+  (keydown.escape)="onEscape($event)"
+  (keydown)="trap($event)"
+>
+  <header>
+    <h2 [id]="id + '-title'">{{ tr('Waits for') }}</h2>
+    <p class="for" [title]="cardTitle()">{{ cardTitle() }}</p>
+  </header>
+  <input
+    #search
+    type="search"
+    class="search"
+    [placeholder]="tr('Search cards')"
+    [attr.aria-label]="tr('Search cards')"
+    autocomplete="off"
+    [value]="query()"
+    (input)="onQuery($event)"
+  />
+  @if (choices().length === 0) {
+    <p class="empty">{{ tr('No other open card on this board.') }}</p>
+  } @else if (shown().length === 0) {
+    <p class="empty">{{ tr('No card matches “{0}”.', query()) }}</p>
+  } @else {
+    <ul class="list" [attr.aria-label]="tr('Cards {0} can wait for', cardTitle())">
+      @for (choice of shown(); track choice.id) {
+        <li>
+          <label class="row" [title]="choice.title">
+            <input
+              type="checkbox"
+              [checked]="ticked().has(choice.id)"
+              (change)="toggle(choice.id, $event)"
+            />
+            <span class="title">{{ choice.title }}</span>
+            <span [class]="'status ' + choice.column">
+              <span class="dot" aria-hidden="true"></span>
+              {{ columnLabels[choice.column] }}
+            </span>
+          </label>
+        </li>
+      }
+    </ul>
+  }
+  <footer>
+    <span class="count" role="status">{{ tr('{0} selected', count()) }}</span>
+    <button type="button" (click)="cancel()">{{ tr('Cancel') }}</button>
+    <button type="button" class="primary" (click)="apply()">{{ tr('Apply') }}</button>
+  </footer>
+</div>

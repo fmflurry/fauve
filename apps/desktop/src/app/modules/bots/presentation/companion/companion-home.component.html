@@ -1,0 +1,480 @@
+<div
+  class="light"
+  aria-hidden="true"
+  [style.transform]="'translate(' + spot().x * 100 + '%, ' + spot().y * 100 + '%)'"
+></div>
+<fauve-golem-stage
+  [look]="look()"
+  [mood]="mood()"
+  [prop]="prop()"
+  [phone]="call() !== null && !prop()"
+  [spot]="spot()"
+  [sparks]="sparks()"
+  [tags]="!phone() && side() === 'none'"
+  [rubble]="pile()"
+  [loudness]="loudness"
+  [portrait]="unpictured()"
+  [sitter]="act() === 'home' ? studio.sitter() : null"
+  (portrayed)="picture($event)"
+  (sketched)="studio.hang($event.look, $event.picture)"
+  (woke)="woke()"
+  (chosen)="seeJob($event)"
+/>
+
+@switch (act()) {
+  @case ('waiting') {
+    <section class="intro">
+      @if (offline()) {
+        <p role="status">{{ bots.connectionProblem() ?? bots.connectionStatus() }}</p>
+        <a class="quiet" routerLink="/settings">{{ tr('Open the settings') }}</a>
+      } @else {
+        <div class="greeting-skeleton" role="status" [attr.aria-label]="tr('Loading…')"></div>
+        @if (slow()) {
+          <p role="status">{{ tr('Your golem takes its time to come up.') }}</p>
+          <button type="button" class="quiet" (click)="backstage()">
+            {{ tr('Go to all the golems') }}
+          </button>
+        }
+      }
+    </section>
+  }
+  @case ('rubble') {
+    <section class="intro">
+      <h1>{{ tr('It starts with a few stones.') }}</h1>
+      <p>
+        {{
+          tr(
+            'Shape one golem, your own. It is the only one you talk to: it hands the work to the others, behind the scenes, and comes back with the result.'
+          )
+        }}
+      </p>
+      <div class="row">
+        <button type="button" class="primary" (click)="begin()">{{ tr('Shape my golem') }}</button>
+        <button type="button" class="quiet" (click)="keepClassic()">
+          {{ tr('Keep the golem list') }}
+        </button>
+      </div>
+    </section>
+  }
+  @case ('forge') {
+    <fauve-companion-forge
+      [look]="forgeLook()"
+      [golem]="companion.golem()"
+      [candidate]="companion.candidate()"
+      [manner]="companion.manner()"
+      [busy]="companion.busy()"
+      [error]="companion.error()"
+      (lookChange)="reshape($event)"
+      (forged)="forged($event)"
+      (closed)="leaveForge()"
+      (worked)="bench.set($event)"
+    />
+  }
+  @case ('waking') {
+    <section class="intro waking">
+      <div role="status">
+        <h1>{{ hello() }}</h1>
+      </div>
+    </section>
+  }
+  @case ('home') {
+    <div
+      class="scene"
+      [class.delivered]="
+        deliveries()?.visibleCount() || followUps()?.visible() || automations()?.notice()
+      "
+      [class.reading]="deliveries()?.reading() && !exchange() && !asking()"
+    >
+      <header class="bar">
+        <div class="side">
+          @if (talking()) {
+            <button
+              type="button"
+              #wayBack
+              class="back"
+              [attr.aria-label]="tr('Back to {0}', behind())"
+              (click)="goBack()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" /></svg>
+              <span class="behind">{{ behind() }}</span>
+            </button>
+          }
+          <fauve-update-badge />
+          @if (companion.jobs().length > 0) {
+            <button
+              type="button"
+              #hand
+              class="hand"
+              [attr.aria-label]="tr('{0} in hand. See what', companion.jobs().length)"
+              [attr.aria-pressed]="working()"
+              (click)="working() ? leaveWork() : see()"
+            >
+              <span class="dots" aria-hidden="true">
+                @for (job of companion.jobs().slice(0, 4); track job.id) {
+                  <i [style.background]="job.color" [class.waiting]="job.waiting"></i>
+                }
+              </span>
+              {{ companion.jobs().length }} <span class="wide">{{ tr('in hand') }}</span>
+            </button>
+          }
+        </div>
+        @if (!phone()) {
+          <fauve-companion-dock
+            class="dock"
+            [name]="name()"
+            [open]="place()?.kind ?? null"
+            (chosen)="choose($event)"
+          />
+        }
+        <div class="side end">
+          @let compact = phone() && side() !== 'none';
+          @if (!compact) {
+            <button
+              type="button"
+              class="icon"
+              #pencil
+              [attr.aria-label]="tr('Change {0}', name())"
+              [title]="tr('Change {0}', name())"
+              [disabled]="companion.golem() === null"
+              (click)="edit()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16z" />
+                <path d="M14 6l4 4" />
+              </svg>
+            </button>
+          }
+          <button
+            type="button"
+            class="icon bookmarks"
+            [disabled]="!companion.id()"
+            [class.has-saved]="bookmarks.hasSaved()"
+            [attr.aria-label]="tr('Saved messages')"
+            [title]="tr('Saved messages')"
+            aria-haspopup="dialog"
+            (click)="bookmarks.open()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z" /></svg>
+          </button>
+          <button
+            type="button"
+            #chatter
+            class="icon"
+            [attr.aria-label]="
+              talking() ? tr('Close the conversation') : tr('Open the conversation')
+            "
+            [attr.aria-pressed]="talking()"
+            [title]="talking() ? tr('Close the conversation') : tr('Conversation')"
+            (click)="talking() ? fold() : unfold()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 4h14q3 0 3 3v7q0 3-3 3h-8l-5 4v-4H5q-3 0-3-3V7q0-3 3-3z" />
+              <path d="M7 9h10M7 12.5h6" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            #backdoor
+            class="icon"
+            popovertarget="fauve-backstage"
+            [attr.aria-label]="tr('Behind the scenes')"
+            [title]="tr('Behind the scenes')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6.5h16M4 12h16M4 17.5h16" />
+            </svg>
+          </button>
+          <nav
+            id="fauve-backstage"
+            #menu
+            class="backstage stone-menu"
+            [attr.aria-label]="tr('Behind the scenes')"
+            popover
+          >
+            @if (compact) {
+              <button type="button" (click)="menu.hidePopover(); edit()">
+                <fauve-rune name="golems" />{{ tr('Change {0}', name()) }}
+              </button>
+            }
+            @if (phonePlugins() && ideas().length) {
+              @for (idea of ideas(); track idea.label) {
+                <button type="button" (click)="menu.hidePopover(); suggest(idea.text)">
+                  <fauve-rune name="spark" />{{ idea.label }}
+                </button>
+              }
+              <hr />
+            }
+            @if (automations()?.available()) {
+              <button type="button" (click)="menu.hidePopover(); automations()?.open()">
+                <fauve-rune name="spark" />{{ tr('Automations') }}
+              </button>
+            }
+            @if (followUps()?.available()) {
+              <button type="button" (click)="menu.hidePopover(); followUps()?.open()">
+                <fauve-rune name="work" />{{ tr('Personal follow-ups') }}
+              </button>
+            }
+            <button type="button" (click)="menu.hidePopover(); openPanel()">
+              <fauve-rune name="memory" />{{ tr('{0}’s memory, routines and model', name()) }}
+            </button>
+            <button type="button" (click)="menu.hidePopover(); see()">
+              <fauve-rune name="work" />{{ tr('What is in hand') }}
+            </button>
+            @if (search) {
+              <button type="button" (click)="menu.hidePopover(); search.show('')">
+                <fauve-rune name="search" />{{ tr('Search') }}
+              </button>
+            }
+            <hr />
+            <button type="button" (click)="backstage()">
+              <fauve-rune name="golems" />{{ tr('All golems') }}
+            </button>
+            <hr />
+            <a routerLink="/settings"><fauve-rune name="settings" />{{ tr('Settings') }}</a>
+          </nav>
+        </div>
+      </header>
+
+      <div #room class="room">
+        @if (side() === 'place' || side() === 'work') {
+          <button
+            type="button"
+            [attr.aria-label]="tr('Back to {0}', name())"
+            [title]="tr('Back to {0}', name())"
+            (click)="choose(null)"
+          ></button>
+        }
+      </div>
+      <section class="words" [attr.aria-label]="tr('What your golem says')">
+        @if (channelWork(); as work) {
+          <fauve-companion-activity
+            class="channel"
+            [turn]="work"
+            [step]="work.step"
+            [compact]="phone() || !!spoken()"
+            [discreet]="discreet()"
+          />
+        }
+        @if (
+          (call() || side() === 'talk' || bots.statusSource() !== 'delta' || !spoken()) &&
+            activity();
+          as turn
+        ) {
+          @if (!call() && side() !== 'talk' && !spoken() && exchange()?.asked; as asked) {
+            <p class="asked">{{ asked }}</p>
+          }
+          <fauve-companion-activity
+            [turn]="turn"
+            [step]="turn.step"
+            [compact]="side() !== 'none'"
+            [discreet]="discreet()"
+          />
+        } @else if (side() === 'talk') {
+          @if (status(); as doing) {
+            @if (!call()) {
+              <p class="status" role="status">{{ doing }}</p>
+            }
+          }
+        } @else if (call(); as talk) {
+          <p
+            class="reply"
+            aria-live="polite"
+            [class.heard]="talk.caption?.owner"
+            [class.long]="(talk.caption?.text ?? '').length > 150"
+          >
+            {{ caption() ?? opening() }}
+          </p>
+          @if (held()) {
+            <ng-container [ngTemplateOutlet]="settle" />
+          }
+        } @else if (held(); as held) {
+          <p class="said" role="status">
+            {{ held === 'ok' ? line() : tr('An agent has to be signed in before I can go on.') }}
+          </p>
+          <ng-container [ngTemplateOutlet]="settle" />
+        } @else if (exchange()?.handoff; as recipient) {
+          <fauve-handoff-button [recipient]="recipient" (pressed)="unfold()" />
+        } @else if (rolled() && spoken(); as words) {
+          <button #roller type="button" class="rolled" (click)="roll(false)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+            <span class="sr-only">{{ tr('Show again:') }}</span>
+            <span class="peek">{{ words }}</span>
+          </button>
+        } @else if (spoken(); as words) {
+          @if (exchange()?.asked; as asked) {
+            <p class="asked">{{ asked }}</p>
+          }
+          <p
+            class="reply"
+            [class.long]="words.length > 150"
+            aria-live="polite"
+            [attr.aria-busy]="busy()"
+          >
+            {{ words }}
+          </p>
+          <div class="row">
+            <button
+              type="button"
+              class="quiet"
+              [attr.aria-label]="tr('Open the conversation')"
+              (click)="unfold()"
+            >
+              {{ tr('Open|action') }}<span class="where"> {{ tr('the conversation') }}</span>
+            </button>
+            @if (!busy() && exchange()?.replyId; as id) {
+              @let saved = !!bookmarks.byId().get(id)?.savedAt;
+              <button
+                type="button"
+                class="quiet bookmark"
+                [attr.aria-label]="saved ? tr('Remove bookmark') : tr('Save for later')"
+                [attr.aria-pressed]="saved"
+                [title]="saved ? tr('Remove bookmark') : tr('Save for later')"
+                [disabled]="bookmarks.saving()"
+                (click)="bookmarks.toggle(id)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z" /></svg>
+              </button>
+            }
+            <button #roller type="button" class="quiet" (click)="roll(true)">
+              {{ tr('Hide') }}
+            </button>
+            <button type="button" class="quiet" (click)="putAway()">Done</button>
+          </div>
+        } @else if (exchange()?.asked; as asked) {
+          <p class="asked">{{ asked }}</p>
+          @if (status(); as doing) {
+            <p class="status" role="status">{{ doing }}</p>
+          } @else {
+            <div class="row">
+              <button type="button" class="quiet" (click)="unfold()">
+                {{ tr('Open the conversation') }}
+              </button>
+            </div>
+          }
+        } @else if (side() === 'place' || side() === 'work') {
+          @if (side() === 'place' && companion.approvals().length > 0) {
+            <p class="said" role="status">{{ line() }}</p>
+            <button type="button" class="primary" (click)="see()">
+              {{ tr('See what needs your OK') }}
+            </button>
+          } @else if (!channelWork()) {
+            <p class="said" role="status">{{ status() ?? said()?.line ?? line() }}</p>
+          }
+        } @else {
+          @if (
+            !offline() &&
+            !asking() &&
+            !busy() &&
+            (companion.stage() === 'loading' || bots.historyStatus() === 'loading')
+          ) {
+            <div class="greeting-skeleton" role="status" [attr.aria-label]="tr('Loading…')"></div>
+          } @else if (companion.approvals().length === 0) {
+            <h1>{{ hello() }}</h1>
+            <p class="line" role="status">{{ status() ?? line() }}</p>
+          } @else {
+            <div role="status">
+              <h1>{{ line() }}</h1>
+            </div>
+          }
+          @if (phone() && companion.jobs().length > 0) {
+            <ul class="deeds" [attr.aria-label]="tr('In hand')">
+              @for (job of companion.jobs().slice(0, 2); track job.id) {
+                <li>
+                  <button type="button" (click)="see(job.botId)">
+                    <fauve-golem-portrait
+                      aria-hidden="true"
+                      [stone]="true"
+                      [botId]="job.botId"
+                      [appearance]="lookOf(job.botId)"
+                      [busy]="!job.waiting"
+                    />
+                    <span>
+                      <strong>{{ job.label }}</strong>
+                      <small>{{
+                        job.waiting ? tr('Waiting for your OK') : (job.status ?? tr('At work'))
+                      }}</small>
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        }
+      </section>
+
+      @if (side() === 'none') {
+        <div class="recap">
+          @if (!wire() && !call()) {
+            <fauve-companion-results (reply)="replyToReport($event)" />
+            <fauve-automations (ask)="suggest($event)" (region)="addRegion($event)" />
+            <fauve-personal-follow-ups />
+          }
+          <fauve-away-recap [presented]="deliveries()?.results() ?? []" />
+        </div>
+      }
+      @if (companion.approvals().length > 0 && side() !== 'place' && side() !== 'work') {
+        <ul class="asks" [attr.aria-label]="tr('Waiting for your OK')">
+          @for (approval of companion.approvals(); track approval.id) {
+            <li>
+              <p class="asker">{{ tr('{0} asks', asker(approval.botId)) }}</p>
+              <fauve-approval-card [approval]="approval" [showActor]="false" />
+            </li>
+          }
+        </ul>
+      }
+
+      @if (wire(); as panel) {
+        <div class="wire"><ng-container [ngTemplateOutlet]="panel" /></div>
+      }
+
+      <div class="talk" (input)="typed()">
+        <fauve-chat-page />
+      </div>
+
+      @if (side() !== 'talk' && !phonePlugins()) {
+        <div
+          class="ideas"
+          role="group"
+          [attr.aria-label]="tr('Ideas to start from')"
+          [class.away]="call() !== null || (exchange() !== null && !rolled()) || offline()"
+        >
+          @for (idea of ideas(); track idea.label) {
+            <button type="button" (click)="suggest(idea.text)">{{ idea.label }}</button>
+          }
+        </div>
+      }
+      @if (place() !== null) {
+        <div #pane class="pane place"><router-outlet (activate)="keepFocus()" /></div>
+      }
+      @if (side() === 'work') {
+        <div #desk class="pane desk">
+          <fauve-companion-work
+            [golem]="seeing()"
+            (closed)="leaveWork(true)"
+            (talk)="unfold()"
+            (ask)="suggest($event)"
+          />
+        </div>
+      }
+    </div>
+    @if (bookmarks.dialog()) {
+      @defer (when bookmarks.dialog()) {
+        <fauve-saved-messages />
+      }
+    }
+    @if (phone()) {
+      <fauve-companion-dock
+        class="dock phone"
+        [name]="name()"
+        [open]="place()?.kind ?? null"
+        (chosen)="choose($event)"
+      />
+    }
+  }
+}
+
+<ng-template #settle>
+  <button type="button" class="primary" (click)="unfold()">
+    {{ held() === 'ok' ? tr('See what needs your OK') : tr('See which one') }}
+  </button>
+</ng-template>

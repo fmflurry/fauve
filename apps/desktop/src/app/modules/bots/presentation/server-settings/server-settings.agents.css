@@ -1,0 +1,241 @@
+@container (max-width: 34rem) {
+  .row:not(.toggle) {
+    grid-template-rows: auto auto auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .row:not(.toggle) .name {
+    grid-row: 1;
+  }
+
+  .row:not(.toggle) .hint {
+    grid-row: 2;
+  }
+
+  .row:not(.toggle) .control {
+    grid-row: 3;
+    grid-column: 1;
+    justify-self: stretch;
+    margin-top: 0.55rem;
+  }
+
+  .row:not(.toggle) input.control,
+  .row:not(.toggle) select {
+    width: 100%;
+  }
+
+  .row.icon-field .control {
+    justify-self: start;
+  }
+
+  .with-unit input {
+    flex: 1;
+    text-align: left;
+  }
+}
+
+.drill,
+.agents {
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--line);
+  border-radius: var(--slab);
+}
+
+.drill li + li,
+.agents li + li {
+  border-top: 1px solid var(--line);
+}
+
+.drill button {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.8rem 1rem;
+  color: var(--text);
+  font-size: 0.92rem;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.drill button:hover,
+.drill button:focus-visible {
+  background: var(--stone-hover);
+}
+
+.drill button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.drill svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.label {
+  color: var(--text);
+}
+
+.row-icon {
+  color: var(--accent);
+}
+
+.summary {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  color: var(--muted);
+  transition: transform 120ms ease;
+}
+
+.drill button:hover .chevron,
+.drill button:focus-visible .chevron {
+  transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+.agents li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  padding: 0.7rem 1rem;
+}
+
+li fauve-harness-logo {
+  width: 1.65rem;
+  height: 1.65rem;
+}
+
+.agent {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  font-size: 0.92rem;
+}
+
+.status {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.status.ok::before,
+.status.warn::before {
+  content: '';
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.4rem;
+  vertical-align: 0.05rem;
+  background: var(--green, #3dbe7a);
+  border-radius: 999px;
+}
+
+.status.warn {
+  color: var(--warn);
+}
+
+.status.warn::before {
+  background: var(--warn);
+}
+
+.result {
+  flex-basis: 100%;
+  margin: 0 0 0 2.75rem;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.result.ok {
+  color: var(--green, #3dbe7a);
+}
+
+.result.ok::before {
+  content: '✓ ' / '';
+}
+
+.result.failed {
+  color: var(--red);
+}
+
+.result.busy {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  color: var(--muted);
+}
+
+.result.busy .spinner {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid currentcolor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: install-spin 0.8s linear infinite;
+}
+
+@keyframes install-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result.busy .spinner {
+    animation: none;
+  }
+}
+
+.agent code {
+  overflow: hidden;
+  color: var(--muted);
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agents button {
+  flex: none;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.82rem;
+}
+
+.agents button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+h4 + .quiet + button {
+  align-self: flex-start;
+}
+
+.code {
+  color: var(--text);
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.12em;
+}

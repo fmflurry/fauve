@@ -1,0 +1,68 @@
+@if (failed()) {
+  <p class="failed">
+    {{ tr('This image cannot be shown. Download it to open it on this device.') }}
+  </p>
+} @else {
+  <div
+    #stage
+    class="stage"
+    tabindex="0"
+    [attr.aria-label]="alt() + ', ' + percent() + '%'"
+    role="img"
+    [class.pannable]="pannable()"
+    [class.dragging]="dragging()"
+    (wheel)="wheel($event)"
+    (gesturestart)="gestureStart($event)"
+    (gesturechange)="gestureChange($event)"
+    (dblclick)="doubleClick($event)"
+    (pointerdown)="pointerDown($event)"
+    (pointermove)="pointerMove($event)"
+    (pointerup)="pointerUp($event)"
+    (pointercancel)="pointerUp($event)"
+    (lostpointercapture)="pointerUp($event)"
+  >
+    @let shown = box();
+    <img
+      alt=""
+      draggable="false"
+      [src]="src()"
+      [class.ready]="shown !== null"
+      [style.width.px]="shown?.width"
+      [style.height.px]="shown?.height"
+      [style.transform]="shown?.transform"
+      [style.opacity]="fade()"
+      (load)="loaded($event)"
+      (error)="failed.set(true)"
+    />
+  </div>
+  <div class="zoom-bar" role="group" [attr.aria-label]="tr('Zoom')">
+    <button
+      type="button"
+      [attr.aria-label]="tr('Zoom out')"
+      [title]="tr('Zoom out (-)')"
+      (click)="zoomOut()"
+    >
+      −
+    </button>
+    <span class="zoom-level" role="status">{{ percent() }}%</span>
+    <button
+      type="button"
+      [attr.aria-label]="tr('Zoom in')"
+      [title]="tr('Zoom in (+)')"
+      (click)="zoomIn()"
+    >
+      +
+    </button>
+    <button type="button" class="fit" [title]="tr('Fit to the window (0)')" (click)="fit()">
+      {{ tr('Fit') }}
+    </button>
+    <button
+      type="button"
+      [attr.aria-label]="tr('Actual size')"
+      [title]="tr('Actual size (1)')"
+      (click)="actualSize()"
+    >
+      1:1
+    </button>
+  </div>
+}

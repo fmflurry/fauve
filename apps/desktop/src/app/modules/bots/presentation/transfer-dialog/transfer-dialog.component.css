@@ -1,0 +1,83 @@
+dialog {
+  color: var(--text);
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  width: min(34rem, 88vw);
+  padding: 1.2rem;
+  max-height: 90dvh;
+  box-sizing: border-box;
+}
+dialog::backdrop {
+  background: #0008;
+}
+h2 {
+  font-size: 1.2rem;
+  margin: 0;
+}
+p,
+.choices {
+  font-size: 0.9rem;
+}
+.choices,
+.people {
+  overflow: auto;
+  max-height: 27dvh;
+  margin: 0.8rem 0;
+  border-block: 1px solid var(--line);
+}
+label,
+footer,
+.people {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+dialog label {
+  flex-flow: row nowrap;
+  font-size: 0.94rem;
+  color: var(--text);
+  cursor: pointer;
+  padding: 0.55rem 0;
+}
+dialog input[type='checkbox'] {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent);
+}
+dialog .choices label + label {
+  border-top: 1px solid var(--line);
+}
+dialog .people {
+  gap: 0.1rem 1rem;
+}
+dialog .people label {
+  overflow-wrap: anywhere;
+}
+span,
+select {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+input:not([type]),
+select {
+  box-sizing: border-box;
+  padding: 0.6rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--line);
+  color: inherit;
+  background: var(--bg-input);
+}
+input:not([type]) {
+  width: 100%;
+}
+footer {
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+button:disabled {
+  opacity: 0.5;
+}

@@ -1,0 +1,105 @@
+main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tabbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.9rem;
+  padding: 0.35rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.32rem 0.7rem 0.42rem 0.42rem;
+  border: 0;
+  background: var(--tab-face);
+  box-shadow: var(--tab-light);
+  font-weight: 600;
+  font-size: 0.88rem;
+  position: relative;
+}
+
+.tab:hover,
+.tab[data-open='true'] {
+  background: var(--stone-lit);
+}
+
+.tab fauve-bot-avatar {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.tab-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab .caret {
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.golem-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(16rem, calc(100vw - 1rem));
+}
+
+.menu-group + .menu-group {
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.menu-heading {
+  margin: 0;
+  padding: 0.35rem 0.55rem 0.15rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.golem-menu button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+}
+
+.option-label {
+  font-size: 0.86rem;
+}
+
+.option-summary {
+  color: var(--muted);
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+
+.tab-spacer {
+  flex: 1;
+}
+
+.tabbar.with-panel {
+  flex-wrap: wrap;
+}
+
+.tabbar.with-panel fauve-model-picker {
+  min-width: 0;
+  max-width: 100%;
+}

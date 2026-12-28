@@ -1,0 +1,58 @@
+<section class="mcp" [attr.aria-label]="tr('Private network MCP')">
+  <h4>{{ tr('Private network MCP') }}</h4>
+  <p class="quiet">
+    {{ tr("An HTTP server on this host's tailnet, or on a network the host lists in") }}
+    <code>FAUVE_PRIVATE_NETWORKS</code
+    >{{
+      tr(
+        '. A token is the name of a variable in the gateway environment, never the token itself. Off the tailnet, a server with a token needs an https address.'
+      )
+    }}
+  </p>
+  @for (server of envServers(); track server.name) {
+    <p class="locked">
+      {{ tr('{0} · {1} · set in the gateway environment', server.name, server.target) }}
+    </p>
+  }
+  @for (row of draft(); track $index) {
+    <div class="row">
+      <label>
+        {{ tr('Name') }}
+        <input [value]="row.name" (input)="edit($index, 'name', $event)" autocomplete="off" />
+      </label>
+      <label>
+        URL
+        <input
+          [value]="row.url"
+          (input)="edit($index, 'url', $event)"
+          placeholder="http://pi.tailnet.ts.net:8080/mcp"
+          autocomplete="off"
+        />
+      </label>
+      <label>
+        {{ tr('Token variable') }}
+        <input
+          [value]="row.tokenEnv"
+          (input)="edit($index, 'tokenEnv', $event)"
+          placeholder="FAUVE_MCP_TOKEN_PI"
+          autocomplete="off"
+        />
+      </label>
+      <button type="button" (click)="remove($index)">{{ tr('Remove') }}</button>
+    </div>
+  }
+  <div class="actions">
+    <button type="button" (click)="add()" [disabled]="!facade.loaded()">
+      {{ tr('Add an MCP server') }}
+    </button>
+    <button type="button" (click)="save()" [disabled]="facade.saving() || !facade.loaded()">
+      {{ facade.saving() ? tr('Saving…') : tr('Save MCP servers') }}
+    </button>
+  </div>
+  @if (!facade.loaded() && facade.error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+  @if (problem(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+</section>

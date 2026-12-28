@@ -1,0 +1,149 @@
+@switch (scene()) {
+  @case ('team') {
+    <div class="shot">
+      <strong><fauve-bot-avatar [botId]="chef" /> {{ tr('Chef des Golems') }}</strong>
+      <div class="field">
+        <span class="type">{{ tr('Plan our website launch.') }}</span
+        ><b class="target">↑</b>
+      </div>
+    </div>
+    <div class="shot">
+      <strong class="reveal"
+        ><fauve-bot-avatar [botId]="medic" /> Medic <span class="target">↵</span></strong
+      >
+      <div class="field">{{ tr('We need a writer.') }} <em>&#64;Medic</em></div>
+    </div>
+    <div class="shot">
+      <strong><fauve-bot-avatar [botId]="medic" /> Medic</strong>
+      <div class="row">
+        <fauve-bot-avatar botId="writer" [appearance]="writer" /> {{ tr('Create Writer?') }}
+      </div>
+      <div class="row">
+        <b class="target">{{ tr('Approve once') }}</b
+        ><span>{{ tr('Deny') }}</span>
+      </div>
+    </div>
+  }
+  @case ('channel') {
+    <div class="shot">
+      <strong
+        ><fauve-bot-avatar [botId]="chef" /> {{ tr('Draft the launch post') }}
+        <span class="menu target opener">•••</span></strong
+      >
+      <div class="popup reveal">
+        <span>{{ tr('Reply') }}</span>
+        <em class="target">{{ tr('Continue in a channel…') }}</em>
+      </div>
+    </div>
+    <div class="shot">
+      <strong
+        >{{ tr('New channel') }} <em>{{ tr('# launch') }}</em></strong
+      >
+      <div class="row">
+        <i>✓</i> {{ tr('Chef des Golems') }} <i class="reveal">✓</i> {{ tr('Writer') }}
+      </div>
+      <div class="row">
+        <b class="target">{{ tr('Continue in channel') }}</b>
+      </div>
+    </div>
+    <div class="shot">
+      <strong>{{ tr('Boards') }} <span>›</span> {{ tr('Launch') }}</strong>
+      <div class="board">
+        <span>To do</span><span>In progress</span>
+        <div class="task">
+          {{ tr('Launch post') }}
+          <div class="row">
+            <fauve-bot-avatar botId="writer" [appearance]="writer" /> {{ tr('Writer') }}
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+  @case ('tools') {
+    <div class="shot">
+      <strong
+        >{{ tr('Marketplace') }} <em class="target opener">{{ tr('All ⌄') }}</em></strong
+      >
+      <div class="popup reveal">
+        <span>{{ tr('Connectors') }}</span>
+        <em class="target">{{ tr('MCP servers') }}</em>
+      </div>
+    </div>
+    <div class="shot">
+      <strong>{{ github.title }}</strong>
+      {{ github.needs }}
+      <div class="row">
+        <b class="target">{{ tr('Install') }}</b>
+      </div>
+    </div>
+    <div class="shot">
+      <strong
+        >{{ tr('Marketplace') }} <em>{{ tr('MCP servers') }}</em></strong
+      >
+      <div class="row">
+        {{ github.title }} <span class="success reveal">{{ tr('✓ Installed') }}</span>
+      </div>
+      <div class="row">
+        <b class="target">{{ tr('Manage MCP servers') }}</b>
+      </div>
+    </div>
+  }
+  @case ('routine') {
+    <div class="shot">
+      <strong
+        ><fauve-bot-avatar [botId]="chef" /> {{ tr('Chef des Golems') }}
+        <em class="target">{{ tr('Routines') }}</em></strong
+      >
+      <div class="field">
+        <span class="type">{{ tr('Check launch progress') }}</span>
+      </div>
+    </div>
+    <div class="shot">
+      <strong
+        >{{ tr('Schedule') }} <em>{{ tr('08:00 UTC') }}</em></strong
+      >
+      <div class="row days reveal">
+        <span>S</span><i>M</i><i>T</i><i>W</i><i>T</i><i>F</i><span>S</span>
+      </div>
+      <div class="row">
+        <b class="target">{{ tr('Create routine') }}</b>
+      </div>
+    </div>
+    <div class="shot">
+      <strong
+        >{{ tr('Routines') }} <em class="target">{{ tr('● 1 running') }}</em></strong
+      >
+      <div>{{ tr('Check launch progress') }}</div>
+      <div class="field">
+        {{ tr('Last runs (1)') }} <span class="success reveal">{{ tr('✓ 08:00 UTC') }}</span>
+      </div>
+    </div>
+  }
+  @case ('control') {
+    <div class="shot">
+      <strong><fauve-bot-avatar botId="writer" [appearance]="writer" /> {{ tr('Writer') }}</strong>
+      <div>{{ tr('Send the launch email?') }}</div>
+      <div class="row">
+        <b class="target">{{ tr('Approve once') }}</b
+        ><span>{{ tr('Deny') }}</span
+        ><span>{{ tr('Always allow') }}</span>
+      </div>
+    </div>
+    <div class="shot">
+      <strong>{{ tr('Settings') }} <span>›</span> {{ tr('This server') }}</strong>
+      <div class="field">{{ tr('Approvals') }} <span>›</span></div>
+      <div class="field target">{{ tr('Pair a device') }} <span>›</span></div>
+    </div>
+    <div class="shot">
+      <strong>{{ tr('Settings') }} <span>›</span> {{ tr('Usage') }}</strong>
+      <div class="row">
+        {{ tr('Token usage') }} <em>{{ tr('7 days') }}</em>
+      </div>
+      <div class="chart">
+        @for (height of [30, 65, 50, 80, 45, 98, 70]; track height) {
+          <div [style.height.%]="height"></div>
+        }
+      </div>
+    </div>
+  }
+}

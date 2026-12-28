@@ -1,0 +1,53 @@
+:host(.comet) {
+  position: relative;
+}
+
+:host(.comet)::before,
+:host(.comet)::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+:host(.comet)::before {
+  background: conic-gradient(transparent 0 58%, var(--glow) 100%);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  animation: comet 1.6s linear infinite;
+}
+
+:host(.comet)::after {
+  box-shadow: 0 0 12px 1px color-mix(in srgb, var(--glow) 40%, transparent);
+  animation: halo 2.4s var(--ease-soft) infinite;
+}
+
+:host(.comet) svg {
+  animation: float 2.4s var(--ease-soft) infinite;
+}
+
+@keyframes comet {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes halo {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.comet)::before,
+  :host(.comet)::after,
+  :host(.comet) svg {
+    animation: none;
+  }
+}

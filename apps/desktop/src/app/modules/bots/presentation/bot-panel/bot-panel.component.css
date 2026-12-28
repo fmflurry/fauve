@@ -1,0 +1,218 @@
+:host {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-height: 0;
+  padding: 0.8rem;
+  border-left: 1px solid var(--line);
+  background: var(--bg-sidebar);
+  overflow: auto;
+}
+
+section {
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+h2 {
+  margin: 0 0 0.45rem;
+  font-size: 0.92rem;
+}
+
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+p {
+  margin: 0;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 0.8rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+dt {
+  color: var(--muted);
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.panel-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.tabs {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.tab-wrap {
+  display: flex;
+  max-width: 100%;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  align-items: center;
+  border-radius: var(--pebble);
+}
+
+.tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.4rem 0.55rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+}
+
+.tab-wrap .tab {
+  flex: 0 1 auto;
+  padding-right: 0.2rem;
+}
+
+.tab-label {
+  max-width: 7rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tab svg,
+.tab-close svg,
+.menu-toggle svg,
+.rows svg,
+.pencil svg {
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tab:hover,
+.tab-wrap:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.tab[aria-pressed='true'],
+.tab-wrap[data-current='true'] {
+  color: var(--text);
+  background: var(--tab-face);
+  box-shadow: var(--tab-light);
+}
+
+.tab[aria-pressed='true'] svg {
+  color: var(--accent);
+}
+.tab-wrap .tab:hover,
+.tab-wrap .tab[aria-pressed='true'] {
+  box-shadow: none;
+  background: transparent;
+}
+
+.tab-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  margin-right: 0.15rem;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--round);
+}
+
+.tab-close:hover {
+  color: var(--text);
+  background: var(--stone-hover);
+}
+
+.tab-close svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.menu-toggle {
+  flex: none;
+}
+
+.summary {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bot-settings {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.look {
+  position: relative;
+  display: block;
+  margin: 0.4rem auto 0.9rem;
+  width: min(12rem, 100%);
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--slab);
+}
+
+.look fauve-workbench {
+  width: 100%;
+}
+
+.pencil {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--text);
+  background: var(--stone-fill);
+  border: 2px solid var(--bg-sidebar);
+  border-radius: var(--round);
+}
+
+.pencil svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.look:hover .pencil,
+.look:focus-visible .pencil {
+  background: var(--stone-ember);
+  color: var(--on-accent);
+}

@@ -1,0 +1,71 @@
+<p role="status" [title]="step().text">{{ step().text }}</p>
+@if (showTrail()) {
+  @if (previous().length) {
+    <button
+      type="button"
+      class="trail"
+      #trigger
+      [attr.popovertarget]="historyId"
+      [attr.aria-label]="tr('{0} · Show activity steps', label())"
+      aria-haspopup="dialog"
+      (mousedown)="$event.preventDefault()"
+      (click)="trigger.focus({ preventScroll: true })"
+    >
+      <ng-container [ngTemplateOutlet]="indicator" />
+      <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+    </button>
+    <div
+      #details
+      [id]="historyId"
+      popover
+      role="dialog"
+      class="steps stone-slab"
+      [attr.aria-label]="tr('Activity steps')"
+      (beforetoggle)="$event.newState === 'open' && placeHistory(details)"
+      (window:resize)="details.hidePopover()"
+    >
+      <div class="top">
+        <strong>{{ tr('Previous steps') }}</strong>
+        <button
+          type="button"
+          class="icon"
+          [attr.aria-label]="tr('Close activity')"
+          [attr.popovertarget]="historyId"
+          popovertargetaction="hide"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg>
+        </button>
+      </div>
+      <ol>
+        @for (entry of previous(); track $index) {
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5 11-11" /></svg>
+            <span>{{ entry.text }}</span>
+          </li>
+        }
+      </ol>
+    </div>
+  } @else {
+    <span class="trail"><ng-container [ngTemplateOutlet]="indicator" /></span>
+  }
+}
+<ng-template #indicator>
+  @if (!compact()) {
+    @if (previousLabel(); as prior) {
+      @if (prior !== label() && !discreet()) {
+        <span class="previous"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5 11-11" /></svg
+          >{{ prior }}</span
+        >
+        <i class="bar" aria-hidden="true"></i>
+      }
+    }
+  }
+  <i class="pulse" aria-hidden="true"></i>
+  @if (!compact()) {
+    <strong>{{ label() }}</strong>
+  }
+  @if (elapsed() >= 3) {
+    <span class="seconds">{{ tr('{0} s', elapsed()) }}</span>
+  }
+</ng-template>

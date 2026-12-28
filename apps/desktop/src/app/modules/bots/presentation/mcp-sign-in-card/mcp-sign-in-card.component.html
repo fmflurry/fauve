@@ -1,0 +1,29 @@
+<section class="sign-in" [attr.aria-label]="tr('Sign in to {0}', name())">
+  <h2>{{ tr('Sign in to {0}', name()) }}</h2>
+  <p class="quiet">{{ tr('Its tools stay unavailable to the golem until you sign in.') }}</p>
+  @if (signingIn(); as start) {
+    <p class="quiet" role="status">
+      @if (start.mode === 'device') {
+        {{ tr('Enter the code') }} <strong>{{ start.userCode }}</strong>
+        {{ tr('on the sign-in page.') }}
+      } @else {
+        {{ tr('Finish signing in on the page that opened.') }}
+      }
+      <button type="button" class="link" (click)="open(start)">{{ tr('Open it again') }}</button>
+    </p>
+  } @else if (starting()) {
+    <p class="quiet" role="status">{{ tr('Starting the sign-in…') }}</p>
+  } @else if (signInError(); as reason) {
+    <p class="error" role="alert">{{ reason }}</p>
+  }
+  <div class="actions">
+    <button
+      type="button"
+      class="primary"
+      [disabled]="starting() || signingIn() !== null"
+      (click)="signIn()"
+    >
+      {{ tr('Sign in') }}
+    </button>
+  </div>
+</section>

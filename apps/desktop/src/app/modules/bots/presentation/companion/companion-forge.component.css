@@ -1,0 +1,257 @@
+:host {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 0 auto;
+  width: min(33rem, 100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--bg) 78%, transparent) 28%
+  );
+}
+
+.bench {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.5rem;
+  height: 100%;
+  padding: 2rem 2.75rem 2rem 3.25rem;
+  border: 0;
+  background: none;
+  animation: arrive 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+header,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+h1 {
+  margin: 0;
+  outline: none;
+  font-family: var(--voice);
+  font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.1rem);
+  font-weight: 640;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  max-height: 2.2em;
+  overflow: hidden;
+}
+
+.dice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  color: var(--muted);
+  font-family: var(--voice);
+  font-size: 0.86rem;
+  font-weight: 550;
+}
+
+.dice:hover {
+  color: var(--text);
+}
+
+.dice svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  transition: transform 0.6s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.dice:hover svg {
+  transform: rotate(90deg);
+}
+
+nav {
+  display: flex;
+  gap: 1.4rem;
+}
+
+nav button {
+  position: relative;
+  padding: 0.35rem 0;
+  border: 0;
+  border-radius: 0.3rem;
+  background: none;
+  color: var(--muted);
+  font-family: var(--voice);
+  font-size: 1rem;
+  font-weight: 550;
+  transition: color 0.2s;
+}
+
+nav button::after {
+  position: absolute;
+  inset: auto 0 -0.1rem;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--glow);
+  box-shadow: 0 0 0.8rem var(--glow);
+  content: '';
+  opacity: 0;
+  transform: scaleX(0.2);
+  transition:
+    opacity 0.25s,
+    transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+nav button:hover,
+nav button[aria-current] {
+  color: var(--text);
+}
+
+nav button[aria-current]::after {
+  opacity: 1;
+  transform: none;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+  height: 27.5rem;
+  min-height: 0;
+  margin: 0 -0.75rem;
+  padding: 0.4rem 0.75rem 1rem;
+  overflow: auto;
+  mask-image: linear-gradient(transparent, #000 0.5rem calc(100% - 1.5rem), transparent);
+  scrollbar-width: none;
+}
+
+.error {
+  margin: 0;
+  color: #ffb4a8;
+  font-size: 0.9rem;
+}
+
+footer .back {
+  padding: 0.75rem 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-family: var(--voice);
+  font-weight: 550;
+}
+
+footer .back:hover {
+  color: var(--text);
+}
+
+footer .primary {
+  min-width: 11rem;
+  padding: 0.85rem 1.6rem;
+  font-family: var(--voice);
+  font-size: 1.02rem;
+  font-weight: 640;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+footer .primary:hover:not(:disabled) {
+  box-shadow: 0 1rem 2.8rem -0.7rem var(--glow);
+  transform: translateY(-1px);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  :host {
+    inset: auto 0 0;
+    width: 100%;
+    height: 60%;
+    border-radius: 2rem 2rem 0 0;
+    /* Not blurred glass: the phone would blur the golem again for each of its pictures. */
+    background: color-mix(in srgb, var(--bg-raised) 90%, transparent);
+    box-shadow: inset 0 1px 0 var(--glass-edge);
+    animation: climb 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .bench {
+    justify-content: flex-start;
+    gap: 0.9rem;
+    padding: 1.2rem 1.25rem calc(1rem + env(safe-area-inset-bottom));
+    animation: none;
+  }
+
+  .choices {
+    flex: 1;
+    gap: 1.25rem;
+    height: auto;
+  }
+
+  h1 {
+    font-size: 1.32rem;
+  }
+
+  nav {
+    justify-content: space-between;
+    gap: 0.3rem;
+  }
+
+  nav button {
+    font-size: clamp(0.82rem, 4vw, 1rem);
+  }
+
+  nav button,
+  footer button {
+    min-height: 44px;
+  }
+}
+
+@media (max-height: 760px) and (min-width: 701px) {
+  .bench {
+    gap: 1rem;
+    padding-block: 1.2rem;
+  }
+
+  .choices {
+    flex: 0 1 27.5rem;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(3rem);
+  }
+}
+
+@keyframes climb {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host,
+  .bench {
+    animation: none;
+  }
+
+  .dice svg,
+  nav button,
+  nav button::after,
+  footer .primary {
+    transition: none;
+  }
+
+  footer .primary:hover:not(:disabled) {
+    transform: none;
+  }
+}

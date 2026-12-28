@@ -1,0 +1,49 @@
+:host {
+  display: inline-flex;
+}
+
+.update-glow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.6rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--pebble);
+  background: var(--stone-lit);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  animation: update-glow 1.8s ease-in-out infinite;
+}
+
+.dot {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 7px currentColor;
+}
+
+.update-glow:hover {
+  background: var(--stone-lit);
+  filter: brightness(1.12);
+}
+
+@keyframes update-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent),
+      0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-glow {
+    animation: none;
+  }
+}

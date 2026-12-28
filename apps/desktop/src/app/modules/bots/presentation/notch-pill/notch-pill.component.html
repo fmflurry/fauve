@@ -1,0 +1,66 @@
+<div class="live" aria-live="polite">
+  @if (notice(); as notice) {
+    <section
+      #pill
+      class="pill"
+      [class.expanded]="expanded()"
+      [style.padding-top.px]="topInset() + 6"
+      [attr.aria-label]="tr('Fauve notification')"
+      (mouseenter)="hover(true)"
+      (mouseleave)="hover(false)"
+    >
+      <div class="row">
+        <button
+          type="button"
+          class="who"
+          [attr.aria-label]="tr('Expand {0} notification', notice.name)"
+          (click)="openReply()"
+        >
+          <fauve-bot-avatar [botId]="notice.botId" [appearance]="notice.appearance" />
+          <span class="lines">
+            <span class="name">{{ notice.name }}</span>
+            @if (!expanded()) {
+              <span class="text" [attr.title]="notice.text">
+                {{ notice.kind === 'approval' ? tr('Needs your approval') : notice.text }}
+              </span>
+            }
+          </span>
+        </button>
+        @if (notice.kind === 'approval') {
+          <button type="button" class="action primary" (click)="open()">Review</button>
+        } @else if (!expanded()) {
+          <button type="button" class="action" (click)="openReply()">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 4c4.4 0 8 3 8 6.8s-3.6 6.8-8 6.8c-.9 0-1.8-.1-2.6-.4L5 19l1.1-3.3C4.8 14.4 4 12.7 4 10.8 4 7 7.6 4 12 4Z"
+              />
+            </svg>
+            {{ tr('Message') }}
+          </button>
+        }
+        <button type="button" class="close" [attr.aria-label]="tr('Dismiss')" (click)="dismiss()">
+          ×
+        </button>
+      </div>
+      @if (expanded()) {
+        <p class="message">{{ notice.text }}</p>
+        <form class="reply" (submit)="$event.preventDefault(); send()">
+          <textarea
+            #field
+            rows="2"
+            [attr.aria-label]="tr('Reply to {0}', notice.name)"
+            [attr.placeholder]="tr('Reply to {0}', notice.name)"
+            [maxLength]="maxLength"
+            (keydown)="onFieldKey($event)"
+          ></textarea>
+          <div class="actions">
+            <button type="button" class="action" (click)="open()">
+              {{ tr('Open {0}', notice.name) }}
+            </button>
+            <button type="submit" class="action primary">{{ tr('Send') }}</button>
+          </div>
+        </form>
+      }
+    </section>
+  }
+</div>

@@ -1,0 +1,205 @@
+@if (me(); as current) {
+  @if (!owner()) {
+    <h3 class="group">{{ tr('Your account') }}</h3>
+    <div class="card" data-member-self>
+      <p>
+        {{ tr('You are') }} <strong>{{ current.member.name }}</strong
+        >{{
+          tr(
+            ', a member of this server. Its owner decides what you can do and which golems you can use.'
+          )
+        }}
+      </p>
+      @if (current.permissions.length === 0) {
+        <p class="quiet">{{ tr('You cannot do anything here yet.') }}</p>
+      }
+    </div>
+  } @else {
+    <h3 class="group">{{ tr('Before you add someone') }}</h3>
+    <div class="card warning" data-members-warning>
+      <p>
+        {{
+          tr(
+            'Golems run as your own user on this server. Anyone who can use or change a golem can do what your account can on it: read your files, run commands, and use your sign-ins. Share golems only with people you trust that much.'
+          )
+        }}
+      </p>
+      <p class="quiet">
+        {{
+          tr(
+            'A shared golem is sealed: it never sees your other golems, your shared memory and files, the server-wide connectors, or any computer. Give a friend the reach of this server only, never your whole network: share this one machine on your VPN. This server refuses a friend who comes straight from the internet.'
+          )
+        }}
+      </p>
+    </div>
+
+    <h3 class="group">{{ tr('Members') }}</h3>
+    <form class="card line" (submit)="add($event)">
+      <label class="grow">
+        <span class="sr-only">{{ tr("New member's name") }}</span>
+        <input
+          type="text"
+          maxlength="40"
+          [placeholder]="tr('New member\'s name')"
+          [value]="newName()"
+          (input)="onNewName($event)"
+        />
+      </label>
+      <button type="submit" [disabled]="busy() || newName().trim().length === 0">
+        {{ tr('Add member') }}
+      </button>
+    </form>
+
+    @if (pending(); as grant) {
+      <div class="card danger" role="alertdialog" aria-labelledby="grant-title" data-pending-grant>
+        <p id="grant-title">
+          <strong>{{ tr('Give {0} your account on this server?', grant.memberName) }}</strong>
+        </p>
+        <p class="quiet">
+          {{
+            tr(
+              'With this, {0} can run anything as you on this server through a golem or an agent install.',
+              grant.memberName
+            )
+          }}
+        </p>
+        <div class="line end">
+          <button type="button" (click)="cancel()">{{ tr('Cancel') }}</button>
+          <button type="button" class="danger" (click)="confirm()">{{ tr('Give access') }}</button>
+        </div>
+      </div>
+    }
+
+    @if (error(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+
+    @for (member of members(); track member.id) {
+      <section class="card" [attr.data-member]="member.id" [attr.aria-label]="member.name">
+        <div class="line">
+          <strong>{{ member.name }}</strong>
+          <span class="state" [class.on]="member.disabledAt === null">
+            {{ member.disabledAt === null ? tr('Active') : tr('Disabled') }}
+          </span>
+        </div>
+
+        <fieldset>
+          <legend>{{ tr('What {0} can do', member.name) }}</legend>
+          @for (row of permissionRows; track row.id) {
+            <label class="check" [attr.data-permission]="row.id">
+              <input
+                type="checkbox"
+                [checked]="holds(member, row.id)"
+                [disabled]="busy() || pending() !== null"
+                (change)="onPermission(member, row.id, $event)"
+              />
+              <span>
+                {{ row.label }}
+                @if (hostEquivalent(row.id)) {
+                  <span class="badge">{{ tr('Your account') }}</span>
+                }
+                <span class="quiet block">{{ row.detail }}</span>
+              </span>
+            </label>
+          }
+        </fieldset>
+
+        <fieldset>
+          <legend>{{ tr('Golems {0} can use', member.name) }}</legend>
+          @for (golem of golems(); track golem.id) {
+            <label class="check" [attr.data-golem]="golem.id">
+              <input
+                type="checkbox"
+                [checked]="shares(member, golem.id)"
+                [disabled]="busy() || pending() !== null"
+                (change)="onGolem(member, golem.id, $event)"
+              />
+              <span>{{ golem.name }}</span>
+            </label>
+          } @empty {
+            <p class="quiet">{{ tr('No golem to share. Medic is never shared.') }}</p>
+          }
+        </fieldset>
+
+        <fieldset>
+          <legend>{{ tr('Devices') }}</legend>
+          <ul class="list">
+            @for (device of liveDevices(member); track device.id) {
+              <li class="line">
+                <span>{{ device.name }}</span>
+                <span class="quiet">{{ device.platform }}</span>
+              </li>
+            } @empty {
+              <li class="quiet">{{ tr('No device yet.') }}</li>
+            }
+          </ul>
+          @if (hostDevice()) {
+            <form class="line" (submit)="pair(member, $event)">
+              <label class="grow">
+                <span class="sr-only">{{ tr('Device name') }}</span>
+                <input
+                  type="text"
+                  maxlength="40"
+                  [placeholder]="tr('Device name')"
+                  (input)="onDeviceName(member, $event)"
+                />
+              </label>
+              <label>
+                <span class="sr-only">{{ tr('Device kind') }}</span>
+                <select (change)="onDevicePlatform(member, $event)">
+                  <option value="ios">{{ tr('Phone') }}</option>
+                  <option value="darwin">Mac</option>
+                  <option value="linux">Linux</option>
+                </select>
+              </label>
+              <button type="submit" [disabled]="busy() || member.disabledAt !== null">
+                {{ tr('Pair a device') }}
+              </button>
+            </form>
+          } @else {
+            <p class="quiet">{{ tr('Pair a device for a member from the server itself.') }}</p>
+          }
+          @if (pairing(); as code) {
+            @if (code.memberId === member.id) {
+              <div class="pairing" role="status" data-pairing-code>
+                <fauve-vignette scene="capsule" />
+                <p>
+                  {{ tr('Code for {0}:', code.name) }} <code>{{ code.code }}</code>
+                </p>
+                <p class="quiet">
+                  {{
+                    tr(
+                      'It works once, for 10 minutes. Give it to {0} yourself, not in a public channel.',
+                      member.name
+                    )
+                  }}
+                </p>
+                <button type="button" (click)="dismissPairing()">Done</button>
+              </div>
+            }
+          }
+        </fieldset>
+
+        <div class="line end">
+          <button type="button" [disabled]="busy()" (click)="toggleDisabled(member)">
+            {{ member.disabledAt === null ? tr('Disable') : tr('Enable') }}
+          </button>
+          @if (removing() === member.id) {
+            <button type="button" (click)="removing.set(null)">{{ tr('Keep') }}</button>
+            <button type="button" class="danger" (click)="remove(member)">
+              {{ tr('Remove and revoke devices') }}
+            </button>
+          } @else {
+            <button type="button" [disabled]="busy()" (click)="askRemove(member)">
+              {{ tr('Remove') }}
+            </button>
+          }
+        </div>
+      </section>
+    } @empty {
+      <p class="quiet">{{ tr('No member yet. Only you use this server.') }}</p>
+    }
+  }
+} @else if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}

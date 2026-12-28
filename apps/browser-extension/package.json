@@ -1,0 +1,39 @@
+{
+  "name": "@fauve/browser-extension",
+  "version": "0.228.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prebuild": "node ../../scripts/ensure-shared.mjs",
+    "build": "tsc --noEmit && vite build && vite build --mode firefox",
+    "build:chrome": "node ../../scripts/ensure-shared.mjs && tsc --noEmit && vite build",
+    "build:firefox": "node ../../scripts/ensure-shared.mjs && tsc --noEmit && vite build --mode firefox",
+    "pretest": "node ../../scripts/ensure-shared.mjs",
+    "test": "vitest run",
+    "pretypecheck": "node ../../scripts/ensure-shared.mjs",
+    "typecheck": "tsc --noEmit && tsc -p e2e/tsconfig.json",
+    "e2e": "pnpm build && NODE_OPTIONS='--experimental-sqlite' pnpm --filter @fauve/gateway exec tsx ../browser-extension/e2e/extension.e2e.ts",
+    "web-ext:lint": "web-ext lint --source-dir dist-firefox",
+    "web-ext:build": "web-ext build --source-dir dist-firefox --artifacts-dir web-ext-artifacts --overwrite-dest",
+    "web-ext:sign": "web-ext sign --source-dir dist-firefox --artifacts-dir web-ext-artifacts --channel unlisted"
+  },
+  "dependencies": {
+    "@fauve/shared": "workspace:*",
+    "dompurify": "^3.5.0",
+    "marked": "^18.1.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@types/chrome": "^0.3.8",
+    "@types/node": "^22.20.5",
+    "@types/react": "~19.3.0",
+    "@types/react-dom": "~19.3.0",
+    "jsdom": "30.1.3",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.7",
+    "vitest": "^4.1.12",
+    "web-ext": "^10.8.0"
+  }
+}

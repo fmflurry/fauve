@@ -1,0 +1,221 @@
+@if (visible()) {
+  <button
+    type="button"
+    class="strip-toggle"
+    [attr.aria-expanded]="sessions.expanded()"
+    aria-controls="session-strip-content"
+    (click)="sessions.toggleExpanded()"
+  >
+    <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+    <span class="sr-only">{{ tr('Next message to:') }} </span>
+    <span class="strip-summary">{{ summary() }}</span>
+  </button>
+  <div id="session-strip-content" [hidden]="!sessions.expanded()">
+    @if (sessions.expanded()) {
+      <div class="strip" role="group" [attr.aria-label]="tr('Sessions of this golem')">
+        <span class="strip-label">{{ tr('Send to') }}</span>
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="sessions.target() === null"
+          [title]="tr('The golem picks the session')"
+          (click)="aim(null)"
+        >
+          {{ tr('Auto') }}
+        </button>
+        @for (session of sessions.open(); track session.id) {
+          <span class="chip-pair">
+            <button
+              type="button"
+              [class]="'chip session ' + session.state"
+              [class.done]="session.done && session.state === 'idle'"
+              [attr.aria-pressed]="sessions.target() === session.id"
+              [attr.aria-label]="session.title + ', ' + stateLabel(session)"
+              [title]="session.progress || session.intent || session.title"
+              (click)="aim(session.id)"
+            >
+              <span class="dot" aria-hidden="true"></span>
+              <span class="chip-title">{{ session.title }}</span>
+            </button>
+            <button
+              type="button"
+              class="chip-more"
+              [attr.aria-expanded]="opened() === session.id"
+              [attr.aria-controls]="opened() === session.id ? 'session-detail' : null"
+              [attr.aria-label]="tr('Details of {0}', session.title)"
+              (click)="toggle(session.id)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+          </span>
+        }
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="sessions.target() === 'new'"
+          [title]="tr('Start a new session with the next message')"
+          (click)="aim('new')"
+        >
+          {{ tr('+ New') }}
+        </button>
+        <button
+          type="button"
+          class="chip quiet"
+          [attr.aria-expanded]="opened() === 'history'"
+          [attr.aria-controls]="opened() === 'history' ? 'session-history' : null"
+          (click)="toggle('history')"
+        >
+          {{ tr('History') }}
+        </button>
+      </div>
+      @if (detail(); as session) {
+        <section
+          id="session-detail"
+          class="panel stone-slab"
+          [attr.aria-label]="tr('Session {0}', session.title)"
+        >
+          @if (renaming() === session.id) {
+            <form
+              class="rename"
+              (submit)="saveRename($event, session)"
+              (keydown.escape)="cancelRename()"
+            >
+              <label class="sr-only" for="session-title">{{ tr('Session name') }}</label>
+              <input
+                id="session-title"
+                type="text"
+                autocomplete="off"
+                [maxLength]="titleMaxLength"
+                [value]="draftTitle()"
+                (input)="draftTitle.set(typed($event))"
+              />
+              <button type="submit">{{ tr('Save') }}</button>
+              <button type="button" (click)="cancelRename()">{{ tr('Cancel') }}</button>
+            </form>
+          } @else {
+            <h3>
+              {{ session.title }} <span class="state">{{ stateLabel(session) }}</span>
+            </h3>
+          }
+          @if (session.intent && session.intent !== session.title) {
+            <p class="line">
+              <span class="term">{{ tr('Goal') }}</span> {{ session.intent }}
+            </p>
+          }
+          @if (session.progress) {
+            <p class="line">
+              <span class="term">{{ tr('Now') }}</span> {{ session.progress }}
+            </p>
+          }
+          @if (session.openQuestion; as question) {
+            <p class="line">
+              <span class="term">{{ tr('Asks') }}</span> {{ question }}
+            </p>
+          }
+          <div class="actions">
+            <button type="button" (click)="sessions.toggleFilter(session.id)">
+              {{
+                sessions.filter() === session.id
+                  ? tr('Show the whole chat')
+                  : tr('Show only this session')
+              }}
+            </button>
+            <button type="button" (click)="startRename(session)">{{ tr('Rename') }}</button>
+            <button
+              type="button"
+              [disabled]="session.state === 'running' || sessions.busy()"
+              [attr.aria-describedby]="session.state === 'running' ? 'session-close-hint' : null"
+              (click)="close(session)"
+            >
+              {{ tr('Close') }}
+            </button>
+            @if (session.state === 'running') {
+              <span id="session-close-hint" class="hint">{{ tr('Stop its turn first') }}</span>
+            }
+          </div>
+        </section>
+      }
+      @if (opened() === 'history') {
+        <section
+          id="session-history"
+          class="panel stone-slab"
+          [attr.aria-label]="tr('Closed sessions')"
+        >
+          <form class="search" role="search" (submit)="search($event)">
+            <label class="sr-only" for="session-search">{{ tr('Search closed sessions') }}</label>
+            <input
+              id="session-search"
+              type="search"
+              autocomplete="off"
+              [placeholder]="tr('Search closed sessions')"
+              [value]="query()"
+              (input)="query.set(typed($event))"
+            />
+            <button type="submit" [disabled]="sessions.busy()">{{ tr('Search') }}</button>
+          </form>
+          @if (history().length === 0) {
+            <p class="empty">
+              {{
+                sessions.found() === null
+                  ? tr('No closed session yet.')
+                  : tr('No closed session matches.')
+              }}
+            </p>
+          } @else {
+            <ul class="history">
+              @for (session of history(); track session.id) {
+                <li>
+                  <h3>
+                    {{ session.title }}
+                    <span class="state">{{ tr('closed {0}', closedAgo(session)) }}</span>
+                  </h3>
+                  @if (session.digest; as digest) {
+                    <p class="digest">{{ digest }}</p>
+                  }
+                  <div class="actions">
+                    <button
+                      type="button"
+                      [disabled]="sessions.busy()"
+                      (click)="sessions.reopen(session.id)"
+                    >
+                      {{ tr('Reopen') }}
+                    </button>
+                    <button type="button" (click)="sessions.toggleFilter(session.id)">
+                      {{
+                        sessions.filter() === session.id
+                          ? tr('Show the whole chat')
+                          : tr('Show its messages')
+                      }}
+                    </button>
+                    @if (session.digest) {
+                      <button
+                        type="button"
+                        class="danger"
+                        [disabled]="sessions.busy()"
+                        [attr.aria-label]="tr('Delete the record of {0}', session.title)"
+                        (click)="sessions.forget(session.id)"
+                      >
+                        {{ tr('Delete record') }}
+                      </button>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+    }
+  </div>
+  @if (filtered(); as only) {
+    <p class="filter-note">
+      <span role="status">{{ tr('Showing only {0}', only.title) }}</span>
+      <button type="button" (click)="sessions.clearFilter()">
+        {{ tr('Show the whole chat') }}
+      </button>
+    </p>
+  }
+  @if (sessions.error(); as error) {
+    <p class="strip-error" role="alert">{{ error }}</p>
+  }
+}

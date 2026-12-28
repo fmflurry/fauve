@@ -1,0 +1,127 @@
+:host {
+  display: block;
+  width: min(32rem, 100%);
+  margin-inline: auto;
+  padding: 1rem 1rem 0.25rem;
+  border-radius: 1rem;
+  background: var(--metal);
+  border: 1px solid var(--line);
+  box-shadow: var(--bevel);
+  font-size: 0.9rem;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+header,
+footer,
+button,
+.headline,
+.state {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+header {
+  font-size: 1rem;
+}
+svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+header svg,
+.new,
+.task:hover svg {
+  color: var(--accent);
+}
+p {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+}
+.options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+  max-height: min(40dvh, 23rem);
+  overflow: auto;
+  padding: 4px;
+  margin-inline: -4px;
+}
+button {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: var(--pebble);
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0.45rem;
+  font: inherit;
+  text-align: left;
+}
+.task {
+  background: var(--stone-fill);
+  border-color: var(--stone-edge);
+  padding: 0.75rem;
+}
+.summary {
+  min-width: 0;
+  flex: 1;
+}
+.headline {
+  flex-wrap: wrap;
+  gap: 0.25rem 0.65rem;
+  color: var(--text);
+}
+.state {
+  font-size: 0.75rem;
+  color: var(--muted);
+  gap: 0.32rem;
+}
+.state::before {
+  content: '';
+  border-radius: 50%;
+  width: 0.4rem;
+  height: 0.4rem;
+  background: currentColor;
+}
+.state[data-state='running']::before {
+  background: var(--green);
+}
+.state[data-state='waiting']::before {
+  background: var(--accent);
+}
+.detail {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 0.82rem;
+  margin-top: 0.18rem;
+}
+footer {
+  margin-inline: -0.45rem;
+  font-size: 0.85rem;
+}
+.cancel {
+  margin-left: auto;
+}
+button:hover:not(:disabled) {
+  background: var(--stone-hover);
+  color: var(--text);
+}
+.task:hover:not(:disabled) {
+  border-color: var(--tab-edge);
+}
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

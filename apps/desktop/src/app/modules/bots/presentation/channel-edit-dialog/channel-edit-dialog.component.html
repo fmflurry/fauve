@@ -1,0 +1,128 @@
+@if (draft(); as edit) {
+  <div class="backdrop" (click)="cancel()"></div>
+  <form
+    class="dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="channel-edit-title"
+    (submit)="save($event)"
+    (keydown.escape)="cancel()"
+  >
+    <h2 id="channel-edit-title">{{ thread() ? tr('Thread settings') : tr('Channel settings') }}</h2>
+    <label class="field">
+      <span class="field-label">{{ tr('Name') }}</span>
+      <input
+        type="text"
+        name="title"
+        [value]="edit.title"
+        [attr.maxlength]="titleMaxLength"
+        [attr.aria-invalid]="facade.editTitleError() !== null"
+        (input)="onTitle($event)"
+      />
+    </label>
+    <label class="field">
+      <span class="field-label">{{ tr('Steering mode') }}</span>
+      <select aria-describedby="steering-help" (change)="onSteering($event)">
+        <option value="auto" [selected]="edit.steering === 'auto'">
+          {{ tr('Steer automatically') }}
+        </option>
+        <option value="queue" [selected]="edit.steering === 'queue'">
+          {{ tr('Queue for the next turn') }}
+        </option>
+        <optgroup [label]="tr('Steer a specific golem')">
+          @for (row of rows(); track row.id) {
+            @if (row.checked && row.golem) {
+              <option [value]="'golem:' + row.id" [selected]="target() === row.id">
+                {{ tr('Steer {0}', row.name) }}
+              </option>
+            }
+          }
+        </optgroup>
+      </select>
+    </label>
+    <p class="note" id="steering-help">
+      @if (edit.steering === 'queue') {
+        {{
+          thread()
+            ? tr('Messages sent while the thread is busy wait for the next turn.')
+            : tr('Messages sent while the channel is busy wait for the next turn.')
+        }}
+      } @else if (target()) {
+        {{
+          tr(
+            'Updates go to this golem while it works. Otherwise, the bearer receives them next turn with the golem’s name.'
+          )
+        }}
+      } @else {
+        {{ tr('During a turn, updates go to the bearer or the active golem you mention.') }}
+      }
+    </p>
+    <fieldset>
+      <legend>
+        Golems
+        <span class="count" aria-live="polite"
+          >{{ facade.editCount() }} / {{ participantsMax }}</span
+        >
+      </legend>
+      <ul class="golems">
+        @for (row of rows(); track row.id) {
+          <li [class.is-bearer]="row.lock === 'bearer'">
+            <label>
+              <input
+                type="checkbox"
+                [checked]="row.checked"
+                [disabled]="row.disabled"
+                (change)="toggle(row.id)"
+              />
+              <fauve-bot-avatar
+                aria-hidden="true"
+                [botId]="row.id"
+                [appearance]="row.golem?.appearance ?? null"
+              />
+              <span class="name">{{ row.name }}</span>
+              @if (row.lock === 'bearer') {
+                <span class="tag">{{ tr('Bearer') }}</span>
+              }
+            </label>
+          </li>
+        }
+      </ul>
+    </fieldset>
+    <p class="note">
+      {{
+        thread()
+          ? tr('Choose Reassign in Thread actions to change the golem in charge.')
+          : tr(
+              'The bearer stays in. To hand the channel to another golem, choose Reassign in Channel actions.'
+            )
+      }}
+      @if (facade.editCount() >= participantsMax) {
+        {{
+          thread()
+            ? tr('A thread holds at most {0} golems.', participantsMax)
+            : tr('A channel holds at most {0} golems.', participantsMax)
+        }}
+      }
+    </p>
+    @if (leaving().length > 0) {
+      <p class="note leaving" role="status">
+        {{
+          tr(
+            '{0} {1} answering now: {2} turn finishes, then {3} no more messages here. Nothing is stopped.',
+            leaving().join(', '),
+            leaving().length === 1 ? tr('is|answering') : tr('are'),
+            leaving().length === 1 ? tr('its') : tr('their'),
+            leaving().length === 1 ? tr('it gets') : tr('they get')
+          )
+        }}
+      </p>
+    }
+    @if (facade.editError(); as problem) {
+      <p class="error" role="alert">{{ problem }}</p>
+    }
+    <div class="actions">
+      <button type="button" (click)="cancel()">{{ tr('Cancel') }}</button>
+      <button type="submit" class="primary" [disabled]="facade.busy()">{{ tr('Save') }}</button>
+    </div>
+  </form>
+}

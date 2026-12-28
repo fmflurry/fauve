@@ -1,0 +1,158 @@
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.4rem;
+  max-height: 12rem;
+  margin: 0 1.5rem 0.4rem;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.image-preview {
+  position: relative;
+  flex: none;
+  padding: 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem 0.72rem 0.8rem 0.75rem;
+  background: var(--bg-raised);
+}
+
+.image-preview img {
+  display: block;
+  max-width: 10rem;
+  max-height: 6rem;
+  border-radius: 0.5rem;
+}
+
+.image-preview button {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: var(--round);
+  background: var(--stone-fill);
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.file-chip {
+  display: flex;
+  flex: 0 1 16rem;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.45rem 0.45rem 0.45rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem 0.72rem 0.8rem 0.75rem;
+  background: var(--bg-raised);
+  font-size: 0.85rem;
+}
+
+.file-chip-icon {
+  flex: none;
+  padding: 0.2rem 0.35rem;
+  border-radius: 0.35rem;
+  background: var(--bg-hover);
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.file-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-chip-size {
+  flex: none;
+  margin-right: auto;
+  color: var(--muted);
+}
+
+.file-chip button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--round);
+  background: var(--stone-fill);
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.attachments.compact {
+  align-items: center;
+  max-height: 7.5rem;
+}
+
+.attachments.compact .image-preview {
+  width: 3.25rem;
+  height: 3.25rem;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 0.6rem;
+}
+
+.attachments.compact .image-preview img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.attachments.compact .image-preview button,
+.attachments.compact .file-chip button {
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  font-size: 0.8rem;
+}
+
+.attachments.compact .image-preview button {
+  top: 0.15rem;
+  right: 0.15rem;
+}
+
+.attachments.compact .file-chip {
+  flex: 0 1 auto;
+  gap: 0.4rem;
+  max-width: 11rem;
+  height: 3.25rem;
+  padding: 0 0.35rem 0 0.45rem;
+  border-radius: 0.6rem;
+  font-size: 0.78rem;
+}
+
+.attachments.compact .file-chip-name {
+  margin-right: auto;
+}
+
+.image-reading,
+.image-error {
+  margin: 0 1.5rem 0.4rem;
+  color: var(--danger, #ff6b6b);
+  font-size: 0.82rem;
+}
+
+.image-reading {
+  color: var(--muted);
+}

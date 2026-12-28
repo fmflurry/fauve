@@ -1,0 +1,150 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  font-family: var(--voice);
+}
+
+p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+b,
+[role='status'] {
+  color: var(--text);
+}
+
+[role='alert'],
+.delete {
+  color: #ffb4a8;
+}
+
+button,
+input {
+  min-height: 2.8rem;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+
+button {
+  font-weight: 580;
+}
+
+button:disabled {
+  opacity: 0.45;
+}
+
+button:focus-visible,
+input:focus {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.draft {
+  margin-bottom: 0.65rem;
+}
+
+.save,
+.preset,
+.preview {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.save {
+  margin-top: 0.65rem;
+}
+
+input,
+.preset {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  caret-color: var(--glow);
+}
+
+.keep {
+  background: var(--stone-lit);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glow) 55%, transparent);
+  font-size: 0.92rem;
+  --stone-light: var(--glow);
+}
+
+.preset {
+  min-height: 4.5rem;
+  padding-right: 0.4rem;
+  border-radius: 1.3rem;
+}
+
+.preset:hover,
+.keep:hover:enabled {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.preset.selected {
+  background: color-mix(in srgb, var(--glow) 12%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--glow) 75%, transparent);
+}
+
+.preview {
+  flex: 1;
+  padding-block: 0.7rem;
+  text-align: left;
+}
+
+.preview span,
+.preset b {
+  flex: 1;
+  min-width: 0;
+}
+
+.preset b {
+  padding: 0.8rem 0 0.8rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+strong,
+small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+small {
+  margin-top: 0.15rem;
+  color: var(--muted);
+  font-weight: 450;
+}
+
+.trash {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.trash:hover {
+  color: var(--text);
+}
+
+svg {
+  width: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

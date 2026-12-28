@@ -1,0 +1,33 @@
+@for (banner of banners(); track banner.botId) {
+  @if (!banner.stopped) {
+    <div class="bar" role="alert">
+      <button
+        type="button"
+        class="stop"
+        [disabled]="banner.stop === 'stopping'"
+        (click)="stop(banner.botId)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12" rx="2" />
+        </svg>
+        <b>{{ banner.stop === 'stopping' ? tr('Stopping…') : tr('Stop machine control') }}</b>
+        <span>{{
+          tr('{0} controls {1}', banner.golem, banner.computerName ?? tr('a computer'))
+        }}</span>
+      </button>
+      @if (banner.stop !== null && banner.stop !== 'stopping') {
+        <p class="error">{{ banner.stop }}</p>
+      }
+    </div>
+  } @else {
+    <p class="stopped" role="status">
+      {{
+        tr(
+          "Machine control stopped{0}. {1} can't use it until your next message.",
+          banner.computerName ? tr(' on {0}', banner.computerName) : '',
+          banner.golem
+        )
+      }}
+    </p>
+  }
+}

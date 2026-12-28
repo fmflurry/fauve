@@ -1,0 +1,52 @@
+[package]
+name = "fauve-desktop"
+version = "0.228.0"
+description = "Fauve desktop shell"
+edition = "2021"
+rust-version = "1.90"
+
+[lib]
+name = "fauve_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+keyring = "4.2.0"
+fauve-supervisor = { path = "../../../crates/supervisor" }
+percent-encoding = "2"
+semver = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["macos-private-api", "tray-icon", "image-png"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["zip", "rustls-tls"] }
+tempfile = "3"
+tokio = { version = "1", features = ["rt"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+libc = "0.2"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", features = ["NSResponder", "NSScreen", "NSWindow", "NSGraphics", "NSBitmapImageRep", "NSImageRep", "NSPasteboard", "NSPasteboardItem", "NSWorkspace", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3", features = ["NSGeometry", "NSArray", "NSBundle", "NSData", "NSString", "NSURL", "objc2-core-foundation"] }
+
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+tauri-plugin-global-shortcut = "2"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+png = "0.18"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_SystemServices", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+
+[dev-dependencies]
+base64 = "0.23"
+minisign-verify = "0.3"
+png = "0.18"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

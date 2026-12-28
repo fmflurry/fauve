@@ -1,0 +1,47 @@
+@let row = session();
+<button
+  type="button"
+  class="row"
+  data-session-toggle
+  [id]="rowId()"
+  [attr.aria-expanded]="open()"
+  [attr.aria-controls]="detailId()"
+  (click)="toggled.emit()"
+>
+  <span class="what">
+    <span class="title">{{ row.title }}</span>
+    <span class="line">
+      <span class="tag">{{ kind() }}</span>
+      <span class="who">{{ line() }}</span>
+    </span>
+  </span>
+  <span class="tokens" data-session-tokens [title]="exact(row.totalTokens)">{{
+    format(row.totalTokens)
+  }}</span>
+  <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" />
+  </svg>
+</button>
+@if (open()) {
+  <div
+    class="detail"
+    role="region"
+    data-session-detail
+    [id]="detailId()"
+    [attr.aria-labelledby]="rowId()"
+  >
+    <dl class="facts">
+      @for (fact of facts(); track fact.label) {
+        <div [attr.data-fact]="fact.label">
+          <dt>{{ fact.label }}</dt>
+          <dd [attr.title]="fact.title ?? null">
+            @if (fact.provider) {
+              <fauve-harness-logo [agent]="fact.value" />
+            }
+            {{ fact.value }}
+          </dd>
+        </div>
+      }
+    </dl>
+  </div>
+}

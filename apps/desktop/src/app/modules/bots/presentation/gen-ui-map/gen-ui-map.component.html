@@ -1,0 +1,64 @@
+<figure class="ui-map" [attr.aria-label]="summary()">
+  <div
+    #host
+    class="map-host"
+    [class.hidden]="state() === 'failed'"
+    [class.tiles-failed]="tilesFailed()"
+  ></div>
+  @if (state() === 'failed') {
+    <ul class="map-places">
+      @for (place of places(); track $index) {
+        <li>
+          <span>{{ place.line }}</span>
+          @if (place.url; as url) {
+            <a
+              class="map-link"
+              [href]="url"
+              rel="noopener noreferrer"
+              (click)="open($event, url)"
+              >{{ linkLabel }}</a
+            >
+          }
+        </li>
+      } @empty {
+        <li class="muted">{{ tr('No places to show.') }}</li>
+      }
+    </ul>
+  } @else {
+    @if (tilesFailed()) {
+      <p class="muted">
+        {{ tr('The map tiles did not load; the places are shown on a plain background.') }}
+      </p>
+    }
+  }
+  @if (data().legend.length > 0) {
+    <figcaption class="map-legend">
+      @for (entry of data().legend; track entry.group) {
+        <span class="legend-entry"
+          ><span class="swatch" [style.background]="entry.color"></span>{{ entry.label }}</span
+        >
+      }
+    </figcaption>
+  }
+  @if (state() === 'drawn' && places().length > 0) {
+    <details class="map-list">
+      <summary>{{ summary() }}</summary>
+      <ul class="map-places">
+        @for (place of places(); track $index) {
+          <li>
+            <span>{{ place.line }}</span>
+            @if (place.url; as url) {
+              <a
+                class="map-link"
+                [href]="url"
+                rel="noopener noreferrer"
+                (click)="open($event, url)"
+                >{{ linkLabel }}</a
+              >
+            }
+          </li>
+        }
+      </ul>
+    </details>
+  }
+</figure>

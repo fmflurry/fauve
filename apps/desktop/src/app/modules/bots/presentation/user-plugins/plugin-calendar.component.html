@@ -1,0 +1,404 @@
+@if (agenda()) {
+  <header>
+    <div>
+      <h2>{{ tr('Fauve Calendar') }}</h2>
+      @if (data(); as view) {
+        <small
+          >{{ view.zone }} · {{ view.calendars.length }}
+          {{ view.calendars.length === 1 ? tr('calendar') : tr('calendars') }}</small
+        >
+      }
+    </div>
+    <button
+      (click)="openCategories()"
+      [disabled]="busy() || !!edit() || sources() || !!categoryEditor() || !data()"
+    >
+      {{ tr('Categories') }}
+    </button>
+    <button
+      (click)="openSources()"
+      [disabled]="busy() || !!edit() || sources() || !!categoryEditor()"
+    >
+      {{ tr('Sources') }}
+    </button>
+    <button
+      class="primary"
+      (click)="open()"
+      [disabled]="!writable().length || busy() || !!edit() || sources() || !!categoryEditor()"
+    >
+      {{ tr('+ Event') }}
+    </button>
+  </header>
+}
+<section [attr.aria-label]="tr('Monthly calendar')">
+  <div class="month">
+    <div class="bar">
+      <h3>{{ monthName() }}</h3>
+      <button [attr.aria-label]="tr('Previous month')" (click)="move(-1)">‹</button>
+      <button (click)="choose(today())">{{ tr('Today') }}</button>
+      <button [attr.aria-label]="tr('Next month')" (click)="move(1)">›</button>
+    </div>
+    <div class="grid">
+      @for (label of weekdays(); track label) {
+        <small>{{ label }}</small>
+      }
+      @for (cell of days(); track cell.day) {
+        <button
+          [style.grid-column-start]="cell.column"
+          [attr.aria-label]="tr('{0} · {1} events', cell.day, cell.count)"
+          [attr.title]="cell.first ?? null"
+          [attr.aria-pressed]="cell.day === day()"
+          [class.today]="cell.day === today()"
+          (click)="choose(cell.day, true)"
+        >
+          <span>{{ cell.n }}</span>
+          @if (cell.count) {
+            <b [class.single]="cell.count === 1">{{ cell.count }}</b
+            ><em>{{ cell.first }}</em>
+          }
+        </button>
+      }
+    </div>
+  </div>
+  <div class="details" #details>
+    @if (!preview()) {
+      @if (agenda(); as a) {
+        @if (categoryEditor(); as editor) {
+          <fauve-agenda-categories
+            [categories]="editor.categories"
+            [zone]="agendaData()?.zone ?? ''"
+            [paused]="agendaData()?.scheduler === false"
+            [busy]="busy()"
+            (save)="saveCategories($event)"
+            (cancel)="categoryEditor.set(null)"
+          />
+        }
+        @if (sources()) {
+          <strong>{{ tr('Calendar sources') }}</strong>
+          <small>{{
+            tr(
+              'On the gateway Mac, add your Google, Outlook / Exchange, iCloud or CalDAV account in Calendar. For an iCal link, choose New Calendar Subscription.'
+            )
+          }}</small>
+          <button (click)="discover()" [disabled]="busy()">{{ tr('Choose Mac calendars') }}</button>
+          @if (!choices() && a.ids.length) {
+            <small>{{ tr('{0} connected', selected().length) }}</small>
+            <button (click)="selected.set([])">{{ tr('Disconnect all') }}</button>
+          }
+          @for (c of choices(); track c.id) {
+            <label class="check"
+              ><input
+                type="checkbox"
+                #source
+                [checked]="selected().includes(c.id)"
+                (change)="toggle(c.id, source.checked)"
+              />
+              {{ c.name }} · {{ c.source }}{{ c.writable ? '' : tr(' · Read only') }}</label
+            >
+          } @empty {
+            @if (choices()) {
+              <small>{{ tr('No calendars available.') }}</small>
+            }
+          }
+          <strong>{{ tr('Plugin records') }}</strong>
+          <small>{{
+            tr(
+              'Each dated record becomes an all-day event. Edit the record in its plugin to update the calendar.'
+            )
+          }}</small>
+          @for (p of mapped(); track p.manifest.id) {
+            <label class="check"
+              ><input
+                type="checkbox"
+                #mappedBox
+                [checked]="mappedIds().includes(p.manifest.id)"
+                (change)="toggleMapped(p.manifest.id, mappedBox.checked)"
+              />
+              {{ p.manifest.name }}</label
+            >
+          } @empty {
+            <small>{{ tr('No active plugins with a calendar view.') }}</small>
+          }
+          <small>{{
+            tr('Disconnecting a source removes its triggers and keeps the original events.')
+          }}</small>
+          <div class="bar">
+            <button class="primary" [disabled]="busy()" (click)="connect(selected())">
+              {{ tr('Save selection') }}
+            </button>
+            <button [disabled]="busy()" (click)="closeSources()">{{ tr('Undo') }}</button>
+          </div>
+        }
+        @if (agendaData()?.warning; as warning) {
+          <p role="alert">{{ warning }}</p>
+        }
+      } @else {
+        <div class="bar tools">
+          <button (click)="discover()" [disabled]="busy() || !!edit()">
+            {{ connected() ? tr('Apple calendars') : tr('Connect iCloud / Apple Calendar') }}
+          </button>
+          @if (connected()) {
+            <button (click)="load()" [disabled]="busy() || loading()">{{ tr('Refresh') }}</button>
+            @if (writable().length) {
+              <button
+                class="primary"
+                (click)="open()"
+                [disabled]="busy() || !!edit() || !!choices()"
+              >
+                {{ tr('+ Apple event') }}
+              </button>
+            }
+          }
+        </div>
+        @if (choices(); as calendars) {
+          <strong>{{ tr('Calendars on the gateway Mac') }}</strong>
+          <small>{{
+            tr(
+              'Choose calendars from your iCloud account. Events stay in Calendar. Golems cannot access them through local records.'
+            )
+          }}</small>
+          @for (c of calendars; track c.id) {
+            <label class="check"
+              ><input
+                type="checkbox"
+                #box
+                [checked]="selected().includes(c.id)"
+                (change)="toggle(c.id, box.checked)"
+              />{{ c.name }} · {{ c.source }}{{ c.writable ? '' : tr(' · Read only') }}</label
+            >
+          } @empty {
+            <p>{{ tr('No calendars available on this Mac.') }}</p>
+          }
+          <div class="bar">
+            <button class="primary" [disabled]="plugins.busy()" (click)="connect(selected())">
+              {{ tr('Save selection') }}</button
+            ><button (click)="choices.set(null)">{{ tr('Undo') }}</button>
+          </div>
+        }
+      }
+      @if (busy() && !agenda()) {
+        <small>{{ tr('Connecting to Calendar on the Mac…') }}</small>
+      }
+      @if (loading() && !data()) {
+        <small>{{ tr('Refreshing…') }}</small>
+      }
+      @if (error()) {
+        <p role="alert">{{ error() }}</p>
+        @if (!agenda() && connected()) {
+          <button [disabled]="busy() || plugins.busy()" (click)="connect([])">
+            {{ tr('Disconnect and keep events') }}
+          </button>
+        }
+      }
+      @if (notice()) {
+        <p role="status">{{ notice() }}</p>
+      }
+      @if (data(); as loaded) {
+        @if (!agenda()) {
+          <small>{{ tr('Apple Calendar · {0} · Updates every minute', loaded.zone) }}</small>
+        }
+      }
+      @if (edit(); as e) {
+        <form (submit)="$event.preventDefault(); write()">
+          <strong>{{
+            agenda()
+              ? e.original
+                ? tr('Edit event')
+                : tr('New event')
+              : e.original
+                ? tr('Edit in Calendar')
+                : tr('New Apple event')
+          }}</strong>
+          @if (e.original?.recurring) {
+            <small>{{ tr('Only this occurrence will change.') }}</small>
+          }
+          <label
+            >{{ tr('Destination calendar')
+            }}<select #cal [disabled]="!!e.original" (change)="selectCalendar(cal.value)">
+              @for (c of writable(); track c.id) {
+                <option [value]="c.id" [selected]="e.calendarId === c.id">
+                  {{ c.source }} · {{ c.name }}
+                </option>
+              }
+            </select></label
+          >
+          <label
+            >{{ tr('Event title')
+            }}<input
+              required
+              #title
+              maxlength="512"
+              [value]="e.draft.title"
+              (input)="change({ title: title.value })"
+          /></label>
+          @if (agenda() && e.calendarId === localCalendar) {
+            <label
+              >{{ tr('Event category') }}
+              <select #classification (change)="editCategory(classification.value)">
+                <option value="auto" [selected]="e.category === 'auto'">
+                  {{ tr('Automatic') }}
+                </option>
+                @for (c of agenda()!.categories; track c.id) {
+                  <option [value]="c.id" [selected]="e.category === c.id">{{ c.name }}</option>
+                }
+                <option value="none" [selected]="e.category === 'none'">
+                  {{ tr('Uncategorized') }}
+                </option>
+              </select>
+            </label>
+          }
+          <label class="check"
+            ><input
+              type="checkbox"
+              #all
+              [checked]="e.draft.allDay"
+              (change)="toggleDay(all.checked)"
+            />{{ tr('All day') }}</label
+          >
+          <div class="bar">
+            <label
+              >{{ tr('Start')
+              }}<input
+                required
+                #start
+                [type]="e.draft.allDay ? 'date' : 'datetime-local'"
+                [value]="e.draft.allDay ? e.draft.start.slice(0, 10) : e.draft.start"
+                (input)="change({ start: start.value + (all.checked ? 'T00:00' : '') })"
+            /></label>
+            <label
+              >{{ e.draft.allDay ? tr('End (exclusive)') : tr('End')
+              }}<input
+                required
+                #end
+                [type]="e.draft.allDay ? 'date' : 'datetime-local'"
+                [value]="e.draft.allDay ? e.draft.end.slice(0, 10) : e.draft.end"
+                (input)="change({ end: end.value + (all.checked ? 'T00:00' : '') })"
+            /></label>
+          </div>
+          <label
+            >{{ tr('Location')
+            }}<input
+              #place
+              [value]="e.draft.location"
+              maxlength="2048"
+              (input)="change({ location: place.value })"
+          /></label>
+          <div class="bar">
+            @if (removing()) {
+              <button type="button" class="danger" [disabled]="busy()" (click)="write(true)">
+                {{ agenda() ? tr('Confirm deletion') : tr('Confirm deletion in Calendar') }}
+              </button>
+            } @else {
+              <button class="primary" [disabled]="busy() || e.draft.end <= e.draft.start">
+                {{ agenda() ? tr('Save') : tr('Save in Calendar') }}
+              </button>
+              @if (e.original) {
+                <button type="button" class="danger" (click)="removing.set(true)">
+                  {{ agenda() ? tr('Delete') : tr('Delete in Calendar') }}
+                </button>
+              }
+            }
+            <button type="button" [disabled]="busy()" (click)="edit.set(null)">
+              {{ tr('Undo') }}
+            </button>
+          </div>
+        </form>
+      }
+    }
+    <div class="bar">
+      <h3>{{ dayName() }}</h3>
+      @if (agenda()) {
+        <button
+          class="refresh"
+          [attr.aria-label]="tr('Refresh')"
+          [title]="tr('Refresh')"
+          (click)="load()"
+          [disabled]="loading() || busy() || !!edit()"
+        >
+          ↻
+        </button>
+      }
+    </div>
+    @for (event of events(); track event.calendarId + event.id + event.startMs) {
+      <div class="event plugin-stone">
+        <strong>{{ event.title || tr('Untitled') }}</strong>
+        <small
+          >{{ name(event.calendarId) }} ·
+          {{ range(event) }}
+          {{ event.location ? ' · ' + event.location : '' }}</small
+        >
+        @if (connectedIds().has(event.calendarId) && !preview()) {
+          <fauve-meeting-details [source]="source()" [event]="event" />
+        }
+        @if (event.purpose) {
+          <p>{{ event.purpose }}</p>
+        }
+        @if (event.organizer) {
+          <small>{{ tr('Organizer') }} · {{ event.organizer }}</small>
+        }
+        @for (guest of event.guests; track guest.email) {
+          <small
+            >{{ guest.email }} ·
+            {{
+              guest.modified === event.modified ? tr('Invitation sent') : tr('Update pending')
+            }}</small
+          >
+        }
+        @if (agenda(); as state) {
+          @let selectedCategory = choice(event);
+          @let automatic = category(event, 'auto');
+          <label class="classification">
+            {{ tr('Category') }}
+            <select
+              #picker
+              [disabled]="busy() || !!edit() || sources() || !!categoryEditor()"
+              (change)="classify(event, picker.value); picker.value = selectedCategory"
+            >
+              <option value="auto" [selected]="selectedCategory === 'auto'">
+                {{ tr('Auto · {0}', automatic?.name ?? tr('Uncategorized')) }}
+              </option>
+              @for (c of state.categories; track c.id) {
+                <option [value]="c.id" [selected]="selectedCategory === c.id">{{ c.name }}</option>
+              }
+              <option value="none" [selected]="selectedCategory === 'none'">
+                {{ tr('Uncategorized') }}
+              </option>
+            </select>
+          </label>
+          @if (category(event); as group) {
+            <small class="reminders">{{
+              individual(event) ? tr('Individual reminder takes priority') : summary(group)
+            }}</small>
+          }
+        }
+        @if (event.record; as record) {
+          <a routerLink="/plugins" [queryParams]="{ plugin: record.pluginId, row: record.rowId }">{{
+            tr('Open linked record ↗')
+          }}</a>
+        }
+        @if (canWrite(event.calendarId) && !preview()) {
+          <button
+            [disabled]="busy() || !!edit() || !!choices() || sources() || !!categoryEditor()"
+            (click)="open(event)"
+          >
+            {{ agenda() ? tr('Edit') : tr('Edit in Calendar') }}
+          </button>
+        }
+        @if (agendaData(); as view) {
+          <fauve-agenda-rule
+            [month]="view"
+            [event]="event"
+            [busy]="busy() || !!categoryEditor()"
+            (save)="saveRule($event)"
+          />
+        }
+      </div>
+    } @empty {
+      @if (data() && !error()) {
+        <small>{{
+          agenda() ? tr('No events on this day.') : tr('No Apple events on this day.')
+        }}</small>
+      }
+    }
+  </div>
+</section>

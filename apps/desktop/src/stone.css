@@ -1,0 +1,235 @@
+/* Buttons and menus, cut in the same stone as the golems and lit by the same light. */
+:root {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .9 0 0 0 -.38'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E");
+  --pebble: 1.1rem 0.92rem 1.05rem 0.96rem / 0.96rem 1.06rem 0.92rem 1.1rem;
+  --slab: 1.2rem 1rem 1.15rem 1.05rem / 1.05rem 1.15rem 1rem 1.2rem;
+  --round: 48% 52% 50% 50% / 52% 49% 51% 48%;
+  --stone-alarm:
+    var(--grain),
+    linear-gradient(
+      168deg,
+      color-mix(in srgb, var(--red-deep) 88%, white),
+      var(--red-deep) 50%,
+      color-mix(in srgb, var(--red-deep) 82%, black)
+    );
+  --groove: rgb(0 0 0 / 22%);
+  --groove-edge: inset 0 1px 0.25rem rgb(0 0 0 / 38%), 0 1px 0 rgb(255 255 255 / 6%);
+}
+
+/* On the element and not on :root, where the light of a golem or of a plugin would not reach. */
+:where(a, button, summary, .stone, .stone-slab, .stone-menu) {
+  --stone-light: var(--light, var(--accent));
+  --stone-face: color-mix(in srgb, var(--stone-light) 7%, var(--bg-raised));
+  --stone-edge: color-mix(in srgb, var(--stone-light) 17%, var(--line));
+  --stone-fill:
+    var(--grain), linear-gradient(rgb(255 255 255 / 7%), transparent 0.55rem),
+    linear-gradient(
+      168deg,
+      color-mix(in srgb, var(--stone-face) 91%, white),
+      var(--stone-face) 45%,
+      color-mix(in srgb, var(--stone-face) 74%, black)
+    );
+  --stone-lit:
+    var(--grain),
+    radial-gradient(
+      75% 95% at 50% 0,
+      color-mix(in srgb, var(--stone-light) 34%, transparent),
+      transparent
+    ),
+    linear-gradient(
+      168deg,
+      color-mix(in srgb, var(--stone-light) 14%, var(--stone-face)),
+      color-mix(in srgb, var(--stone-light) 5%, var(--stone-face))
+    );
+  --stone-ember:
+    var(--grain),
+    radial-gradient(
+      85% 80% at 50% 112%,
+      color-mix(in srgb, var(--stone-light) 45%, white),
+      transparent
+    ),
+    linear-gradient(
+      168deg,
+      color-mix(in srgb, var(--stone-light) 80%, white),
+      var(--stone-light) 48%,
+      color-mix(in srgb, var(--stone-light) 84%, black)
+    );
+  --stone-cut:
+    inset 0 1px 0 rgb(255 255 255 / 10%), inset 0 -0.14rem 0.25rem -0.1rem rgb(0 0 0 / 45%),
+    0 0.5rem 0.85rem -0.7rem rgb(0 0 0 / 75%);
+  --stone-glow:
+    inset 0 1px 0 rgb(255 255 255 / 45%), inset 0 -0.14rem 0.25rem -0.1rem rgb(0 0 0 / 35%),
+    0 0.55rem 1.5rem -0.7rem var(--stone-light);
+  --stone-hover: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+button {
+  border: 1px solid var(--stone-edge);
+  border-radius: var(--pebble);
+  padding: 0.5rem 0.9rem;
+  background: var(--stone-fill);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: color-mix(in srgb, var(--stone-light) 48%, transparent);
+  background: var(--stone-lit);
+}
+
+button.primary {
+  border-color: color-mix(in srgb, var(--stone-light) 65%, black);
+  background: var(--stone-ember);
+  box-shadow: var(--stone-glow);
+  color: var(--on-accent);
+  font-weight: 650;
+  transition:
+    transform 0.16s,
+    filter 0.16s;
+}
+
+button.primary:enabled:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+button.primary:disabled {
+  border-color: var(--stone-edge);
+  background: var(--stone-fill);
+  box-shadow: none;
+  color: var(--muted);
+  /* The stone has gone out already: a component that fades its disabled buttons would hide the label. */
+  opacity: 1 !important;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+button.danger {
+  --stone-light: var(--red);
+  color: color-mix(in srgb, var(--red) 65%, var(--text));
+}
+
+button.icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.7rem 0.6rem 0.68rem 0.62rem;
+  background: transparent;
+  color: var(--muted);
+}
+
+button.icon:hover {
+  background: var(--stone-hover);
+  color: var(--text);
+}
+
+button.icon:is([aria-pressed='true'], [aria-expanded='true']) {
+  background: var(--stone-lit);
+  color: var(--text);
+}
+
+button.icon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.stone-slab,
+.stone-menu {
+  padding: 0.35rem;
+  border: 1px solid var(--stone-edge);
+  border-radius: var(--slab);
+  background:
+    var(--grain),
+    radial-gradient(
+      14rem 7rem at 50% 0,
+      color-mix(in srgb, var(--stone-light) 13%, transparent),
+      transparent
+    ),
+    linear-gradient(
+      168deg,
+      color-mix(in srgb, var(--stone-face) 95%, white),
+      var(--stone-face) 40%,
+      color-mix(in srgb, var(--stone-face) 84%, black)
+    );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 10%),
+    inset 0 -0.16rem 0.3rem -0.1rem rgb(0 0 0 / 40%),
+    0 1.4rem 3rem -0.8rem rgb(0 0 0 / 75%);
+  color: var(--text);
+}
+
+.stone-menu :is(button, a, label, [role='option']):where(:not(.icon, .primary)) {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 0;
+  border-radius: 0.85rem 0.72rem 0.8rem 0.75rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:is(:hover, :focus-visible, :focus-within) {
+    background:
+      radial-gradient(
+        9rem 130% at 0 50%,
+        color-mix(in srgb, var(--stone-light) 24%, transparent),
+        transparent
+      ),
+      var(--stone-hover);
+  }
+
+  &:is([aria-current='true'], [aria-selected='true'], [aria-checked='true'], :has(input:checked)) {
+    background: var(--stone-lit);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--stone-light) 38%, transparent);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+  }
+}
+
+.stone-menu button.danger {
+  color: color-mix(in srgb, var(--red) 65%, var(--text));
+
+  &:hover {
+    color: color-mix(in srgb, var(--red) 50%, var(--text));
+  }
+}
+
+.stone-menu hr {
+  height: 2px;
+  margin: 0.35rem 0.6rem;
+  border: 0;
+  background: linear-gradient(rgb(0 0 0 / 38%) 50%, rgb(255 255 255 / 7%) 50%);
+}
+
+/* A line with nothing visible above it separates nothing. */
+.stone-menu hr:not(:not([hidden]) ~ hr) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.primary {
+    transition: none;
+  }
+
+  button.primary:enabled:hover {
+    transform: none;
+  }
+}

@@ -1,0 +1,177 @@
+<dialog
+  #dialog
+  data-control
+  [class.full]="full()"
+  [attr.aria-label]="tr('Control {0}', computer().name)"
+  (cancel)="cancel($event)"
+>
+  <header>
+    <strong [title]="computer().name">{{ computer().name }}</strong>
+    @if (full() && !showKeys()) {
+      <span class="hint" [class.active]="keyboard()">{{
+        keyboard() ? tr('Keyboard on · Tab to release') : tr('Click the screen to type')
+      }}</span>
+    }
+    <select #mode [attr.aria-label]="tr('Pointer action')">
+      <option value="left">{{ tr('Click') }}</option>
+      <option value="double">{{ tr('Double-click') }}</option>
+      <option value="right">{{ tr('Right-click') }}</option>
+      <option value="move">{{ tr('Move pointer') }}</option>
+    </select>
+    @if (live() !== 'off') {
+      <button
+        type="button"
+        class="live"
+        (click)="snapshots()"
+        [title]="tr('Switch to screenshots')"
+        [attr.aria-label]="tr('Switch to screenshots')"
+      >
+        {{ live() === 'on' ? tr('● Live') : tr('Connecting…') }}
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="icon"
+        [attr.aria-label]="tr('New screenshot')"
+        [title]="tr('New screenshot')"
+        [disabled]="busy()"
+        (click)="refresh()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 5v6h-6M20 11a8 8 0 1 0-2 7" />
+        </svg>
+      </button>
+      @if (computer().liveDesktop) {
+        <button type="button" (click)="connect()" [disabled]="busy()" class="expand">
+          {{ tr('Go live') }}
+        </button>
+      } @else {
+        <button
+          type="button"
+          [attr.aria-pressed]="auto()"
+          [disabled]="failed()"
+          [title]="tr('Refresh every 2 seconds while idle')"
+          (click)="auto.set(!auto())"
+        >
+          {{ tr('Auto-refresh') }}
+        </button>
+      }
+    }
+    <button type="button" [attr.aria-expanded]="showKeys()" (click)="showKeys.set(!showKeys())">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2" y="5" width="20" height="14" rx="2" />
+        <path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8" />
+      </svg>
+      {{ tr('Keys') }}
+    </button>
+    <button
+      type="button"
+      class="expand"
+      [attr.aria-label]="full() ? tr('Exit full screen') : tr('Full screen')"
+      [title]="full() ? tr('Exit full screen (Esc)') : tr('Full screen')"
+      (click)="toggleFull()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          [attr.d]="
+            full() ? 'M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6' : 'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6'
+          "
+        />
+      </svg>
+      <span>{{ full() ? tr('Exit full screen') : tr('Full screen') }}</span>
+    </button>
+    <button
+      type="button"
+      class="icon close"
+      [attr.aria-label]="tr('Close')"
+      [title]="tr('Close')"
+      (click)="close()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg>
+    </button>
+  </header>
+  <div class="stage">
+    <canvas
+      #canvas
+      [class.collapsed]="live() !== 'on'"
+      tabindex="0"
+      [attr.aria-label]="tr('Live screen of {0}', computer().name)"
+      aria-describedby="keyboard-hint"
+      (focus)="keyboard.set(true)"
+      (blur)="keyboard.set(false); release()"
+      (window:blur)="release()"
+      (keydown)="onKey($event)"
+      (pointerdown)="pointer($event, canvas, mode.value)"
+      (pointermove)="pointer($event, canvas, mode.value)"
+      (pointerup)="pointer($event, canvas, mode.value)"
+      (pointercancel)="release()"
+      (lostpointercapture)="release()"
+      (click)="onScreen($event, canvas, mode.value)"
+      (contextmenu)="$event.preventDefault(); $event.stopPropagation()"
+      (wheel)="onWheel($event, canvas)"
+    ></canvas>
+    @if (live() === 'connecting') {
+      <span>{{ tr('Connecting to {0}…', computer().name) }}</span>
+    } @else if (live() === 'off') {
+      @if (screen(); as shown) {
+        <img
+          #picture
+          [src]="shown.url"
+          [attr.width]="shown.width"
+          [attr.height]="shown.height"
+          [style.--ratio]="shown.width / shown.height"
+          [alt]="tr('The screen of {0}. Click to control it and type.', computer().name)"
+          tabindex="0"
+          draggable="false"
+          aria-describedby="keyboard-hint"
+          (focus)="keyboard.set(true)"
+          (blur)="keyboard.set(false)"
+          (keydown)="onKey($event)"
+          (pointerdown)="pointer($event, picture, mode.value)"
+          (click)="onScreen($event, picture, mode.value)"
+          (contextmenu)="$event.preventDefault(); $event.stopPropagation()"
+          (wheel)="onWheel($event, picture)"
+        />
+      } @else {
+        <span>{{ busy() ? tr('Taking a screenshot…') : tr('No screenshot yet.') }}</span>
+      }
+    }
+  </div>
+  @if (reason()) {
+    <p role="status">{{ tr('{0} Using screenshot controls.', reason()) }}</p>
+  }
+  @if (live() === 'off' && (failed() || overflow())) {
+    <p role="alert">
+      {{ failed() ? message() : tr('Too many actions waiting. Some input was skipped.') }}
+    </p>
+  }
+  <footer [class.collapsed]="full() && !showKeys()">
+    <span id="keyboard-hint" [class.active]="keyboard()">{{
+      keyboard() ? tr('Keyboard on · Tab to release') : tr('Click the screen to type')
+    }}</span>
+    <span role="status">{{
+      live() === 'on' ? tr('Live desktop') : failed() ? '' : message()
+    }}</span>
+    <form (submit)="type($event, field)">
+      <input
+        #field
+        type="text"
+        [attr.aria-label]="tr('Text to type')"
+        [placeholder]="tr('Type or paste text…')"
+        [maxLength]="maxLength"
+        autocomplete="off"
+        (input)="hasText.set(!!field.value)"
+      />
+      <button type="submit" [disabled]="!hasText() || !ready()">{{ tr('Type|action') }}</button>
+    </form>
+  </footer>
+  @if (showKeys()) {
+    <div class="keys" role="group" [attr.aria-label]="tr('Keys')">
+      @for (entry of keys; track entry.label) {
+        <button type="button" [disabled]="!ready()" (click)="press(entry)">
+          {{ entry.label }}
+        </button>
+      }
+    </div>
+  }
+</dialog>

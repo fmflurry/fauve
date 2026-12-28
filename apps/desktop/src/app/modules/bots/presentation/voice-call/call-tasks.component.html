@@ -1,0 +1,30 @@
+<section class="tasks" [attr.aria-label]="tr('Call tasks')">
+  <strong>{{
+    taskList().count
+      ? tr(
+          '{0}{1}',
+          taskList().count,
+          taskList().count === 1 ? tr(' active task') : tr(' active tasks')
+        )
+      : tr('Recent tasks')
+  }}</strong>
+  <ul>
+    @for (task of taskList().rows; track task.id) {
+      <li [attr.data-state]="task.state">
+        @if (task.worker; as assignee) {
+          <fauve-golem-portrait
+            [botId]="assignee.id"
+            [appearance]="assignee.appearance"
+            [stone]="true"
+            [busy]="task.state === 'running'"
+          />
+        }
+        <div>
+          <strong [title]="task.label">{{ task.label }}</strong>
+          <span>{{ task.worker?.name ?? 'Golem' }}</span>
+        </div>
+        <small>{{ taskState[task.state] }}</small>
+      </li>
+    }
+  </ul>
+</section>

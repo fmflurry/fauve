@@ -1,0 +1,62 @@
+/* The controls of the call stand between what the golem says and the field to write in. */
+.wire {
+  grid-area: wire;
+  min-width: 0;
+  min-height: 0;
+  max-height: 46vh;
+}
+
+:host(.on-call) .scene {
+  grid-template-areas: 'room' 'words' 'asks' 'wire' 'talk' 'ideas';
+}
+
+:host(.on-call) :is(.recap, .ideas),
+:host(.unrolled:not(.placed)) .words {
+  display: none;
+}
+
+:host(.on-call.placed) .scene {
+  grid-template-areas:
+    'room pane'
+    'words pane'
+    'wire pane'
+    'talk pane'
+    'ideas pane';
+}
+
+:host(.on-call.talking) .scene {
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  grid-template-areas: '. talk' 'words talk' 'asks talk' 'wire talk';
+}
+
+:host(.on-call.talking:not(.phone)) .wire {
+  width: min(24rem, 100% - 3rem);
+  margin: 0 auto 1.5rem;
+}
+
+:host(.on-call.talking:not(.phone)) .words {
+  padding-bottom: 1.2rem;
+}
+
+:host(.phone) .wire {
+  margin-inline: 0.6rem;
+}
+
+:host(.on-call.phone.placed) .scene {
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'room words'
+    'pane pane'
+    'wire wire'
+    'talk talk';
+}
+
+:host(.on-call.phone.talking) .scene {
+  grid-template-rows: var(--golem-row) auto auto minmax(0, 1fr);
+  grid-template-areas: 'words' 'asks' 'wire' 'talk';
+}
+
+.heard {
+  color: var(--muted);
+  font-weight: 450;
+}

@@ -1,0 +1,114 @@
+.wizard.team-wide {
+  width: min(78rem, 100%);
+}
+.team-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(18rem, 28vw, 22rem);
+  gap: clamp(1rem, 2vw, 2rem);
+  align-items: start;
+}
+aside {
+  background: linear-gradient(150deg, #314a47, #182d2d 80%);
+  color: #f8f6e8;
+  --text: #f8f6e8;
+  --muted: #c0d3cc;
+  --accent: #ffd08c;
+  border: 1px solid #76928a;
+  border-radius: 1rem;
+  padding: 1rem 1.15rem;
+  box-shadow:
+    inset 0 0 0 5px #12262660,
+    0 8px 20px #0002;
+  margin-top: 6.4rem;
+  min-width: 0;
+}
+h3,
+.member {
+  font:
+    1.35rem/1.2 'Patrick Hand',
+    'Chalkboard SE',
+    cursive;
+  color: #8aefd8;
+}
+h3 {
+  color: #ffd08c;
+  font-size: 1.8rem;
+  margin: 0 0 0.65rem;
+}
+.member {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  border-top: 1px dashed #d1e6d348;
+  padding: 0.65rem 0;
+}
+.member small {
+  color: var(--muted);
+  font: 0.8rem system-ui;
+}
+.customize {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+}
+.customize + .customize {
+  margin-top: 1rem;
+}
+.customize .member {
+  padding-bottom: 0;
+}
+.customize .field {
+  flex-direction: column;
+  gap: 0.3rem;
+  color: var(--muted);
+}
+aside .field input {
+  background: #0e2021aa;
+  color: var(--text);
+  border: 1px solid #76928a;
+  border-radius: 0.55rem;
+  width: 100%;
+}
+aside .row {
+  font-size: 0.87rem;
+  cursor: pointer;
+  color: var(--text);
+}
+aside .row input {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  margin: 0;
+}
+aside .quiet {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+.switch-pane {
+  display: none;
+}
+@media (max-height: 820px) {
+  aside {
+    margin-top: 4.5rem;
+  }
+}
+@media (max-width: 60rem) {
+  .wizard.team-wide {
+    width: min(55rem, 100%);
+  }
+  .team-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .switch-pane {
+    display: block;
+    justify-self: end;
+  }
+  .team-layout:not(.editing) aside,
+  .editing fauve-team-slate {
+    display: none;
+  }
+  aside {
+    margin: 0;
+  }
+}

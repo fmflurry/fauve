@@ -1,0 +1,39 @@
+.group {
+  font-size: 0.93rem;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+  letter-spacing: -0.015em;
+}
+.segmented {
+  display: flex;
+  background: var(--groove);
+  border-radius: var(--pebble);
+  padding: 3px;
+  max-width: 100%;
+  box-shadow: var(--groove-edge);
+}
+.segmented button {
+  background: transparent;
+  border: 0;
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--pebble);
+  font-weight: 500;
+  line-height: 1.45;
+  font-family: inherit;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.segmented button:hover,
+.segmented button.active {
+  color: var(--text);
+}
+.segmented button.active {
+  background: var(--stone-lit);
+  box-shadow: var(--tab-light);
+}
+@media (pointer: coarse) {
+  .segmented button {
+    min-height: 44px;
+  }
+}

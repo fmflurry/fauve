@@ -1,0 +1,219 @@
+@let item = result();
+@let author = item.golem === item.name ? '' : item.golem;
+<ng-template #replyAction let-labelled="labelled">
+  <button
+    type="button"
+    class="reply"
+    [class.icon]="!labelled"
+    [attr.aria-label]="replyLabel()"
+    [title]="replyLabel()"
+    (click)="fullScreen.set(false); reply.emit()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M10 8 5 12l5 4M5 12h9a5 5 0 0 1 5 5v1" />
+    </svg>
+    @if (labelled) {
+      <span>{{ replyLabel() }}</span>
+    }
+  </button>
+</ng-template>
+<button
+  #restore
+  type="button"
+  class="restore"
+  [hidden]="!folded()"
+  aria-expanded="false"
+  (click)="toggle(card, read)"
+>
+  <svg viewBox="0 0 20 20" aria-hidden="true">
+    <path d="M2 6 10 2l8 4-8 4zM2 10l8 4 8-4M2 14l8 4 8-4" />
+  </svg>
+  <span class="sr-only">{{ tr('Show') }} </span
+  >{{ tr('{0} routine {1}', count(), count() === 1 ? tr('update') : tr('updates')) }}
+  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6" /></svg>
+</button>
+<article #card [attr.aria-label]="tr('Routine result')" [hidden]="folded()">
+  <header>
+    <button
+      #read
+      class="read"
+      type="button"
+      [attr.aria-expanded]="expanded()"
+      (click)="expanded.set(!expanded())"
+    >
+      <fauve-golem-portrait aria-hidden="true" [botId]="item.botId" [appearance]="look()" />
+      <span class="byline">
+        <strong>{{ item.name }}</strong>
+        <span class="meta">
+          @if (author) {
+            <span>{{ author }}</span> ·
+          }
+          <time [attr.datetime]="item.finishedAt">{{ when() }}</time>
+        </span>
+      </span>
+      <span class="action"
+        ><span>{{ expanded() ? tr('Less') : tr('Read|action') }}</span>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6" /></svg>
+      </span>
+    </button>
+    @if (!expanded()) {
+      <ng-container *ngTemplateOutlet="replyAction" />
+    }
+    @if (item.output.trim()) {
+      <button
+        class="icon full"
+        type="button"
+        [attr.aria-label]="tr('Read full screen')"
+        [title]="tr('Read full screen')"
+        aria-haspopup="dialog"
+        (click)="fullScreen.set(true)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" />
+        </svg>
+      </button>
+    }
+    @if (count() > 1 || hasHistory()) {
+      <button
+        class="all"
+        type="button"
+        aria-haspopup="dialog"
+        [attr.aria-label]="
+          consulted()
+            ? tr('Browse read updates')
+            : count() === 1
+              ? tr('1 new routine result and read updates')
+              : tr('All {0} routine results', count())
+        "
+        (click)="browse.emit()"
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M2 6 10 2l8 4-8 4zM2 10l8 4 8-4M2 14l8 4 8-4" />
+        </svg>
+        {{ consulted() ? tr('Read|state') : count() }}
+      </button>
+    }
+    @if (!consulted()) {
+      <button
+        type="button"
+        class="icon mark"
+        [title]="tr('Mark as read')"
+        [attr.aria-label]="tr('Mark as read')"
+        [disabled]="saving()"
+        (click)="markRead.emit()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8 12 3 3 5-6" />
+        </svg>
+      </button>
+    }
+    <button
+      class="icon"
+      type="button"
+      [attr.aria-label]="tr('Hide routine updates')"
+      [title]="tr('Hide routine updates')"
+      (click)="toggle(card, restore)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg>
+    </button>
+  </header>
+  @if (failed()) {
+    <p role="alert">{{ tr('Couldn’t mark as read. Try again.') }}</p>
+  }
+  @if (!expanded()) {
+    <div class="summary">
+      <button type="button" class="excerpt" (click)="expanded.set(true)">{{ preview() }}</button>
+      @if (!consulted()) {
+        <button type="button" class="mark-text" [disabled]="saving()" (click)="markRead.emit()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5 11-11" /></svg>
+          {{ tr('Mark as read') }}
+        </button>
+      }
+    </div>
+  }
+  @if (audio(); as sound) {
+    <div class="recording">
+      @if (files.attachmentBlob(sound) === null) {
+        <span role="status">{{ tr('This recording is unavailable.') }}</span>
+      } @else {
+        <fauve-message-attachments [files]="[sound]" [view]="files" />
+      }
+    </div>
+  }
+  @if (expanded()) {
+    <div class="report" tabindex="0" role="region" [attr.aria-label]="item.name">
+      <ng-container *ngTemplateOutlet="body; context: { inline: true }" />
+      @let listed = more() | listedAttachments: item.output;
+      @if (listed.length) {
+        <fauve-message-attachments [files]="listed" [view]="files" />
+      }
+    </div>
+    <ng-container *ngTemplateOutlet="replyAction; context: { labelled: true }" />
+  }
+</article>
+<ng-template #body let-inline="inline">
+  @for (part of item.output | interfaces; track $index) {
+    @if (part.kind === 'markdown') {
+      <div
+        class="rich"
+        [innerHTML]="part.text | markdown"
+        (click)="follow($event)"
+        (keydown.enter)="follow($event)"
+      ></div>
+    } @else if (!inline || !fullScreen()) {
+      <fauve-message-interface
+        [part]="part"
+        [stateKey]="'routine:' + item.id + ':' + $index"
+        [botId]="item.botId"
+        [imageSrc]="imageSrc"
+        [imageOpen]="inline ? openImage : null"
+        (send)="send($event)"
+      />
+    }
+  }
+</ng-template>
+@if (fullScreen()) {
+  <fauve-routine-reader
+    [origin]="card"
+    [name]="item.name"
+    [byline]="author ? author + ' · ' + when() : when()"
+    [body]="body"
+    (closed)="fullScreen.set(false)"
+  >
+    <ng-container ngProjectAs="[headerAction]">
+      <ng-container *ngTemplateOutlet="replyAction" />
+    </ng-container>
+    @if (!consulted()) {
+      <button type="button" class="mark-text" [disabled]="saving()" (click)="markRead.emit()">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8 12 3 3 5-6" />
+        </svg>
+        {{ tr('Mark as read') }}
+      </button>
+      @if (failed()) {
+        <p role="alert">{{ tr('Couldn’t mark as read. Try again.') }}</p>
+      }
+    }
+  </fauve-routine-reader>
+}
+@if (files.viewing(); as viewed) {
+  <fauve-attachment-viewer
+    [file]="viewed"
+    [blob]="files.attachmentBlob(viewed)"
+    [url]="files.attachmentSrc(viewed)"
+    [page]="files.attachmentPreview(viewed)"
+    [size]="files.attachmentSize(viewed.size)"
+    [copyState]="files.copyState(viewed)"
+    [outsideLabel]="files.outside.label(viewed)"
+    [outsideTitle]="files.outside.title(viewed)"
+    [revealText]="files.outside.revealText()"
+    (openOutside)="files.outside.open(viewed)"
+    (reveal)="files.outside.reveal(viewed)"
+    (closed)="files.closeAttachment()"
+    (download)="files.downloadAttachment(viewed)"
+    (copyFile)="files.copyAttachment(viewed)"
+    (richClick)="follow($event)"
+  />
+}

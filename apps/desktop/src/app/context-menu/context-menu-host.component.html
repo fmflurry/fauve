@@ -1,0 +1,17 @@
+@if (open(); as state) {
+  <div
+    #panel
+    class="context-menu stone-menu"
+    role="menu"
+    [attr.aria-label]="tr('Context menu')"
+    [style.left.px]="state.x"
+    [style.top.px]="state.y"
+    (keydown)="onKey($event)"
+  >
+    @for (item of state.items; track $index) {
+      <button type="button" role="menuitem" tabindex="-1" (click)="choose(item)">
+        {{ item.label }}
+      </button>
+    }
+  </div>
+}

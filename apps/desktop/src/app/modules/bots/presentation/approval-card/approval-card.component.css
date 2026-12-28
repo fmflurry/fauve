@@ -1,0 +1,94 @@
+p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.approval-hint {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.approval-what {
+  margin-left: 0.3rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.4rem;
+  background: var(--bg);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.approval-more {
+  margin-top: 0.6rem;
+}
+
+.approval-more > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.approval-more .approval-args {
+  color: var(--muted);
+}
+
+.approval {
+  width: min(100%, 36rem);
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: var(--bg-raised);
+}
+
+.approval-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.approval-icon {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  color: var(--muted);
+}
+
+.approval-icon svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.approval h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.approval-args {
+  margin: 0.7rem 0 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.82rem;
+  max-height: 12rem;
+  overflow: auto;
+}
+fauve-work-actor {
+  --actor-size: 4.7rem;
+  margin-inline: 0.4rem;
+}
+.approval-head > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.approval button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

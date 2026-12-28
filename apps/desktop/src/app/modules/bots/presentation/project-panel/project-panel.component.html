@@ -1,0 +1,47 @@
+<aside class="peek" [attr.aria-label]="project().name">
+  <header>
+    <span class="project-dot" [style.background]="color()" aria-hidden="true"></span>
+    <h3>{{ project().name }}</h3>
+    <button
+      type="button"
+      class="close"
+      [attr.aria-label]="tr('Close the project')"
+      (click)="closed.emit()"
+    >
+      ×
+    </button>
+  </header>
+  <p class="quiet">
+    {{ project().scope === 'work' ? tr('Work') : tr('Personal') }} ·
+    {{ project().golemIds.length }}
+    {{ project().golemIds.length === 1 ? tr('golem') : tr('golems') }}
+  </p>
+  <h4>{{ tr('Active cards') }}</h4>
+  @if (cards(); as cards) {
+    <ul class="peek-cards">
+      @for (card of cards; track card.id) {
+        <li>
+          <a [routerLink]="['/boards', project().id]" [queryParams]="{ card: card.title }">{{
+            card.title
+          }}</a>
+          <span class="peek-column">{{ columnLabels[card.column] }}</span>
+        </li>
+      } @empty {
+        <li class="quiet">{{ tr('No card under way.') }}</li>
+      }
+    </ul>
+  } @else {
+    <p class="quiet" role="status">{{ tr('Loading the cards…') }}</p>
+  }
+  <div class="peek-actions">
+    <a class="button" [routerLink]="['/boards', project().id]">{{ tr('Open board') }}</a>
+    <button
+      type="button"
+      class="primary"
+      [disabled]="project().golemIds.length === 0 && project().channelId === null"
+      (click)="channelOpened.emit()"
+    >
+      {{ tr('Open channel') }}
+    </button>
+  </div>
+</aside>

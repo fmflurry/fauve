@@ -1,0 +1,217 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+section {
+  font-size: 0.95rem;
+  color: var(--text);
+  line-height: 1.35;
+}
+.compact {
+  width: min(23rem, 100%);
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  margin-top: 0.7rem;
+  padding: 0.9rem;
+  font-size: 0.88rem;
+}
+.top,
+.actions,
+.item,
+form,
+.undo,
+label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.top > button:last-child,
+.store .top > span,
+.qty {
+  margin-left: auto;
+}
+.basket {
+  font-size: 1.5rem;
+}
+strong {
+  font-size: 1.25rem;
+}
+.compact strong {
+  font-size: 1rem;
+}
+small,
+.qty,
+h4,
+.undo {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+small {
+  display: block;
+}
+.more,
+.undo button {
+  font-size: 0.8rem;
+  color: var(--accent);
+}
+strong {
+  overflow-wrap: anywhere;
+}
+.track {
+  height: 0.3rem;
+  border-radius: 0.3rem;
+  background: var(--line);
+  margin: 0.8rem 0;
+}
+.track div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+form {
+  flex-direction: row;
+  margin: 0.75rem 0;
+  gap: 0.3rem;
+}
+form input {
+  flex: 1;
+  min-width: 0;
+}
+.add {
+  background: var(--bg-input);
+  border: 1px solid var(--line);
+  padding: 0.25rem;
+  border-radius: var(--slab);
+}
+.add input {
+  border: none;
+}
+.add button {
+  font-size: 1.35rem;
+  padding: 0.25rem 0.72rem;
+}
+.edit {
+  flex-wrap: wrap;
+}
+.edit input {
+  flex-basis: 8rem;
+}
+.edit button {
+  padding: 0.6rem;
+}
+[role='alert'] {
+  color: var(--red);
+}
+h4 {
+  margin: 1rem 0 0.25rem;
+  font-weight: 600;
+}
+.item + .item {
+  border-top: 1px solid var(--line);
+}
+label {
+  flex: 1;
+  flex-direction: row;
+  min-height: 2.8rem;
+  cursor: pointer;
+  color: inherit;
+  font-size: inherit;
+  overflow-wrap: anywhere;
+}
+.compact label {
+  min-height: 2.35rem;
+}
+input[type='checkbox'] {
+  appearance: none;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1.5px solid var(--muted);
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+  border-radius: 0.4rem;
+  display: grid;
+  place-items: center;
+}
+input:checked {
+  background: var(--green);
+  border-color: transparent;
+}
+input:checked::after {
+  content: '';
+  width: 27%;
+  height: 52%;
+  border: solid var(--bg);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-8%) rotate(45deg);
+}
+.taken .name {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.qty {
+  text-align: right;
+}
+.store label {
+  min-height: 3.6rem;
+  font-size: 1.1rem;
+  gap: 0.8rem;
+}
+.store input[type='checkbox'] {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.55rem;
+}
+.store strong {
+  font-size: 1.45rem;
+}
+.art {
+  font-size: 1.35rem;
+}
+.store .qty {
+  font-size: 0.95rem;
+}
+.undo {
+  justify-content: space-between;
+  margin: 0.65rem 0;
+}
+.empty {
+  text-align: center;
+  padding: 1.5rem 0.3rem;
+}
+.empty small {
+  margin-top: 0.6rem;
+}
+.actions {
+  flex-wrap: wrap;
+  margin-top: 0.6rem;
+  gap: 0.45rem;
+}
+.actions button {
+  flex: 1 0 auto;
+  padding: 0.68rem;
+  font-size: 0.85rem;
+}
+button:disabled {
+  opacity: 0.55;
+}
+section:not(.compact) .actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg);
+  padding: 0.75rem 0;
+}
+@media (pointer: coarse) {
+  .compact label,
+  button.icon,
+  button {
+    min-height: 44px;
+  }
+  button.icon {
+    min-width: 44px;
+  }
+}

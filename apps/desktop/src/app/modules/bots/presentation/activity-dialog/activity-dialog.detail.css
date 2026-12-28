@@ -1,0 +1,228 @@
+.detail {
+  gap: 0.7rem;
+  padding-left: 0.1rem;
+}
+
+.body.split .detail {
+  padding-left: 0.9rem;
+  border-left: 1px solid var(--line);
+}
+
+.detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.detail-title {
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+
+h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.98rem;
+}
+
+.detail-meta {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.copy {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.75rem;
+  border: 1px solid var(--stone-edge);
+  border-radius: var(--pebble);
+  background: var(--stone-fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+a.copy {
+  text-decoration: none;
+}
+
+.copy:hover {
+  background: var(--stone-lit);
+}
+
+.copy svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.35rem 0.9rem;
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+code {
+  padding: 0.05rem 0.35rem;
+  border-radius: 0.35rem;
+  background: var(--bg-input);
+  font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+}
+
+code.wrap {
+  white-space: pre-wrap;
+}
+
+.tail-title {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.tail {
+  flex: 1;
+  min-height: 6rem;
+  margin: 0;
+  padding: 0.7rem 0.8rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--bg-input) 88%, #000);
+  font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+
+.hint,
+.pick,
+.ended-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.pick {
+  margin: auto;
+}
+
+.ended-note {
+  padding: 0.8rem;
+  border: 1px dashed var(--line);
+  border-radius: 0.7rem;
+}
+
+.error {
+  margin: 0 0 0.5rem;
+  color: var(--red);
+  font-size: 0.82rem;
+}
+
+.empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.empty svg {
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 0.4rem;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.empty-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.empty-hint {
+  max-width: 22rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.4rem;
+  list-style: none;
+}
+
+.skeleton li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.bone {
+  display: block;
+  border-radius: 0.5rem;
+  background: linear-gradient(90deg, var(--bg-input), var(--bg-hover), var(--bg-input));
+  background-size: 200% 100%;
+  animation: activity-bone 1.4s linear infinite;
+}
+
+.icon-bone {
+  width: 2rem;
+  height: 2rem;
+}
+
+.line-bone {
+  flex: 1;
+  height: 2.2rem;
+}
+
+@keyframes activity-bone {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
+  }
+}

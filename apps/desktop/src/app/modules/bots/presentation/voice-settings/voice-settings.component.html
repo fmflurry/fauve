@@ -1,0 +1,383 @@
+<details [open]="panel() === 'recognition'">
+  <summary>
+    <span id="fauve-voice-title">{{ tr('Voice recognition') }}</span>
+    <small>{{ tr('Turn your speech into text.') }}</small>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+  </summary>
+  @if (saved(); as current) {
+    <fieldset
+      class="provider"
+      [disabled]="locked()"
+      aria-labelledby="fauve-voice-title"
+      (input)="notice.set('')"
+    >
+      <label
+        >{{ tr('Speech recognition') }}
+        <select #model [value]="provider()" (change)="choose(model.value)">
+          <option value="parakeet">{{ tr('Parakeet v3 · Local') }}</option>
+          <option value="qwen">{{ tr('Qwen3-ASR · Self-hosted') }}</option>
+          <option value="voxtral">{{ tr('Voxtral · Mistral Cloud') }}</option>
+        </select></label
+      >
+      @switch (provider()) {
+        @case ('parakeet') {
+          <p class="quiet">
+            {{ tr('Dictation and calls use the model installed on this gateway.') }}
+          </p>
+        }
+        @case ('qwen') {
+          <p class="quiet">
+            {{ tr('Run a Qwen3-ASR transcription service on the gateway at') }}
+            <code>127.0.0.1:8765</code
+            >{{
+              tr(
+                '. The default model is 1.7B. Saving does not install or start the service. Set FAUVE_QWEN_ASR_MODEL or FAUVE_QWEN_ASR_KEY on the host if needed.'
+              )
+            }}
+          </p>
+        }
+        @case ('voxtral') {
+          <p class="quiet cloud">
+            {{
+              tr(
+                'All devices send speech and vocabulary to Mistral for dictation and calls. This preview allows data collection. Studio API usage is billed separately from Vibe.'
+              )
+            }}
+          </p>
+          <label
+            >{{ tr('Mistral Studio API key') }}
+            <input
+              type="password"
+              #token
+              [value]="key()"
+              (input)="key.set(token.value)"
+              autocomplete="new-password"
+              spellcheck="false"
+              maxlength="512"
+              [placeholder]="
+                current.keySet ? tr('Saved · Enter a replacement') : tr('Paste your Studio API key')
+              "
+          /></label>
+          <label>
+            {{ tr('Dictation model') }}
+            <select #dictationModel (change)="selectModel('dictation', dictationModel.value)">
+              @for (option of choices().dictation; track option.id) {
+                <option
+                  [value]="option.id"
+                  [selected]="models().dictation === option.id"
+                  [title]="option.id"
+                >
+                  {{ option.label }}
+                </option>
+              }
+            </select>
+          </label>
+          <div class="actions">
+            <span class="quiet" role="status">{{
+              !current.keySet || key().trim()
+                ? tr('Save your Studio key to check for more models.')
+                : catalogStatus() || tr('Showing built-in models and your saved choices.')
+            }}</span>
+            <button
+              type="button"
+              (click)="refreshModels()"
+              [disabled]="!current.keySet || !!key().trim() || refreshing()"
+            >
+              {{ refreshing() ? tr('Checking Studio…') : tr('Refresh models') }}
+            </button>
+          </div>
+          <div class="budget">
+            <label
+              >{{ tr('Monthly limit (USD)') }}
+              <input
+                type="number"
+                #amount
+                [value]="limit()"
+                (input)="limit.set(amount.value)"
+                min="0"
+                max="1000"
+                step="0.01"
+                inputmode="decimal"
+            /></label>
+            <div class="quiet">
+              <strong>{{ usage() }}</strong>
+              <p>
+                {{
+                  tr(
+                    'Reserved at $0.004/min for all models · Resets on the first of each month. Set $0 to block uploads.'
+                  )
+                }}
+              </p>
+            </div>
+          </div>
+          <p class="quiet">
+            {{
+              tr(
+                'This gateway counts each upload in whole seconds, including failed attempts. Other API use and taxes are excluded. Studio may bill a different rate for your model.'
+              )
+            }}
+          </p>
+        }
+      }
+      @if (provider() !== 'parakeet') {
+        <label
+          >{{ tr('Vocabulary hints') }}
+          <textarea
+            #terms
+            rows="2"
+            [value]="vocabulary()"
+            (input)="vocabulary.set(terms.value)"
+            [placeholder]="tr('Fauve, pull request, DPS, cooldown')"
+            spellcheck="false"
+          ></textarea>
+          <span class="quiet">{{
+            tr(
+              'Up to 64 terms separated by commas, 80 characters each. Qwen support depends on the server.'
+            )
+          }}</span>
+        </label>
+      }
+      @if (current.keySet && provider() !== 'voxtral') {
+        <label class="remove"
+          ><input
+            type="checkbox"
+            #forget
+            [checked]="remove()"
+            (change)="remove.set(forget.checked)"
+          />{{ tr('Remove saved Mistral key') }}</label
+        >
+      }
+      @if (current.live) {
+        <p class="quiet cloud">
+          {{
+            tr(
+              'Saving ends active real-time calls. Switching away from Voxtral also turns off real-time calls.'
+            )
+          }}
+        </p>
+      }
+      <div class="actions">
+        <span class="quiet" role="status">{{ locked() &amp;&amp; !busy()
+            ? tr('Finish the call or recording before editing.')
+            : !draft()
+              ? tr('Check the key, limit and vocabulary.')
+              : notice() === 'recognition'
+                ? tr('Saved for this gateway.')
+                : '' }}</span>
+        <button
+          type="button"
+          class="save primary"
+          (click)="sync('recognition')"
+          [disabled]="!dirty() || locked()"
+        >
+          {{ busy() === 'recognition' ? tr('Saving…') : tr('Save recognition') }}
+        </button>
+      </div>
+    </fieldset>
+  }
+  @if (!status()?.provider && (!saved() || provider() === 'parakeet')) {
+    <div class="model-status" role="group" aria-labelledby="fauve-voice-title">
+      <span class="about">
+        <span class="name">{{ tr('Parakeet TDT 0.6B v3') }}</span>
+        <span class="status" [class.failed]="status()?.state === 'failed'">{{ summary() }}</span>
+        <span class="quiet">{{ tr('Parakeet processes audio on this gateway.') }}</span>
+      </span>
+      @switch (status()?.state) {
+        @case ('missing') {
+          <button type="button" class="primary" (click)="install()">{{ tr('Install') }}</button>
+        }
+        @case ('failed') {
+          <button type="button" class="primary" (click)="install()">{{ tr('Try again') }}</button>
+        }
+        @case ('installing') {
+          <progress
+            max="100"
+            [value]="percent()"
+            [attr.aria-label]="tr('Speech model download')"
+          ></progress>
+        }
+      }
+      @if (error(); as problem) {
+        <p class="error" role="alert">{{ problem }}</p>
+      }
+    </div>
+    <p class="sr-only" role="status">{{ announcement() }}</p>
+  }
+</details>
+<details [open]="panel() === 'conversation'">
+  <summary>
+    <span>{{ tr('Conversation') }}</span>
+    <small>{{ tr('Set up spoken replies and real-time calls.') }}</small>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+  </summary>
+  <ng-content />
+  @if (saved(); as current) {
+    @if (current.provider === 'voxtral') {
+      <fieldset
+        class="live"
+        [disabled]="locked()"
+        [attr.aria-label]="tr('Real-time calls')"
+        (input)="notice.set('')"
+      >
+        <label class="remove"
+          ><input
+            type="checkbox"
+            #live
+            [checked]="realtime()"
+            (change)="realtime.set(live.checked)"
+          />
+          {{ tr('Real-time golem calls · Mistral Voice Agents') }}</label
+        >
+        <p class="quiet">
+          {{
+            tr(
+              'Saving call settings ends active real-time calls. Direct and channel calls stream your microphone to Mistral. Mistral also receives the golem profile, recent messages, vocabulary and work results. Mistral Small checks replies for missed requests. The app forwards missed tasks through the usual chat or channel. In a channel you talk to its bearer while tasks run in the thread. Dictation keeps the standard setup.'
+            )
+          }}
+        </p>
+        @if (realtime()) {
+          <div class="budget">
+            @for (field of callModels; track field.role) {
+              <label>
+                {{ field.label }}
+                <select #callModel (change)="selectModel(field.role, callModel.value)">
+                  @for (option of choices()[field.role]; track option.id) {
+                    <option
+                      [value]="option.id"
+                      [selected]="models()[field.role] === option.id"
+                      [title]="option.id"
+                    >
+                      {{ option.label }}
+                    </option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
+          <label class="remove">
+            <input
+              type="checkbox"
+              #remember
+              [checked]="memory()"
+              (change)="memory.set(remember.checked)"
+            />
+            {{ tr('Use saved memories in calls') }}
+          </label>
+          <p class="quiet">
+            {{
+              tr(
+                'Send the called golem’s saved memory and shared memory to Mistral at the start of direct calls and during reply checks so it can recognize details like your home city. Golems shared with members only use their own memory. Channel calls use the channel history without these memories.'
+              )
+            }}
+          </p>
+          <div class="budget">
+            <label
+              >{{ tr('Conversation voice') }}
+              <select #speaker [value]="liveVoice()" (change)="liveVoice.set(speaker.value)">
+                <option value="fr_marie_neutral">{{ tr('Marie · French') }}</option>
+                <option value="fr_marie_happy">{{ tr('Marie · French, upbeat') }}</option>
+                <option value="voice_3137">{{ tr('Manon · French') }}</option>
+                <option value="voice_589">{{ tr('Léa · French') }}</option>
+                <option value="voice_3141">{{ tr('Camille · French') }}</option>
+                <option value="gb_jane_neutral">{{ tr('Jane · British English') }}</option>
+              </select>
+            </label>
+            <label
+              >{{ tr('End after silence (seconds)') }}
+              <input
+                type="number"
+                min="30"
+                max="900"
+                #silence
+                [value]="idle()"
+                (input)="idle.set(silence.valueAsNumber)"
+              />
+            </label>
+          </div>
+          <label class="remove"
+            ><input
+              type="checkbox"
+              #brief
+              [checked]="concise()"
+              (change)="concise.set(brief.checked)"
+            />
+            {{ tr('Prefer one-sentence replies') }}</label
+          >
+          <label class="remove"
+            ><input
+              type="checkbox"
+              #interrupt
+              [checked]="interruptions()"
+              (change)="interruptions.set(interrupt.checked)"
+            />
+            {{ tr('Let me interrupt by speaking') }}</label
+          >
+          <label class="remove"
+            ><input
+              type="checkbox"
+              #relax
+              [checked]="relaxed()"
+              (change)="relaxed.set(relax.checked)"
+            />
+            {{ tr('Allow longer pauses while I speak') }}</label
+          >
+          <div class="budget">
+            <label
+              >{{ tr('Separate call budget (USD/month)') }}
+              <input
+                type="number"
+                min="0"
+                max="1000"
+                step="0.01"
+                #cap
+                [value]="liveLimit()"
+                (input)="liveLimit.set(cap.value)"
+              />
+            </label>
+            <div class="quiet">
+              <strong>{{
+                tr(
+                  '${0} reserved · {1} UTC',
+                  ((current.liveUsedCents ?? 0) / 100).toFixed(2),
+                  current.month
+                )
+              }}</strong>
+              <p>
+                {{
+                  tr(
+                    'Estimated $0.04 per started minute, $0.01 per reply check and $0.01 per spoken work update, including failed attempts. $0 blocks real-time calls.'
+                  )
+                }}
+              </p>
+            </div>
+          </div>
+          <p class="quiet">{{ tr('Check current rates in Studio.') }}</p>
+        }
+        <div class="actions">
+          <span class="quiet" role="status">{{ locked() &amp;&amp; !busy()
+              ? tr('Finish the call or recording before editing.')
+              : !callDraft()
+                ? tr('Check the call budget and silence timeout.')
+                : notice() === 'calls'
+                  ? tr('Saved for this gateway.')
+                  : '' }}</span>
+          <button
+            type="button"
+            class="save primary"
+            (click)="sync('calls')"
+            [disabled]="!callsDirty() || locked()"
+          >
+            {{ busy() === 'calls' ? tr('Saving…') : tr('Save call settings') }}
+          </button>
+        </div>
+      </fieldset>
+    } @else {
+      <p class="quiet guide">
+        {{ tr('To enable real-time calls, set up Voxtral under Voice recognition.') }}
+      </p>
+    }
+  }
+</details>
+@if (problem()) {
+  <p role="alert" class="error">{{ problem() }}</p>
+}

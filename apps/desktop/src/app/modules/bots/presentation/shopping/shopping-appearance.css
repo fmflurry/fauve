@@ -1,0 +1,147 @@
+.items:not([data-layout='list']) {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.5rem;
+}
+[data-layout='grid'] {
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+}
+.items:not([data-layout='list']) .item {
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.85rem;
+  box-shadow: var(--bevel);
+}
+[data-layout='grid'] .edit {
+  grid-column: 1/-1;
+}
+section[data-density='compact'] label {
+  min-height: 2rem;
+  gap: 0.4rem;
+}
+section[data-density='compact'] .items {
+  gap: 0.25rem;
+}
+section[data-density='compact'] h4 {
+  margin-top: 0.5rem;
+}
+section[data-density='airy'] label {
+  min-height: 4.25rem;
+  gap: 0.9rem;
+}
+section[data-density='airy'] .items {
+  gap: 0.85rem;
+}
+.large .name,
+.large .qty {
+  font-size: 1.18em;
+}
+.big-check input[type='checkbox'] {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+.qty.before {
+  margin-left: 0;
+  order: -1;
+  color: var(--accent);
+}
+label input,
+.art {
+  order: -2;
+}
+.name,
+.qty {
+  min-width: 0;
+}
+@media (pointer: coarse) {
+  section[data-density='compact'] label {
+    min-height: 44px;
+  }
+}
+
+select.aisle {
+  width: 7.5rem;
+  max-width: 46%;
+  min-width: 0;
+  color: var(--accent);
+  background: transparent;
+  border: none;
+  font-size: 0.84rem;
+  min-height: 2.5rem;
+  cursor: pointer;
+}
+.edit select {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.5rem;
+  color: var(--text);
+  background: var(--bg-input);
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+}
+
+.tally {
+  flex: none;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.list .track {
+  height: 0.2rem;
+  margin: 0.4rem 0 0.75rem;
+}
+.list input:checked {
+  background: var(--accent);
+}
+.list input:checked::after {
+  border-color: var(--on-accent);
+}
+.list .add {
+  background: var(--metal);
+  box-shadow: var(--bevel);
+  border-radius: var(--slab);
+}
+.list .add input {
+  background: transparent;
+}
+.list .add button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.list h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.8rem 0 0;
+  color: color-mix(in srgb, var(--accent) 55%, var(--text));
+}
+.list h4::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+}
+
+@media (max-width: 700px) {
+  section.list .actions {
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--line);
+  }
+  .list select.aisle {
+    color: var(--muted);
+  }
+  .list .actions button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0.5rem;
+  }
+  :host([inert]) .list .actions,
+  .list:has(input:not([type='checkbox']):focus) .actions {
+    position: static;
+  }
+}

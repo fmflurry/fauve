@@ -1,0 +1,206 @@
+@if (feed.view(); as view) {
+  @if (visible()) {
+    <button type="button" class="overview" (click)="open()" aria-haspopup="dialog">
+      <span class="head"
+        ><strong>{{ tr('Follow-ups') }}</strong
+        ><span>{{ tr('Review ›') }}</span></span
+      >
+      @for (item of feed.today(); track item.id) {
+        <span class="line"
+          ><span>{{ item.title }}</span
+          ><b>{{
+            item.status === 'suggested'
+              ? tr('Automate?')
+              : (item.when ?? (item.status === 'waiting' ? tr('Waiting') : tr('Open|state')))
+          }}</b></span
+        >
+      }
+    </button>
+  }
+  @if (tab()) {
+    <fauve-sheet-dialog [heading]="tr('Personal follow-ups')" (closed)="tab.set(null)">
+      <div class="actions">
+        @for (label of tabs; track label) {
+          <button type="button" (click)="tab.set(label)" [attr.aria-pressed]="tab() === label">
+            {{ tr(label === 'Open' ? 'Open|state' : label) }}
+          </button>
+        }
+      </div>
+      @if (feed.error()) {
+        <p role="alert">
+          {{ feed.error() }} <button (click)="feed.request()">{{ tr('Refresh') }}</button>
+        </p>
+      }
+      <div class="scroll">
+        @if (tab() === 'Chats') {
+          <p>
+            {{
+              tr(
+                'Choose private chats. Fauve looks for plans in new English and French messages and suggests routines for repeated requests. This runs locally without a model.'
+              )
+            }}
+          </p>
+          <small>{{
+            tr(
+              'Due reminders use the host’s clock, between 09:00 and 19:00. Turning off tracking or sharing the golem clears its follow-ups and suggestions. Created routines stay in Routines.'
+            )
+          }}</small>
+          @for (chat of view.chats; track chat.id) {
+            <div class="head">
+              <strong>{{ chat.name }}</strong>
+              @if (chat.enabled && removing() === chat.id) {
+                <button (click)="removing.set(null)">{{ tr('Cancel') }}</button>
+                <button
+                  [disabled]="feed.saving()"
+                  (click)="
+                    feed.request({ kind: 'enable', botId: chat.id, enabled: false });
+                    removing.set(null)
+                  "
+                >
+                  {{ tr('Clear and turn off') }}
+                </button>
+              } @else if (chat.enabled) {
+                <button (click)="removing.set(chat.id)">{{ tr('Turn off') }}</button>
+              } @else {
+                <button
+                  [disabled]="feed.saving()"
+                  (click)="feed.request({ kind: 'enable', botId: chat.id, enabled: true })"
+                >
+                  {{ tr('Turn on') }}
+                </button>
+              }
+            </div>
+          }
+        } @else {
+          @for (item of list(); track item.id) {
+            <article>
+              <div class="head">
+                <small>{{ item.name }} · {{ item.status }}</small>
+                @if (item.asleep && !item.closed) {
+                  <b>{{ tr('Snoozed until {0}', item.snoozedUntil) }}</b>
+                } @else if (item.when && !item.closed) {
+                  <b>{{ tr('Due {0}', item.when) }}</b>
+                }
+              </div>
+              <strong>{{ item.title }}</strong>
+              @if (item.days) {
+                <p>{{ tr('You asked this on {0} different days.', item.days) }}</p>
+              }
+              <details>
+                <summary>{{ tr('Why?') }}</summary>
+                <p>{{ tr('Original message') }}</p>
+                <blockquote>{{ item.original }}</blockquote>
+                @if (
+                  item.previous &&
+                  item.previous !== item.original &&
+                  item.previous !== item.evidence
+                ) {
+                  <p>{{ tr('Previously') }}</p>
+                  <blockquote>{{ item.previous }}</blockquote>
+                }
+                @if (item.evidence !== item.original) {
+                  <p>{{ tr('Latest update') }}</p>
+                  <blockquote>{{ item.evidence }}</blockquote>
+                }
+              </details>
+              @if (item.status === 'suggested') {
+                <details>
+                  <summary>{{ tr('Review routine') }}</summary>
+                  <form (submit)="automate($event, item)">
+                    <label
+                      >{{ tr('Name') }}
+                      <input name="name" maxlength="40" required [value]="item.title.slice(0, 40)"
+                    /></label>
+                    <label
+                      >{{ tr('Instructions for {0}', item.name)
+                      }}<textarea
+                        name="prompt"
+                        rows="3"
+                        maxlength="2000"
+                        required
+                        [value]="item.title"
+                      ></textarea>
+                    </label>
+                    <label
+                      >{{ tr('Schedule in UTC') }}
+                      <input name="schedule" value="0 8 * * 1-5" maxlength="80" required
+                    /></label>
+                    <small>{{
+                      tr(
+                        'The default is 08:00 UTC on weekdays. Scheduled runs can spend tokens. Change checks are available under Routines → Goals & budgets.'
+                      )
+                    }}</small>
+                    <label class="inline"
+                      ><input name="quiet" type="checkbox" checked />
+                      {{ tr('Stay quiet when nothing needs attention') }}</label
+                    >
+                    <button [disabled]="feed.saving()" type="submit">
+                      {{ tr('Create scheduled routine') }}
+                    </button>
+                  </form>
+                </details>
+              } @else if (!item.closed) {
+                <details>
+                  <summary>{{ tr('Change due date') }}</summary>
+                  <div class="actions">
+                    <input
+                      type="date"
+                      [attr.aria-label]="tr('Due date')"
+                      #date
+                      [value]="item.due ?? ''"
+                    />
+                    <button
+                      [disabled]="feed.saving()"
+                      (click)="
+                        feed.request({
+                          kind: 'date',
+                          id: item.id,
+                          revision: item.revision,
+                          due: date.value || null,
+                        })
+                      "
+                    >
+                      {{ tr('Save date') }}
+                    </button>
+                  </div>
+                </details>
+              }
+              <div class="actions">
+                @if (!item.closed) {
+                  @if (item.status !== 'suggested') {
+                    <button [disabled]="feed.saving()" (click)="change(item, 'done')">Done</button>
+                    @if (!item.asleep) {
+                      <button [disabled]="feed.saving()" (click)="change(item, 'snooze')">
+                        {{ tr('Snooze until tomorrow') }}
+                      </button>
+                    }
+                  }
+                  <button [disabled]="feed.saving()" (click)="change(item, 'dismiss')">
+                    {{ item.days ? tr('Don’t suggest again') : tr('Dismiss') }}
+                  </button>
+                } @else if (item.status !== 'automated') {
+                  <button [disabled]="feed.saving()" (click)="change(item, 'reopen')">
+                    {{ tr('Reopen') }}
+                  </button>
+                }
+                @if (item.previous) {
+                  <button [disabled]="feed.saving()" (click)="change(item, 'undo')">
+                    {{ tr('Undo change') }}
+                  </button>
+                }
+              </div>
+            </article>
+          } @empty {
+            <p>
+              {{
+                tab() === 'History'
+                  ? tr('No past follow-ups.')
+                  : tr('Nothing pending. Choose private chats under Chats.')
+              }}
+            </p>
+          }
+        }
+      </div>
+    </fauve-sheet-dialog>
+  }
+}

@@ -1,0 +1,137 @@
+:host {
+  display: block;
+  position: relative;
+  pointer-events: none;
+  color: var(--energy);
+  background: radial-gradient(ellipse at center, #ffa8471a, transparent 71%);
+}
+:host::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(var(--muted) 0.7px, transparent 0.9px) 0 0/13px 13px;
+  opacity: 0.38;
+  mask-image: radial-gradient(ellipse, #000, transparent 73%);
+}
+svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.door {
+  transform-origin: 62px 154px;
+  transform: matrix(0.53, 0.105, 0, 1.08, 0, 0);
+}
+.wheel {
+  transform-origin: 151px 154px;
+}
+.lock {
+  color: #74ffda;
+}
+:host([data-scene='locking']) {
+  .door {
+    transform: none;
+  }
+  .wheel {
+    transform: rotate(120deg);
+  }
+  .lock {
+    fill: currentColor;
+    filter: drop-shadow(0 0 6px currentColor);
+  }
+}
+.gem,
+.charge {
+  transform-origin: 170px 130px;
+}
+.gem,
+.charge,
+.meter {
+  transition: color 0.36s ease;
+}
+.radiance {
+  opacity: 0.79;
+}
+:host([data-scene='core']:not(.powered)) .gem {
+  opacity: 0.38;
+}
+:host([data-scene='core']:not(.powered)) .meter,
+:host([data-scene='core']:not(.powered)) .charge {
+  opacity: 0.16;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .papers {
+    animation: file 0.53s ease-out;
+  }
+  :host([data-scene='locking']) {
+    .door {
+      animation: shut 0.47s cubic-bezier(0.42, 0, 0.62, 1.2);
+    }
+    .wheel {
+      animation: turn 0.41s 0.4s ease both;
+    }
+    .lock {
+      animation: latch 0.25s 0.64s both;
+    }
+  }
+  :host(.powered) .gem {
+    animation: pulse 3.2s ease-in-out infinite;
+  }
+  :host(.charging) {
+    .charge {
+      opacity: 1 !important;
+      stroke-dasharray: 105 348;
+      animation: rotate 1.6s linear infinite;
+    }
+    .gem {
+      animation: charge 1.7s ease-in-out infinite;
+    }
+  }
+}
+@keyframes shut {
+  from {
+    transform: matrix(0.53, 0.105, 0, 1.08, 0, 0);
+  }
+}
+@keyframes turn {
+  from {
+    transform: rotate(0);
+  }
+}
+@keyframes latch {
+  from {
+    fill: #ffb559;
+    filter: none;
+  }
+}
+@keyframes file {
+  from {
+    transform: translate(72px, -64px) rotate(9deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes pulse {
+  42% {
+    transform: scale(1.055);
+  }
+  57% {
+    transform: scale(0.99);
+  }
+  66% {
+    transform: scale(1.034);
+  }
+}
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes charge {
+  50% {
+    opacity: 0.96;
+    transform: scale(1.05);
+  }
+}

@@ -1,0 +1,153 @@
+<div class="page" fauveSidePanelGrid>
+  @if (!staged && (sidebar.open() || sidebar.phone())) {
+    <nav id="fauve-side-panel" class="side" [attr.aria-label]="tr('Sketches')">
+      @if (!inHome && sidebar.phone()) {
+        <a class="back" routerLink="/" (click)="homeView.select('golems')">{{ tr('← Golems') }}</a>
+      }
+      <fauve-workspace-switch active="sketches" />
+      <ul>
+        @for (entry of filters(); track entry.id) {
+          <li>
+            <button
+              type="button"
+              class="filter"
+              [attr.aria-label]="entry.label + ', ' + entry.count"
+              [attr.aria-pressed]="activeFilter() === entry.id"
+              (click)="pick(entry.id)"
+            >
+              <span class="name">{{ entry.label }}</span>
+              <span class="count">{{ entry.count }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+      @if (!sidebar.phone()) {
+        <fauve-side-panel-resize />
+      }
+    </nav>
+  }
+  @if (!staged && !sidebar.phone()) {
+    <fauve-side-panel-toggle controls="fauve-side-panel" />
+  }
+
+  <main class="content">
+    <p class="status" role="status" aria-live="polite">{{ announcement() }}</p>
+    @if (facade.error(); as problem) {
+      <p class="error" role="alert">
+        {{ problem }}
+        <button type="button" (click)="facade.dismissError()">{{ tr('Dismiss') }}</button>
+      </p>
+    }
+    <header class="head">
+      <div class="title">
+        <h1>{{ tr('Sketches') }}</h1>
+        <p>
+          {{
+            tr(
+              'Pages you drew by hand. A sketch stands alone, or sits on a board or a card. Tag one in a chat with'
+            )
+          }}
+          <code>&#64;sketch/</code> {{ tr('and its title to show it to a golem.') }}
+        </p>
+      </div>
+      <button type="button" class="primary" (click)="newSketch()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        {{ tr('New sketch') }}
+      </button>
+    </header>
+    @if (staged && filters().length > 1) {
+      <div class="filters" role="group" [attr.aria-label]="tr('Where the sketches are')">
+        @for (entry of filters(); track entry.id) {
+          <button
+            type="button"
+            [attr.aria-pressed]="activeFilter() === entry.id"
+            (click)="pick(entry.id)"
+          >
+            {{ entry.label }} <span class="count">{{ entry.count }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    @if (shown().length > 0) {
+      <ul class="grid">
+        @for (sketch of shown(); track sketch.id) {
+          <li class="tile">
+            <button
+              type="button"
+              class="page-button"
+              [attr.aria-label]="tr('Open {0}', sketch.title)"
+              (click)="open(sketch)"
+            >
+              @if (picture(sketch); as url) {
+                <img [src]="url" alt="" />
+              } @else {
+                <span class="blank">{{ tr('No picture') }}</span>
+              }
+            </button>
+            <div class="about">
+              <strong class="name">{{ sketch.title }}</strong>
+              <span class="where">{{ place(sketch) }} · {{ when(sketch) }}</span>
+              @if (sketch.diagramStatus === 'pending') {
+                <span class="mark generating" role="status">
+                  <span class="spinner" aria-hidden="true"></span>
+                  {{ tr('Generating…') }}
+                </span>
+              } @else if (sketch.diagramStatus === 'failed') {
+                <span class="mark failed" [title]="sketch.diagramError ?? ''">{{
+                  tr('Diagram failed')
+                }}</span>
+              } @else if (sketch.diagram.length > 0) {
+                <span class="mark">{{ tr('Has a diagram') }}</span>
+              }
+            </div>
+            <div class="tile-actions">
+              <button type="button" (click)="open(sketch)">{{ tr('Edit') }}</button>
+              @if (sketch.diagram.length > 0) {
+                <button
+                  type="button"
+                  class="diagram"
+                  aria-haspopup="dialog"
+                  [attr.aria-label]="tr('Diagram of {0}', sketch.title)"
+                  (click)="openDiagram(sketch)"
+                >
+                  {{ tr('Diagram') }}
+                </button>
+              }
+              <button type="button" (click)="copyTag(sketch)">{{ tr('Copy tag') }}</button>
+              <button type="button" class="danger" (click)="askDelete(sketch)">
+                {{ tr('Delete') }}
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <section class="empty">
+        <h2>{{ facade.sketches().length === 0 ? tr('No sketch yet') : tr('No sketch here') }}</h2>
+        <p>
+          {{
+            tr(
+              'Write meeting notes or draw a schema with the Apple Pencil, a finger, or the mouse. Keep it as it is, put it on a board or a card, or send it to a golem that turns it into action cards or a clean diagram.'
+            )
+          }}
+        </p>
+      </section>
+    }
+  </main>
+
+  @if (editing(); as target) {
+    <fauve-sketch-editor [sketchId]="target.id" [view]="target.view" (done)="closeEditor($event)" />
+  }
+
+  @if (deleting(); as sketch) {
+    <fauve-confirm-dialog
+      [heading]="tr('Delete {0}?', sketch.title)"
+      [body]="
+        tr('The page and its ink are deleted for good. A chat that was sent it keeps its picture.')
+      "
+      (confirmed)="confirmDelete()"
+      (cancelled)="cancelDelete()"
+    />
+  }
+</div>

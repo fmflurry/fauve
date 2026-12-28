@@ -1,0 +1,72 @@
+<div class="combo" (focusout)="onFocusOut($event)">
+  @if (searchable()) {
+    <input
+      #field
+      class="field"
+      type="text"
+      role="combobox"
+      autocomplete="off"
+      aria-autocomplete="list"
+      [attr.aria-label]="name()"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="uid + '-list'"
+      [attr.aria-activedescendant]="
+        open() && matches().shown.length > 0 ? optionId(active()) : null
+      "
+      [placeholder]="placeholder()"
+      [disabled]="disabled()"
+      [value]="open() ? query() : shownLabel()"
+      (focus)="show()"
+      (click)="show()"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+    />
+  } @else {
+    <button
+      #field
+      type="button"
+      class="field"
+      role="combobox"
+      aria-haspopup="listbox"
+      [attr.aria-label]="name()"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="uid + '-list'"
+      [attr.aria-activedescendant]="open() ? optionId(active()) : null"
+      [disabled]="disabled()"
+      (click)="toggle()"
+      (keydown)="onKeydown($event)"
+    >
+      <span class="text">{{ shownLabel() || placeholder() }}</span>
+    </button>
+  }
+  <svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
+  @if (open()) {
+    <ul class="list stone-menu" role="listbox" [id]="uid + '-list'" [attr.aria-label]="name()">
+      @for (option of matches().shown; track option.id; let index = $index) {
+        @if (heading(index); as section) {
+          <li class="section" role="presentation">{{ section }}</li>
+        }
+        <li
+          role="option"
+          [id]="optionId(index)"
+          [class.active]="index === active()"
+          [attr.aria-selected]="option.id === value()"
+          (mousedown)="$event.preventDefault()"
+          (mousemove)="active.set(index)"
+          (click)="choose(option)"
+        >
+          <span class="check" aria-hidden="true"></span>
+          <span class="label">{{ option.label }}</span>
+          @if (option.badge) {
+            <span class="badge">{{ option.badge }}</span>
+          }
+        </li>
+      } @empty {
+        <li class="note" role="presentation">{{ tr('No match.') }}</li>
+      }
+      @if (matches().more > 0) {
+        <li class="note" role="presentation">{{ tr('{0} more, keep typing', matches().more) }}</li>
+      }
+    </ul>
+  }
+</div>

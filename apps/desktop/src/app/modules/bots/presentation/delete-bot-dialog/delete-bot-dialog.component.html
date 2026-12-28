@@ -1,0 +1,26 @@
+@if (bot(); as target) {
+  <div class="backdrop" (click)="cancel()"></div>
+  <div
+    class="dialog"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="delete-bot-title"
+    aria-describedby="delete-bot-body"
+    (keydown.escape)="cancel()"
+    (keydown.tab)="trap($event)"
+  >
+    <h2 id="delete-bot-title">{{ tr('Delete {0}?', target.name) }}</h2>
+    <p id="delete-bot-body">
+      {{
+        tr(
+          "This deletes {0}'s conversation, memory, routines, and workspace files on the server. Shared memory, shared files, and skills stay. This cannot be undone.",
+          target.name
+        )
+      }}
+    </p>
+    <div class="actions">
+      <button type="button" (click)="cancel()">{{ tr('Cancel') }}</button>
+      <button type="button" class="danger" (click)="confirm()">{{ tr('Delete') }}</button>
+    </div>
+  </div>
+}

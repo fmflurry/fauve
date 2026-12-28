@@ -1,0 +1,62 @@
+@if (offered()) {
+  @if (recording()) {
+    <span class="time" aria-hidden="true">{{ time() }}</span>
+  }
+  @if (showIdle() || phase() !== 'idle') {
+    <button
+      type="button"
+      class="mic"
+      [class.live]="recording()"
+      [class.waiting]="waiting()"
+      [attr.aria-label]="label()"
+      [attr.aria-pressed]="recording()"
+      [attr.title]="recording() ? tr('Stop (Esc cancels)') : label()"
+      [attr.aria-disabled]="waiting()"
+      (click)="toggle()"
+    >
+      @if (recording()) {
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" />
+        </svg>
+      } @else {
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect
+            x="9"
+            y="3"
+            width="6"
+            height="11"
+            rx="3"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          />
+          <path
+            d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          />
+        </svg>
+      }
+    </button>
+  }
+  <span class="sr-only" role="status">{{ announcement() }}</span>
+  @if (notice(); as message) {
+    <p class="notice" role="alert">
+      <span>
+        {{ message }}
+        @if (installOffered()) {
+          <a
+            routerLink="/settings"
+            [queryParams]="installQuery"
+            fragment="voice"
+            (click)="dismiss()"
+            >{{ tr('Install it in Settings') }}</a
+          >
+        }
+      </span>
+      <button type="button" [attr.aria-label]="tr('Dismiss')" (click)="dismiss()">×</button>
+    </p>
+  }
+}

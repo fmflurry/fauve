@@ -1,0 +1,176 @@
+.hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: #9ca3af;
+  font-size: 1rem;
+  pointer-events: none;
+}
+
+.foot {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.6rem 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.modes {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mode {
+  flex: 1;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--stone-edge);
+  border-radius: var(--slab);
+  background: var(--stone-fill);
+  color: inherit;
+  text-align: left;
+}
+
+.mode strong {
+  font-size: 0.88rem;
+}
+
+.mode span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.mode.chosen {
+  border-color: var(--tab-edge);
+  background: var(--stone-lit);
+}
+
+.send {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--slab);
+}
+
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.head .name,
+.field.note {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.field select,
+.field input {
+  max-width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+.problem {
+  margin: 0;
+  color: var(--red);
+  font-size: 0.85rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.actions button,
+.who button {
+  padding: 0.5rem 0.9rem;
+}
+
+.actions button:disabled,
+.who button:disabled,
+.mode:disabled {
+  opacity: 0.5;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.tag code {
+  overflow: hidden;
+  max-width: 18rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.actions .tag .link {
+  padding: 0;
+  border: 0;
+  color: var(--accent);
+  font-size: 0.8rem;
+  background: none;
+}
+
+@media (max-width: 700px) {
+  :host {
+    top: var(--visual-top, 0px);
+    bottom: auto;
+    height: var(--visual-height, 100%);
+    padding: 0;
+  }
+
+  .tools {
+    top: 0.5rem;
+    left: 0.5rem;
+    max-width: calc(100% - 1rem);
+    transform: none;
+  }
+
+  .zoom {
+    right: 0.5rem;
+    bottom: 0.5rem;
+  }
+
+  .head .name {
+    flex-basis: 100%;
+  }
+
+  .head .field:not(.name) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .head .field select {
+    width: 100%;
+  }
+
+  .modes {
+    flex-direction: column;
+  }
+}

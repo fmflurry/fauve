@@ -1,0 +1,68 @@
+.certificate {
+  background:
+    linear-gradient(90deg, #85bec313 1px, transparent 1px) 50% 0/19px 19px,
+    linear-gradient(#85bec313 1px, transparent 1px) 0 0/19px 19px,
+    var(--bg-raised);
+  border-color: #6eafab63;
+}
+.plate {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font: 600 0.72rem/1.5 monospace;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.plate:after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #67b9b566;
+}
+.plate i {
+  width: 0.62rem;
+  height: 0.62rem;
+  border-radius: 50%;
+  border: 1px solid #a17351;
+  background: linear-gradient(125deg, #ffc887, #a25b2c 46%, #44332e 48% 58%, #e89247 60%, #855126);
+}
+.plate i:last-child {
+  order: 2;
+}
+.certificate .summary {
+  background: color-mix(in srgb, var(--bg) 67%, transparent);
+  border: 1px solid #65aca94d;
+}
+@media (max-width: 42rem) {
+  .station {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .station fauve-workshop {
+    grid-row: 1;
+    width: min(10rem, 48%);
+    justify-self: center;
+  }
+  .plate {
+    letter-spacing: 0.06em;
+    gap: 0.45rem;
+  }
+}
+
+.pin-row {
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.pin-row label {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+.pin-row input:not(:placeholder-shown) {
+  letter-spacing: 0.18em;
+  font-weight: 600;
+}
+.pin-row input,
+.pin-row button {
+  min-height: 2.6rem;
+}

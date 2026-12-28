@@ -1,0 +1,198 @@
+<section class="browser" [attr.aria-label]="tr('Golem browser')">
+  <header class="head">
+    <span class="name"><span aria-hidden="true">🌐</span> {{ tr('Browser') }}</span>
+    <span class="tools">
+      @if (controlled()) {
+        <button
+          type="button"
+          class="primary"
+          [title]="tr('Drive the browser full screen again')"
+          [disabled]="draft()"
+          (click)="takeControl()"
+        >
+          <span aria-hidden="true">⛶</span> {{ tr('Full screen') }}
+        </button>
+        <button type="button" [disabled]="draft() || controlChanging()" (click)="release()">
+          {{ controlChanging() ? tr('Releasing…') : tr('Release') }}
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="primary"
+          [title]="tr('Take the browser over and drive it yourself, full screen')"
+          [disabled]="draft() || controlChanging()"
+          (click)="takeControl()"
+        >
+          <span aria-hidden="true">⛶</span>
+          {{ controlChanging() ? tr('Taking control…') : tr('Take control') }}
+        </button>
+      }
+      <button
+        type="button"
+        class="icon"
+        [title]="tr('Read the page again')"
+        [attr.aria-label]="tr('Read the page again')"
+        [disabled]="loading()"
+        (click)="refresh()"
+      >
+        ↻
+      </button>
+    </span>
+  </header>
+  @if (controlled()) {
+    <small class="note" role="status">{{
+      tr('You have this browser: the golem cannot drive it until you release it.')
+    }}</small>
+  }
+  @if (controlError(); as problem) {
+    <small class="bad" role="alert">{{ problem }}</small>
+  }
+  @let page = card();
+  <div class="page">
+    @if (page?.thumbnail; as src) {
+      <img class="thumb" [src]="src" [alt]="tr('The page the golem\'s browser has open')" />
+    } @else {
+      <div class="thumb none">{{ placeholder() }}</div>
+    }
+    <div class="meta">
+      <strong class="title">{{
+        page?.open ? page?.title || tr('Untitled page') : tr('No page open')
+      }}</strong>
+      @if (page?.url; as address) {
+        <span class="url">{{ address }}</span>
+      }
+      @if (readError(); as problem) {
+        <small class="bad" role="alert">{{ problem }}</small>
+      }
+    </div>
+  </div>
+  <form class="line" (submit)="open($event)">
+    <input
+      type="text"
+      inputmode="url"
+      [attr.aria-label]="tr('Address')"
+      [placeholder]="tr('example.com')"
+      autocomplete="off"
+      maxlength="2048"
+      [value]="address()"
+      [disabled]="draft()"
+      (input)="onText('address', $event)"
+    />
+    <button type="submit" class="primary" [disabled]="draft()">{{ tr('Open|action') }}</button>
+    <button type="button" [disabled]="draft()" (click)="read()">{{ tr('Read the page') }}</button>
+  </form>
+  <form class="line" (submit)="type($event)">
+    <input
+      type="text"
+      [attr.aria-label]="tr('Field to type in')"
+      [placeholder]="tr('Field (selector or name)')"
+      autocomplete="off"
+      [attr.maxlength]="fieldMax"
+      [value]="typeField()"
+      [disabled]="draft()"
+      (input)="onText('typeField', $event)"
+    />
+    <input
+      type="text"
+      [attr.aria-label]="tr('Text to type')"
+      [placeholder]="tr('Text')"
+      autocomplete="off"
+      [attr.maxlength]="textMax"
+      [value]="typeText()"
+      [disabled]="draft()"
+      (input)="onText('typeText', $event)"
+    />
+    <button type="submit" [disabled]="draft()">{{ tr('Type|action') }}</button>
+  </form>
+  <form class="line" (submit)="click($event)">
+    <input
+      type="text"
+      [attr.aria-label]="tr('Element to click')"
+      [placeholder]="tr('Element (selector or visible text)')"
+      autocomplete="off"
+      [attr.maxlength]="fieldMax"
+      [value]="clickTarget()"
+      [disabled]="draft()"
+      (input)="onText('clickTarget', $event)"
+    />
+    <button type="submit" [disabled]="draft()">{{ tr('Click') }}</button>
+  </form>
+  @if (secrets().length > 0) {
+    <form class="vault" novalidate (submit)="fill($event)">
+      <span class="legend"><span aria-hidden="true">🔒</span> {{ tr('Fill from the vault') }}</span>
+      <div class="line">
+        @if (secrets().length > 1) {
+          <select [attr.aria-label]="tr('Secret')" [disabled]="draft()" (change)="onPick($event)">
+            @for (secret of secrets(); track secret.name) {
+              <option [value]="secret.name" [selected]="secret.name === secretName()">
+                {{ secret.label }}
+              </option>
+            }
+          </select>
+        } @else {
+          <span class="only">{{ chosen()?.label }}</span>
+        }
+        <input
+          type="text"
+          [attr.aria-label]="tr('Field to fill')"
+          [placeholder]="tr('Field (selector or name)')"
+          autocomplete="off"
+          [attr.maxlength]="fieldMax"
+          [value]="secretField()"
+          [disabled]="draft()"
+          (input)="onText('secretField', $event)"
+        />
+      </div>
+      <div class="line">
+        <input
+          class="secret"
+          [class.masked]="secretType() === 'password'"
+          [type]="secretType()"
+          [attr.inputmode]="secretType() === 'email' ? 'email' : null"
+          [attr.aria-label]="
+            tr('New value for {0} (optional)', chosen()?.label ?? tr('the secret'))
+          "
+          [attr.data-secret]="secretName()"
+          [placeholder]="tr('New value (empty: the stored one)')"
+          autocomplete="off"
+          spellcheck="false"
+          autocapitalize="off"
+          [attr.maxlength]="textMax"
+          [value]="value()"
+          [disabled]="draft() || storing()"
+          (input)="onSecret($event)"
+        />
+        @if (chosen()?.kind === 'password') {
+          <button
+            type="button"
+            class="icon"
+            [attr.aria-pressed]="revealed()"
+            [attr.aria-label]="revealed() ? tr('Hide') : tr('Show')"
+            [disabled]="draft() || storing()"
+            (click)="revealed.set(!revealed())"
+          >
+            {{ revealed() ? '🙈' : '👁' }}
+          </button>
+        }
+        <button type="submit" class="primary" [disabled]="draft() || storing()">
+          {{ storing() ? tr('Storing…') : tr('Fill') }}
+        </button>
+      </div>
+      <small class="note">{{
+        tr(
+          '{0}. Kept in the vault as {1}, never in chat; you approve the typing on a card, every time.',
+          secretTarget(),
+          secretName()
+        )
+      }}</small>
+      @if (stored(); as name) {
+        <small class="note" role="status">{{
+          tr("Stored in this golem's vault as {0}", name)
+        }}</small>
+      }
+    </form>
+  }
+  @if (error(); as problem) {
+    <p class="bad" role="alert">{{ problem }}</p>
+  }
+</section>

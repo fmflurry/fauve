@@ -1,0 +1,46 @@
+<div class="app-block">
+  <div class="app-head">
+    <span class="app-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="16" rx="3" />
+        <path d="M3 9h18" />
+      </svg>
+    </span>
+    <span class="app-text">
+      <span class="app-title">{{ label() }}</span>
+      <span class="app-meta">{{
+        tr('App written by the golem · cannot load from the network, runs only when you press Run')
+      }}</span>
+    </span>
+    @if (running()) {
+      <button type="button" class="app-action" (click)="stop()">{{ tr('Stop') }}</button>
+    } @else {
+      <button
+        type="button"
+        class="app-action"
+        [attr.aria-expanded]="showSource()"
+        (click)="toggleSource()"
+      >
+        {{ showSource() ? tr('Hide code') : tr('Code') }}
+      </button>
+      <button type="button" class="app-action primary" [disabled]="src() === null" (click)="run()">
+        {{ tr('Run') }}
+      </button>
+    }
+  </div>
+  @if (running()) {
+    @if (src(); as page) {
+      <iframe
+        #frame
+        class="app-frame"
+        sandbox="allow-scripts"
+        referrerpolicy="no-referrer"
+        [src]="page"
+        [title]="label()"
+        [style.height.px]="height()"
+      ></iframe>
+    }
+  } @else if (showSource()) {
+    <pre class="app-source"><code>{{ source() }}</code></pre>
+  }
+</div>

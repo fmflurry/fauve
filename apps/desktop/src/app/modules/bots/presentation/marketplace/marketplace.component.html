@@ -1,0 +1,179 @@
+@if (managing()) {
+  <fauve-context-detail [kind]="'mcp'" [botId]="null" (back)="managing.set(false)" />
+} @else {
+  <p>{{ tr('Choose a golem, install a plugin or connect a service to this server.') }}</p>
+  <div class="tools">
+    <input
+      #search
+      type="search"
+      [placeholder]="tr('Search the catalog')"
+      [attr.aria-label]="tr('Search Marketplace')"
+      [value]="query()"
+      (input)="query.set(search.value)"
+    />
+    <select
+      #filter
+      [attr.aria-label]="tr('Catalog')"
+      [value]="category()"
+      (change)="category.set(filter.value)"
+    >
+      @for (key of ['All', 'Golems', 'Plugins', 'Connectors', 'MCP servers']; track key) {
+        <option>{{ key }}</option>
+      }
+    </select>
+  </div>
+  @if (message()) {
+    <p role="status">{{ message() }}</p>
+  }
+  @if (show('Golems')) {
+    <h3>Golems</h3>
+    <div class="cards">
+      @for (t of templates(); track t.id) {
+        <article>
+          <fauve-display-case [template]="t" />
+          @if (installed().has(t.id)) {
+            <small>{{ tr('Installed') }}</small>
+          }
+          <p>{{ t.description }}</p>
+          @if (t.requires) {
+            <p>{{ t.requires }}</p>
+          }
+          @if (t.id === 'coder') {
+            <p>
+              {{ tr('Send') }} <code>/code</code>
+              {{ tr('to list projects. Assign a board card or start its task with') }}
+              <code>/code</code> {{ tr('to route it here.') }}
+            </p>
+          }
+          @if (editing() === t) {
+            <form
+              (submit)="
+                $event.preventDefault(); install(t, name.value, role.value, schedule.checked)
+              "
+            >
+              <label
+                >{{ tr('Name') }}<input #name required maxlength="80" [value]="t.name"
+              /></label>
+              <label
+                >{{ tr('Role') }}<input #role required maxlength="80" [value]="t.description"
+              /></label>
+              <p>{{ t.tone }}. {{ t.avoid }}</p>
+              <p>
+                {{
+                  tr(
+                    'Tools · {0}',
+                    t.capabilities.join(', ') ||
+                      t.servers.join(', ') ||
+                      (t.id === 'tabs' ? tr('Browser extension') : tr('None|tool'))
+                  )
+                }}
+              </p>
+              <label [hidden]="!t.routine"
+                ><input type="checkbox" #schedule /> {{ tr('Weekdays at 08:00 UTC') }}</label
+              >
+              <div class="tools">
+                <button type="button" (click)="editing.set(null)">{{ tr('Cancel') }}</button
+                ><button [disabled]="busy() || (t.id === 'tabs' && installed().has('tabs'))">
+                  {{ tr('Create golem') }}
+                </button>
+              </div>
+            </form>
+          } @else {
+            <button
+              (click)="editing.set(t)"
+              [disabled]="t.id === 'tabs' && installed().has('tabs')"
+            >
+              {{ tr('Customize') }}
+            </button>
+          }
+        </article>
+      } @empty {
+        <div>
+          <fauve-vignette scene="search" />
+          <p>{{ tr('No matching golems.') }}</p>
+        </div>
+      }
+    </div>
+    <details>
+      <summary>{{ tr('Share a template') }}</summary>
+      <p>
+        {{
+          tr(
+            'Send a catalog code to another user. Only the standard role, shape and sprout are shared. Custom text, credentials, memories and files stay on this server.'
+          )
+        }}
+      </p>
+      <select [attr.aria-label]="tr('Golem to share')" #selected (change)="share(selected.value)">
+        <option value="">{{ tr('Choose a golem') }}</option>
+        @for (bot of bots.bots(); track bot.id) {
+          <option [value]="bot.id">{{ bot.name }}</option>
+        }
+      </select>
+      @if (code()) {
+        <input
+          [attr.aria-label]="tr('Template code')"
+          readonly
+          [value]="code()"
+          #exported
+          (click)="exported.select()"
+        />
+        @if (catalog.available()) {
+          <button type="button" (click)="refresh(code())">
+            {{ tr('Publish to shared catalog') }}
+          </button>
+        }
+      }
+      <div class="tools">
+        <input [placeholder]="tr('Paste a template code')" #shared /><button
+          (click)="receive(shared.value)"
+        >
+          {{ tr('Preview') }}
+        </button>
+      </div>
+    </details>
+    @if (catalog.published().length) {
+      <h3>{{ tr('Shared templates') }}</h3>
+      <div class="tools">
+        @for (item of catalog.published(); track item) {
+          @if (match(item)) {
+            <button (click)="receive(item)">{{ item.slice(11).replaceAll('/', ' · ') }}</button>
+          }
+        }
+      </div>
+    }
+  }
+  @if (show('Plugins')) {
+    <fauve-plugin-market [query]="query()" />
+  }
+  @if (show('Connectors')) {
+    <fauve-connectors-card [query]="query()" />
+  }
+  @if (show('MCP servers')) {
+    <h3>{{ tr('MCP servers') }}</h3>
+    <p>
+      {{
+        tr('Installing adds a shared server. Review its access and finish signing in under Manage.')
+      }}
+    </p>
+    <div class="cards">
+      @for (server of servers; track server.name) {
+        @if (match(server.title + ' ' + server.needs)) {
+          <article>
+            <header>
+              <strong>{{ server.title }}</strong>
+              @if (connected().has(server.name)) {
+                <small>{{ tr('Installed') }}</small>
+              }
+            </header>
+            <p>{{ server.needs }}</p>
+            @if (!connected().has(server.name)) {
+              <button (click)="add(server)">{{ tr('Install') }}</button>
+            }
+          </article>
+        }
+      }
+    </div>
+    <button (click)="managing.set(true)">{{ tr('Manage MCP servers') }}</button>
+  }
+  <fauve-tour />
+}

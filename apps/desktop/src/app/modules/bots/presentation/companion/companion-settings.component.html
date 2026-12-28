@@ -1,0 +1,83 @@
+@if (unavailable()) {
+  <div class="card">
+    <p>
+      {{
+        tr(
+          "Only this server's owner has a golem of their own. You talk to the ones shared with you."
+        )
+      }}
+    </p>
+  </div>
+} @else {
+  <div class="card who">
+    @if (companion.golem(); as golem) {
+      <fauve-companion-portrait [botId]="golem.id" [appearance]="golem.appearance ?? null" />
+      <div class="text">
+        <strong>{{ golem.name }}</strong>
+        <p class="quiet">{{ companion.manner() ?? tr('No particular manner.') }}</p>
+      </div>
+      <button type="button" class="primary" (click)="open(true)">{{ tr('Change') }}</button>
+    } @else {
+      <div class="text">
+        <strong>{{ tr('No golem of your own yet') }}</strong>
+        <p class="quiet">{{ tr('Shape one: its body, its light, its name and its manner.') }}</p>
+      </div>
+      <button type="button" class="primary" (click)="open(false)">
+        {{ tr('Shape my golem') }}
+      </button>
+    }
+  </div>
+
+  <fieldset class="card">
+    <legend>{{ tr('Fauve opens on') }}</legend>
+    @for (door of doors; track door.id) {
+      <label>
+        <input
+          type="radio"
+          name="entry"
+          [value]="door.id"
+          [checked]="home.entry() === door.id"
+          (change)="home.enterBy(door.id)"
+        />
+        <span>
+          <strong>{{ door.name }}</strong>
+          <small>{{ door.about }}</small>
+        </span>
+      </label>
+    }
+    <p class="quiet">{{ tr('On this device only.') }}</p>
+  </fieldset>
+
+  @if (companion.golem(); as golem) {
+    <div class="card who">
+      <div class="text">
+        <strong>{{ tr('End its role') }}</strong>
+        <p class="quiet">
+          {{
+            tr(
+              '{0} keeps its chat and its memory, and goes back among the other golems. They write to you themselves again.',
+              golem.name
+            )
+          }}
+        </p>
+      </div>
+      <button type="button" (click)="retiring.set(true)">{{ tr('End its role') }}</button>
+    </div>
+  }
+  @if (retiring() && companion.golem(); as golem) {
+    <fauve-confirm-dialog
+      [heading]="tr('End the role of {0}?', golem.name)"
+      [body]="
+        tr(
+          'Fauve opens on the golem list again, and each golem writes to you itself. No golem is deleted.'
+        )
+      "
+      [confirmLabel]="tr('End its role')"
+      (confirmed)="retire()"
+      (cancelled)="retiring.set(false)"
+    />
+  }
+  @if (companion.error(); as problem) {
+    <p class="error" role="alert">{{ problem }}</p>
+  }
+}

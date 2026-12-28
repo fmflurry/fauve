@@ -1,0 +1,41 @@
+@let block = part();
+@if (answer(); as result) {
+  @if (result.partial) {
+    <p class="notice">{{ tr('This answer is incomplete. Only the available rows are shown.') }}</p>
+  }
+  <fauve-gen-ui
+    [spec]="result.spec"
+    [stateKey]="stateKey()"
+    [draft]="draft()"
+    [imageSrc]="imageSrc()"
+    [imageOpen]="imageOpen()"
+    [keepSecret]="keepSecret()"
+    [computerName]="computerName()"
+    [botId]="botId()"
+    (send)="send.emit($event)"
+  />
+} @else if (block.kind === 'app') {
+  <fauve-app-block [source]="block.source" [title]="block.title" />
+} @else if (block.kind === 'diagram') {
+  <fauve-mermaid [source]="block.source" />
+} @else if (block.kind === 'pending' && draft()) {
+  <p class="building" role="status">
+    <span class="dot" aria-hidden="true"></span>
+    {{
+      block.block === 'app'
+        ? tr('Writing the app…')
+        : block.block === 'diagram'
+          ? tr('Drawing the diagram…')
+          : tr('Building the interface…')
+    }}
+  </p>
+} @else if (block.kind === 'ui' || block.block === 'ui') {
+  <p class="notice">
+    {{ tr('This answer is incomplete. Ask the golem to try again in plain text.') }}
+  </p>
+} @else {
+  <div class="unreadable">
+    <p>{{ tr('This interactive answer could not be read.') }}</p>
+    <pre><code>{{ block.text }}</code></pre>
+  </div>
+}

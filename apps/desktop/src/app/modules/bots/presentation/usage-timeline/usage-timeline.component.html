@@ -1,0 +1,65 @@
+<div class="top">
+  <h3 class="group">{{ tr('Tokens over time') }}</h3>
+  <div class="switch segmented" role="group" [attr.aria-label]="tr('Timeline')">
+    @for (entry of modes; track entry.id) {
+      <button
+        type="button"
+        [class.active]="entry.id === mode()"
+        [attr.aria-pressed]="entry.id === mode()"
+        (click)="choose(entry.id)"
+      >
+        {{ entry.label }}
+      </button>
+    }
+  </div>
+</div>
+<div class="key">
+  <ul class="legend">
+    @for (entry of sums(); track entry.part) {
+      <li>
+        <span class="swatch" [style.background]="entry.tone"></span>{{ entry.label }}
+        @if (mode() === 'hour') {
+          <b [title]="exact(entry.value)">{{ format(entry.value) }}</b>
+        }
+      </li>
+    }
+  </ul>
+  @if (earlierDays(); as count) {
+    <button
+      type="button"
+      class="earlier"
+      [attr.aria-expanded]="expanded()"
+      (click)="expanded.set(!expanded())"
+    >
+      {{ tr('{0} {1} earlier days', expanded() ? tr('Hide') : tr('Show'), count) }}
+    </button>
+  }
+</div>
+<div class="plot">
+  <div class="grid" aria-hidden="true">
+    <span>{{ format(top()) }}</span>
+    <span>{{ format(top() / 2) }}</span>
+    <span>0</span>
+  </div>
+  <ol
+    class="bars"
+    [attr.aria-label]="mode() === 'day' ? tr('Tokens per day') : tr('Tokens per hour today')"
+  >
+    @for (column of columns(); track column.key) {
+      <li [title]="column.tip" [attr.aria-label]="column.tip" [attr.data-bucket]="column.key">
+        @for (segment of column.segments; track segment.part) {
+          <span
+            class="seg"
+            [style.height.%]="segment.height"
+            [style.background]="segment.tone"
+          ></span>
+        }
+      </li>
+    }
+  </ol>
+  <div class="ticks" [class.dense]="columns().length > 8" aria-hidden="true">
+    @for (tick of ticks(); track tick.left) {
+      <span [class.minor]="tick.minor" [style.left.%]="tick.left">{{ tick.label }}</span>
+    }
+  </div>
+</div>

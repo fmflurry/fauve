@@ -1,0 +1,13 @@
+<ul [attr.aria-label]="tr('Pull requests')">
+  @for (link of links(); track link.label) {
+    <li>
+      @if (link.href) {
+        <a [href]="link.href" target="_blank" rel="noopener noreferrer" (click)="open($event)">{{
+          link.label
+        }}</a>
+      } @else {
+        {{ link.label }}
+      }
+    </li>
+  }
+</ul>

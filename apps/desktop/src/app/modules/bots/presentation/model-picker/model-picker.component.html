@@ -1,0 +1,266 @@
+@if (list() !== null || agents().length > 0) {
+  <button
+    type="button"
+    class="chip"
+    popovertarget="fauve-model-menu"
+    [attr.aria-label]="
+      tr('Model: {0}{1}. Change model', modelLabel(), effortLabel() ? ', ' + effortLabel() : '')
+    "
+  >
+    <fauve-harness-logo [agent]="current()" />
+    <span class="value">{{ modelLabel() }}</span>
+    @if (effortLabel(); as effort) {
+      <span class="effort">· {{ effort }}</span>
+    }
+    <svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
+  </button>
+  <div id="fauve-model-menu" class="menu stone-slab" popover (toggle)="onToggle($event)">
+    <nav class="rail" [attr.aria-label]="tr('Providers')">
+      @for (option of agents(); track option.id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="option.id === shownAgent()"
+          [attr.aria-label]="
+            tr('{0}{1}', option.label, option.installed ? '' : tr(', not installed'))
+          "
+          [attr.aria-disabled]="option.installed ? null : 'true'"
+          [disabled]="loading() || saving() !== null"
+          [title]="
+            option.installed
+              ? option.label
+              : tr('{0}: {1}', option.label, option.installHint ?? tr('not installed'))
+          "
+          (click)="pickAgent(option)"
+        >
+          <fauve-harness-logo [agent]="option.id" />
+        </button>
+      }
+    </nav>
+    <div class="panel">
+      <p class="provider">{{ shownLabel() }}</p>
+      @if (browseAgent() !== null) {
+        <p class="hint">
+          @if (working() && saving() === null) {
+            {{ tr('The current turn finishes first.') }}
+          }
+          {{ tr('The new provider starts a fresh session with your chat history.') }}
+        </p>
+      }
+      @if (agentsFailed()) {
+        <p class="empty" role="status">{{ tr('Could not load providers') }}</p>
+      }
+      @if (bareProvider()) {
+        <p class="empty">{{ tr('This provider picks its own model.') }}</p>
+      } @else if (shownList(); as models) {
+        <div class="field-row">
+          <span class="field-label" aria-hidden="true">{{ tr('Model') }}</span>
+          <fauve-combobox
+            [name]="tr('Model')"
+            [placeholder]="tr('Search models')"
+            [searchable]="true"
+            [disabled]="saving() !== null"
+            [options]="modelOptions()"
+            [value]="modelValue()"
+            (picked)="pickModel($event)"
+          />
+        </div>
+        @if (reloading()) {
+          <div class="field-row" aria-busy="true">
+            <span class="field-label" aria-hidden="true">{{ tr('Effort') }}</span>
+            <div class="skeleton">
+              <span class="sr-only">{{ tr('Loading efforts…') }}</span>
+            </div>
+          </div>
+        } @else if (
+          models.efforts.length > 0 && (browseAgent() === null || browseModel() !== undefined)
+        ) {
+          <div class="field-row">
+            <span class="field-label" aria-hidden="true">{{ tr('Effort') }}</span>
+            <fauve-combobox
+              [name]="tr('Effort')"
+              [options]="effortOptions()"
+              [disabled]="saving() !== null"
+              [value]="shownEffort()"
+              (picked)="pickEffort($event)"
+            />
+          </div>
+        }
+      } @else if (browseAgent() !== null ? browseLoading() : loading()) {
+        <div class="field-row" aria-busy="true">
+          <span class="field-label" aria-hidden="true">{{ tr('Model') }}</span>
+          <div class="skeleton">
+            <span class="sr-only">{{ tr("Loading this provider's models…") }}</span>
+          </div>
+        </div>
+      } @else if (shownError(); as error) {
+        <p class="error" role="alert">{{ error }}</p>
+        <div class="error-actions">
+          <button type="button" class="use" (click)="retry.emit()">{{ tr('Try again') }}</button>
+          @if (offerHostSignIn() && shownHostSignIn() === null) {
+            <button
+              type="button"
+              class="use host-sign-in"
+              [attr.aria-label]="tr('Sign in to {0} on the host', shownLabel())"
+              (click)="startHostSignIn()"
+            >
+              {{ tr('Sign in') }}
+            </button>
+          }
+        </div>
+        @if (shownHostSignIn(); as session) {
+          <div
+            class="sign-in host-steps"
+            role="group"
+            [attr.aria-label]="tr('Sign in to {0}', shownLabel())"
+          >
+            @if (session.phase === 'starting') {
+              <p class="saving" role="status">
+                <span class="spinner" aria-hidden="true"></span
+                >{{ tr('Starting the sign-in on the host…') }}
+              </p>
+            } @else {
+              @if (session.url; as url) {
+                <p class="hint">
+                  1.
+                  <a
+                    class="page-link"
+                    [href]="url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    (click)="openSignInPage($event, url)"
+                    >{{ tr('Open the sign-in page') }}</a
+                  >
+                  {{ tr('and sign in.') }}
+                </p>
+                @if (session.userCode; as code) {
+                  <p class="hint">
+                    Enter <strong>{{ code }}</strong> {{ tr('on the Mistral page if asked.') }}
+                  </p>
+                }
+                @if (!session.needsCode) {
+                  <p class="hint">
+                    {{ tr('2. Come back here once the page says you are signed in.') }}
+                  </p>
+                  <button
+                    type="button"
+                    class="use done"
+                    [disabled]="session.phase === 'finishing'"
+                    (click)="hostSignInDone.emit()"
+                  >
+                    @if (session.phase === 'finishing') {
+                      <span class="spinner" aria-hidden="true"></span>{{ tr('Checking…') }}
+                    } @else {
+                      Done
+                    }
+                  </button>
+                } @else {
+                  <form class="sign-in-row" (submit)="submitHostCode($event)">
+                    <input
+                      name="code"
+                      type="text"
+                      [placeholder]="tr('Code')"
+                      autocomplete="off"
+                      autocapitalize="off"
+                      spellcheck="false"
+                      [attr.aria-label]="tr('The code the page shows')"
+                      [disabled]="session.phase === 'finishing'"
+                    />
+                    <button type="submit" class="use" [disabled]="session.phase === 'finishing'">
+                      {{ session.phase === 'finishing' ? tr('Signing in…') : tr('Finish|action') }}
+                    </button>
+                  </form>
+                }
+              }
+              @if (session.error; as problem) {
+                <p class="error" role="alert">{{ problem }}</p>
+              }
+              <div class="error-actions">
+                @if (session.url === null) {
+                  <button type="button" class="use" (click)="startHostSignIn()">
+                    {{ tr('Start again') }}
+                  </button>
+                }
+                <button type="button" class="link" (click)="hostSignInCancelled.emit()">
+                  {{ tr('Cancel') }}
+                </button>
+              </div>
+            }
+          </div>
+        }
+      } @else {
+        <p class="empty">{{ tr('This provider picks its own model.') }}</p>
+      }
+      @if (
+        saving() === null &&
+        (bareProvider() || (browseModel() !== undefined && browseList() && !browseLoading()))
+      ) {
+        <button type="button" class="use" (click)="useProvider()">
+          {{ tr('Use {0}', shownLabel()) }}
+        </button>
+      }
+      @if (signInsFailure(); as reason) {
+        <p class="error" role="alert">{{ reason }}</p>
+      }
+      @for (account of accounts(); track account.id) {
+        @if (account.signedIn) {
+          <details class="sign-in">
+            <summary class="hint">
+              {{ tr('Signed in to {0}. Its models missing? Replace the key.', account.label) }}
+            </summary>
+            <ng-container *ngTemplateOutlet="keyForm; context: { $implicit: account }" />
+          </details>
+        } @else {
+          <div class="sign-in">
+            <p class="hint">
+              {{ tr("Sign in to {0} to use your subscription's models.", account.label) }}
+            </p>
+            <ng-container *ngTemplateOutlet="keyForm; context: { $implicit: account }" />
+          </div>
+        }
+      }
+      <p class="saving" role="status">
+        @if (saving()?.agent && working()) {
+          {{ tr('Waiting for the current turn to finish…') }}
+        } @else if (saving() !== null) {
+          <span class="spinner" aria-hidden="true"></span>{{ tr('Saving…') }}
+        }
+      </p>
+      @if (saveError(); as error) {
+        <p class="error" role="alert">{{ error }}</p>
+      }
+    </div>
+  </div>
+} @else {
+  <span class="chip plain" [title]="agentsFailed() ? tr('Could not load providers') : tr('Model')">
+    @if (current(); as id) {
+      <fauve-harness-logo [agent]="id" />
+    }
+    <span class="value">{{ label() }}</span></span
+  >
+}
+
+<ng-template #keyForm let-account>
+  <form class="sign-in-form" (submit)="submitSignIn($event, account)">
+    <div class="sign-in-row">
+      <input
+        type="password"
+        name="key"
+        [placeholder]="tr('API key')"
+        autocomplete="off"
+        spellcheck="false"
+        minlength="8"
+        maxlength="512"
+        [attr.aria-label]="tr('{0} API key', account.label)"
+      />
+      <button type="submit" class="use" [disabled]="signingIn() !== null">
+        {{ signingIn() === account.id ? tr('Signing in…') : tr('Sign in') }}
+      </button>
+    </div>
+    <a class="key-link" [href]="account.keyUrl" (click)="openKeyPage($event, account)">{{
+      tr('Get your {0} key', account.label)
+    }}</a>
+    @if (signInError(); as error) {
+      <p class="error" role="alert">{{ error }}</p>
+    }
+  </form>
+</ng-template>

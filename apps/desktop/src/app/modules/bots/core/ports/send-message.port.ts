@@ -1,0 +1,54 @@
+import type {
+  Approval,
+  CallExcerpts,
+  ChatMessage,
+  DeviceDescriptor,
+  OwnerFile,
+  Place,
+  ServerEvent,
+} from '@fauve/shared';
+import type { WorkSource } from '../rules/work-activity';
+import type { Observable } from 'rxjs';
+
+export type ChatTurnSnapshot = {
+  messages: ChatMessage[];
+  pendingApproval: Approval | null;
+  streaming?: boolean;
+  draftId?: string | null;
+  status?: string | null;
+  source?: WorkSource;
+  done?: true;
+  notify?: boolean;
+};
+
+export type VoiceDelivery =
+  | {
+      callId: string;
+      event: (event: ServerEvent) => void;
+    }
+  | { callId: string; followUp: CallExcerpts; event?: never };
+
+export abstract class SendMessagePort {
+  abstract send(
+    botId: string,
+    content: string,
+    replyToId?: string,
+    requestId?: string,
+    screenshotPng?: string,
+    sessionId?: string,
+    attachments?: readonly OwnerFile[],
+    device?: DeviceDescriptor,
+    speech?: VoiceDelivery,
+    viewing?: Place,
+  ): Observable<ChatTurnSnapshot>;
+
+  abstract steer(
+    botId: string,
+    content: string,
+    replyToId: string | undefined,
+    requestId: string,
+    device?: DeviceDescriptor,
+    voiceCallId?: string,
+    viewing?: Place,
+  ): Observable<ChatMessage | null>;
+}

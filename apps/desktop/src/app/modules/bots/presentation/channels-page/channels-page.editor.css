@@ -1,0 +1,181 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 1.2rem 1.4rem;
+  overflow-y: auto;
+}
+
+.status {
+  min-height: 1.2rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--red);
+  border-radius: 0.6rem;
+  color: var(--red);
+}
+
+.problem {
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.55rem;
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+  color: var(--red);
+  font-size: 0.85rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.new-form {
+  display: grid;
+  gap: 0.9rem;
+  width: min(100%, 42rem);
+  margin: 0 auto;
+}
+.new-form header {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.65rem;
+}
+.new-form header p {
+  line-height: 1.5;
+  margin-top: 0.4rem;
+}
+.new-form fauve-workbench {
+  width: 32%;
+  flex: none;
+}
+.new-form legend {
+  margin-bottom: 0.35rem;
+}
+.check input[type='checkbox'] {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--accent);
+  flex: none;
+}
+.check:has(input:checked),
+.check:has(.tag) {
+  background: var(--tab-face);
+  border-color: var(--tab-edge);
+}
+.check .tag {
+  color: var(--accent);
+  margin-left: auto;
+}
+.check span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.check:not(:has(input:disabled)) {
+  cursor: pointer;
+}
+.check:hover {
+  border-color: var(--tab-edge);
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field-label {
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  background: var(--bg-input);
+  color: var(--text);
+}
+
+textarea {
+  resize: vertical;
+}
+
+.checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 0.3rem;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-direction: row;
+  min-width: 0;
+  font-size: 0.88rem;
+  padding: 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  background: var(--metal);
+}
+
+.check fauve-golem-portrait,
+.participants fauve-golem-portrait,
+.reassign fauve-golem-portrait {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.tag,
+.role,
+.flag {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.form-actions button:not(.primary),
+.actions button,
+.reassign button,
+.error button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.85rem;
+}

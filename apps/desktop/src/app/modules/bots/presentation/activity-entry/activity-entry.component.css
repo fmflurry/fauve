@@ -1,0 +1,91 @@
+:host {
+  display: block;
+}
+
+:host:empty {
+  display: none;
+}
+
+.trigger {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pebble);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.trigger.active,
+.trigger:hover {
+  background: var(--stone-hover);
+  color: var(--text);
+}
+
+.trigger svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trigger .wave {
+  opacity: 0;
+}
+
+.trigger.working {
+  color: var(--text);
+}
+
+.trigger.working .wave-base {
+  opacity: 0.45;
+}
+
+.trigger.working .wave {
+  opacity: 1;
+  stroke: var(--green);
+  stroke-dasharray: 28 72;
+  filter: drop-shadow(0 0 2px var(--green));
+  animation: activity-wave 1.6s linear infinite;
+}
+
+@keyframes activity-wave {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trigger.working .wave {
+    animation: none;
+    stroke-dasharray: none;
+    filter: none;
+  }
+}
+
+.count {
+  position: absolute;
+  top: -0.15rem;
+  right: -0.15rem;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--green);
+  box-shadow: 0 0 0 2px var(--bg-sidebar);
+  color: #08140d;
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1.05rem;
+  text-align: center;
+}

@@ -1,0 +1,197 @@
+@if (connected(); as name) {
+  <section class="confirmation">
+    <fauve-transmission [phone]="device() === 'ios'" />
+    <h3 class="success" role="status">{{ tr('{0} connected.', name) }}</h3>
+    <p>{{ tr('The pairing code has been used and is no longer valid.') }}</p>
+    <button class="another" type="button" (click)="connected.set('')">
+      {{ tr('Pair another device') }}
+    </button>
+  </section>
+} @else {
+  @if (!active()) {
+    @if (result()) {
+      <p role="status" class="result">{{ result() }}</p>
+    }
+    <label
+      >{{ tr('Gateway HTTPS address') }}
+      <input
+        type="url"
+        [attr.aria-label]="tr('Gateway HTTPS address')"
+        placeholder="https://mini.example.com:4938"
+        #url
+        [value]="address()"
+        [disabled]="busy() || settings.pairingBusy()"
+        (input)="address.set(url.value); problem.set('')"
+      />
+    </label>
+    @if (address() && !origin()) {
+      <p role="alert">
+        {{
+          tr(
+            'Use an HTTPS address accessible from the other device, without a path or credentials.'
+          )
+        }}
+      </p>
+    }
+    @if (desktop() && (!origin() || pendingAddress() === origin())) {
+      <button
+        type="button"
+        [disabled]="busy() || restarting() || settings.pairingBusy()"
+        (click)="detect(true)"
+      >
+        {{ tr('Enable Tailscale Serve and restart the gateway') }}
+      </button>
+    }
+  }
+  @if (!active() || qr()) {
+    <div class="paths">
+      <section class="scan">
+        @if (qr(); as src) {
+          <div class="frame"><img [src]="src" [alt]="tr('One-time QR code for your phone')" /></div>
+          <b>{{ tr('Scan with your camera') }}</b>
+        } @else {
+          <button
+            type="button"
+            class="primary"
+            [disabled]="
+              busy() ||
+              restarting() ||
+              settings.pairingBusy() ||
+              !origin() ||
+              pendingAddress() === origin()
+            "
+            (click)="device.set('ios'); pair(true)"
+          >
+            <svg
+              viewBox="0 0 32 32"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.3"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M2 9V3Q2 2 3 2H9 M23 2H29Q30 2 30 3V9 M30 23V29Q30 30 29 30H23 M9 30H3Q2 30 2 29V23"
+              />
+              <path d="M8 8h5v5H8z M19 8h5v5h-5z M8 19h5v5H8z M18 17v4h4v4 M23 18h2 M18 24v1" />
+            </svg>
+
+            <span>{{ tr('Show pairing QR code') }}</span>
+          </button>
+          <p>
+            {{ origin() ? tr('Scan once with your phone') : tr('Enter an HTTPS address first') }}
+          </p>
+        }
+      </section>
+      @if (qr()) {
+        <fauve-assembly-guide pose="split" />
+      }
+      <section class="manual">
+        @if (qr()) {
+          <h3>{{ tr('Open the link on your phone') }}</h3>
+          <p>{{ origin() }}</p>
+          <details>
+            <summary>{{ tr('Enter the code instead') }}</summary>
+            <strong class="code">{{ active()?.code }}</strong>
+          </details>
+        } @else {
+          <h3>{{ tr('Prefer manual setup?') }}</h3>
+          <p>{{ tr('Use the URL and one-time code on your other device.') }}</p>
+          <details>
+            <summary>{{ tr('Use a code or pair a computer') }}</summary>
+            <label
+              >{{ tr('My device') }}
+              <select
+                #platform
+                [value]="device()"
+                [disabled]="settings.pairingBusy()"
+                (change)="device.set(platform.value)"
+              >
+                <option value="ios">{{ tr('Phone') }}</option>
+                <option value="darwin">Mac</option>
+                <option value="linux">{{ tr('Windows or Linux PC') }}</option>
+              </select>
+            </label>
+            <p>{{ tr('For another person, use Settings › Members.') }}</p>
+            <button
+              type="button"
+              (click)="pair()"
+              [disabled]="busy() || restarting() || settings.pairingBusy()"
+            >
+              {{
+                settings.pairingBusy()
+                  ? tr('Making a code…')
+                  : device() === 'ios'
+                    ? tr('Pair a phone')
+                    : tr('Pair a computer')
+              }}
+            </button>
+          </details>
+        }
+      </section>
+    </div>
+  }
+  @if (active(); as made) {
+    @if (!qr()) {
+      <section class="confirmation">
+        <h3>{{ tr('{0} pairing code', made.name) }}</h3>
+        @if (origin()) {
+          <p>{{ origin() }}</p>
+        }
+        <strong class="code">{{ made.code }}</strong>
+        @if (made.platform !== 'ios' && origin()) {
+          <button type="button" (click)="copyPairingLink()">{{ tr('Copy pairing link') }}</button>
+          <p role="status">
+            {{
+              copyResult() || tr('The link includes the code. Use it only on your own computer.')
+            }}
+          </p>
+        } @else {
+          <p>{{ tr('Open your gateway on the other device and enter this code.') }}</p>
+        }
+      </section>
+    }
+    <div class="validity">
+      <p role="status">
+        {{ tr('Owner access · One use · Expires at {0}', made.expiresAt | date: 'shortTime') }}
+      </p>
+      @if (made.id) {
+        <button type="button" (click)="cancel()" [disabled]="busy()">
+          {{ tr('Cancel pairing') }}
+        </button>
+      }
+    </div>
+  } @else {
+    <p>
+      {{
+        tr(
+          'Use your own devices on the same private network or tailnet. Pairing grants owner access.'
+        )
+      }}
+    </p>
+    @if (desktop()) {
+      <details>
+        <summary>{{ tr('Use my own certificate') }}</summary>
+        <p>
+          {{
+            tr(
+              'Enter the HTTPS address above with a separate port, such as 4938. Choose a trusted certificate and its private key on this computer. The bundled server will restart and listen on this port on all network interfaces.'
+            )
+          }}
+        </p>
+        <button
+          type="button"
+          [disabled]="!origin() || busy() || restarting() || settings.pairingBusy()"
+          (click)="certificate()"
+        >
+          {{ tr('Choose files and restart') }}
+        </button>
+      </details>
+    }
+  }
+}
+@if (problem()) {
+  <p role="status">{{ problem() }}</p>
+}
+@if (settings.pairingError(); as problem) {
+  <p role="alert">{{ problem }}</p>
+}

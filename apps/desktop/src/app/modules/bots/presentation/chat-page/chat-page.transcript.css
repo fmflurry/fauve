@@ -1,0 +1,239 @@
+.transcript-frame {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.jump {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.jump button {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border-radius: var(--round);
+  box-shadow: var(--stone-cut);
+  cursor: pointer;
+}
+
+.jump button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.jump svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.transcript {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-height: 0;
+  padding: 1.4rem 1.5rem 3.6rem;
+  overflow: auto;
+}
+
+.transcript > li {
+  width: min(100%, 52rem);
+  margin: 0 auto;
+}
+
+.transcript p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.user {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.user > .rich {
+  max-width: min(80%, 36rem);
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: var(--bubble-own);
+}
+
+.earlier {
+  display: flex;
+  justify-content: center;
+}
+
+.earlier button {
+  padding: 0.15rem 0.6rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.earlier button:hover,
+.routine-prompt-toggle:hover {
+  color: var(--text);
+}
+
+.earlier button:focus-visible {
+  outline: 2px solid var(--muted);
+  outline-offset: 2px;
+}
+
+.routine-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  opacity: 0.6;
+  transition: opacity 160ms ease;
+}
+
+.routine-prompt:hover,
+.routine-prompt:focus-within {
+  opacity: 0.9;
+}
+
+.routine-prompt-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.6rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.routine-prompt-toggle:focus-visible {
+  outline: 2px solid var(--muted);
+  outline-offset: 2px;
+}
+
+.routine-prompt-toggle[aria-expanded='true'] .letter-chevron {
+  transform: rotate(90deg);
+}
+
+fauve-handoff-button + .rich {
+  margin-top: 0.6rem;
+}
+
+.routine-prompt > .rich {
+  max-width: min(100%, 40rem);
+  padding: 0.55rem 0.85rem;
+  border: 1px dashed var(--line);
+  border-radius: 0.8rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.transcript fauve-chat-image.shot {
+  margin-top: 0.4rem;
+}
+
+.attachments {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.outbox-file {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 0.4rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px dashed var(--line);
+  border-radius: 0.7rem;
+  background: var(--bg-raised);
+}
+
+.empty {
+  margin: auto !important;
+  color: var(--muted);
+  text-align: center;
+}
+
+.empty:has(h3) {
+  max-width: 32rem;
+  padding: 1.25rem;
+}
+
+.empty h3 {
+  color: var(--text);
+  margin: 0.6rem 0;
+}
+
+.scrim {
+  display: none;
+}
+
+.session-mark {
+  align-self: flex-start;
+  max-width: 100%;
+  margin-bottom: 0.25rem;
+  padding: 0.05rem 0.5rem;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.session-mark:hover,
+.session-mark[aria-pressed='true'] {
+  border-color: var(--tab-edge);
+  color: var(--text);
+  background: var(--stone-lit);
+}
+
+.session-mark:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.report-chip {
+  --chip: var(--green);
+  flex: none;
+  padding: 0 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--chip) 45%, transparent);
+  border-radius: var(--pebble);
+  color: var(--chip);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.report-chip.failed {
+  --chip: var(--red);
+}
+.turn-result {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: 0.86rem;
+  color: var(--muted);
+  --actor-size: 3.75rem;
+}

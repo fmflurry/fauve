@@ -1,0 +1,38 @@
+.sign-in {
+  width: min(100%, 36rem);
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: var(--bg-raised);
+}
+
+h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+p {
+  margin: 0.5rem 0 0;
+  line-height: 1.5;
+}
+
+.quiet {
+  color: var(--muted);
+}
+
+.error {
+  color: var(--red);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.actions {
+  margin-top: 0.7rem;
+}

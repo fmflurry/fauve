@@ -1,0 +1,109 @@
+:host {
+  display: grid;
+  gap: 0.5rem;
+  --browser-chrome: var(--bg-sidebar);
+  --browser-chrome-border: var(--bg-hover);
+  --browser-field: var(--bg-input);
+}
+
+.address {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.address input {
+  flex: 1;
+  min-width: 0;
+}
+
+.stage {
+  position: relative;
+  border: 1px solid var(--border, #333);
+  border-radius: 6px;
+  overflow: hidden;
+  background: #111;
+  line-height: 0;
+}
+
+.stage.drivable {
+  cursor: crosshair;
+}
+
+.stage.drivable,
+.stage.drivable img {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.stage:focus-visible,
+.stage:has(.soft-keys:focus-visible) {
+  outline: 2px solid var(--accent, #ff9a3c);
+  outline-offset: 2px;
+}
+
+.soft-keys {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  resize: none;
+  overflow: hidden;
+  font-size: 16px;
+  color: transparent;
+  caret-color: transparent;
+  background: transparent;
+  pointer-events: none;
+}
+
+img {
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.skeleton {
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(
+    90deg,
+    var(--bg-raised) 25%,
+    var(--bg-hover) 50%,
+    var(--bg-raised) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.tap {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 2px solid var(--accent, #ff9a3c);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: tap 0.4s ease-out forwards;
+}
+
+.status {
+  margin: 0;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes tap {
+  to {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}

@@ -1,0 +1,92 @@
+<h4 id="speech-title">{{ tr('Spoken replies for standard calls') }}</h4>
+<div class="speech-controls" role="group" aria-labelledby="speech-title">
+  <div class="picks">
+    <label
+      >{{ tr('Speech engine') }}
+      <select #enginePick [disabled]="saving()" (change)="engine(enginePick.value)">
+        <option value="kokoro" [selected]="draft().engine === 'kokoro'">
+          {{ tr('Kokoro · Server') }}
+        </option>
+        <option value="system" [selected]="draft().engine === 'system'">
+          {{ tr('System · Device') }}
+        </option>
+      </select>
+    </label>
+    <label
+      >{{ tr('Voice') }}
+      <select #voicePick [disabled]="saving()" (change)="chooseVoice(voicePick.value)">
+        @for (choice of choices(); track choice[0]) {
+          <option [value]="choice[0]" [selected]="(draft().voice ?? '') === choice[0]">
+            {{ choice[1] }}
+          </option>
+        }
+      </select>
+    </label>
+  </div>
+  @if (draft().engine === 'kokoro') {
+    @let model = status();
+    <div class="note" role="status">
+      @switch (model?.state) {
+        @case ('ready') {
+          {{ tr('Kokoro is ready on this server. Siwis is the native French voice.') }}
+        }
+        @case ('installing') {
+          {{ tr('Downloading Kokoro… {0}%', ((model?.progress ?? 0) * 100).toFixed(0)) }}
+        }
+        @case ('unsupported') {
+          {{ tr('This server cannot run Kokoro. Choose System to use a device voice.') }}
+        }
+        @case ('missing') {
+          {{ tr('Download the model once to use Kokoro on all devices.') }}
+          <button type="button" (click)="check(true)">{{ tr('Install Kokoro · 350 MB') }}</button>
+        }
+        @case ('failed') {
+          {{ model?.message }}
+          <button type="button" (click)="check(true)">{{ tr('Retry installation') }}</button>
+        }
+        @default {
+          {{ tr('Checking Kokoro…') }}
+        }
+      }
+    </div>
+  } @else {
+    <div class="note">
+      {{
+        canPlay()
+          ? tr('Other devices use their default French voice if this voice is missing.')
+          : tr('No local French voice found on this device.')
+      }}
+    </div>
+  }
+  <label class="speed">
+    <span>{{ tr('Speech rate') }}</span
+    ><output for="speech-rate">{{ draft().rate.toFixed(2) }}×</output>
+    <input
+      #speed
+      id="speech-rate"
+      type="range"
+      [min]="min"
+      [max]="max"
+      step="0.05"
+      [value]="draft().rate"
+      [disabled]="saving()"
+      (input)="rate(speed.valueAsNumber)"
+    />
+  </label>
+  <div class="speech-actions">
+    <button
+      type="button"
+      [disabled]="!playing() && (calling() || !canPlay() || saving())"
+      (click)="listen()"
+    >
+      {{ playing() ? tr('Stop preview') : tr('Preview voice') }}
+    </button>
+    <span class="note" role="status">{{ message() }}</span>
+    <button class="primary" type="button" [disabled]="!dirty() || saving()" (click)="save()">
+      {{ saving() ? tr('Saving…') : tr('Save voice') }}
+    </button>
+  </div>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+</div>

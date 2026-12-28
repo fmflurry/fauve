@@ -1,0 +1,88 @@
+:host {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 10;
+  background: #101419ac;
+  backdrop-filter: blur(2px);
+  color: #72ffdb;
+}
+div {
+  width: min(20rem, 70vw);
+  position: relative;
+  transform: rotate(-10deg);
+}
+svg {
+  width: 100%;
+  filter: drop-shadow(0 0 9px #4cd4b53b);
+}
+i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #79edcb;
+  box-shadow:
+    9px 14px #fad996,
+    13px -9px #a6f1dd,
+    -12px 8px #f7af54;
+  opacity: 0;
+}
+i:nth-of-type(1) {
+  top: 0;
+  left: 0;
+  --x: -2rem;
+  --y: -2rem;
+}
+i:nth-of-type(2) {
+  top: 0;
+  right: 0;
+  --x: 2rem;
+  --y: -2rem;
+}
+i:nth-of-type(3) {
+  bottom: 0;
+  left: 0;
+  --x: -2rem;
+  --y: 2rem;
+}
+i:nth-of-type(4) {
+  bottom: 0;
+  right: 0;
+  --x: 2rem;
+  --y: 2rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  svg {
+    animation: press 0.52s both;
+  }
+  i {
+    animation: dust 0.52s 0.26s ease-out;
+  }
+}
+@keyframes press {
+  0% {
+    opacity: 0;
+    transform: scale(2.4) translateY(-30%) rotate(9deg);
+  }
+  48% {
+    opacity: 1;
+    transform: scale(0.88);
+  }
+  65% {
+    transform: scale(1.05);
+  }
+  82% {
+    transform: scale(0.98);
+  }
+}
+@keyframes dust {
+  0% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) scale(0.4);
+  }
+}

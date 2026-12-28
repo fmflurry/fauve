@@ -1,0 +1,194 @@
+<div class="head">
+  <h2>{{ tr('Token usage') }}</h2>
+  @if (!forbidden()) {
+    <fauve-usage-filter-bar
+      [filter]="filter()"
+      [choices]="golemChoices()"
+      (typeChosen)="chooseType($event)"
+      (golemToggled)="toggleGolem($event)"
+      (cleared)="clearFilter()"
+    />
+  }
+
+  <div class="periods segmented" role="group" [attr.aria-label]="tr('Period')">
+    @for (entry of periods; track entry.id) {
+      <button
+        type="button"
+        [class.active]="entry.id === period()"
+        [attr.aria-pressed]="entry.id === period()"
+        (click)="choose(entry.id)"
+      >
+        {{ entry.label }}
+      </button>
+    }
+  </div>
+</div>
+
+@if (forbidden()) {
+  <p class="quiet">{{ tr('Only the owner of this server reads its usage.') }}</p>
+} @else if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+} @else if (totals(); as sum) {
+  <div
+    class="dash"
+    [class.busy]="loading()"
+    [class.filtered]="filtered()"
+    [attr.aria-busy]="loading()"
+    data-usage-dashboard
+  >
+    @let nothingMatches = sum.turns === 0 && filtered();
+    @if (!nothingMatches) {
+      <fauve-usage-kpis
+        class="panel full overview"
+        [totals]="sum"
+        [days]="days()"
+        [sessionCount]="report()?.sessionCount ?? null"
+      />
+    }
+    @if (note(); as text) {
+      <p class="quiet full">{{ text }}</p>
+    }
+    @if (nothingMatches) {
+      <div class="empty-filter full" role="status" data-usage-empty-filter>
+        <p class="empty-title">{{ tr('Nothing matches these filters') }}</p>
+        <p class="quiet">
+          {{
+            tr(
+              'No turn of {0} finished {1}. Pick other golems, another type or a longer period.',
+              filterSummary(),
+              period() === 'all' ? tr('at any time') : tr('in the last {0}', periodLabel())
+            )
+          }}
+        </p>
+        <button type="button" class="show-all" (click)="clearFilter()">
+          {{ tr('Clear filters') }}
+        </button>
+      </div>
+      <fauve-usage-golem-filter
+        class="panel"
+        [choices]="golemChoices()"
+        (toggled)="toggleGolem($event)"
+        (all)="allGolems()"
+      />
+    } @else if (sum.turns === 0) {
+      <p class="quiet full">{{ tr('No golem turn finished in this period.') }}</p>
+    } @else {
+      <fauve-usage-timeline
+        class="panel timeline"
+        [hourly]="hours()"
+        [period]="period()"
+        [from]="report()?.from ?? null"
+        [now]="now()"
+      />
+      <fauve-usage-composition class="panel mix" [totals]="sum" />
+      <fauve-usage-heatmap class="panel" [hourly]="hours()" />
+      <fauve-usage-ranking
+        class="panel"
+        [heading]="tr('By provider')"
+        [rows]="providerRows()"
+        [providers]="true"
+        [stacked]="true"
+      />
+      <fauve-usage-ranking
+        class="panel"
+        [heading]="tr('Chats, sessions and routines')"
+        [rows]="kindRows()"
+        [stacked]="true"
+      />
+      <fauve-usage-golem-filter
+        class="panel"
+        [choices]="golemChoices()"
+        (toggled)="toggleGolem($event)"
+        (all)="allGolems()"
+      />
+      <fauve-usage-ranking
+        class="panel costs"
+        [heading]="tr('Costliest sessions')"
+        [rows]="topRows()"
+      />
+    }
+  </div>
+} @else {
+  <p class="quiet">{{ tr('Reading usage…') }}</p>
+}
+
+@if (!forbidden()) {
+  <section class="today" aria-labelledby="usage-today-title">
+    <div class="list-head">
+      <div class="title-line">
+        <h3 class="group" id="usage-today-title">{{ tr('Today’s sessions') }}</h3>
+        <span class="quiet count" data-usage-today-count>{{ todayCount() }}</span>
+        <button type="button" class="show-all" data-usage-show-all (click)="openAll()">
+          {{ tr('Show all sessions') }}
+        </button>
+      </div>
+      <div class="sorts" role="group" [attr.aria-label]="tr('Sort sessions by')">
+        @for (option of sorts; track option.key) {
+          <button
+            type="button"
+            [class.active]="sort().key === option.key"
+            [attr.aria-pressed]="sort().key === option.key"
+            (click)="sortBy(option.key)"
+          >
+            {{ option.label }}<span class="arrow" aria-hidden="true">{{ arrow(option.key) }}</span>
+          </button>
+        }
+      </div>
+    </div>
+    @if (todayError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+    @let page = today();
+    <div
+      class="sessions"
+      role="list"
+      [attr.aria-label]="tr('Today’s sessions')"
+      data-usage-sessions
+      [class.busy]="todayLoading()"
+    >
+      @for (row of page?.sessions ?? []; track row.botId + row.key) {
+        <fauve-usage-session-entry
+          [session]="row"
+          [open]="expanded() === rowId(row)"
+          [periodTotal]="null"
+          (toggled)="toggle(row)"
+          (closed)="collapse()"
+        />
+      } @empty {
+        <p class="quiet empty">
+          {{
+            page === null
+              ? tr('Reading today’s sessions…')
+              : filtered()
+                ? tr('No session of these filters ran today.')
+                : tr('No session ran today.')
+          }}
+        </p>
+      }
+    </div>
+    @if (page !== null && page.total > page.sessions.length) {
+      <p class="quiet more">
+        {{
+          tr(
+            'The first {0} of {1} sessions today. Show all sessions lists every one.',
+            page.sessions.length,
+            page.total.toLocaleString(locale())
+          )
+        }}
+      </p>
+    }
+  </section>
+}
+
+@if (showAll()) {
+  <fauve-usage-sessions-dialog
+    [period]="period()"
+    [filter]="filter()"
+    [periodLabel]="periodLabel()"
+    [golems]="golems()"
+    [providers]="providers()"
+    [periodTotal]="totals()?.totalTokens ?? null"
+    [initialSort]="sort()"
+    (closed)="closeAll()"
+  />
+}

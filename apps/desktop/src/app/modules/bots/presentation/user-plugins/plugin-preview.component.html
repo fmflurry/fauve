@@ -1,0 +1,18 @@
+@let m = manifest();
+<section>
+  <div class="bar">
+    <strong>{{ m.name }}</strong>
+    <small>{{ tr('Interactive preview') }}</small>
+  </div>
+  <p>{{ m.description }}</p>
+  <fauve-plugin-panel [plugin]="panel()" [demo]="true" (simulated)="tryAction($event)" />
+  @if (changed()) {
+    <button class="reset" (click)="reset()">{{ tr('Reset') }}</button>
+  }
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  <small>{{
+    tr('{0}This sample record will not be saved.', m.actions.length ? tr('Try the buttons. ') : '')
+  }}</small>
+</section>

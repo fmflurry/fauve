@@ -1,0 +1,640 @@
+<div
+  class="backdrop"
+  aria-hidden="true"
+  (mousedown)="$event.preventDefault()"
+  (click)="onBackdrop()"
+></div>
+<div
+  class="card-dialog"
+  role="dialog"
+  tabindex="-1"
+  aria-modal="true"
+  [attr.aria-labelledby]="id + '-title'"
+  [style.--lit]="light()"
+  (keydown.escape)="onEscape($event)"
+  (keydown)="trap($event)"
+  (paste)="onPaste($event)"
+>
+  <header>
+    <div class="heading">
+      <div class="meta">
+        <span [class]="'status ' + (creating() ? newColumn() : card().column)">
+          <span class="dot" aria-hidden="true"></span>{{ columnLabel() }}
+        </span>
+        @let shownPriority = creating() ? priority() : card().priority;
+        @if (shownPriority !== 'normal') {
+          <span [class]="'priority ' + shownPriority">{{ shownPriority }}</span>
+        }
+        @for (tag of tags(); track tag) {
+          <fauve-tag-sigil [tag]="tag" />
+        }
+        @if (card().runCount > 0) {
+          <span class="runs">{{
+            tr('Run {0} {1}', card().runCount, card().runCount === 1 ? tr('time') : tr('times'))
+          }}</span>
+        }
+      </div>
+      <h2 #heading tabindex="-1" [id]="id + '-title'">
+        {{ creating() ? tr('New card') : card().title }}
+      </h2>
+    </div>
+    <button type="button" class="icon" [attr.aria-label]="tr('Close card')" (click)="close()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" />
+      </svg>
+    </button>
+  </header>
+
+  <div class="body">
+    <div class="main">
+      @if (!creating()) {
+        <section class="run" [attr.aria-label]="tr('Run')">
+          @switch (card().column) {
+            @case ('running') {
+              @if (card().lastRun?.checkoutQueued) {
+                <p role="status">
+                  {{
+                    tr('Waiting for the worktree. Coder will start automatically when it is free.')
+                  }}
+                </p>
+              } @else if (card().lastRun?.waitingFor; as waitingFor) {
+                <p role="status">
+                  {{ tr('{0} started work that is still going:', golemName(card().golemId)) }}
+                  <strong class="waiting-for">{{ waitingFor }}</strong>
+                </p>
+                <p class="quiet">
+                  {{
+                    tr(
+                      'The card moves to Review once it is done, such as when its pull request is open. {0} checks on it every few minutes.',
+                      golemName(card().golemId)
+                    )
+                  }}
+                </p>
+              } @else {
+                <p role="status">
+                  {{ tr('{0} is working on this card.', golemName(card().golemId)) }}
+                </p>
+              }
+              <div class="actions">
+                <button type="button" (click)="stopped.emit()">
+                  {{
+                    card().lastRun?.waitingFor || card().lastRun?.checkoutQueued
+                      ? tr('Stop waiting')
+                      : tr('Stop')
+                  }}
+                </button>
+                @if (card().golemId; as golem) {
+                  <button type="button" (click)="chat.emit(golem)">
+                    {{ tr('Follow in the chat') }}
+                  </button>
+                }
+              </div>
+              @if (
+                sendMessage() !== null &&
+                !card().lastRun?.waitingFor &&
+                !card().lastRun?.checkoutQueued
+              ) {
+                <form class="feedback message" (submit)="sendToGolem($event)">
+                  <label>
+                    {{ tr('Message {0}', golemName(card().golemId)) }}
+                    <textarea
+                      rows="3"
+                      [value]="message()"
+                      (input)="onMessage($event)"
+                      [maxLength]="messageMaxLength"
+                      [attr.aria-busy]="sending()"
+                      [placeholder]="tr('It reaches the golem in this run')"
+                    ></textarea>
+                  </label>
+                  <button type="submit" [disabled]="sending() || message().trim().length === 0">
+                    {{ sending() ? tr('Sending…') : tr('Send') }}
+                  </button>
+                  <p class="quiet sent" role="status">
+                    {{ messageNote()?.sent === true ? messageNote()?.text : '' }}
+                  </p>
+                  @if (messageNote(); as note) {
+                    @if (!note.sent) {
+                      <p class="problem" role="alert">{{ note.text }}</p>
+                    }
+                  }
+                </form>
+              }
+            }
+            @case ('review') {
+              @if (awaitingMerge()) {
+                <p role="status">
+                  {{
+                    tr(
+                      'Waiting for GitHub to confirm all merges. This card will move to Done automatically.'
+                    )
+                  }}
+                </p>
+              } @else {
+                <p>
+                  {{
+                    tr('{0} finished. Approve it, or ask for changes.', golemName(card().golemId))
+                  }}
+                </p>
+              }
+              <div class="actions">
+                <button type="button" class="primary" (click)="approved.emit()">
+                  {{ awaitingMerge() ? tr('Move to Done') : tr('Approve') }}
+                </button>
+                @if (card().golemId; as golem) {
+                  <button type="button" (click)="chat.emit(golem)">
+                    {{ tr('Open the chat') }}
+                  </button>
+                }
+              </div>
+            }
+            @default {
+              @if (card().column === 'failed' && card().lastRun?.error; as problem) {
+                <p class="problem" role="alert">{{ problem }}</p>
+              }
+              @if (runBlocker(); as blocker) {
+                <p class="quiet">{{ blocker }}</p>
+              }
+              <div class="actions">
+                <button
+                  type="button"
+                  class="primary"
+                  [disabled]="runBlocker() !== null"
+                  (click)="ran.emit(null)"
+                >
+                  {{ card().runCount === 0 ? tr('Run') : tr('Run again') }}
+                </button>
+              </div>
+            }
+          }
+          @if (card().pullRequests; as pulls) {
+            @if (pulls.length) {
+              <fauve-board-pull-requests
+                [references]="pulls"
+                [repository]="board()?.pullRequestRepo"
+                [checkedOut]="card().checkedOut"
+              />
+            }
+          }
+          @if (card().lastRun?.result; as result) {
+            <details class="result" [open]="card().column === 'review'">
+              <summary>{{ tr('Last report') }}</summary>
+              <div
+                class="rich"
+                [innerHTML]="result | markdown"
+                (click)="onReportClick($event)"
+                (keydown.enter)="onReportClick($event)"
+              ></div>
+            </details>
+          }
+          @if (card().column === 'review') {
+            <form class="feedback" (submit)="askChanges($event)">
+              <label>
+                {{ tr('Ask for changes') }}
+                <textarea
+                  rows="3"
+                  [value]="feedback()"
+                  (input)="onFeedback($event)"
+                  [maxLength]="feedbackMaxLength"
+                  [placeholder]="tr('What to change, and why')"
+                ></textarea>
+              </label>
+              <button type="submit" [disabled]="feedback().trim().length === 0">
+                {{ tr('Send back') }}
+              </button>
+            </form>
+          }
+        </section>
+      }
+
+      <form class="edit" [id]="id + '-edit'" (submit)="save($event)">
+        <label>
+          {{ tr('Title') }}
+          <input
+            [value]="title()"
+            (input)="onTitle($event)"
+            [maxLength]="titleMaxLength"
+            [disabled]="card().column === 'running'"
+            [placeholder]="creating() ? tr('What this card is about') : ''"
+            autocomplete="off"
+          />
+        </label>
+        <div class="task-field">
+          <div class="task-head">
+            <label class="task-label" [for]="id + '-work-item'">{{
+              tr('Work item URL (optional)')
+            }}</label>
+            @if (validLink(); as link) {
+              <a
+                class="work-item"
+                [href]="link"
+                target="_blank"
+                rel="noopener noreferrer"
+                (click)="onReportClick($event)"
+                >{{ tr('Open work item ↗') }}</a
+              >
+            }
+          </div>
+          <input
+            type="url"
+            [id]="id + '-work-item'"
+            [value]="workItemUrl()"
+            (input)="onWorkItem($event)"
+            [disabled]="card().column === 'running'"
+            [attr.aria-invalid]="invalidLink()"
+            placeholder="https://dev.azure.com/…/_workitems/edit/123"
+            autocomplete="off"
+          />
+          @if (card().workItemUrl && workItemUrl() === card().workItemUrl) {
+            @if (missingFields(); as fields) {
+              <span class="problem" role="alert">{{
+                tr(
+                  'Azure DevOps requires {0}. Fill in the work item or set defaults in Edit board.',
+                  fields
+                )
+              }}</span>
+            }
+            @switch (card().workItemSync) {
+              @case ('unsupported') {
+                <span class="problem" role="alert">{{
+                  tr(
+                    'Check the work item in Azure DevOps. Its current state has no automatic transition.'
+                  )
+                }}</span>
+              }
+              @case ('retry') {
+                <span class="problem" role="alert">{{
+                  tr(
+                    'Azure DevOps could not confirm the work item state. The gateway will retry in five minutes.'
+                  )
+                }}</span>
+              }
+              @case ('merge') {
+                <span class="problem" role="status">{{
+                  tr(
+                    'The work item will wait for confirmation that all linked pull requests have merged.'
+                  )
+                }}</span>
+              }
+              @case ('shared') {
+                <span class="problem" role="status">{{
+                  tr('Another card linked to this work item is still in progress.')
+                }}</span>
+              }
+              @case ('project') {
+                <span class="problem" role="alert">{{
+                  tr(
+                    'To sync the state, use a work item link from this board’s Azure DevOps project.'
+                  )
+                }}</span>
+              }
+            }
+          }
+          @if (card().workItemReview; as review) {
+            @if (checkingWorkItem(review)) {
+              <span role="status">{{ tr('Checking the work item hierarchy…') }}</span>
+            } @else {
+              <span class="problem" role="alert">{{ tr('Decision needed · {0}', review) }}</span>
+              @if (
+                board()?.azureProjectUrl && !workItemUrl().trim() && card().column !== 'running'
+              ) {
+                <span class="task-label">{{
+                  tr(
+                    'Paste an existing URL above, or choose both fields to create a child on Save.'
+                  )
+                }}</span>
+                <div class="task-head">
+                  <select
+                    [attr.aria-label]="tr('Work item type')"
+                    [value]="childType()"
+                    (change)="setChoice($event, 'type')"
+                  >
+                    <option value="">{{ tr('Work item type') }}</option>
+                    @for (type of workItemTypes; track type) {
+                      <option [value]="type">{{ type }}</option>
+                    }
+                  </select>
+                  <input
+                    [attr.aria-label]="tr('Parent ID')"
+                    [placeholder]="tr('Parent ID')"
+                    type="number"
+                    min="1"
+                    [value]="parentId()"
+                    (input)="setChoice($event, 'parent')"
+                  />
+                </div>
+              }
+            }
+          } @else if (creating() && !workItemUrl()) {
+            <span class="task-label">{{
+              tr(
+                'Each card gets its own work item. If the project or parent is unclear, you’ll be asked to decide.'
+              )
+            }}</span>
+          }
+          @if (invalidLink()) {
+            <span class="problem" role="alert">{{
+              tr('Enter a valid HTTP or HTTPS link without credentials.')
+            }}</span>
+          }
+        </div>
+        <div class="task-field">
+          <div class="task-head">
+            <span class="task-label" [id]="id + '-task'">{{ tr('Task') }}</span>
+            @if (taskToggle()) {
+              <button type="button" class="task-toggle" (click)="toggleTaskPreview()">
+                {{ taskPreview() ? tr('Edit') : tr('Preview') }}
+              </button>
+            }
+          </div>
+          @if (description().length > descriptionMaxLength) {
+            <span class="quiet" role="status">
+              @if (taskTooLong()) {
+                {{
+                  tr('Shorten the task to {0} characters to save your edits.', descriptionMaxLength)
+                }}
+              } @else {
+                {{
+                  tr(
+                    'The full task is preserved. You can change other fields without shortening it. Edited tasks have a {0} character limit.',
+                    descriptionMaxLength
+                  )
+                }}
+              }
+            </span>
+          }
+          @if (taskPreview()) {
+            <div
+              class="rich task-preview"
+              role="region"
+              [attr.aria-labelledby]="id + '-task'"
+              [innerHTML]="description() | markdown: [] : false"
+              (click)="onReportClick($event)"
+              (keydown.enter)="onReportClick($event)"
+            ></div>
+          } @else {
+            <textarea
+              #taskField
+              rows="10"
+              [attr.aria-labelledby]="id + '-task'"
+              [value]="description()"
+              (input)="onDescription($event)"
+              [maxLength]="descriptionMaxLength"
+              [disabled]="card().column === 'running'"
+              [placeholder]="tr('What the golem should do, and how it knows it is done')"
+            ></textarea>
+          }
+        </div>
+      </form>
+      <fauve-card-files
+        [saved]="keptFiles()"
+        [pending]="pendingFiles()"
+        [disabled]="card().column === 'running'"
+        (picked)="onFilesPicked($event)"
+        (removeSaved)="onRemoveSaved($event)"
+        (removePending)="onRemovePending($event)"
+      />
+      @if (fileProblem(); as problem) {
+        <p class="problem" role="alert">{{ problem }}</p>
+      }
+    </div>
+
+    <aside class="side" [attr.aria-label]="tr('Card details')">
+      <div class="field">
+        <span class="field-label" aria-hidden="true">{{ tr('Tags') }}</span>
+        <!-- A tray for each card, for no half-typed tag to go from one to the next. -->
+        @for (cardId of [card().id]; track cardId) {
+          <fauve-tag-tray
+            [tags]="tags()"
+            [onBoard]="onBoard()"
+            [disabled]="card().column === 'running'"
+            (changed)="onTags($event)"
+          />
+        }
+      </div>
+      <div class="field">
+        <span class="field-label" aria-hidden="true">Golem</span>
+        <fauve-combobox
+          name="Golem"
+          [searchable]="true"
+          [placeholder]="tr('Search golems')"
+          [options]="golemOptions()"
+          [value]="golemId()"
+          [disabled]="card().column === 'running'"
+          (picked)="onGolem($event)"
+        />
+      </div>
+      <div class="field">
+        <span class="field-label" aria-hidden="true">{{ tr('Priority') }}</span>
+        <fauve-combobox
+          [name]="tr('Priority')"
+          [options]="priorityOptions"
+          [value]="priority()"
+          [disabled]="card().column === 'running'"
+          (picked)="onPriority($event)"
+        />
+      </div>
+      @if (creating()) {
+        <div class="field">
+          <span class="field-label" aria-hidden="true">{{ tr('Column') }}</span>
+          <fauve-combobox
+            [name]="tr('Column')"
+            [options]="newColumnOptions"
+            [value]="newColumn()"
+            (picked)="onNewColumn($event)"
+          />
+        </div>
+      } @else if (card().column !== 'running') {
+        <section class="move" [attr.aria-label]="tr('Move')">
+          <span class="field-label" aria-hidden="true">{{ tr('Column') }}</span>
+          <div class="move-row">
+            <fauve-combobox
+              [name]="tr('Column')"
+              [options]="columnOptions"
+              [value]="targetColumn() ?? card().column"
+              (picked)="onColumn($event)"
+            />
+            <button type="button" [disabled]="targetColumn() === null" (click)="moveToColumn()">
+              {{ tr('Move') }}
+            </button>
+          </div>
+          <div class="move-row">
+            <button type="button" [disabled]="place().index <= 0" (click)="step(-1)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+              {{ tr('Move up') }}
+            </button>
+            <button
+              type="button"
+              [disabled]="place().index < 0 || place().index >= place().last"
+              (click)="step(1)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+              {{ tr('Move down') }}
+            </button>
+          </div>
+        </section>
+      }
+      <section class="waits" [attr.aria-label]="tr('Waits for')">
+        <span class="field-label" aria-hidden="true">{{ tr('Waits for') }}</span>
+        @if (card().dependenciesInvalid) {
+          <p role="status">
+            {{ tr('Some dependencies could not be read. Check the list before saving it.') }}
+          </p>
+          <label>
+            <input
+              #reviewed
+              type="checkbox"
+              [checked]="dependenciesReviewed()"
+              (change)="dependenciesReviewed.set(reviewed.checked); dirty.set(true)"
+            />
+            {{ tr('Replace the saved dependencies with this list') }}
+          </label>
+        }
+        @if (waited().length > 0) {
+          <ul class="wait-list">
+            @for (wait of waited(); track wait.id) {
+              <li class="wait" [class.off]="wait.state !== 'open'" [title]="wait.title">
+                @if (wait.column !== null) {
+                  <span [class]="'status ' + wait.column">
+                    <span class="dot" aria-hidden="true"></span>
+                  </span>
+                }
+                <span class="wait-title">{{ wait.title }}</span>
+                @if (wait.state === 'done') {
+                  <span class="wait-state">Done</span>
+                } @else if (wait.state === 'archived') {
+                  <span class="wait-state">{{ tr('Archived') }}</span>
+                }
+                <button
+                  type="button"
+                  class="remove"
+                  [attr.aria-label]="tr('Stop waiting for {0}', wait.title)"
+                  [title]="tr('Stop waiting for {0}', wait.title)"
+                  [disabled]="card().column === 'running'"
+                  (click)="onRemoveWait(wait.id)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="quiet">{{ tr('Nothing') }}</p>
+        }
+        <button
+          type="button"
+          class="choose"
+          [disabled]="card().column === 'running'"
+          (click)="picking.set(true)"
+        >
+          {{ tr('Choose cards…') }}
+        </button>
+      </section>
+      @if (!creating()) {
+        <section class="sketches" [attr.aria-label]="tr('Sketches')">
+          <span class="field-label" aria-hidden="true">{{ tr('Sketches') }}</span>
+          @if (sketches().length > 0) {
+            <ul class="sketch-list">
+              @for (sketch of sketches(); track sketch.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="sketch-link"
+                    [disabled]="hasEdits()"
+                    (click)="sketchOpened.emit(sketch.id)"
+                  >
+                    {{ sketch.title }}
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="quiet">{{ tr('No sketch on this card.') }}</p>
+          }
+          <button type="button" [disabled]="hasEdits()" (click)="sketchAdded.emit()">
+            {{ tr('New sketch') }}
+          </button>
+          @if (hasEdits()) {
+            <p class="quiet">{{ tr('Save the card to open a sketch.') }}</p>
+          }
+        </section>
+        <section class="channel" [attr.aria-label]="tr('Channel')">
+          <span class="field-label" aria-hidden="true">{{ tr('Channel') }}</span>
+          @if (channel(); as linked) {
+            <button type="button" class="chip" (click)="channelOpened.emit(linked.id)">
+              @if (linked.running) {
+                <span class="running-dot" aria-hidden="true"></span>
+              }
+              {{ tr('Open channel') }}
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="chip"
+              [disabled]="card().golemId === null || hasEdits()"
+              (click)="channelStarted.emit()"
+            >
+              {{ tr('Start channel') }}
+            </button>
+            @if (card().golemId === null) {
+              <p class="quiet">{{ tr('Pick a golem and save to start a channel.') }}</p>
+            }
+          }
+        </section>
+      }
+    </aside>
+  </div>
+
+  <footer>
+    @if (!creating()) {
+      <button type="button" [disabled]="card().column === 'running'" (click)="archived.emit()">
+        {{ tr('Archive|action') }}
+      </button>
+      <button
+        type="button"
+        class="danger"
+        [disabled]="card().column === 'running'"
+        (click)="confirming.set(true)"
+      >
+        {{ tr('Delete…') }}
+      </button>
+    }
+    <span class="unsaved" role="status">{{
+      dirty() ? tr('Unsaved changes') : hasEdits() ? tr('Tags save on close') : ''
+    }}</span>
+    <button
+      type="submit"
+      class="primary"
+      [attr.form]="id + '-edit'"
+      [disabled]="
+        card().column === 'running' ||
+        choice()?.success === false ||
+        card().workItemReview === 'creating' ||
+        invalidLink() ||
+        taskTooLong() ||
+        title().trim().length === 0
+      "
+    >
+      {{ creating() ? tr('Add card') : tr('Save') }}
+    </button>
+  </footer>
+</div>
+@if (picking()) {
+  <fauve-waits-for-picker
+    [cardTitle]="title().trim() || (creating() ? 'New card' : card().title)"
+    [choices]="waitOptions()"
+    [selected]="dependsOn()"
+    (applied)="onWaitsPicked($event)"
+    (cancelled)="picking.set(false)"
+  />
+}
+@if (confirming()) {
+  <fauve-confirm-dialog
+    [heading]="tr('Delete {0}?', card().title)"
+    [body]="tr('Cards that wait for it stop waiting. This cannot be undone.')"
+    [confirmLabel]="tr('Delete card')"
+    (confirmed)="confirming.set(false); removed.emit()"
+    (cancelled)="confirming.set(false)"
+  />
+}

@@ -1,0 +1,123 @@
+/* What lights the stone, and where from. One light a stone. */
+:host::before,
+:host::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* A tag shines from its slot, down over the stone and a little past its edge. */
+:host([data-light='tag']) {
+  --halo: -0.35rem -0.35rem 1.1rem -0.5rem color-mix(in srgb, var(--lit) 60%, transparent);
+}
+
+:host([data-light='tag'])::before {
+  background: radial-gradient(
+    11rem 4.6rem at 2.4rem 0.9rem,
+    color-mix(in srgb, var(--lit) 28%, transparent),
+    color-mix(in srgb, var(--lit) 12%, transparent) 42%,
+    transparent
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--lit) 75%, transparent),
+    inset 1px 0 0 color-mix(in srgb, var(--lit) 40%, transparent);
+  mask: linear-gradient(112deg, #000 18%, transparent 62%);
+}
+
+/* On ice: no light left in the stone, which goes cold and dull, with frost along its edge. */
+:host([data-light='frozen']) {
+  --face: color-mix(in srgb, var(--lit) 5%, color-mix(in srgb, var(--bg-raised) 30%, var(--bg)));
+  --quiet: color-mix(in srgb, var(--muted) 60%, var(--ink));
+  --glow: 0rem;
+}
+
+:host([data-light='frozen'])::after {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--lit) 10%, transparent),
+    inset 0 0 1rem -0.3rem color-mix(in srgb, var(--lit) 14%, transparent);
+}
+
+:host([data-light='frozen']) .card-title {
+  color: color-mix(in srgb, var(--lit) 18%, var(--quiet));
+  font-weight: 450;
+}
+
+:host([data-light='frozen']) fauve-golem-portrait {
+  opacity: 0.6;
+}
+
+/* At work: the golem lights its own stone, from where it stands. */
+:host([data-light='golem']) {
+  --halo: 0 0.2rem 1.2rem -0.45rem color-mix(in srgb, var(--lit) 60%, transparent);
+  --quiet: color-mix(in srgb, var(--muted) 15%, var(--ink));
+  cursor: pointer;
+}
+
+:host([data-light='golem'])::before {
+  background: radial-gradient(
+    95% 8rem at 1.6rem calc(100% - 1.4rem),
+    color-mix(in srgb, var(--lit) 38%, transparent),
+    color-mix(in srgb, var(--lit) 11%, transparent) 17%,
+    transparent
+  );
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--lit) 45%, transparent);
+  animation: breathe 3.4s ease-in-out infinite;
+}
+
+:host([data-light='golem']) .state {
+  color: color-mix(in srgb, var(--lit) 40%, var(--ink));
+}
+
+/* For the owner to look at: lit all along its foot, and still. */
+:host([data-light='review']) {
+  --halo: 0 0.3rem 1.2rem -0.45rem color-mix(in srgb, var(--lit) 65%, transparent);
+}
+
+:host([data-light='review'])::before {
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--lit) 30%, transparent),
+    color-mix(in srgb, var(--lit) 12%, transparent) 1rem,
+    transparent 75%
+  );
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--lit) 70%, transparent);
+}
+
+/* Cracked, with the light coming through. */
+:host([data-light='failed'])::before {
+  inset: 0 0 auto auto;
+  width: 5.5rem;
+  height: 4.25rem;
+  background: var(--lit);
+  filter: drop-shadow(0 0 0.3rem var(--lit));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 68' fill='none' stroke='%23000' stroke-linejoin='bevel'%3E%3Cpath d='M62 0L66 13 56 21 63 34 51 42 55 53' stroke-width='1.7'/%3E%3Cpath d='M63 34L76 40 88 37M56 21L42 24 34 18M66 13L78 15' stroke-width='1'/%3E%3C/svg%3E")
+    100% 0 / contain no-repeat;
+  opacity: 0.75;
+}
+
+:host([data-light='failed'])::after {
+  background: radial-gradient(
+    6rem 5rem at calc(100% - 1.7rem) 0.6rem,
+    color-mix(in srgb, var(--lit) 22%, transparent),
+    transparent
+  );
+}
+
+:host([data-light='failed']) .card-title {
+  padding-right: 1.8rem;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host([data-light='golem'])::before {
+    animation: none;
+  }
+}

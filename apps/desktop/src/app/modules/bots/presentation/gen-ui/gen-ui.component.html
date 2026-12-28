@@ -1,0 +1,437 @@
+<section class="gen-ui" [attr.aria-label]="spec().title ?? tr('Interactive answer')">
+  <fieldset class="ui-frame" [disabled]="draft()">
+    <ng-container *ngTemplateOutlet="nodes; context: { $implicit: spec().nodes, scope: scope() }" />
+  </fieldset>
+  @if (secretError(); as error) {
+    <p class="ui-secret-error" role="alert">{{ error }}</p>
+  }
+</section>
+
+<ng-template #nodes let-children let-scope="scope">
+  @for (node of children; track $index) {
+    @if (shown(node, scope)) {
+      @switch (node.type) {
+        @case ('row') {
+          <div
+            class="ui-row"
+            [class.nowrap]="node.props['wrap'] === false"
+            [style.gap]="gap(node, scope)"
+            [style.align-items]="align(node, scope)"
+          >
+            <ng-container
+              *ngTemplateOutlet="nodes; context: { $implicit: node.children, scope: scope }"
+            />
+          </div>
+        }
+        @case ('column') {
+          <div
+            class="ui-column"
+            [style.gap]="gap(node, scope)"
+            [style.align-items]="align(node, scope)"
+          >
+            <ng-container
+              *ngTemplateOutlet="nodes; context: { $implicit: node.children, scope: scope }"
+            />
+          </div>
+        }
+        @case ('grid') {
+          <div
+            class="ui-grid"
+            [style.gap]="gap(node, scope)"
+            [style.grid-template-columns]="gridColumns(node, scope)"
+          >
+            <ng-container
+              *ngTemplateOutlet="nodes; context: { $implicit: node.children, scope: scope }"
+            />
+          </div>
+        }
+        @case ('box') {
+          <div class="ui-card" [class]="tone(node, scope)">
+            @if (text(node, 'title', scope); as title) {
+              <p class="ui-card-title">{{ title }}</p>
+            }
+            @if (text(node, 'subtitle', scope); as subtitle) {
+              <p class="ui-muted">{{ subtitle }}</p>
+            }
+            <ng-container
+              *ngTemplateOutlet="nodes; context: { $implicit: node.children, scope: scope }"
+            />
+          </div>
+        }
+        @case ('each') {
+          @for (item of list(node, 'items', scope); track $index) {
+            <ng-container
+              *ngTemplateOutlet="
+                nodes;
+                context: { $implicit: node.children, scope: itemScope(scope, item, $index) }
+              "
+            />
+          }
+        }
+        @case ('title') {
+          <p
+            class="ui-heading"
+            role="heading"
+            [attr.aria-level]="headingLevel(node, scope)"
+            [class]="sizeClass(node, scope)"
+          >
+            {{ text(node, 'text', scope) }}
+          </p>
+        }
+        @case ('text') {
+          <div
+            class="rich ui-text"
+            [class]="tone(node, scope) + ' ' + sizeClass(node, scope)"
+            [innerHTML]="text(node, 'text', scope) | markdown"
+            (click)="onTextClick($event)"
+          ></div>
+        }
+        @case ('stat') {
+          <div class="ui-stat" [class]="tone(node, scope)">
+            <span class="ui-muted">{{ text(node, 'label', scope) }}</span>
+            <strong>{{ text(node, 'value', scope) }}</strong>
+            @if (text(node, 'hint', scope); as hint) {
+              <span class="ui-muted">{{ hint }}</span>
+            }
+          </div>
+        }
+        @case ('badge') {
+          <span class="ui-badge" [class]="tone(node, scope)">{{ text(node, 'text', scope) }}</span>
+        }
+        @case ('divider') {
+          <hr class="ui-divider" />
+        }
+        @case ('slider') {
+          <label class="ui-field">
+            <span class="ui-field-head">
+              <span>{{ text(node, 'label', scope) }}</span>
+              <output
+                >{{ display(boundNumber(node, scope)) }}{{ text(node, 'unit', scope) }}</output
+              >
+            </span>
+            <input
+              type="range"
+              [min]="num(node, 'min', scope, 0)"
+              [max]="num(node, 'max', scope, 100)"
+              [step]="num(node, 'step', scope, 1)"
+              [value]="boundNumber(node, scope)"
+              (input)="onNumber(node, $event)"
+            />
+          </label>
+        }
+        @case ('number') {
+          <label class="ui-field">
+            <span>{{ text(node, 'label', scope) }}</span>
+            <input
+              type="number"
+              [min]="num(node, 'min', scope, -1e15)"
+              [max]="num(node, 'max', scope, 1e15)"
+              [step]="num(node, 'step', scope, 1)"
+              [value]="typedNumber(node)"
+              (input)="onNumber(node, $event)"
+            />
+          </label>
+        }
+        @case ('input') {
+          <label class="ui-field">
+            <span>{{ text(node, 'label', scope) }}</span>
+            @if (secretName(node); as secret) {
+              @let kind = secretKind(secret);
+              @let invalid = invalidSecrets().includes(secret);
+              <span class="ui-secret-line">
+                <input
+                  class="ui-secret"
+                  [class.ui-secret-masked]="secretType(secret) === 'password'"
+                  [type]="secretType(secret)"
+                  [attr.inputmode]="kind === 'email' ? 'email' : null"
+                  [attr.autocomplete]="kind === 'email' ? 'email' : 'off'"
+                  autocapitalize="off"
+                  autocorrect="off"
+                  spellcheck="false"
+                  data-1p-ignore
+                  data-lpignore="true"
+                  [attr.maxlength]="maxLength"
+                  [attr.data-secret]="secret"
+                  [attr.data-kind]="kind"
+                  [attr.aria-label]="text(node, 'label', scope)"
+                  [attr.aria-invalid]="invalid ? 'true' : null"
+                  [attr.aria-describedby]="invalid ? 'ui-secret-invalid-' + secret : null"
+                  [placeholder]="text(node, 'placeholder', scope)"
+                  [value]="secretValue(secret)"
+                  [disabled]="draft() || storingSecrets()"
+                  (input)="onSecret(node, secret, $event)"
+                  (blur)="checkSecret(secret)"
+                />
+                @if (kind === 'password') {
+                  <button
+                    type="button"
+                    class="ui-secret-eye"
+                    [attr.aria-pressed]="secretType(secret) === 'text'"
+                    [attr.aria-label]="secretType(secret) === 'text' ? tr('Hide') : tr('Show')"
+                    [title]="secretType(secret) === 'text' ? tr('Hide') : tr('Show')"
+                    [disabled]="draft() || storingSecrets()"
+                    (click)="$event.preventDefault(); toggleReveal(secret)"
+                  >
+                    {{ secretType(secret) === 'text' ? '🙈' : '👁' }}
+                  </button>
+                }
+              </span>
+              @if (invalid) {
+                <small
+                  class="ui-secret-invalid"
+                  role="alert"
+                  [id]="'ui-secret-invalid-' + secret"
+                  >{{
+                    tr(
+                      'This does not look like an email address (it needs an @ and a domain such as example.com).'
+                    )
+                  }}</small
+                >
+              }
+              <small
+                class="ui-secret-host"
+                [class.ui-secret-host-none]="secretUnbound(secret)"
+                [class.ui-secret-computer]="secretOnComputer(secret)"
+                >{{ secretOnComputer(secret) ? '🖥️' : '🌐' }} {{ secretTarget(secret) }}</small
+              >
+              @if (storedSecrets().includes(secret)) {
+                <small class="ui-secret-note" role="status">
+                  {{ tr("🔒 Stored in this golem's vault as {0}", secret) }}
+                </small>
+              } @else {
+                <small class="ui-secret-note">{{
+                  tr('🔒 Kept in the vault as {0}, never in chat', secret)
+                }}</small>
+              }
+            } @else if (flag(node, 'multiline', scope)) {
+              <textarea
+                rows="3"
+                [attr.maxlength]="maxLength"
+                [placeholder]="text(node, 'placeholder', scope)"
+                [value]="display(bound(node))"
+                (input)="onText(node, $event)"
+              ></textarea>
+            } @else {
+              <input
+                type="text"
+                [attr.maxlength]="maxLength"
+                [placeholder]="text(node, 'placeholder', scope)"
+                [value]="display(bound(node))"
+                (input)="onText(node, $event)"
+              />
+            }
+          </label>
+        }
+        @case ('toggle') {
+          <label class="ui-toggle">
+            <input
+              type="checkbox"
+              role="switch"
+              [checked]="bound(node) === true"
+              (change)="onToggle(node, $event)"
+            />
+            <span>{{ text(node, 'label', scope) }}</span>
+          </label>
+        }
+        @case ('select') {
+          @let choices = options(node, scope);
+          @let picked = pickedIndex(choices, bound(node));
+          <label class="ui-field">
+            <span>{{ text(node, 'label', scope) }}</span>
+            <select (change)="onSelect(node, choices, $event)">
+              @if (picked < 0) {
+                <option disabled hidden [selected]="true">{{ tr('Choose…') }}</option>
+              }
+              @for (option of choices; track $index) {
+                <option [selected]="$index === picked">{{ option.label }}</option>
+              }
+            </select>
+          </label>
+        }
+        @case ('choice') {
+          <div class="ui-field" role="group" [attr.aria-label]="text(node, 'label', scope) || null">
+            @if (text(node, 'label', scope); as label) {
+              <span>{{ label }}</span>
+            }
+            <div class="ui-choices">
+              @for (option of options(node, scope); track $index) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="isPicked(node, option, scope)"
+                  (click)="pick(node, option, scope)"
+                >
+                  {{ option.label }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+        @case ('button') {
+          <button
+            type="button"
+            class="ui-button"
+            [class.primary]="text(node, 'tone', scope) === 'primary'"
+            [disabled]="flag(node, 'disabled', scope)"
+            (click)="act(node, scope)"
+          >
+            {{ copied() === node ? tr('Copied') : text(node, 'label', scope) }}
+          </button>
+        }
+        @case ('table') {
+          @let cols = columns(node, scope);
+          <div class="table-scroll">
+            <table class="ui-table">
+              @if (cols.length > 0) {
+                <thead>
+                  <tr>
+                    @for (column of cols; track $index) {
+                      <th scope="col">{{ column.label }}</th>
+                    }
+                  </tr>
+                </thead>
+              }
+              <tbody>
+                @for (row of list(node, 'rows', scope); track $index; let r = $index) {
+                  <tr>
+                    @for (column of cols; track $index) {
+                      <td>{{ cell(column, row, r, $index, scope) }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        @case ('chart') {
+          @let points = bars(node, scope);
+          @let unit = text(node, 'unit', scope);
+          @if (text(node, 'kind', scope) === 'line') {
+            <figure class="ui-line" role="img" [attr.aria-label]="chartSummary(points, unit)">
+              <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+                <polyline [attr.points]="linePoints(points)" />
+              </svg>
+              <figcaption>
+                <span>{{ points[0]?.label }}</span>
+                <span>{{ points.at(-1)?.label }}</span>
+              </figcaption>
+            </figure>
+          } @else {
+            <div class="ui-bars" role="img" [attr.aria-label]="chartSummary(points, unit)">
+              @for (point of points; track $index) {
+                <span class="ui-bar-label">{{ point.label }}</span>
+                <span class="ui-bar-track"
+                  ><span class="ui-bar" [style.width.%]="point.share * 100"></span
+                ></span>
+                <span class="ui-bar-value">{{ display(point.value) }}{{ unit }}</span>
+              }
+            </div>
+          }
+        }
+        @case ('map') {
+          <fauve-gen-ui-map
+            [data]="mapData(node, scope)"
+            (openLink)="openUrl($event.event, $event.url)"
+          />
+        }
+        @case ('browser') {
+          @if (botId(); as golem) {
+            @let browser = browserCard(node);
+            <fauve-gen-ui-browser
+              [botId]="golem"
+              [url]="browser.url"
+              [secrets]="browser.secrets"
+              [hosts]="browser.hosts"
+              [draft]="draft()"
+              [keepSecret]="keepSecret()"
+              (send)="send.emit($event)"
+            />
+          }
+        }
+        @case ('progress') {
+          @let bar = progress(node, scope);
+          <label class="ui-field">
+            <span>{{ text(node, 'label', scope) }}</span>
+            <progress [value]="bar.value" [max]="bar.max"></progress>
+          </label>
+        }
+        @case ('list') {
+          @let items = list(node, 'items', scope);
+          @if (flag(node, 'ordered', scope)) {
+            <ol class="ui-list">
+              @for (item of items; track $index) {
+                <li>
+                  {{
+                    node.props['item'] === undefined
+                      ? display(item)
+                      : text(node, 'item', itemScope(scope, item, $index))
+                  }}
+                </li>
+              }
+            </ol>
+          } @else {
+            <ul class="ui-list">
+              @for (item of items; track $index) {
+                <li>
+                  {{
+                    node.props['item'] === undefined
+                      ? display(item)
+                      : text(node, 'item', itemScope(scope, item, $index))
+                  }}
+                </li>
+              }
+            </ul>
+          }
+        }
+        @case ('image') {
+          @if (image(node, scope); as src) {
+            @if (imageOpen() !== null) {
+              <button
+                type="button"
+                class="ui-image-open"
+                [attr.aria-label]="tr('Open {0}', text(node, 'alt', scope) || tr('image'))"
+                (click)="openImage(node, scope)"
+              >
+                <img class="ui-image" [src]="src" [alt]="text(node, 'alt', scope)" />
+              </button>
+            } @else {
+              <img class="ui-image" [src]="src" [alt]="text(node, 'alt', scope)" />
+            }
+          } @else {
+            <p class="ui-muted ui-image-missing">{{ text(node, 'alt', scope) || tr('Image') }}</p>
+          }
+        }
+        @case ('youtube') {
+          @if (video(node, scope); as clip) {
+            <fauve-youtube-card [video]="clip" [title]="text(node, 'title', scope) || null" />
+          }
+        }
+        @case ('mail') {
+          @if (mailView(node); as mail) {
+            <fauve-gen-ui-mail [mail]="mail" />
+          }
+        }
+        @case ('link') {
+          @if (mail(node, scope); as links) {
+            <span class="ui-mail">
+              <a
+                class="ui-link ui-mail-open"
+                [href]="links.primary"
+                (click)="openUrl($event, links.primary)"
+                >{{ text(node, 'label', scope) || tr('Open the email') }}</a
+              >
+              @if (links.appleMail; as apple) {
+                <a class="ui-link ui-mail-apple" [href]="apple" (click)="openUrl($event, apple)"
+                  >Apple Mail</a
+                >
+              }
+            </span>
+          } @else if (url(node, scope); as href) {
+            <a class="ui-link" [href]="href" (click)="openUrl($event, href)">{{
+              text(node, 'label', scope) || href
+            }}</a>
+          }
+        }
+      }
+    }
+  }
+</ng-template>

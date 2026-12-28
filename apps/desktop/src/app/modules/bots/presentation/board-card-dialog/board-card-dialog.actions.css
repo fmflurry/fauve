@@ -1,0 +1,145 @@
+.move-row,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.move-row fauve-combobox {
+  flex: 1;
+  min-width: 0;
+}
+
+.move-row button {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.move-row fauve-combobox + button {
+  flex: none;
+}
+
+.move-row svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.task-field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.task-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.task-label {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.task-toggle {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+.task-preview {
+  max-height: 24rem;
+  overflow-y: auto;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 4.5rem;
+  line-height: 1.45;
+}
+
+footer {
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+
+.unsaved {
+  margin-left: auto;
+  color: var(--warn);
+  font-size: 0.82rem;
+}
+
+.quiet {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.problem {
+  overflow-wrap: anywhere;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.55rem;
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+  color: var(--red);
+  font-size: 0.85rem;
+}
+
+.result summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.result .rich {
+  margin-top: 0.5rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .unsaved {
+    order: -1;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .unsaved:empty {
+    display: none;
+  }
+
+  .actions button,
+  .move-row button,
+  .feedback button,
+  .sketches > button,
+  .waits > button,
+  .task-toggle,
+  .sketch-link {
+    min-height: 2.75rem;
+  }
+
+  .wait .remove {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .result summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+}

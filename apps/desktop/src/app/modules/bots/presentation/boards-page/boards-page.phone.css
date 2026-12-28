@@ -1,0 +1,146 @@
+@media (max-width: 700px) {
+  .phone-board[hidden] {
+    display: none;
+  }
+
+  /* Every lane on one line: its gem and what it holds, with its name below. */
+  .column-switch {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    margin: 0 calc(0.35rem - var(--side, 1rem));
+    padding: 0.35rem 0;
+    background: linear-gradient(var(--bg) 90%, transparent);
+  }
+
+  .tab {
+    display: grid;
+    gap: 0.2rem;
+    place-content: center;
+    justify-items: center;
+    min-width: 0;
+    min-height: 3.3rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.9rem 0.8rem 0.95rem 0.8rem;
+    background: none;
+    color: color-mix(in srgb, var(--muted) 78%, var(--text));
+    font-size: 0.68rem;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .held {
+    display: flex;
+    order: -1;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .tab .count {
+    color: color-mix(in srgb, var(--muted) 45%, var(--text));
+    font-size: 1rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tab:has(.out) .count {
+    color: inherit;
+    font-weight: 450;
+  }
+
+  .tab[aria-selected='true'] {
+    background: radial-gradient(
+      3.4rem 2.6rem at 50% 30%,
+      color-mix(in srgb, var(--dot) 34%, transparent),
+      color-mix(in srgb, var(--dot) 10%, transparent)
+    );
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--dot) 45%, transparent);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .tab[aria-selected='true'] .count {
+    color: var(--text);
+  }
+
+  .send {
+    justify-self: start;
+    min-height: 2.75rem;
+    padding: 0 1rem 0 0.8rem;
+    font-size: 0.9rem;
+  }
+
+  .phone-column {
+    display: grid;
+    gap: 0.75rem;
+    padding-top: 0.5rem;
+  }
+
+  /* Room to bring the last stone out from under the tags. */
+  .phone-column.tagging {
+    padding-bottom: 60vh;
+  }
+
+  .phone-card {
+    --acts: 11.4rem;
+    position: relative;
+  }
+
+  .phone-card:not(:has(.move-to)) {
+    --acts: 0rem;
+  }
+
+  /* The two things to do with a card sit at the foot of its stone. */
+  .move-to {
+    position: absolute;
+    right: 0.45rem;
+    bottom: 0.35rem;
+    z-index: 1;
+    display: flex;
+  }
+
+  .move-to:has(.move-menu) {
+    z-index: 6;
+  }
+
+  .move-to > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 2.75rem;
+    padding: 0 0.6rem;
+    border: 0;
+    background: none;
+    color: color-mix(in srgb, var(--muted) 65%, var(--text));
+    font-size: 0.86rem;
+    white-space: nowrap;
+  }
+
+  .move-to svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .move-button[aria-expanded='true'] {
+    color: var(--text);
+  }
+
+  .move-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    min-width: 12rem;
+  }
+
+  .empty-column {
+    margin: 0.4rem 0;
+  }
+}

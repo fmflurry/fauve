@@ -1,0 +1,254 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+  line-height: 1.45;
+}
+h3,
+p {
+  margin: 0;
+}
+p,
+label,
+summary {
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+[role='alert'] {
+  color: var(--red);
+}
+.result {
+  color: var(--text);
+  font-weight: 600;
+}
+label {
+  display: grid;
+  gap: 0.35rem;
+}
+input,
+select {
+  color: var(--text);
+  background: var(--bg-input);
+  border: 1px solid var(--line);
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.6rem;
+  box-sizing: border-box;
+  max-width: 100%;
+  font: inherit;
+}
+input {
+  width: 100%;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.frame {
+  padding: 5px;
+  border-radius: 1rem;
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 30px #ff983621;
+  flex: none;
+  max-width: 100%;
+}
+img {
+  display: block;
+  width: 12rem;
+  border-radius: 0.7rem;
+  max-width: 100%;
+  image-rendering: pixelated;
+}
+summary:hover,
+.manual summary {
+  color: var(--accent);
+}
+details > *:not(summary) {
+  margin-top: 0.6rem;
+}
+.code {
+  display: block;
+  letter-spacing: 0.14em;
+  font-size: 1.3rem;
+}
+:host {
+  container-type: inline-size;
+}
+.paths {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36% minmax(0, 1fr);
+  align-items: center;
+  gap: 0.35rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: radial-gradient(ellipse at 48% 54%, #ff953815, transparent 58%), var(--bg-input);
+  overflow-wrap: anywhere;
+}
+.paths fauve-assembly-guide {
+  position: relative;
+}
+.paths fauve-assembly-guide:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(var(--muted) 0.7px, transparent 0.9px) 0 0/12px 12px;
+  opacity: 0.38;
+  mask-image: radial-gradient(ellipse, #000, transparent 75%);
+}
+.scan,
+.manual {
+  display: grid;
+  align-content: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.scan {
+  justify-items: center;
+  text-align: center;
+}
+.scan button {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  padding: 1.5rem 0.75rem;
+  width: 100%;
+  border-radius: var(--slab);
+  font-size: 0.95rem;
+}
+.scan button:enabled {
+  background: var(--stone-lit);
+  border-color: var(--tab-edge);
+  color: var(--accent);
+}
+.scan svg {
+  width: 3.3rem;
+}
+.manual h3 {
+  font-size: 1.05rem;
+}
+.manual:has(details[open]) > h3,
+.manual:has(details[open]) > p {
+  display: none;
+}
+.paths:not(:has(.frame)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.55rem;
+  padding: 1.3rem;
+  background: var(--bg-input);
+}
+.confirmation {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  background: var(--bg-input);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 1.3rem;
+}
+.paths:has(.frame) {
+  --manual-angle: 9deg;
+}
+.paths:has(details[open]) {
+  --manual-angle: 2deg;
+}
+.success:before {
+  content: '✓ ';
+}
+.manual summary {
+  border: 1px solid var(--stone-edge);
+  border-radius: var(--pebble);
+  padding: 0.7rem;
+  color: var(--text);
+  font-weight: 550;
+  background: var(--stone-fill);
+}
+.manual details[open] summary,
+.manual summary:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.manual select {
+  width: 100%;
+}
+.paths:has(.scan:is(:hover, :focus-within)) {
+  --look: -9deg;
+  --eyes: -4px;
+  --scan-angle: -5deg;
+}
+.paths:has(.manual:is(:hover, :focus-within), details[open]) {
+  --look: 10deg;
+  --eyes: 4px;
+}
+.validity {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.success {
+  color: var(--green);
+}
+.another {
+  justify-self: start;
+  align-self: start;
+}
+@container (max-width:40rem) {
+  .paths:not(:has(.frame)) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.9rem;
+    gap: 1rem;
+  }
+
+  .paths {
+    grid-template-columns: 38% minmax(0, 1fr);
+    gap: 0.8rem 0.25rem;
+    padding: 0.85rem;
+  }
+  .scan {
+    grid-column: 1/-1;
+  }
+  .scan button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 1rem;
+  }
+  .scan svg {
+    width: 2rem;
+    flex: none;
+  }
+  .paths fauve-assembly-guide {
+    --scan-angle: -15deg;
+    --wrist: -31deg;
+    --manual-angle: 12deg;
+  }
+  .manual h3 {
+    font-size: 0.96rem;
+  }
+  .scan:has(.frame) {
+    justify-items: start;
+  }
+  .scan:has(.frame) b {
+    grid-column: 2;
+    align-self: center;
+    text-align: left;
+  }
+  .scan .frame {
+    width: min(47cqw, 12rem);
+  }
+  .paths:has(.frame) .manual > p {
+    display: none;
+  }
+  .manual p,
+  .manual summary {
+    font-size: 0.85rem;
+  }
+  .manual summary {
+    padding: 0.55rem;
+  }
+}

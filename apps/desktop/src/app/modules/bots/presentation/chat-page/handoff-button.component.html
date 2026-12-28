@@ -1,0 +1,19 @@
+<button
+  type="button"
+  [attr.aria-expanded]="expanded()"
+  [attr.aria-controls]="expanded() ? controls() : null"
+  (click)="pressed.emit()"
+>
+  <fauve-golem-portrait
+    aria-hidden="true"
+    [stone]="true"
+    [botId]="recipient().id"
+    [appearance]="recipient().appearance"
+  />
+  <span
+    >{{ tr('Forwarded to') }} <strong>{{ recipient().name }}</strong></span
+  >
+  <svg class="letter-chevron" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="m9 6 6 6-6 6" />
+  </svg>
+</button>

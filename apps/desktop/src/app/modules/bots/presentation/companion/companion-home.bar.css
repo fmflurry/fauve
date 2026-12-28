@@ -1,0 +1,187 @@
+.scene > .bar {
+  position: absolute;
+  z-index: 3;
+  inset: env(safe-area-inset-top) 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.8rem 1rem;
+  pointer-events: none;
+}
+
+.bar .dock,
+.side > * {
+  pointer-events: auto;
+}
+
+/* Two equal sides keep the dock in the middle, until one of them needs the room. */
+.side {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.end {
+  justify-content: flex-end;
+}
+
+.bar .icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--round);
+}
+
+.end:has(:popover-open) [popovertarget] {
+  background: var(--stone-lit);
+  color: var(--text);
+}
+
+.bar svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hand,
+.back {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.3rem;
+  padding: 0 0.85rem 0 0.65rem;
+  box-shadow: var(--stone-cut);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.back {
+  gap: 0.2rem;
+  padding-left: 0.4rem;
+}
+
+.dots {
+  display: flex;
+}
+
+.dots i {
+  width: 0.62rem;
+  height: 0.62rem;
+  margin-left: -0.18rem;
+  border: 1.5px solid var(--bg);
+  border-radius: 50%;
+}
+
+.dots i:first-child {
+  margin-left: 0;
+}
+
+.dots i.waiting {
+  outline: 1.5px solid var(--warn);
+}
+
+.backstage {
+  position: fixed;
+  inset: calc(env(safe-area-inset-top) + 3.7rem) 1rem auto auto;
+  width: 17rem;
+  max-height: calc(var(--visual-height, 100dvh) - 5rem - env(safe-area-inset-top));
+  overflow: auto;
+  margin: 0;
+}
+
+@media (pointer: coarse) {
+  .bar .icon,
+  .hand,
+  .back {
+    min-width: 44px;
+    height: 44px;
+  }
+}
+
+:host(.phone) .bar {
+  padding: 0.5rem 0.6rem 0.5rem 1rem;
+}
+
+:host(.phone) .wide {
+  display: none;
+}
+
+/* The golem has the other corner. */
+:host(.phone.placed) .side {
+  flex: 0 0 auto;
+}
+
+:host(.phone.placed) .side:first-child {
+  margin-left: auto;
+}
+
+/* The smallest phones have no room for the name next to the work in hand. */
+@media (max-width: 359px) {
+  .behind {
+    display: none;
+  }
+}
+
+/* Let the toolbar take its actual width, including any jobs in hand. */
+:host(.phone.placed:not(.on-call)) .scene:has(.rolled) {
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  grid-template-rows: max(44px, 3rem) minmax(0, 1fr);
+  grid-template-areas:
+    'room words bar'
+    'pane pane pane'
+    'ideas ideas ideas'
+    'talk talk talk';
+}
+
+:host(.phone.placed:not(.on-call)) .scene:has(.rolled) .bar {
+  position: static;
+  grid-area: bar;
+  padding: 0 0.6rem 0 0.2rem;
+}
+
+:host(.phone.placed:not(.on-call)) .scene:has(.rolled) .room {
+  min-height: 0;
+}
+
+:host(.phone.placed:not(.on-call)) .words:has(.rolled) {
+  justify-content: center;
+  padding: 0;
+}
+
+:host(.phone.placed) .rolled {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (max-width: 359px) {
+  :host(.phone.placed) .scene:has(.rolled) .hand {
+    justify-content: center;
+    padding: 0 0.4rem;
+  }
+
+  :host(.phone.placed) .scene:has(.rolled) .dots {
+    display: none;
+  }
+}
+
+.bookmark svg {
+  display: block;
+  width: 1.15rem;
+  height: 1.15rem;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.bookmark[aria-pressed='true'] svg,
+.bookmarks.has-saved svg {
+  color: var(--accent);
+  fill: currentColor;
+}

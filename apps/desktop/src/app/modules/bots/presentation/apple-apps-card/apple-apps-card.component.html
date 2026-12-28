@@ -1,0 +1,185 @@
+<div class="permissions" data-apple-apps>
+  @if (status(); as state) {
+    @if (!state.macHost) {
+      <p class="quiet" role="status">{{ tr('This server does not run on a Mac.') }}</p>
+    } @else {
+      @let apps = access();
+      <div class="controls">
+        <div role="status">
+          @if (asking()) {
+            <p>{{ tr('Asking macOS… Answer each prompt on the host Mac.') }}</p>
+          } @else if (!state.connected) {
+            <p>{{ tr('Not connected') }}</p>
+          } @else if (apps?.length) {
+            <strong>{{ tr('{0} of {1} apps allowed', granted(), apps?.length) }}</strong>
+            @if (state.lastCheckedAt !== null) {
+              <small>{{ tr('Last checked {0}', state.lastCheckedAt | date: 'short') }}</small>
+            }
+          } @else {
+            <p>
+              {{
+                state.lastCheckedAt
+                  ? tr('No answer recorded.')
+                  : tr('macOS permissions not checked yet.')
+              }}
+            </p>
+          }
+        </div>
+        @if (state.hostDevice) {
+          <div class="buttons">
+            @if (refused()) {
+              <button type="button" class="primary" (click)="openAutomationSettings()">
+                {{ tr('Open Automation settings') }}
+              </button>
+            }
+            @if (state.connected) {
+              <button
+                type="button"
+                [class.primary]="!refused() && (!apps?.length || unansweredApps().length)"
+                [disabled]="asking()"
+                (click)="ask()"
+              >
+                {{ tr('Ask macOS for access') }}
+              </button>
+            } @else {
+              <button type="button" class="primary" [disabled]="asking()" (click)="connect()">
+                {{ tr('Connect Apple apps') }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+      @if (apps?.length) {
+        <ul class="apps" [attr.aria-label]="tr('macOS permissions')">
+          @for (entry of apps; track entry.app) {
+            <li [attr.data-access]="entry.access">
+              <svg
+                class="app"
+                [attr.data-app]="entry.app"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                @switch (entry.app) {
+                  @case ('Mail') {
+                    <rect x="2" y="5" width="20" height="14" rx="2" />
+                    <path d="m3 7 9 6 9-6" />
+                  }
+                  @case ('Calendar') {
+                    <rect x="3" y="5" width="18" height="16" rx="2" />
+                    <path d="M7 3v4m10-4v4M3 10h18M8 14h2m4 0h2m-8 3h2" />
+                  }
+                  @case ('Contacts') {
+                    <circle cx="11" cy="8" r="4" />
+                    <path d="M3 20c0-8 16-8 16 0M21 5v2m0 4v2" />
+                  }
+                  @case ('Reminders') {
+                    <path d="M10 6h11M10 12h11M10 18h11" />
+                    <circle cx="5" cy="6" r="1.5" />
+                    <circle cx="5" cy="12" r="1.5" />
+                    <circle cx="5" cy="18" r="1.5" />
+                  }
+                  @case ('Notes') {
+                    <path d="M4 3h16v13l-5 5H4zM15 21v-5h5M8 8h8M8 12h6" />
+                  }
+                  @case ('Messages') {
+                    <path
+                      fill="currentColor"
+                      stroke="none"
+                      d="M12 3a10.5 8.5 0 1 1-3 16.65L4 22l1-4.1A10.5 8.5 0 0 1 12 3Z"
+                    />
+                  }
+                  @case ('Safari') {
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="m17 7-3 7-7 3 3-7Z" />
+                  }
+                  @default {
+                    <rect x="3" y="3" width="18" height="18" rx="3" />
+                    <path d="M3 9h18" />
+                  }
+                }
+              </svg>
+              <span>{{ entry.app }}</span>
+              <span class="result">
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 12 12"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                >
+                  @switch (entry.access) {
+                    @case ('granted') {
+                      <path d="m1.5 6 3 3 6-6" />
+                    }
+                    @case ('denied') {
+                      <path d="m3 3 6 6m0-6-6 6" />
+                    }
+                    @case ('failed') {
+                      <path d="M6 1.5v5M6 10v.1" />
+                    }
+                  }
+                </svg>
+                {{ accessLabel[entry.access] }}
+              </span>
+            </li>
+          }
+        </ul>
+        @if (refused()) {
+          <p class="error" role="alert">
+            {{
+              tr(
+                'On the host Mac, open System Settings › Privacy & Security › Automation. Allow access under the app running the gateway, then ask again.'
+              )
+            }}
+          </p>
+        }
+        @if (unansweredApps().length) {
+          <p class="retry" role="status">
+            {{
+              tr(
+                'No answer for {0}. Ask again and respond to the prompts on the host Mac.',
+                unansweredApps().join(', ')
+              )
+            }}
+          </p>
+        }
+      } @else if (!asking()) {
+        <p class="quiet">
+          {{
+            tr(
+              'macOS asks once for each app on the host Mac. You can allow or refuse Mail, Calendar, Contacts, Reminders, Notes, Messages and Safari.'
+            )
+          }}
+        </p>
+      }
+      <details>
+        <summary>{{ tr('Apple actions and Full Disk Access') }}</summary>
+        <p class="quiet">
+          {{
+            tr(
+              'Golems can send mail and iMessages and delete calendar events. Reading messages also requires the'
+            )
+          }}
+          <code>imsg</code>
+          {{
+            tr(
+              'CLI and Full Disk Access on the host Mac. Full Disk Access gives every golem access to every file on that Mac.'
+            )
+          }}
+        </p>
+      </details>
+    }
+  } @else if (error(); as problem) {
+    <p class="error" role="alert">{{ problem }}</p>
+  } @else {
+    <p class="quiet" role="status">{{ tr('Loading Apple apps…') }}</p>
+  }
+</div>

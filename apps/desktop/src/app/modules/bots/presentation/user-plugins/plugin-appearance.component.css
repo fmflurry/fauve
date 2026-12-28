@@ -1,0 +1,138 @@
+:host {
+  align-items: start;
+}
+.customize {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  justify-self: end;
+  font-size: 0.82rem;
+}
+svg {
+  width: 1.1rem;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+section {
+  gap: 0.75rem;
+  box-shadow: var(--bevel);
+}
+h3 {
+  flex: 1;
+}
+.quiet {
+  border: none;
+  background: none;
+  padding-inline: 0.2rem;
+  color: var(--muted);
+}
+.quiet:hover {
+  color: var(--text);
+}
+.modes {
+  display: flex;
+  padding: 0.2rem;
+  background: var(--groove);
+  border-radius: var(--pebble);
+  box-shadow: var(--groove-edge);
+}
+.modes button {
+  flex: 1;
+  padding: 0.4rem;
+  border-radius: var(--pebble);
+  color: var(--muted);
+  background: transparent;
+  border: none;
+}
+.modes button.active {
+  background: var(--stone-lit);
+  box-shadow: var(--tab-light);
+  color: var(--text);
+}
+.render {
+  min-width: 0;
+}
+.preview {
+  margin-bottom: 1rem;
+}
+summary {
+  font-size: 0.82rem;
+}
+details {
+  padding: 0.5rem;
+  border: 0;
+  background: var(--bg-input);
+}
+details[open] small {
+  display: block;
+}
+@media (min-width: 1200px) {
+  :host(.editing) {
+    grid-template-columns: minmax(22rem, 0.75fr) minmax(0, 1fr);
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+  }
+  section {
+    position: sticky;
+    top: 1rem;
+  }
+}
+textarea.idea {
+  font: inherit;
+  font-size: 1rem;
+  min-height: 5rem;
+}
+textarea {
+  background: var(--bg-input);
+}
+.footer {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+small,
+.preview {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.preview {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+.preview strong {
+  color: var(--accent);
+}
+.preview::after {
+  content: '';
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+
+.short {
+  display: none;
+}
+@media (max-width: 700px) {
+  .customize {
+    min-height: 44px;
+    padding-inline: 0.75rem;
+    background: var(--glass, var(--bg-raised));
+    color: var(--muted);
+  }
+  .short {
+    display: inline;
+  }
+  .full {
+    display: none;
+  }
+  .render,
+  :host > small {
+    grid-column: 1 / -1;
+  }
+}

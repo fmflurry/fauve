@@ -1,0 +1,239 @@
+:host {
+  display: block;
+  height: var(--workspace-height, 100dvh);
+  color: var(--text);
+  background: var(--bg);
+}
+
+@media (max-width: 700px), (pointer: coarse) {
+  :host {
+    height: var(--workspace-height, var(--visual-height, 100dvh));
+  }
+}
+
+.thread-back {
+  display: none;
+}
+
+.page {
+  display: grid;
+  position: relative;
+  grid-template-columns: 272px minmax(0, 1fr);
+  height: 100%;
+}
+
+@media (pointer: coarse) {
+  .page {
+    position: var(--workspace-position, fixed);
+    inset: var(
+      --workspace-inset,
+      var(--visual-top, 0px) env(safe-area-inset-right) auto env(safe-area-inset-left)
+    );
+    height: var(--workspace-height, var(--visual-height, 100dvh));
+  }
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  position: relative;
+  padding: 1rem 0.8rem 3.2rem;
+  border-right: 1px solid var(--line);
+  background: var(--bg-sidebar);
+  overflow-y: auto;
+}
+
+.back {
+  align-self: flex-start;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--text);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.9rem;
+}
+
+.primary svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.list li {
+  position: relative;
+  min-width: 0;
+}
+
+.delete-entry {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: var(--round);
+  color: var(--muted);
+  background: none;
+}
+
+.delete-entry:hover,
+.delete-entry:focus-visible {
+  color: var(--red);
+  background: var(--stone-hover);
+}
+
+.delete-entry svg {
+  width: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0.12rem 0.55rem;
+  font-size: 0.91rem;
+  font-weight: 500;
+  width: 100%;
+  padding: 0.5rem 44px 0.5rem 0.65rem;
+  border: 0;
+  border-radius: 0.85rem 0.72rem 0.8rem 0.75rem;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.portrait {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  aspect-ratio: 1;
+  border-radius: 0.55rem;
+  background: var(--bg-input);
+  color: var(--muted);
+}
+.portrait fauve-golem-portrait {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+@media (hover: hover) and (pointer: fine) {
+  .list li:not(:hover, :focus-within) .delete-entry {
+    opacity: 0;
+  }
+}
+.entry:hover {
+  background: var(--stone-hover);
+}
+.entry[aria-current='page'] {
+  background: var(--tab-face);
+  box-shadow: inset 0 0 0 1px var(--tab-edge);
+}
+
+.entry[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset: 0.55rem auto 0.55rem 0;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.entry.archived .name {
+  color: var(--muted);
+}
+
+.entry-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-meta,
+.meta {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.running-dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulse 1.4s var(--ease-soft, ease-in-out) infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .running-dot {
+    animation: none;
+  }
+}
+
+.quiet {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}

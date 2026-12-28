@@ -1,0 +1,221 @@
+@media (prefers-reduced-motion: no-preference) {
+  .body,
+  .neck,
+  .shoulder,
+  .elbow,
+  .piston,
+  .extension,
+  .wrist,
+  .gaze,
+  .pendulum {
+    transition: transform 0.56s cubic-bezier(0.36, 0.03, 0.19, 1.14);
+  }
+  .neck,
+  .pendulum {
+    transition-duration: 0.72s;
+  }
+  .gaze {
+    transition-duration: 0.24s;
+  }
+  .breath {
+    animation: breathing 3.9s ease-in-out infinite;
+  }
+  .nod {
+    animation: nod 3.9s ease-in-out -0.55s infinite;
+  }
+  .sprout {
+    animation: sway 3.9s ease-in-out -0.25s infinite;
+  }
+  .eyes {
+    animation: blink 5.7s ease-in-out infinite;
+  }
+  .pulse {
+    animation: glow 2.4s ease-in-out infinite;
+  }
+  .gear {
+    animation: turn 18s linear infinite;
+  }
+  .dial {
+    animation: turn 72s linear infinite reverse;
+  }
+  .spark {
+    animation: twinkle 2.7s ease-in-out infinite;
+  }
+  .spark:nth-of-type(2) {
+    animation-delay: -0.8s;
+  }
+  .spark:nth-of-type(3) {
+    animation-delay: -1.6s;
+  }
+}
+@keyframes breathing {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes nod {
+  50% {
+    transform: rotate(-2.2deg) translateY(-2px);
+  }
+}
+@keyframes sway {
+  50% {
+    transform: rotate(8deg);
+  }
+}
+@keyframes blink {
+  0%,
+  46%,
+  50%,
+  100% {
+    transform: scaleY(1);
+  }
+  48% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scale(0.78);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.45);
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.24;
+  }
+}
+:host([data-pose='split']) {
+  background: radial-gradient(ellipse at 50% 55%, #ffa84724, transparent 70%);
+  .neck {
+    transform: rotate(var(--look, 0deg));
+  }
+  .gaze {
+    transform: translateX(var(--eyes, 0px));
+  }
+}
+.scan-hand {
+  transform-origin: 280px 132px;
+  transform: rotate(var(--wrist, 0deg));
+}
+.scan-arm {
+  transform-origin: 191px 207px;
+  transform: rotate(var(--scan-angle, 0deg));
+}
+.manual-arm {
+  transform-origin: 187px 207px;
+  transform: rotate(var(--manual-angle, 0deg));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scan-arm,
+  .manual-arm {
+    transition: transform 0.42s cubic-bezier(0.36, 0.03, 0.19, 1.14);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :host([data-pose='wake']) {
+    .salute {
+      transform-origin: 56px 206px;
+      animation: wave 1.38s 1.53s both;
+    }
+    .neck {
+      animation: hello 2.5s both;
+    }
+    .body {
+      animation: reveal 1.55s both;
+    }
+    .eyes {
+      transform-origin: 155px 132px;
+      animation:
+        open-eyes 1.08s both,
+        blink 5s 1.1s infinite;
+    }
+    .gaze {
+      animation: look 2.25s both;
+    }
+  }
+}
+@keyframes wave {
+  0% {
+    transform: rotate(-99deg);
+  }
+  40%,
+  75% {
+    transform: rotate(12deg);
+  }
+  58%,
+  90% {
+    transform: rotate(-8deg);
+  }
+}
+@keyframes reveal {
+  0%,
+  32% {
+    filter: brightness(0.13);
+  }
+}
+@keyframes hello {
+  0%,
+  28% {
+    transform: translateY(15px) rotate(8deg);
+  }
+  72% {
+    transform: rotate(-9deg);
+  }
+}
+@keyframes open-eyes {
+  0%,
+  22% {
+    transform: scaleY(0.04);
+  }
+  42%,
+  100% {
+    transform: none;
+  }
+  53% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes look {
+  0%,
+  28% {
+    transform: translateX(-11px);
+  }
+  54%,
+  80% {
+    transform: translateX(11px);
+  }
+}
+.first-light {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .first-light {
+    transform-origin: 150px 145px;
+    animation:
+      open-eyes 1.08s both,
+      ignite 1.08s both;
+  }
+}
+@keyframes ignite {
+  0%,
+  20%,
+  94%,
+  100% {
+    opacity: 0;
+  }
+  40%,
+  68% {
+    opacity: 1;
+  }
+}

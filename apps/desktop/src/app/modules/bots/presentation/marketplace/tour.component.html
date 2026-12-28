@@ -1,0 +1,38 @@
+@if (step() < 0) {
+  <button type="button" (click)="goTo(0)">{{ tr('Take a guided tour') }}</button>
+} @else if (slides[step()]; as slide) {
+  @let playing = playback() === 'playing';
+  <section>
+    <header>
+      <small>{{ step() + 1 }} / {{ slides.length }}</small>
+      <h3 aria-live="polite">{{ slide.title }}</h3>
+      <button
+        type="button"
+        class="playback"
+        [attr.aria-label]="!playing ? tr('Play preview') : tr('Pause preview')"
+        [title]="!playing ? tr('Play preview') : tr('Pause preview')"
+        (click)="playback.set(playing ? 'paused' : 'playing')"
+      >
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+          <path [attr.d]="!playing ? 'M4 2L14 8L4 14Z' : 'M3 2H7V14H3ZM9 2H13V14H9Z'" />
+        </svg>
+      </button>
+    </header>
+    <fauve-tour-preview
+      [scene]="slide.scene"
+      [class.paused]="!playing"
+      [class.poster]="playback() === 'poster'"
+      aria-hidden="true"
+    />
+    <p aria-live="polite">{{ slide.text }}</p>
+    <footer>
+      <button type="button" class="skip" (click)="goTo(-1)">{{ tr('Skip tour') }}</button>
+      @if (step() > 0) {
+        <button type="button" (click)="goTo(step() - 1)">{{ tr('Back') }}</button>
+      }
+      <button class="primary" type="button" (click)="goTo(step() + 1)">
+        {{ step() + 1 === slides.length ? tr('Finish tour') : tr('Next') }}
+      </button>
+    </footer>
+  </section>
+}

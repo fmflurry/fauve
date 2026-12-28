@@ -1,0 +1,142 @@
+<section class="group" data-connectors>
+  <h4>{{ tr('Connectors') }}</h4>
+  @if (error(); as problem) {
+    <p class="error" role="alert">{{ problem }}</p>
+  }
+  @if (connectors().length) {
+    <p class="quiet">
+      {{
+        tr(
+          'Connectors apply to all golems. Manage exceptions in each golem’s Server MCP servers panel.'
+        )
+      }}
+    </p>
+  }
+  <ul class="list">
+    @for (connector of connectors(); track connector.id) {
+      <li class="card" [attr.data-connector]="connector.id">
+        <label class="heading" [class.lever]="workshop()">
+          @if (workshop()) {
+            <fauve-patch-socket [state]="socket(connector)" />
+          } @else {
+            <svg class="brand" viewBox="0 0 36 36" aria-hidden="true">
+              @if (connector.id === 'apple-apps') {
+                <path
+                  fill="currentColor"
+                  d="M22.8 5c.1 3.2-2.5 6.1-5.5 6 .1-3.1 2.6-5.6 5.5-6ZM27 13.8c-5.1 3.1-3.9 9.1.9 10.9-1 2.5-3.3 6.1-5.6 6.1-1.6 0-2.5-1.1-4.6-1.1s-3.2 1.1-4.6 1.1c-2.8 0-6.7-6.3-6.7-12 0-4.5 3-7.5 6.6-7.5 1.8 0 3.4 1.2 4.7 1.2s3.2-1.3 5.1-1.3c1.9 0 3.3.8 4.2 2.6Z"
+                />
+              } @else {
+                <path fill="#f35325" d="M7 7h10v10H7z" />
+                <path fill="#81bc06" d="M19 7h10v10H19z" />
+                <path fill="#05a6f0" d="M7 19h10v10H7z" />
+                <path fill="#ffba08" d="M19 19h10v10H19z" />
+              }
+            </svg>
+          }
+          <strong>{{ connector.name }}</strong>
+          <span class="state">{{ connector.enabled ? tr('On') : tr('Off') }}</span>
+          <input
+            type="checkbox"
+            role="switch"
+            [checked]="connector.enabled"
+            [disabled]="!canSwitch(connector)"
+            [attr.aria-label]="tr('Use {0} for every golem', connector.name)"
+            [attr.aria-describedby]="
+              !connector.available || (connector.hostOnly && !hostDevice())
+                ? connector.id + '-why'
+                : null
+            "
+            (change)="toggle(connector, $event)"
+          />
+        </label>
+        @if (!connector.available) {
+          <p class="quiet" role="status" [attr.id]="connector.id + '-why'">
+            {{ connector.unavailable }}
+          </p>
+        } @else {
+          @if (saving(connector.id)) {
+            <p class="quiet" role="status">{{ tr('Saving…') }}</p>
+          }
+          @if (connector.hostOnly && !hostDevice()) {
+            <p class="quiet" role="status" [attr.id]="connector.id + '-why'">
+              {{ tr('Open Fauve on the host Mac to change this connector or request access.') }}
+            </p>
+          }
+          @if (connector.id === 'apple-apps' && connector.enabled && !saving(connector.id)) {
+            <fauve-apple-apps-card />
+          } @else {
+            <p class="quiet">{{ descriptions[connector.id] }}</p>
+          }
+          @if (connector.signIn; as signIn) {
+            <div class="controls">
+              <div class="account">
+                <p class="status" role="status" [attr.data-state]="signIn.state">
+                  {{ signInLabel(signIn) }}
+                </p>
+                @if (signIn.state === 'signed-in' && !connector.enabled) {
+                  <p class="quiet">
+                    {{ tr('Turn on Microsoft 365 to share this account with golems.') }}
+                  </p>
+                }
+                @if (signIn.checkedAt !== null) {
+                  <small>{{ tr('Last checked {0}', signIn.checkedAt | date: 'short') }}</small>
+                }
+              </div>
+              @if (hostDevice()) {
+                @if (signIn.state === 'pending') {
+                  @if (signIn.verificationUrl && signIn.userCode) {
+                    <p class="instructions">
+                      {{ tr('Open|action') }}
+                      <button type="button" class="link" (click)="open(signIn.verificationUrl)">
+                        {{ signIn.verificationUrl }}
+                      </button>
+                      {{ tr('and enter') }} <code>{{ signIn.userCode }}</code
+                      >{{ tr('. This screen updates automatically.') }}
+                    </p>
+                  }
+                } @else {
+                  <div class="buttons">
+                    @if (signIn.state !== 'signed-in') {
+                      <button
+                        type="button"
+                        class="primary"
+                        [disabled]="asking()"
+                        (click)="startSignIn()"
+                      >
+                        {{ tr('Sign in to Microsoft 365') }}
+                      </button>
+                    }
+                    <button type="button" [disabled]="asking()" (click)="checkSignIn()">
+                      {{ tr('Check sign-in') }}
+                    </button>
+                    @if (signIn.state === 'signed-in') {
+                      <button type="button" [disabled]="asking()" (click)="signOut()">
+                        {{ tr('Sign out') }}
+                      </button>
+                    }
+                  </div>
+                }
+                @if (asking()) {
+                  <p class="quiet" role="status">{{ tr('Asking Microsoft…') }}</p>
+                }
+              } @else if (signIn.state !== 'signed-in') {
+                <p class="quiet">
+                  {{ tr('Open Fauve on the host to sign in to Microsoft 365.') }}
+                </p>
+              }
+            </div>
+          }
+        }
+      </li>
+    } @empty {
+      @if (query().trim() && !error()) {
+        <li class="quiet">{{ tr('No matching connectors.') }}</li>
+      }
+    }
+  </ul>
+  @if (connectors().length) {
+    <p class="quiet">
+      {{ tr('By default, golems ask before each action unless Autonomous is on.') }}
+    </p>
+  }
+</section>

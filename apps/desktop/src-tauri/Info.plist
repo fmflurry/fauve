@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Show and edit events from the calendars you select in Fauve.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Show and edit events from the calendars you select in Fauve.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Fauve sends speech to your own server for dictation and calls. Calls keep using the microphone in the background until you mute or hang up.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Fauve asks Microsoft Outlook to show the email a golem flagged for you, when you click Open in my mail app.</string>
+</dict>
+</plist>

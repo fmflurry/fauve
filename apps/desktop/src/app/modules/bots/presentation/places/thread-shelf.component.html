@@ -1,0 +1,69 @@
+<header class="top">
+  <h1>{{ tr('Threads') }}</h1>
+  @if (threads().length || query()) {
+    <input
+      #search
+      type="search"
+      [attr.aria-label]="tr('Search threads')"
+      [placeholder]="tr('Search threads')"
+      [value]="query()"
+      (input)="query.set(search.value)"
+    />
+  }
+</header>
+<ul>
+  @for (row of rows(); track row.thread.id) {
+    <li>
+      <a class="tile" [routerLink]="['/threads', row.thread.id]">
+        @if (row.golem; as golem) {
+          <span class="byline">
+            <fauve-golem-portrait
+              aria-hidden="true"
+              [botId]="golem.id"
+              [appearance]="golem.appearance"
+              [busy]="row.thread.running"
+            />
+            <span>{{ golem.name }}</span>
+          </span>
+        }
+        <strong>{{ row.thread.title }}</strong>
+        @if (row.preview) {
+          <p>{{ row.preview }}</p>
+        }
+        <span class="foot">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 5h14v11H9l-4 4zM9 9h6m-6 3h4" />
+          </svg>
+          {{ row.count }}
+          @if (row.status) {
+            <span [class.live]="row.thread.running">{{ row.status }}</span>
+          }
+          <time [attr.datetime]="row.thread.updatedAt">{{ row.when }}</time>
+        </span>
+      </a>
+      <button
+        type="button"
+        class="icon remove"
+        aria-haspopup="dialog"
+        [attr.aria-label]="tr('Delete thread {0}', row.thread.title)"
+        [title]="tr('Delete thread')"
+        [disabled]="busy()"
+        (click)="removed.emit(row.thread)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 6.5h16M9.5 6.5V4h5v2.5M6 6.5l1 13.5h10l1-13.5M10.5 10.5v6m3-6v6" />
+        </svg>
+      </button>
+    </li>
+  } @empty {
+    @if (listed()) {
+      <li class="none" role="status">
+        {{
+          threads().length
+            ? tr('No matching threads.')
+            : tr('Open the menu on a message in your conversation and choose “Create a thread”.')
+        }}
+      </li>
+    }
+  }
+</ul>

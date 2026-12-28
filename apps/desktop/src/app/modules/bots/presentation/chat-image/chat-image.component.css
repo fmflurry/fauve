@@ -1,0 +1,177 @@
+:host {
+  display: block;
+  max-width: 100%;
+}
+
+.chat-image {
+  position: relative;
+  width: fit-content;
+  min-width: 4.2rem;
+  max-width: 100%;
+  margin: 0;
+}
+
+.chat-image.with-copy {
+  min-width: 6.2rem;
+}
+
+.chat-image.with-outside {
+  min-width: 8.2rem;
+}
+
+.image-frame {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
+
+button.image-frame {
+  cursor: zoom-in;
+}
+
+.image-frame:focus-visible,
+.image-tools button:focus-visible,
+.image-line:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+img {
+  display: block;
+  margin-inline: auto;
+  max-width: 15rem;
+  max-height: 11rem;
+  object-fit: contain;
+}
+
+.full img {
+  max-width: 100%;
+  max-height: none;
+}
+
+.image-gone {
+  display: block;
+  padding: 0.5rem 4.2rem 0.5rem 0.7rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.with-copy .image-gone {
+  padding-right: 6.2rem;
+}
+
+.with-outside .image-gone {
+  padding-right: 8.2rem;
+}
+
+.image-tools {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  display: flex;
+  gap: 0.25rem;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.chat-image:hover .image-tools,
+.chat-image:focus-within .image-tools {
+  opacity: 1;
+}
+
+.image-tools button {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border-radius: var(--round);
+  cursor: pointer;
+}
+
+svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.image-line {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: min(100%, 36rem);
+  padding: 0.22rem 0.6rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.image-line:hover {
+  color: inherit;
+}
+
+.image-icon,
+.image-chevron {
+  flex: none;
+}
+
+.image-kind {
+  flex: none;
+  font-weight: 600;
+}
+
+.image-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: none) {
+  .image-tools {
+    opacity: 1;
+  }
+
+  .image-tools button {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+
+  .chat-image {
+    min-width: 5.2rem;
+  }
+
+  .chat-image.with-copy {
+    min-width: 7.7rem;
+  }
+
+  .chat-image.with-outside {
+    min-width: 10.2rem;
+  }
+
+  .image-gone {
+    padding-right: 5.2rem;
+  }
+
+  .with-copy .image-gone {
+    padding-right: 7.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image-tools {
+    transition: none;
+  }
+}

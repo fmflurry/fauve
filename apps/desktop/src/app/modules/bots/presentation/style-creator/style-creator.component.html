@@ -1,0 +1,115 @@
+<header>
+  <h2 id="style-creator-title" tabindex="-1" #title>{{ tr('Customize style') }}</h2>
+  <button type="button" class="close" [attr.aria-label]="tr('Cancel and close')" (click)="cancel()">
+    ×
+  </button>
+</header>
+
+<div class="preview" #preview aria-hidden="true" [style.--glow]="draft().eyes">
+  <fauve-bot-avatar [fauveGaze]="preview" [botId]="botId()" [appearance]="draft()" [alive]="true" />
+</div>
+
+<div role="tablist" [attr.aria-label]="tr('Style')">
+  @for (entry of tabs; track entry.id; let index = $index) {
+    <button
+      type="button"
+      role="tab"
+      [id]="'style-tab-' + entry.id"
+      [attr.aria-selected]="tab() === entry.id"
+      [attr.aria-controls]="tab() === entry.id ? 'style-panel-' + entry.id : null"
+      [tabIndex]="tab() === entry.id ? 0 : -1"
+      (click)="tab.set(entry.id)"
+      (keydown)="onTabKey($event, index)"
+    >
+      {{ entry.label }}
+    </button>
+  }
+</div>
+
+<div
+  role="tabpanel"
+  [id]="'style-panel-' + tab()"
+  [attr.aria-labelledby]="'style-tab-' + tab()"
+  class="panel"
+>
+  @switch (tab()) {
+    @case ('shape') {
+      <fieldset class="tiles">
+        <legend class="visually-hidden">{{ tr('Shape') }}</legend>
+        @for (tile of shapeTiles(); track tile.shape) {
+          <label class="tile">
+            <input
+              type="radio"
+              name="shape"
+              [value]="tile.shape"
+              [checked]="!draft().species && draft().shape === tile.shape"
+              (change)="set({ shape: tile.shape, species: undefined })"
+            />
+            <fauve-bot-avatar [botId]="botId()" [appearance]="tile.look" />
+            <span>{{ tile.shape }}</span>
+          </label>
+        }
+      </fieldset>
+      <fieldset class="tiles cats">
+        <legend>{{ tr('Species') }}</legend>
+        @for (tile of speciesTiles(); track tile.id) {
+          <label class="tile" [title]="tile.label">
+            <input
+              type="radio"
+              name="shape"
+              [value]="tile.id"
+              [checked]="draft().species === tile.id"
+              (change)="set(tile.look)"
+            />
+            <fauve-bot-avatar [botId]="botId()" [appearance]="tile.look" />
+            <span>{{ tile.label }}</span>
+          </label>
+        }
+      </fieldset>
+    }
+    @case ('sprout') {
+      <fieldset class="tiles">
+        <legend class="visually-hidden">{{ tr('Sprout') }}</legend>
+        @for (tile of sproutTiles(); track tile.sprout) {
+          <label class="tile">
+            <input
+              type="radio"
+              name="sprout"
+              [value]="tile.sprout"
+              [checked]="draft().sprout === tile.sprout"
+              (change)="set({ sprout: tile.sprout })"
+            />
+            <fauve-bot-avatar [botId]="botId()" [appearance]="tile.look" />
+            <span>{{ tile.sprout }}</span>
+          </label>
+        }
+      </fieldset>
+    }
+    @case ('colors') {
+      @for (row of colorRows(); track row.key) {
+        <fieldset class="swatches">
+          <legend>{{ row.label }}</legend>
+          @for (swatch of row.swatches; track swatch) {
+            <label class="swatch" [style.--swatch]="swatch" [title]="row.label + ' ' + swatch">
+              <input
+                type="radio"
+                [name]="row.key"
+                [value]="swatch"
+                [checked]="draft()[row.key] === swatch"
+                (change)="setColor(row.key, swatch)"
+              />
+              <span class="visually-hidden">{{ row.label }} {{ swatch }}</span>
+            </label>
+          }
+        </fieldset>
+      }
+    }
+  }
+</div>
+
+<div class="actions">
+  <button type="button" (click)="randomize()">{{ tr('Randomize') }}</button>
+  <button type="button" (click)="reset()">{{ tr('Reset') }}</button>
+  <button type="button" (click)="cancel()">{{ tr('Cancel') }}</button>
+  <button type="button" class="primary" (click)="submit()">{{ tr('Save') }}</button>
+</div>

@@ -1,0 +1,116 @@
+:host([data-pose='work']) {
+  .eyes {
+    transform: translate(3px, -2px);
+    animation: none;
+  }
+  .arm-right {
+    transform-origin: 52px 41px;
+    rotate: -34deg;
+  }
+}
+:host([data-pose='approval']) {
+  .arm-right {
+    transform-origin: 52px 41px;
+    transform: translate(5px, -2px) rotate(-124deg);
+  }
+  .eyes {
+    transform-origin: 32px 28px;
+    transform: translate(1.5px, -1px) scale(1.12);
+  }
+}
+:host([data-pose='error']) .eyes {
+  translate: -1px 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :host([data-pose='work']) .eyes path,
+  :host(.curious) .eyes path {
+    transform-origin: 32px 28px;
+    animation: glance 5.4s ease-in-out infinite;
+  }
+  :host(.curious) {
+    .eyes {
+      translate: calc(var(--look-x, 0) * 4px) calc(var(--look-y, 0) * 2px);
+      transition: translate 0.12s ease-out;
+      animation: none;
+    }
+    .head {
+      transform: translate(calc(var(--look-x, 0) * 1.4px), calc(var(--look-y, 0) * 1px))
+        rotate(calc(var(--look-x, 0) * 6deg));
+      transition: transform 0.29s ease-out;
+    }
+    .sprout {
+      transform-origin: 31px 12px;
+      rotate: calc(var(--look-x, 0) * -10deg);
+      transition: rotate 0.46s ease-out;
+    }
+  }
+  :host(.wink) .eyes path:last-child {
+    transform-origin: 39px 28px;
+    animation: wink 0.7s ease;
+  }
+  :host([data-pose='write']) .eyes {
+    animation: type-line 4.2s ease-in-out infinite;
+  }
+  :host([data-pose='approval']) {
+    .elbow {
+      animation: connect 0.34s ease-out;
+    }
+    .arm-right {
+      animation: raise 0.48s cubic-bezier(0.27, 0.75, 0.32, 1.3);
+    }
+  }
+  :host([data-pose='error']) .head {
+    animation: shake 0.65s ease-in-out;
+  }
+}
+@keyframes glance {
+  0%,
+  46%,
+  50%,
+  100% {
+    transform: scaleY(1);
+  }
+  48% {
+    transform: scaleY(0.13);
+  }
+}
+@keyframes wink {
+  22%,
+  63% {
+    transform: rotate(-9deg) scale(1.6, 0.18);
+  }
+}
+@keyframes type-line {
+  0%,
+  100% {
+    transform: translate(2px, 2px);
+  }
+  68% {
+    transform: translate(-3px, 2px);
+  }
+  85% {
+    transform: translate(2px, -1px);
+  }
+}
+@keyframes raise {
+  from {
+    transform: none;
+  }
+}
+@keyframes connect {
+  0%,
+  40% {
+    opacity: 0;
+  }
+}
+@keyframes shake {
+  25% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(11deg);
+  }
+  75% {
+    transform: rotate(1deg);
+  }
+}

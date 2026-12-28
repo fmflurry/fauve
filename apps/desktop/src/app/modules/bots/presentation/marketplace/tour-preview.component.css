@@ -1,0 +1,138 @@
+:host {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  position: relative;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  border-radius: 0.75rem;
+  font:
+    500 clamp(0.68rem, 3.9cqw, 1rem) / 1.3 'Avenir Next',
+    system-ui,
+    sans-serif;
+  height: 12.5em;
+  color: #f9f4ed;
+  background:
+    radial-gradient(#ffcf8c1c 1px, transparent 1px) center / 1em 1em,
+    radial-gradient(ellipse at 50% 110%, #714121, transparent 80%),
+    #121317;
+  box-shadow: inset 0 0 0 1px #ffffff12;
+}
+.shot {
+  grid-area: 1 / 1;
+  width: 88%;
+  padding: 0.85em;
+  display: grid;
+  gap: 0.55em;
+  border: 1px solid #ffffff27;
+  border-radius: 0.85em;
+  background: linear-gradient(160deg, #303037, #1d1d22 65%);
+  box-shadow: 0 0.6em 1em #0005;
+}
+strong,
+.row,
+.field {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+strong {
+  padding-bottom: 0.45em;
+  border-bottom: 1px solid #ffffff15;
+}
+fauve-bot-avatar {
+  width: 2.2em;
+  height: 2.2em;
+}
+span {
+  color: #cbc9d1;
+}
+.field {
+  padding: 0.5em 0.65em;
+  background: #151519;
+  border: 1px solid #ffffff24;
+  border-radius: 0.65em;
+  justify-content: space-between;
+}
+em,
+b,
+i,
+.menu {
+  padding: 0.32em 0.55em;
+  border-radius: 0.5em;
+  font-style: normal;
+  font-weight: 650;
+  white-space: nowrap;
+}
+em,
+.menu {
+  background: #ff9a3c22;
+  color: #ffb872;
+}
+b,
+i {
+  color: #201406;
+  background: #ffab52;
+}
+strong em,
+.menu,
+.success,
+strong .target,
+.row em {
+  margin-left: auto;
+}
+.success {
+  color: #76eed0;
+}
+.popup {
+  justify-self: end;
+  display: grid;
+  gap: 0.25em;
+  padding: 0.35em;
+  min-width: 62%;
+  border-radius: 0.55em;
+  background: #37373f;
+  box-shadow: 0 0.3em 0.7em #0005;
+}
+.popup span {
+  padding-left: 0.55em;
+}
+.board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45em;
+}
+.task {
+  background: #37373f;
+  border-radius: 0.45em;
+  padding: 0.45em;
+  border-left: 0.22em solid #ffab52;
+  font-weight: 600;
+}
+.task .row {
+  font-size: 0.85em;
+  color: #ccc;
+}
+.days {
+  justify-content: space-between;
+  gap: 0;
+}
+.days i,
+.days span {
+  width: 1.9em;
+  padding-inline: 0;
+  text-align: center;
+}
+.chart {
+  display: flex;
+  align-items: end;
+  gap: 0.6em;
+  height: 4em;
+  border-bottom: 1px solid #ffffff35;
+}
+.chart div {
+  flex: 1;
+  background: linear-gradient(#ffc886, #cb7131);
+  border-radius: 0.25em 0.25em 0 0;
+}

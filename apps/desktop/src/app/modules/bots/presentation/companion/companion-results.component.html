@@ -1,0 +1,108 @@
+@if (current(); as result) {
+  @for (item of [result]; track item.id) {
+    <fauve-routine-card
+      [result]="item"
+      [count]="inbox.results().length"
+      [hasHistory]="!!inbox.read().length"
+      [consulted]="!!archived()"
+      [saving]="inbox.saving()"
+      [failed]="inbox.failed() === item.id"
+      (reply)="reply.emit(item)"
+      (markRead)="inbox.markRead(item.id)"
+      (leaveHistory)="historyId.set(null)"
+      [(folded)]="folded"
+      [expanded]="expanded() === item.id"
+      (expandedChange)="expanded.set($event ? item.id : null)"
+      (browse)="folder(archived() ? 'read' : 'new')"
+    />
+  }
+} @else if (inbox.read().length) {
+  <button type="button" class="history" aria-haspopup="dialog" (click)="folder('read')">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 12a9 9 0 1 1 3 6.7M3 6v6h6m3-5v5l3 2" />
+    </svg>
+    {{ tr('View read updates') }}
+  </button>
+}
+@if (browse()) {
+  <fauve-sheet-dialog [heading]="tr('Routine results')" (closed)="folder(null)">
+    <div class="folders" role="group" [attr.aria-label]="tr('Routine updates')">
+      <button type="button" [attr.aria-pressed]="browse() === 'new'" (click)="folder('new')">
+        {{ tr('New {0}', inbox.results().length) }}
+      </button>
+      <button type="button" [attr.aria-pressed]="browse() === 'read'" (click)="folder('read')">
+        {{ tr('Read {0}', inbox.read().length) }}
+      </button>
+    </div>
+    @let selected = selection();
+    @let read = browse() === 'read';
+    <div class="tools">
+      <button
+        type="button"
+        [disabled]="!rows().length || inbox.saving()"
+        (click)="selection.set(selected ? null : [])"
+      >
+        {{ selected ? tr('Cancel') : tr('Select') }}
+      </button>
+      <button
+        type="button"
+        class="bulk"
+        [disabled]="!(selected ?? rows()).length || inbox.saving()"
+        (click)="mark()"
+      >
+        {{
+          tr(
+            'Mark {0} as {1}',
+            selected ? selected.length : tr('all'),
+            read ? tr('unread') : tr('read')
+          )
+        }}
+      </button>
+    </div>
+    @if (listFailed()) {
+      <p role="alert">{{ tr('Couldn’t update these reports. Try again.') }}</p>
+    } @else if (rows().length) {
+      @if (selected) {
+        <p>{{ tr('Choose updates from the past week') }}</p>
+      } @else {
+        <p class="touch">
+          {{
+            read
+              ? tr('Swipe left or hold to mark as unread')
+              : tr('Swipe right or hold to mark as read')
+          }}
+        </p>
+        <p class="mouse">
+          {{ tr('Right-click to mark as {0}', read ? tr('unread') : tr('read')) }}
+        </p>
+      }
+    }
+    <div class="list" [attr.aria-busy]="inbox.saving()">
+      @for (item of rows(); track item.id) {
+        <div class="row" [class.reverse]="read">
+          <div class="hint" aria-hidden="true">{{ read ? tr('Unread') : tr('Read|state') }}</div>
+          <button
+            type="button"
+            class="entry"
+            [disabled]="inbox.saving()"
+            [attr.aria-current]="selected ? null : item.id === current()?.id"
+            [attr.aria-pressed]="selected ? selected.includes(item.id) : null"
+            [fauveRoutineGesture]="selected || inbox.saving() ? 0 : read ? -1 : 1"
+            (mark)="mark([item.id])"
+            (activate)="choose(item)"
+          >
+            @if (selected) {
+              <i aria-hidden="true">{{ selected.includes(item.id) ? '✓' : '' }}</i>
+            }
+            <strong>{{ item.name }}</strong>
+            <time [attr.datetime]="item.finishedAt">{{ item.when }}</time>
+            <span>{{ item.golem }}{{ item.hasAudio ? tr(' · Audio') : '' }}</span>
+            <small>{{ item.preview }}</small>
+          </button>
+        </div>
+      } @empty {
+        <p>{{ browse() === 'read' ? tr('No read updates yet.') : tr('You’re all caught up.') }}</p>
+      }
+    </div>
+  </fauve-sheet-dialog>
+}

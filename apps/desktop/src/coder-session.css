@@ -1,0 +1,159 @@
+/* A Coder report can start in a chat bubble or in the narrower board and companion panels. */
+.coder-session {
+  --ink: color-mix(in srgb, var(--accent) 75%, var(--text));
+  --rule: color-mix(in srgb, var(--text) 12%, transparent);
+  --quiet: color-mix(in srgb, var(--muted) 72%, var(--text));
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  margin-block: 0.9rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  border-radius: var(--slab);
+  background:
+    var(--grain),
+    radial-gradient(
+      20rem 10rem at top left,
+      color-mix(in srgb, var(--accent) 12%, transparent),
+      transparent
+    ),
+    color-mix(in srgb, var(--bg-sidebar) 84%, transparent);
+  box-shadow: inset 0 1px rgb(255 255 255 / 5%);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.coder-head,
+.coder-host,
+.coder-project,
+.coder-tmux,
+.coder-value {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.coder-head {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.55rem 1.8rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.coder-project {
+  gap: 0.55rem;
+  font-size: 1.08rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.coder-host {
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--quiet);
+}
+
+.coder-machine {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.coder-tmux {
+  gap: 0.25rem;
+  margin-left: 0.25rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--green) 10%, transparent);
+  color: color-mix(in srgb, var(--green) 75%, var(--text));
+  font: 500 0.75rem/1.5 var(--mono);
+}
+
+.coder-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin: 0.7rem 0 0;
+}
+
+.coder-settings > div {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+
+.coder-label {
+  color: var(--quiet);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.coder-value {
+  margin: 0.18rem 0 0;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+/* Keep short names aligned when a report lists several sessions. */
+.coder-harness .coder-value {
+  min-width: 5em;
+}
+
+.coder-model .coder-value {
+  min-width: 15ch;
+  color: var(--ink);
+  font: 500 0.875rem/1.45 var(--mono);
+}
+
+.coder-effort .coder-value {
+  color: color-mix(in srgb, var(--warn) 82%, var(--text));
+}
+
+@media (max-width: 40rem) {
+  .coder-session {
+    padding: 0.7rem;
+  }
+  .coder-value {
+    gap: 0.25rem;
+    font-size: 0.875rem;
+  }
+  .coder-model .coder-value {
+    font-size: 0.8125rem;
+  }
+}
+
+.coder-project::before,
+.coder-location::before,
+.coder-tmux::before,
+.coder-effort .coder-value::before {
+  content: '';
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  background: currentColor;
+  mask: var(--symbol) center / contain no-repeat;
+}
+
+.coder-project::before {
+  width: 1.3em;
+  height: 1.3em;
+  color: var(--ink);
+  --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M4 20a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l2.5 3H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2ZM10 11l-2.5 2.5L10 16m4-5 2.5 2.5L14 16'/%3E%3C/svg%3E");
+}
+
+.coder-location {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.coder-location::before {
+  --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='2' y='4' width='20' height='13' rx='2'/%3E%3Cpath d='M12 17v4m-4 0h8'/%3E%3C/svg%3E");
+}
+
+.coder-tmux::before {
+  --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='m3 5 7 7-7 7m9 0h9'/%3E%3C/svg%3E");
+}
+
+.coder-effort .coder-value::before {
+  --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14 1 3.5 14h7L10 23 21 9h-8Z'/%3E%3C/svg%3E");
+}

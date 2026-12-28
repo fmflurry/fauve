@@ -1,0 +1,242 @@
+:host {
+  display: block;
+}
+
+.trigger {
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+.trigger.active {
+  background: var(--stone-lit);
+  color: var(--text);
+}
+
+.trigger svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.providers {
+  position: fixed;
+  inset: auto;
+  width: min(17rem, calc(100vw - 4.25rem));
+  margin: 0;
+  overflow-y: auto;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.35rem;
+}
+
+.title {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.refresh {
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding: 0.2rem;
+  border: 0;
+  border-radius: var(--round);
+  background: transparent;
+  color: var(--muted);
+}
+
+.refresh:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.refresh svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.refresh:disabled {
+  opacity: 0.4;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.provider {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.3rem 0.4rem 0.35rem;
+  border-radius: 0.85rem 0.72rem 0.8rem 0.75rem;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.provider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.provider-name {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.reauth {
+  flex: none;
+}
+
+.reauth:hover {
+  color: var(--text);
+}
+
+.provider-name fauve-harness-logo {
+  width: 1.18rem;
+  height: 1.18rem;
+}
+
+.provider[data-state='signed-out'] fauve-harness-logo,
+.provider[data-state='unavailable'] fauve-harness-logo {
+  opacity: 0.6;
+}
+
+.meter {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr) 2.1rem auto;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.track {
+  height: 0.28rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.meter.warn .fill {
+  background: var(--warn);
+}
+
+.meter.hot .fill {
+  background: var(--red);
+}
+
+.value {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.reset {
+  white-space: nowrap;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.error {
+  color: var(--red);
+}
+
+.action {
+  align-self: flex-start;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.72rem;
+}
+
+.action:disabled {
+  opacity: 0.5;
+}
+
+.sign-in {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+}
+
+.step {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.page-link {
+  color: var(--accent);
+}
+
+.code-row {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.code-row .action {
+  flex: none;
+  align-self: auto;
+}
+
+.code {
+  flex: 1;
+  min-width: 0;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 0.62rem 0.52rem 0.6rem 0.54rem;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.72rem;
+}
+
+.sign-in-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--muted) 70%, var(--text));
+  font-size: 0.72rem;
+  text-decoration: underline;
+}
+
+.link:hover {
+  color: var(--text);
+}

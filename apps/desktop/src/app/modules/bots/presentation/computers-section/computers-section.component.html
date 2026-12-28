@@ -1,0 +1,118 @@
+<h3 class="group">{{ tr('This computer') }}</h3>
+<div class="card" data-this-computer>
+  @if (!available) {
+    <p class="quiet">
+      {{
+        tr(
+          'This is a browser session, which cannot be controlled. Open the Fauve app on a Mac to let your golems and your other devices use it. You can still control your computers below.'
+        )
+      }}
+    </p>
+  } @else if (status()?.supported === false) {
+    <p class="quiet">
+      {{ tr('Computer use needs Fauve on macOS. You can still control your Macs below.') }}
+    </p>
+  } @else {
+    <div class="line">
+      <label class="toggle">
+        <input
+          type="checkbox"
+          role="switch"
+          [checked]="enabled()"
+          aria-describedby="computer-use-why"
+          (change)="onEnabled($event)"
+        />
+        <strong>{{ tr('Allow computer use') }}</strong>
+      </label>
+      <span class="state" [class.on]="enabled()">{{ enabled() ? tr('On') : tr('Off') }}</span>
+    </div>
+    <p class="quiet" id="computer-use-why">
+      {{
+        tr(
+          'Your golems and your other devices can see this screen and use its pointer and keyboard. Each golem step asks you first unless autonomous mode is on. Turn it off to keep this computer out of reach.'
+        )
+      }}
+    </p>
+    @if (enabled()) {
+      <ul class="list">
+        @for (permission of missing(); track permission.kind) {
+          <li class="line" [attr.data-permission]="permission.kind">
+            <span>
+              <strong>{{ permission.label }}</strong>
+              <span class="state" [class.on]="permission.granted">
+                {{ permission.granted ? tr('Allowed') : tr('Not allowed') }}
+              </span>
+            </span>
+            @if (!permission.granted) {
+              <button type="button" [disabled]="asking() !== null" (click)="ask(permission.kind)">
+                {{ asking() === permission.kind ? tr('Asking macOS…') : tr('Ask macOS') }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+      @if (status()?.screenRecording === false) {
+        <p class="quiet">
+          {{
+            tr(
+              'macOS asks once; after that, allow Fauve in System Settings › Privacy & Security, then quit and reopen Fauve.'
+            )
+          }}
+        </p>
+      }
+      @if (problem(); as reason) {
+        <p class="error" role="alert">{{ reason }}</p>
+      } @else if (status(); as current) {
+        <p class="quiet" role="status">{{ tr('Ready as {0}.', current.name) }}</p>
+      }
+      @if (lastAction(); as last) {
+        <p class="quiet" role="status" data-last-action>{{ tr('Last action here: {0}', last) }}</p>
+      }
+    }
+  }
+</div>
+
+<h3 class="group">{{ tr('Your computers') }}</h3>
+<div class="card" data-computers>
+  <div class="line">
+    <span class="quiet">{{
+      tr("Every Fauve app that allows computer use, the server's included.")
+    }}</span>
+    <button type="button" [disabled]="loading()" (click)="refresh()">
+      {{ loading() ? tr('Loading…') : tr('Refresh') }}
+    </button>
+  </div>
+  @if (error(); as problem) {
+    <p class="error" role="alert">{{ problem }}</p>
+  }
+  <ul class="list">
+    @for (computer of computers(); track computer.id) {
+      <li class="line" [attr.data-computer]="computer.id">
+        <span>
+          <strong
+            >{{ computer.name }}{{ computer.id === ownId ? tr(' (this computer)') : '' }}</strong
+          >
+          <span class="quiet block">{{ stateOf(computer) }}</span>
+        </span>
+        <button
+          type="button"
+          [disabled]="!controllable(computer)"
+          [attr.aria-label]="tr('Control {0}', computer.name)"
+          (click)="open(computer)"
+        >
+          {{ tr('Control') }}
+        </button>
+      </li>
+    } @empty {
+      @if (!loading()) {
+        <li class="quiet">
+          {{ tr('No computer yet. Open Fauve on a Mac with computer use on.') }}
+        </li>
+      }
+    }
+  </ul>
+</div>
+
+@if (selected(); as computer) {
+  <fauve-computer-viewer [computer]="computer" />
+}

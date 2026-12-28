@@ -1,0 +1,18 @@
+@if (count() > 0) {
+  <button
+    type="button"
+    class="badge"
+    [class.compact]="compact()"
+    data-activity-badge
+    aria-haspopup="dialog"
+    [attr.aria-label]="label()"
+    [attr.title]="label()"
+    (click)="open.set(true)"
+  >
+    <span class="pulse" aria-hidden="true"></span>
+    <span class="words">{{ text() }}</span>
+  </button>
+}
+@if (open()) {
+  <fauve-activity-dialog [scope]="botIds()" (closed)="open.set(false)" />
+}

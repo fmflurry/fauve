@@ -1,0 +1,190 @@
+.agents {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agents li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.agents li.chosen {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.agent {
+  display: flex;
+  flex: 1 1 13rem;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.agents .progress,
+.agents .error {
+  flex-basis: 100%;
+}
+
+.card.team-step {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.name {
+  font-weight: 600;
+  color: var(--text);
+}
+
+code {
+  word-break: break-all;
+}
+.location {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: left;
+  gap: 0.85rem;
+  padding: 1rem;
+  font-size: 0.96rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+}
+.location svg {
+  width: 1.55rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  color: var(--muted);
+}
+.location small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.84rem;
+  margin-top: 0.24rem;
+}
+.location[aria-pressed='true'],
+.location.custom {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+}
+.location[aria-pressed='true'] svg,
+.location.custom svg {
+  color: var(--accent);
+}
+.indicator {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+}
+[aria-pressed='true'] .indicator {
+  border-color: var(--accent);
+  background: radial-gradient(var(--accent) 50%, transparent 55%);
+}
+.location button {
+  padding: 0.52rem 0.7rem;
+}
+.presets .agent {
+  display: grid;
+  gap: 0.2rem;
+}
+.presets .agent strong {
+  white-space: nowrap;
+}
+
+@media (max-width: 39rem) {
+  .location {
+    gap: 0.4rem;
+    padding: 0.7rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .location svg,
+  .location small {
+    display: none;
+  }
+  .location b {
+    font-size: 0.87rem;
+  }
+  .location button {
+    padding: 0.5rem;
+  }
+  .agent {
+    flex-wrap: wrap;
+  }
+  .agents li:has(button) {
+    justify-content: end;
+  }
+}
+
+.agents li:focus-within,
+.agents li:hover,
+.location:hover {
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--line));
+}
+
+.station {
+  display: grid;
+  align-items: center;
+  gap: 1.15rem;
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+}
+.engine {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr);
+}
+.locations {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+}
+.locations .field input {
+  width: 100%;
+}
+.engine .agent {
+  flex-basis: 10rem;
+}
+.engine .agent small {
+  display: block;
+  font-size: 0.8rem;
+}
+.engine .detail {
+  flex-basis: 100%;
+  min-width: 0;
+  font-size: 0.86rem;
+}
+.engine form {
+  display: grid;
+  gap: 0.45rem;
+}
+.engine a,
+.default {
+  color: var(--accent);
+}
+.default {
+  font-size: 0.85rem;
+}
+.count {
+  margin-right: auto;
+}
+.engine .agents li.chosen {
+  border-color: var(--accent);
+  background: #ff993610;
+}
+.agent fauve-harness-logo {
+  width: 1.6rem;
+  height: 1.6rem;
+}

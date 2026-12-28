@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "notch",
+  "description": "The notch pill: it reads its notice and sends a reply or an Open click back to the main window",
+  "windows": ["notch"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-notch-current",
+    "allow-notch-hide",
+    "allow-notch-reply",
+    "allow-notch-open",
+    "allow-notch-layout"
+  ]
+}

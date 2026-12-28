@@ -1,0 +1,63 @@
+dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 1rem;
+}
+div {
+  min-width: 0;
+  position: relative;
+  padding-inline: clamp(0.65rem, 1.7cqi, 1.8rem);
+}
+div:nth-child(even) {
+  border-left: 1px solid var(--line);
+}
+dt {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+dd {
+  margin: 0.35rem 0 0;
+  font:
+    600 clamp(1.25rem, 2.2cqi, 1.9rem)/1.15 system-ui,
+    sans-serif;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+div:first-child svg {
+  color: var(--accent);
+}
+.spark {
+  display: none;
+}
+@container (min-width: 44rem) {
+  dl {
+    grid-template-columns: 1.45fr 1fr 1fr 1.1fr;
+  }
+  div + div {
+    border-left: 1px solid var(--line);
+  }
+  .spark {
+    display: block;
+    position: absolute;
+    width: 32%;
+    height: 2rem;
+    bottom: 0.15rem;
+    right: 2cqi;
+  }
+}

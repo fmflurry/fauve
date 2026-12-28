@@ -1,0 +1,207 @@
+<button
+  #trigger
+  type="button"
+  class="trigger"
+  [attr.aria-label]="tr('Providers')"
+  [title]="tr('Providers')"
+  [attr.popovertarget]="popoverId"
+  [attr.aria-expanded]="open()"
+  [class.active]="open()"
+  (click)="place()"
+>
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      d="M6.34 18.66A8 8 0 1 1 17.66 18.66M12 13l3.5-3.5"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+    />
+    <circle cx="12" cy="13" r="1.4" fill="currentColor" />
+  </svg>
+</button>
+
+<section
+  #popover
+  [id]="popoverId"
+  class="providers stone-slab"
+  [attr.aria-label]="tr('Providers')"
+  popover
+  (toggle)="onToggle($event)"
+>
+  <div class="head">
+    <h2 class="title">{{ tr('Providers') }}</h2>
+    <button
+      type="button"
+      class="refresh"
+      [attr.aria-label]="tr('Refresh provider usage')"
+      [disabled]="loading()"
+      (click)="refresh()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </svg>
+    </button>
+  </div>
+
+  <div class="list">
+    @if (error(); as problem) {
+      <p class="quiet error" role="alert">{{ problem }}</p>
+    }
+    @if (rows().length === 0) {
+      @if (loading()) {
+        <p class="quiet" role="status">{{ tr('Reading usage…') }}</p>
+      } @else if (error() === null) {
+        <p class="quiet">{{ tr('No provider reported its usage.') }}</p>
+      }
+    } @else {
+      @for (provider of rows(); track provider.id) {
+        <div class="provider" [attr.data-state]="provider.state">
+          <div class="provider-head">
+            <p class="provider-name">
+              <fauve-harness-logo [agent]="provider.id" />
+              <span>{{ provider.label }}</span>
+            </p>
+            @if (
+              provider.canSignIn &&
+              provider.state !== 'signed-out' &&
+              signIn()?.agent !== provider.id
+            ) {
+              <button
+                type="button"
+                class="link reauth"
+                data-sign-in
+                [attr.data-agent]="provider.id"
+                [attr.aria-label]="tr('Update sign-in for {0}', provider.label)"
+                (click)="startSignIn(provider.id)"
+              >
+                {{ tr('Update sign-in') }}
+              </button>
+            }
+          </div>
+          @for (meter of provider.meters; track meter.key) {
+            <div
+              class="meter"
+              role="meter"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="meter.usedPercent"
+              [attr.aria-label]="meter.name"
+              [attr.aria-valuetext]="meter.valueText"
+              [class.warn]="meter.usedPercent >= 75"
+              [class.hot]="meter.usedPercent >= 90"
+            >
+              <span class="window" aria-hidden="true">{{ meter.label }}</span>
+              <span class="track" aria-hidden="true">
+                <span class="fill" [style.width.%]="meter.usedPercent"></span>
+              </span>
+              <span class="value" aria-hidden="true">{{ meter.percent }}</span>
+              <span class="reset" aria-hidden="true">{{ meter.reset }}</span>
+            </div>
+          }
+          @if (provider.meters.length === 0 && provider.message; as message) {
+            <p class="quiet">{{ message }}</p>
+          }
+          @if (signIn()?.agent === provider.id && signIn(); as session) {
+            <div class="sign-in" role="group" [attr.aria-label]="tr('Connect {0}', provider.label)">
+              @if (session.phase === 'starting') {
+                <p class="quiet" role="status">{{ tr('Starting the sign-in on the host…') }}</p>
+              } @else {
+                @if (session.url; as url) {
+                  <p class="step">
+                    1.
+                    <a
+                      class="page-link"
+                      [href]="url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      (click)="openPage($event, url)"
+                      >{{ tr('Open the sign-in page') }}</a
+                    >
+                    {{ tr('and sign in.') }}
+                  </p>
+                  @if (session.userCode; as code) {
+                    <p class="step">
+                      Enter <strong>{{ code }}</strong> {{ tr('on the Mistral page if asked.') }}
+                    </p>
+                  }
+                  @if (!session.needsCode) {
+                    <p class="step">
+                      {{ tr('2. Come back here once the page says you are signed in.') }}
+                    </p>
+                    <div class="code-row">
+                      <button
+                        type="button"
+                        class="action done"
+                        [disabled]="session.phase === 'finishing'"
+                        (click)="confirmSignIn()"
+                      >
+                        {{ session.phase === 'finishing' ? tr('Checking…') : 'Done' }}
+                      </button>
+                    </div>
+                  } @else {
+                    <label class="step" [for]="codeId">{{
+                      tr('2. Paste the code the page shows.')
+                    }}</label>
+                    <form class="code-row" (submit)="submitCode($event, code)">
+                      <input
+                        #code
+                        [id]="codeId"
+                        class="code"
+                        type="text"
+                        autocomplete="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        [placeholder]="tr('Code')"
+                        [disabled]="session.phase === 'finishing'"
+                      />
+                      <button
+                        type="submit"
+                        class="action"
+                        [disabled]="session.phase === 'finishing'"
+                      >
+                        {{
+                          session.phase === 'finishing' ? tr('Signing in…') : tr('Finish|action')
+                        }}
+                      </button>
+                    </form>
+                  }
+                }
+                @if (session.error; as problem) {
+                  <p class="quiet error" role="alert">{{ problem }}</p>
+                }
+                <div class="sign-in-actions">
+                  @if (session.url === null) {
+                    <button type="button" class="action" (click)="startSignIn(provider.id)">
+                      {{ tr('Try again') }}
+                    </button>
+                  }
+                  <button type="button" class="link" (click)="cancelSignIn()">
+                    {{ tr('Cancel') }}
+                  </button>
+                </div>
+              }
+            </div>
+          } @else if (provider.canSignIn && provider.state === 'signed-out') {
+            <button
+              type="button"
+              class="action"
+              data-sign-in
+              [attr.data-agent]="provider.id"
+              [attr.aria-label]="tr('Sign in to {0}', provider.label)"
+              (click)="startSignIn(provider.id)"
+            >
+              {{ tr('Sign in') }}
+            </button>
+          }
+        </div>
+      }
+    }
+  </div>
+</section>

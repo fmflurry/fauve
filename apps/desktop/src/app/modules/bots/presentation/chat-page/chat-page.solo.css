@@ -1,0 +1,78 @@
+.shell.solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* What golems write to each other stays behind the companion. */
+.solo .letter,
+.solo .routine-prompt,
+.solo .session-mark,
+.solo .turn-result,
+.solo .working,
+.solo .empty {
+  display: none;
+}
+
+/* The bar shows nothing here, but it holds the model menu that Golem settings opens. */
+.solo .tabbar,
+.solo .tabbar > fauve-model-picker {
+  display: contents;
+}
+
+.solo .tabbar > :not(fauve-model-picker) {
+  display: none;
+}
+
+.solo.folded .transcript-frame {
+  display: none;
+}
+
+.solo.folded main {
+  justify-content: flex-end;
+}
+
+/* At home the chat is only as tall as its composer. Leave room for the greeting and ideas. */
+.solo.folded fauve-chat-composer {
+  max-height: clamp(10rem, var(--visual-height, 100dvh) - 22rem, 60dvh);
+}
+
+.solo .transcript {
+  padding-top: calc(var(--bar-height, 0rem) + 1.2rem);
+  /* Words that pass under the bar of the home would mix with its own. */
+  mask-image: linear-gradient(
+    transparent var(--bar-height, 0rem),
+    #000 calc(var(--bar-height, 0rem) + var(--bar-shade, 2.2rem))
+  );
+}
+
+.solo .scrim {
+  position: fixed;
+  z-index: 11;
+  inset: 0;
+  display: block;
+  background: rgb(0 0 0 / 45%);
+}
+
+.solo fauve-bot-panel {
+  z-index: 12;
+}
+
+/* Under this width it is the sheet of styles.css, which rises from the bottom. */
+@media (min-width: 701px) {
+  .solo fauve-bot-panel {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: 25rem;
+    padding-top: calc(0.8rem + env(safe-area-inset-top));
+    box-shadow: -1.5rem 0 4rem rgb(0 0 0 / 45%);
+  }
+}
+
+.linked-thread {
+  max-width: 100%;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--accent);
+}

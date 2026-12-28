@@ -1,0 +1,178 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 80%;
+}
+
+.composer {
+  position: relative;
+  flex-direction: row;
+  align-items: flex-end;
+  /* One line, both sets of padding and the border. */
+  min-height: calc(1.5em + 1.8rem + 2px);
+  max-height: 50dvh;
+  gap: 0.3rem;
+  margin: 0 1.5rem 1rem;
+  padding: 0.45rem;
+  border: 1px solid var(--stone-edge);
+  border-radius: 1.45rem 1.25rem 1.4rem 1.3rem / 1.3rem 1.4rem 1.25rem 1.45rem;
+  background: var(--stone-fill);
+  box-shadow: var(--stone-cut);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.composer.resized {
+  max-height: 75dvh;
+}
+
+.composer:focus-within {
+  border-color: color-mix(in srgb, var(--stone-light) 45%, var(--line));
+  box-shadow:
+    var(--stone-cut),
+    0 0 1.6rem -0.9rem var(--stone-light);
+}
+
+.editor {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  padding: 0.45rem 0.35rem;
+  overflow-y: auto;
+  outline: none;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.editor[data-vim='normal'] {
+  caret-color: var(--accent);
+  caret-shape: block;
+}
+
+.editor[data-vim-block],
+.editor[data-vim^='visual'] {
+  caret-color: transparent;
+}
+
+.vim-mode {
+  align-self: center;
+  padding: 0.15rem 0.4rem;
+  border-radius: 0.5rem 0.42rem 0.48rem 0.44rem;
+  color: var(--muted);
+  font:
+    600 0.7rem/1.2 ui-monospace,
+    monospace;
+}
+
+.vim-mode:hover {
+  color: var(--text);
+}
+
+.vim-mode.normal {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.editor[data-empty]::before {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  content: attr(data-placeholder);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.call,
+.send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border-radius: var(--round);
+  transition:
+    transform 0.16s,
+    box-shadow 0.2s,
+    filter 0.16s;
+}
+
+.call {
+  box-shadow: var(--stone-cut);
+}
+
+.call:hover:enabled {
+  --stone-light: var(--green);
+  color: color-mix(in srgb, var(--green) 75%, white);
+}
+
+.call:disabled {
+  color: var(--muted);
+}
+
+.send {
+  border-color: color-mix(in srgb, var(--stone-light) 65%, black);
+  background: var(--stone-ember);
+  box-shadow: var(--stone-glow);
+  color: var(--on-accent);
+}
+
+.send:enabled:hover {
+  filter: brightness(1.1);
+}
+
+.send:enabled:active,
+.call:enabled:active {
+  transform: scale(0.92);
+}
+
+.send:disabled,
+:host:not(:has(.attachments)) .composer:has(.editor[data-empty]) .send {
+  border-color: var(--stone-edge);
+  background: var(--stone-fill);
+  box-shadow: var(--stone-cut);
+  color: color-mix(in srgb, var(--stone-light) 70%, var(--text));
+}
+
+.send svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.call-share {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.25rem clamp(0.75rem, 3vw, 1.5rem);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.call-share button {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  flex: none;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  font-weight: 600;
+}
+.call-share svg {
+  width: 1rem;
+}
+.call-share span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer,
+  .call,
+  .send {
+    transition: none;
+  }
+}

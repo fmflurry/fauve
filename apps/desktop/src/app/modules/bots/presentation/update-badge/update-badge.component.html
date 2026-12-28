@@ -1,0 +1,12 @@
+@if (available()) {
+  <button
+    type="button"
+    class="update-glow"
+    [attr.aria-label]="tr('Fauve {0} is available', latest())"
+    [attr.title]="tr('Fauve {0} is available', latest())"
+    (click)="open()"
+  >
+    <span class="dot" aria-hidden="true"></span>
+    {{ tr('Update {0}', latest()) }}
+  </button>
+}

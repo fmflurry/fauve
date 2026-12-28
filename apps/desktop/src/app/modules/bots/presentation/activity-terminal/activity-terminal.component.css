@@ -1,0 +1,146 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  gap: 0.35rem;
+  --term-bg: color-mix(in srgb, var(--bg-input) 88%, #000);
+  --term-fg: var(--text);
+}
+
+.frame {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 12rem;
+}
+
+.screen {
+  flex: 1;
+  margin: 0;
+  padding: 0.7rem 0.8rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: var(--term-bg);
+  color: var(--term-fg);
+  font-family: 'SF Mono', ui-monospace, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 0.78rem;
+  line-height: 1.38;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.screen:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.frame.steering .screen {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.frame.focused .screen {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent),
+    0 0 1.4rem -0.4rem var(--accent);
+}
+
+.steer-input {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  resize: none;
+  font-size: 16px;
+  pointer-events: none;
+}
+
+.line {
+  display: block;
+  min-height: 1.38em;
+  white-space: pre;
+}
+
+.hint,
+.end {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.end {
+  display: block;
+  margin-top: 0.4rem;
+}
+
+.jump {
+  position: absolute;
+  bottom: 0.8rem;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  transform: translateX(-50%);
+}
+
+.jump svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.jump:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.foot {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.dot {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  background: var(--green);
+  vertical-align: 0.05em;
+}
+
+.dot.paused {
+  background: var(--warn);
+}
+
+.dot.steer {
+  background: var(--accent);
+  box-shadow: 0 0 0.4rem var(--accent);
+}
+
+.steer-foot {
+  color: var(--text);
+}
+
+.error {
+  color: var(--red);
+}

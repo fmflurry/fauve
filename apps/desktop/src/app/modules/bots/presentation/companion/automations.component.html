@@ -1,0 +1,273 @@
+@if (screen.image()) {
+  <fauve-sheet-dialog [heading]="tr('Ask about this selection')" (closed)="screen.clear()">
+    <div class="scroll">
+      <p>
+        {{
+          tr(
+            'Drag a rectangle to hide or highlight a detail. Only the edited picture will be attached. Type or dictate your question in chat before sending.'
+          )
+        }}
+      </p>
+      <canvas
+        #canvas
+        [attr.aria-label]="tr('Selected region')"
+        (pointerdown)="point($event, false)"
+        (pointerup)="point($event, true)"
+        (pointercancel)="cancelStroke()"
+      ></canvas>
+      <div class="actions">
+        <button [attr.aria-pressed]="redact()" (click)="redact.set(true)">{{ tr('Hide') }}</button>
+        <button [attr.aria-pressed]="!redact()" (click)="redact.set(false)">
+          {{ tr('Highlight') }}
+        </button>
+        <button (click)="reset()">{{ tr('Reset') }}</button>
+        <button [disabled]="bots.selectedBotId() !== mascot.id()" (click)="attach()">
+          {{ tr('Attach to {0}', mascot.face()?.name) }}
+        </button>
+      </div>
+    </div></fauve-sheet-dialog
+  >
+}
+@if (feed.view(); as v) {
+  @if (notice(); as label) {
+    <button class="notice" type="button" (click)="open()">{{ label }}</button>
+  }
+  @if (shown() && !screen.image()) {
+    <fauve-sheet-dialog [heading]="tr('Automations')" (closed)="shown.set(false)">
+      <div class="scroll">
+        @if (feed.error()) {
+          <p role="alert">
+            {{ feed.error() }} <button (click)="feed.request()">{{ tr('Refresh') }}</button>
+          </p>
+        }
+        @for (idea of v.suggestions; track idea.key) {
+          <article>
+            <small>{{ idea.reason }}</small
+            ><strong>{{ idea.title }}</strong>
+            <p>{{ idea.draft }}</p>
+            <div class="actions">
+              <button (click)="prompt(idea.draft)">{{ tr('Open in chat') }}</button>
+              <button (click)="feed.request({ kind: 'hide', key: idea.key })">
+                {{ tr('Dismiss') }}
+              </button>
+            </div>
+          </article>
+        }
+        @for (plan of v.plans; track plan.id) {
+          @let d = plan.draft;
+          <article>
+            <div class="top">
+              <small>{{ d.kind }}</small
+              ><b>{{ plan.status === 'active' ? tr('Active') : plan.status }}</b>
+            </div>
+            <strong>{{ d.name }}</strong>
+            @if (d.kind === 'watch') {
+              <span>{{ tr('Stops on a match or {0}', d.until | date: 'medium') }}</span>
+            }
+            @if (d.kind !== 'skill' && d.schedule) {
+              <span>{{ frequency(d.schedule) }}</span>
+            }
+            @if (d.kind === 'workflow') {
+              <details>
+                <summary>{{ tr('View workflow') }}</summary>
+                <ol class="flow" [attr.aria-label]="tr('Workflow steps')">
+                  <li>
+                    <b>{{ d.schedule ? tr('Scheduled') : tr('Once approved') }}</b>
+                  </li>
+                  @for (step of d.steps; track $index) {
+                    <li [class.current]="plan.stage === $index + 1">
+                      <b>{{ step.role }}</b
+                      ><span>{{ step.task }}</span>
+                      @if (step.filter) {
+                        <small>{{ tr('↳ No match · end quietly') }}</small>
+                      }
+                    </li>
+                  }
+                  <li [class.current]="plan.stage === d.steps.length + 1">
+                    <b>{{ mascot.face()?.name }}</b
+                    ><span>{{ d.prompt }}</span>
+                  </li>
+                </ol>
+              </details>
+            }
+            @if (plan.status === 'pending') {
+              <form (submit)="accept($event, plan)">
+                <label
+                  >{{ d.kind === 'skill' ? tr('Reusable steps') : tr('Instructions')
+                  }}<textarea
+                    rows="4"
+                    name="prompt"
+                    required
+                    [maxLength]="d.kind === 'skill' ? 4000 : 2000"
+                    [value]="d.prompt"
+                  ></textarea>
+                </label>
+                @if (d.kind !== 'skill') {
+                  @if (d.schedule) {
+                    <details>
+                      <summary>{{ tr('Change schedule') }}</summary>
+                      <label
+                        >{{ tr('Schedule in UTC')
+                        }}<input name="schedule" required maxlength="80" [value]="d.schedule"
+                      /></label>
+                    </details>
+                  }
+                  <small>{{
+                    tr('Runs may spend tokens. Review the instructions and steps before approving.')
+                  }}</small>
+                } @else {
+                  <small>{{
+                    tr(
+                      'Remove personal details. Saved in your skills library and enabled for {0}.',
+                      mascot.face()?.name
+                    )
+                  }}</small>
+                }
+                <div class="actions">
+                  <button type="submit" [disabled]="feed.busy()">
+                    {{
+                      d.kind === 'skill'
+                        ? tr('Save skill')
+                        : d.schedule
+                          ? tr('Approve schedule')
+                          : tr('Run once')
+                    }}
+                  </button>
+                  <button
+                    type="button"
+                    [disabled]="feed.busy()"
+                    (click)="feed.request({ kind: 'stop', id: plan.id })"
+                  >
+                    {{ tr('Decline') }}
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <p>{{ d.prompt }}</p>
+              @if (plan.last) {
+                <small>{{ tr('Last run · {0}', plan.last) }}</small>
+              }
+              @if (d.kind === 'skill') {
+                <button (click)="download(plan)">{{ tr('Download SKILL.md') }}</button>
+              }
+              @if (plan.status === 'active') {
+                <button (click)="feed.request({ kind: 'stop', id: plan.id })">
+                  {{ tr('Stop future runs') }}
+                </button>
+              } @else {
+                <button (click)="feed.request({ kind: 'stop', id: plan.id })">
+                  {{ tr('Clear history entry') }}
+                </button>
+              }
+            }
+          </article>
+        }
+        @for (saving of v.savings; track saving.id) {
+          <article>
+            <small>{{ tr('Potential savings') }}</small
+            ><strong>{{ saving.name }}</strong>
+            <p>
+              {{
+                tr(
+                  '{0} of {1} past checks were quiet with no new messages. A chat check could have skipped them.',
+                  saving.skips,
+                  saving.checked
+                )
+              }}
+            </p>
+            <p>
+              {{
+                tr(
+                  'Use only for work that depends entirely on this chat. Changes outside it will be missed.'
+                )
+              }}
+            </p>
+            <details>
+              <summary>{{ tr('Inspect chat check') }}</summary>
+              <p>{{ saving.prompt }}</p>
+              <p>
+                {{
+                  tr(
+                    'Approval enables the built-in check. This equivalent script is optional for host operators.'
+                  )
+                }}
+              </p>
+              <pre>{{ saving.script }}</pre>
+              <button (click)="save('chat-check.sh', saving.script)">
+                {{ tr('Download script') }}
+              </button>
+            </details>
+            <div class="actions">
+              <button
+                [disabled]="feed.busy()"
+                (click)="feed.request({ kind: 'optimize', id: saving.id, prompt: saving.prompt })"
+              >
+                {{ tr('Check chat first') }}
+              </button>
+              <button (click)="feed.request({ kind: 'hide', key: saving.id })">
+                {{ tr('Dismiss') }}
+              </button>
+            </div>
+          </article>
+        }
+        <div class="examples">
+          <strong>{{ tr('Ask {0}', mascot.face()?.name) }}</strong>
+          <button (click)="prompt('Watch for a change and tell me when ')">
+            {{ tr('Tell me when…') }}
+          </button>
+          <button (click)="prompt('Design a workflow for me. Every weekday, ')">
+            {{ tr('Set up a workflow…') }}
+          </button>
+          <button
+            (click)="
+              prompt(
+                'Turn the successful steps from this conversation into a reusable skill for my review. Remove any personal details and include verification.'
+              )
+            "
+          >
+            {{ tr('Turn this chat into a skill') }}
+          </button>
+        </div>
+        <label class="choice"
+          ><input
+            type="checkbox"
+            [checked]="v.anticipate"
+            [disabled]="feed.busy()"
+            (change)="feed.request({ kind: 'attention', enabled: !v.anticipate })"
+          />{{ tr('Help me prepare') }}</label
+        >
+        <small>{{
+          tr(
+            'Use upcoming Agenda events and tracked plans to suggest one preparation or calendar conflict per day. Nothing is sent automatically.'
+          )
+        }}</small>
+        <label class="choice"
+          ><input
+            type="checkbox"
+            [checked]="bots.showAllGolems()"
+            (change)="bots.toggleSpecialists()"
+          />{{ tr('Show all golems') }}</label
+        >
+        <small>{{ tr('Include automatic specialists in the workshop on this device.') }}</small>
+        @if (screen.supported) {
+          <label class="choice"
+            ><input
+              type="checkbox"
+              [checked]="screen.enabled()"
+              [disabled]="screen.keys.busy()"
+              (click)="$event.preventDefault(); screen.toggle(!screen.enabled())"
+            />{{ tr('Ask about a selection · {0}', screen.keys.label('region')) }}</label
+          >
+          <small>{{
+            tr(
+              'Use from any app while your mascot is open. Change this shortcut in Settings → General → Keyboard.'
+            )
+          }}</small>
+          @if (screen.failure()) {
+            <p role="alert">{{ screen.failure() }}</p>
+          }
+        }
+      </div>
+    </fauve-sheet-dialog>
+  }
+}

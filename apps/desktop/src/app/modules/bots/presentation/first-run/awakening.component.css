@@ -1,0 +1,107 @@
+section {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  background: radial-gradient(ellipse at 38% 50%, #30271e, transparent 58%), #121318;
+  color: #fff4de;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 2rem 1rem;
+}
+.stage {
+  display: grid;
+  grid-template-columns: 45% 1fr;
+  width: min(51rem, 100%);
+  align-items: center;
+  gap: 3%;
+}
+fauve-assembly-guide {
+  position: relative;
+}
+.words {
+  font-size: 1.15rem;
+  line-height: 1.5;
+}
+h2 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  margin: 0.35rem 0;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.05em;
+  outline: none;
+}
+p {
+  font: 600 0.75rem monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: #ffb36b;
+}
+.actions {
+  display: flex;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
+}
+button {
+  font: 600 0.87rem system-ui;
+  padding: 0.85rem 1rem;
+  cursor: pointer;
+}
+.skip {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background: none;
+  border: none;
+  color: #dfcbb1;
+}
+fauve-tour {
+  --accent: #ffab52;
+  --bg-input: #28282e;
+  --line: #5b5149;
+  font-size: 1rem;
+}
+@media (max-width: 44rem) {
+  .touring fauve-assembly-guide {
+    display: none;
+  }
+  .stage {
+    grid-template-columns: 100%;
+    text-align: center;
+    gap: 1rem;
+  }
+  .actions {
+    justify-content: center;
+  }
+  fauve-assembly-guide {
+    width: min(60vw, 35vh);
+    margin: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .words {
+    animation: appear 0.6s 1.65s both;
+  }
+  fauve-assembly-guide {
+    animation: approach 2.2s both;
+  }
+  .words.engaged {
+    animation: none;
+  }
+}
+@keyframes approach {
+  0%,
+  20% {
+    transform: translateX(12%) scale(0.71);
+    filter: brightness(0.65);
+  }
+  77% {
+    transform: scale(1.05) rotate(-3deg);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}

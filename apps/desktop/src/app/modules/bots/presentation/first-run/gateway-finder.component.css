@@ -1,0 +1,139 @@
+:host {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+.receiver {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid #625037;
+  background: radial-gradient(ellipse at 0% 50%, #423225, transparent 58%), #18171a;
+  border-radius: 1rem;
+  color: #ffe7c0;
+  --signal: #ffb856;
+}
+p {
+  margin: 0.15rem 0 0;
+  color: #d0c4bb;
+  font-size: 0.86rem;
+}
+.radar {
+  position: relative;
+  flex: none;
+  width: 3.3rem;
+  aspect-ratio: 1;
+  border: 3px solid transparent;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, #13191b 0 6px, #45443b 7px 8px) padding-box,
+    linear-gradient(140deg, #80532b, #ffe0a2, #83502a 70%, #ffc77a) border-box;
+  box-shadow:
+    0 3px 0 #070708,
+    0 0 0 2px #151212,
+    inset 0 0 6px black;
+}
+.radar::before,
+.radar::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: #ffe4ae35;
+}
+.radar::after {
+  rotate: 90deg;
+}
+i {
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  background: conic-gradient(transparent 75%, color-mix(in srgb, var(--signal) 50%, transparent));
+}
+i::after {
+  content: '';
+  position: absolute;
+  top: 3%;
+  left: 50%;
+  width: 1px;
+  height: 47%;
+  background: var(--signal);
+}
+.found {
+  --signal: #7de2ae;
+}
+.found .radar {
+  box-shadow: 0 0 13px #66ecb13b;
+}
+.found .radar::after {
+  inset: 24% auto auto 62%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 8px var(--signal);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scanning i {
+    animation: scan 1.5s linear infinite;
+  }
+}
+@keyframes scan {
+  to {
+    rotate: 1turn;
+  }
+}
+.retry {
+  margin-left: auto;
+  background: transparent;
+  color: inherit;
+  padding: 0.45rem;
+  display: grid;
+  place-items: center;
+}
+svg {
+  width: 1.15rem;
+}
+fieldset {
+  min-width: 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+label {
+  display: flex;
+  flex-direction: row;
+  color: var(--text);
+  gap: 0.7rem;
+  align-items: center;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem 0.72rem 0.8rem 0.75rem;
+  padding: 0.7rem 0.85rem;
+  font-size: 0.93rem;
+}
+.chosen {
+  border-color: var(--accent);
+  background: var(--tab-face);
+}
+input {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+label:hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+small {
+  margin-left: auto;
+  color: var(--green);
+}
+span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}

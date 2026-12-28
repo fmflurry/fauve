@@ -1,0 +1,119 @@
+.server-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.8rem;
+  font-size: 0.88rem;
+}
+
+.server-picker fauve-combobox {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.server-editor {
+  container-type: inline-size;
+  --pad: clamp(0.9rem, 3vw, 1.25rem);
+  margin-top: 1.4rem;
+  padding-bottom: var(--pad);
+  gap: 1rem;
+}
+
+.server-editor header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--pad) 0.5rem;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  border-bottom: 1px solid var(--line);
+  background:
+    linear-gradient(to right, var(--bg-raised), transparent 68%),
+    radial-gradient(
+      ellipse at right bottom,
+      color-mix(in srgb, var(--accent) 15%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(circle, var(--line) 0.8px, transparent 1px) 0 0 / 13px 13px;
+}
+
+.server-editor h3 {
+  font-size: 1.12rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+fauve-server-assembly {
+  align-self: flex-end;
+  width: min(45%, 9.5rem);
+  margin-top: 0.35rem;
+  color: var(--accent);
+}
+
+.server-editor > div,
+.server-editor .error {
+  padding-inline: var(--pad);
+}
+
+.server-editor > div {
+  display: grid;
+  align-items: end;
+  gap: 1rem;
+}
+
+.server-address {
+  grid-template-columns: 1fr 2fr;
+}
+
+.server-access {
+  grid-template-columns: 1fr auto;
+}
+
+.server-editor label {
+  min-width: 0;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--text) 80%, var(--muted));
+}
+
+.server-editor input {
+  min-width: 0;
+  font-weight: 400;
+}
+
+.server-editor input::placeholder {
+  color: var(--muted);
+}
+
+.server-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.server-editor input,
+.server-buttons button {
+  min-height: 2.6rem;
+}
+
+.server-buttons button.primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+@container (width < 36rem) {
+  .server-editor > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .server-editor input,
+  .server-buttons button {
+    min-height: 44px;
+  }
+  .server-buttons button {
+    flex: auto;
+  }
+}

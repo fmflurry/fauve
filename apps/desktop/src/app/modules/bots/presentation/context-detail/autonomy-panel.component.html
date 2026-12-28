@@ -1,0 +1,269 @@
+<button class="opener" type="button" [attr.aria-expanded]="opened()" (click)="toggle()">
+  <span>{{ tr('Goals & budgets') }}</span
+  ><span aria-hidden="true">{{ opened() ? '−' : '+' }}</span>
+</button>
+@if (opened()) {
+  <section [attr.aria-label]="tr('Goals and budgets')">
+    <div class="row">
+      <small role="status">{{ busy() ? tr('Loading…') : message() }}</small>
+      <button type="button" [disabled]="busy()" (click)="refresh.emit(); load()">
+        {{ tr('Refresh') }}
+      </button>
+    </div>
+    @if (data(); as view) {
+      <form (submit)="save($event)">
+        <strong>{{ tr('Golem · {0} tokens today', view.spending.tokens | number) }}</strong>
+        <label
+          >{{ tr('Daily tokens across all turns') }}
+          <input
+            type="number"
+            name="daily"
+            min="0"
+            max="1000000000"
+            required
+            [value]="view.policy.dailyTokens"
+          />
+        </label>
+        <small
+          >{{
+            tr(
+              '0 means unlimited. Limits pause new turns until midnight UTC. Running turns can exceed the limit. Only reported tokens count.'
+            )
+          }}
+          @if (view.spending.missing) {
+            {{ tr('{0} turns have no count.', view.spending.missing) }}
+          }
+        </small>
+        <label class="check"
+          ><input type="checkbox" name="review" [checked]="view.policy.nightlyReview" />
+          {{ tr('Nightly review') }}</label
+        >
+        <small>{{
+          tr('Summarise seven days of outcomes for future goal checks. Uses local counts only.')
+        }}</small>
+        @if (view.skills.length) {
+          <details>
+            <summary>
+              {{ tr('Load skills on demand · {0}', view.policy.deferredSkills.length) }}
+            </summary>
+            <small>{{
+              tr(
+                'Choose optional guides. Agents with HTTP tools see a preview and can request the full text. Leave essential instructions unchecked.'
+              )
+            }}</small>
+            @for (name of view.skills; track name) {
+              <label class="check"
+                ><input
+                  type="checkbox"
+                  name="skill"
+                  [value]="name"
+                  [checked]="view.policy.deferredSkills.includes(name)"
+                />{{ name }}</label
+              >
+            }
+          </details>
+        }
+        <button class="primary" [disabled]="busy()">{{ tr('Save golem settings') }}</button>
+      </form>
+      @if (!items().length) {
+        <small>{{ tr('Create a routine below to give it a goal.') }}</small>
+      }
+      @for (item of items(); track item.routine.id) {
+        @let state = item.state;
+        @let goal = state.policy.goal;
+        <details class="plan">
+          <summary>
+            {{ tr('{0} · {1} tokens today', item.routine.name, state.spending.tokens | number) }}
+            @if (state.queued) {
+              {{ tr('· Queued') }}
+            }
+            @if (goal) {
+              <small>{{ goal.objective }}</small>
+            }
+          </summary>
+          <form (submit)="save($event, state.id)">
+            @if (item.routine.kind === 'cron' && !item.routine.once) {
+              @let check = state.policy.check;
+              <label
+                >{{ tr('Before spending tokens') }}
+                <select name="check" #mode (change)="message.set('')">
+                  <option value="always" [selected]="!check">{{ tr('Always run') }}</option>
+                  <option value="chat" [selected]="check === 'new-messages'">
+                    {{ tr('Only with new chat messages') }}
+                  </option>
+                  <option value="script" [selected]="!!check && check !== 'new-messages'">
+                    {{ tr('Ask a host check script') }}
+                  </option>
+                </select>
+              </label>
+              <small [hidden]="mode.value !== 'chat'">{{
+                tr('Run once, then skip until someone writes in this chat.')
+              }}</small>
+              <label [hidden]="mode.value !== 'script'"
+                >{{ tr('Host check filename') }}
+                <input
+                  name="script"
+                  maxlength="64"
+                  [required]="mode.value === 'script'"
+                  [value]="check && check !== 'new-messages' ? check.script : ''"
+                  [placeholder]="tr('inbox-changed')"
+                />
+                <small>{{
+                  tr(
+                    'Private golems only. Install in FAUVE_ROUTINE_CHECKS on the host. A missing or failed check runs the model.'
+                  )
+                }}</small>
+              </label>
+            }
+            <label
+              >{{ tr('Daily tokens for this routine') }}
+              <input
+                name="daily"
+                type="number"
+                required
+                min="0"
+                max="1000000000"
+                [value]="state.policy.dailyTokens"
+              />
+            </label>
+            @if (state.spending.missing) {
+              <small>{{ tr('{0} runs have no count today.', state.spending.missing) }}</small>
+            }
+            <label
+              >{{ tr('Ongoing objective') }}
+              <textarea
+                name="objective"
+                rows="2"
+                maxlength="500"
+                #objective
+                [placeholder]="tr('Keep pull requests moving')"
+                [value]="goal?.objective ?? ''"
+              ></textarea>
+            </label>
+            <label
+              >{{ tr('Metric') }}
+              <input
+                name="metric"
+                maxlength="100"
+                [required]="!!objective.value.trim()"
+                [placeholder]="tr('PRs blocked for over 24 hours')"
+                [value]="goal?.metric ?? ''"
+              />
+            </label>
+            <div class="pair">
+              <select name="comparison" [attr.aria-label]="tr('Target direction')">
+                <option value="atMost" [selected]="goal?.comparison !== 'atLeast'">
+                  {{ tr('At most') }}
+                </option>
+                <option value="atLeast" [selected]="goal?.comparison === 'atLeast'">
+                  {{ tr('At least') }}
+                </option>
+              </select>
+              <input
+                type="number"
+                step="any"
+                name="target"
+                [attr.aria-label]="tr('Target')"
+                [required]="!!objective.value.trim()"
+                [value]="goal?.target ?? 0"
+              />
+            </div>
+            @if (item.routine.quiet && item.routine.kind === 'cron' && !item.routine.once) {
+              <label class="check"
+                ><input type="checkbox" name="adaptive" [checked]="goal?.adaptive ?? false" />
+                {{ tr('Space out successful quiet checks') }}</label
+              >
+              <small>{{
+                tr(
+                  'After 2 consecutive successes skip one slot. After 4 skip three. Extra spacing is capped at one day.'
+                )
+              }}</small>
+            }
+            <small>{{
+              tr(
+                'Clear the objective to remove the goal. The golem reports the metric and the gateway checks the target.'
+              )
+            }}</small>
+            <button class="primary" [disabled]="busy()">{{ tr('Save routine settings') }}</button>
+          </form>
+          @if (
+            state.queued &&
+            ((view.policy.dailyTokens && view.spending.tokens >= view.policy.dailyTokens) ||
+              (state.policy.dailyTokens && state.spending.tokens >= state.policy.dailyTokens))
+          ) {
+            <small>{{ tr('Waiting for the token budget to reset at midnight UTC.') }}</small>
+          }
+          @if (state.review; as review) {
+            <strong>{{ tr('Seven days before {0}', review.day) }}</strong>
+            <small>{{
+              tr(
+                '{0} runs · {1} met · {2} missed · {3} failed · {4} useful · {5} needed correction',
+                review.runs,
+                review.met,
+                review.missed,
+                review.failed,
+                review.useful,
+                review.corrections
+              )
+            }}</small>
+          }
+          @for (report of item.reports; track report.run.id) {
+            @let result = report.result;
+            @let run = report.run;
+            <details class="report">
+              <summary>
+                {{ run.startedAt | date: 'short' }} · {{ run.result }}
+                @if (result.met !== null) {
+                  · {{ result.value }} · {{ result.met ? tr('Target met') : tr('Target missed') }}
+                } @else if (goal) {
+                  {{ tr('· Unmeasured') }}
+                }
+              </summary>
+              <p>{{ run.output }}</p>
+              @if (result.interrupted) {
+                <small>{{
+                  tr('Interrupted · {0}', result.checkpoint ?? tr('No last status'))
+                }}</small>
+                @if (
+                  state.results[0]?.id === run.id && item.routine.kind === 'cron' && !state.queued
+                ) {
+                  <small>{{
+                    tr(
+                      'Check what already happened. Recovery starts a new turn and may repeat external actions.'
+                    )
+                  }}</small>
+                  <button
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="load({ kind: 'resume', routineId: state.id, runId: run.id })"
+                  >
+                    {{ tr('Resume after review') }}
+                  </button>
+                }
+              }
+              <div class="row">
+                @for (choice of ratings; track choice) {
+                  <button
+                    type="button"
+                    [disabled]="busy()"
+                    [attr.aria-pressed]="result.rating === choice"
+                    (click)="
+                      load({
+                        kind: 'rate',
+                        routineId: state.id,
+                        runId: run.id,
+                        rating: result.rating === choice ? null : choice,
+                      })
+                    "
+                  >
+                    {{ choice === 'useful' ? tr('Useful') : tr('Needs correction') }}
+                  </button>
+                }
+              </div>
+            </details>
+          }
+        </details>
+      }
+    }
+  </section>
+}

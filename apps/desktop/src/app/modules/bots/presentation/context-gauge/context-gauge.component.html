@@ -1,0 +1,80 @@
+@if (view(); as gauge) {
+  @if (context(); as context) {
+    <div class="gauge" (keydown.escape)="close(true)">
+      <button
+        #ring
+        type="button"
+        class="ring"
+        [attr.data-level]="gauge.level"
+        [attr.aria-label]="gauge.label"
+        [attr.title]="gauge.label"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="open()"
+        [attr.aria-controls]="open() ? 'context-gauge-popover' : null"
+        [attr.aria-busy]="context.compacting"
+        (click)="toggle()"
+      >
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <circle class="track" cx="18" cy="18" r="15" pathLength="100" />
+          <circle
+            class="fill"
+            cx="18"
+            cy="18"
+            r="15"
+            pathLength="100"
+            [attr.stroke-dasharray]="gauge.fill + ' 100'"
+          />
+        </svg>
+        <span class="value" aria-hidden="true">{{ gauge.text }}</span>
+        @if (gauge.level === 'over') {
+          <span class="mark" aria-hidden="true">!</span>
+        }
+      </button>
+      @if (open()) {
+        <div
+          id="context-gauge-popover"
+          class="popover stone-slab"
+          role="dialog"
+          aria-labelledby="context-gauge-title"
+        >
+          <p id="context-gauge-title" class="title">
+            {{ tr('Context') }}
+            @if (gauge.percent !== null) {
+              <span class="percent" [attr.data-level]="gauge.level">{{ gauge.percent }}%</span>
+            }
+          </p>
+          <ul class="lines">
+            @for (line of lines(); track line) {
+              <li>{{ line }}</li>
+            }
+            <li>
+              @if (context.lastCompactedAt; as at) {
+                {{ tr('Last compacted {0}', when(at)) }}
+              } @else {
+                {{ tr('Never compacted') }}
+              }
+            </li>
+          </ul>
+          @if (context.lastError; as reason) {
+            <p class="reason" role="status">{{ reason }}</p>
+          }
+          @if (error(); as failure) {
+            <p class="reason" role="alert">{{ failure }}</p>
+          }
+          <button
+            type="button"
+            class="compact"
+            [disabled]="!canCompact()"
+            [attr.aria-describedby]="compactHint() === null ? null : 'context-compact-hint'"
+            (click)="compact()"
+          >
+            {{ compacting() ? tr('Compacting…') : tr('Compact now') }}
+          </button>
+          @if (compactHint(); as hint) {
+            <p id="context-compact-hint" class="hint">{{ hint }}</p>
+          }
+        </div>
+      }
+    </div>
+  }
+}

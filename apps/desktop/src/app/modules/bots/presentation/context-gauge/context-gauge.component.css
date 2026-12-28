@@ -1,0 +1,139 @@
+:host {
+  display: contents;
+}
+
+.gauge {
+  position: relative;
+  display: flex;
+}
+
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  --gauge: color-mix(in srgb, var(--text) 70%, transparent);
+}
+
+.ring:hover,
+.ring[aria-expanded='true'] {
+  background: var(--stone-hover);
+}
+
+.ring[data-level='near'] {
+  --gauge: var(--accent);
+}
+
+.ring[data-level='over'] {
+  --gauge: var(--warn);
+  color: var(--warn);
+}
+
+.ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring circle {
+  fill: none;
+  stroke-width: 3;
+}
+
+.track {
+  stroke: var(--line);
+}
+
+.fill {
+  stroke: var(--gauge);
+  stroke-linecap: round;
+  transition: stroke-dasharray 300ms var(--ease-soft);
+}
+
+.ring[aria-busy='true'] .fill {
+  animation: compacting 1.2s var(--ease-soft) infinite alternate;
+}
+
+@keyframes compacting {
+  to {
+    opacity: 0.35;
+  }
+}
+
+.value {
+  font:
+    600 0.62rem/1 ui-monospace,
+    monospace;
+}
+
+.mark {
+  position: absolute;
+  top: -0.15rem;
+  right: -0.15rem;
+  display: grid;
+  place-items: center;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: var(--warn);
+  color: var(--on-accent);
+  font: 700 0.55rem/1 system-ui;
+}
+
+.popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.6rem);
+  z-index: 20;
+  width: min(18rem, calc(100vw - 2rem));
+  padding: 0.75rem 0.85rem;
+  font-size: 0.82rem;
+}
+
+.title {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 0.4rem;
+  font-weight: 600;
+}
+
+.percent[data-level='over'] {
+  color: var(--warn);
+}
+
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.reason {
+  margin: 0.5rem 0 0;
+  color: var(--warn);
+}
+
+.compact {
+  width: 100%;
+  margin-top: 0.65rem;
+  padding: 0.4rem 0.6rem;
+}
+
+.compact:disabled {
+  opacity: 0.55;
+}
+
+.hint {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}

@@ -1,0 +1,68 @@
+.window.recovery {
+  flex-direction: column;
+  padding: 0.5rem 0.85rem 0.85rem;
+  overflow-wrap: anywhere;
+}
+.recovery .handle {
+  flex: none;
+  padding: 0;
+  justify-content: space-between;
+}
+.handle strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recovery-body {
+  overflow: auto;
+  font-size: 0.9rem;
+  overscroll-behavior: contain;
+}
+.recovery p,
+.recovery label {
+  display: block;
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+}
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.85rem;
+}
+.actions button {
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+  flex: 1 0 auto;
+  width: auto;
+  padding: 0 0.85rem;
+  border-radius: var(--pebble);
+  font-weight: 600;
+}
+.actions .primary {
+  --stone-light: var(--status);
+}
+.recovery button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.recovery textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  background: var(--bg);
+  color: var(--text);
+  padding: 0.65rem;
+  font: inherit;
+  font-size: 1rem;
+  resize: vertical;
+}
+.recovery .log {
+  margin-top: 0.65rem;
+  padding: 0.25rem 0 0;
+  border-top: 1px solid var(--line);
+  background: none;
+}

@@ -1,0 +1,83 @@
+:host {
+  display: block;
+  container-type: inline-size;
+  padding: 0.85rem;
+}
+h4 {
+  margin: 0 0 0.75rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+.speech-controls {
+  display: grid;
+  gap: 0.85rem;
+  font-size: 0.88rem;
+}
+.picks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+label {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+select {
+  min-width: 0;
+  width: 100%;
+  font-size: 0.85rem;
+}
+.note {
+  font-size: 0.79rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.speed {
+  grid-template-columns: 1fr auto;
+  border-block: 1px solid var(--line);
+  padding-block: 0.85rem;
+  align-items: center;
+}
+output {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+input {
+  grid-column: 1/-1;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+  padding: 0;
+  cursor: pointer;
+}
+.speech-actions,
+.speech-controls > .note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+  justify-content: space-between;
+}
+button {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.82rem;
+}
+p {
+  margin: 0;
+  color: var(--red);
+}
+@container (max-width:26rem) {
+  .picks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .speech-actions .note {
+    order: 1;
+    width: 100%;
+  }
+}
+
+button:not(.primary):disabled {
+  opacity: 0.55;
+  cursor: default;
+}

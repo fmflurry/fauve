@@ -1,0 +1,11 @@
+<figure class="diagram" [class.failed]="state() === 'failed'">
+  @if (state() === 'failed') {
+    <figcaption>{{ tr('The diagram could not be drawn; here is its source.') }}</figcaption>
+    <pre><code>{{ source() }}</code></pre>
+  } @else {
+    <div #host class="canvas" [class.drawing]="state() === 'drawing'"></div>
+    @if (state() === 'drawing') {
+      <figcaption role="status">{{ tr('Drawing the diagram…') }}</figcaption>
+    }
+  }
+</figure>

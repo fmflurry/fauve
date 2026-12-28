@@ -1,0 +1,110 @@
+:host {
+  display: block;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 42% 48%, #ffa84724, transparent 70%);
+}
+svg {
+  width: 100%;
+  overflow: visible;
+  display: block;
+}
+.body {
+  transform-origin: 145px 274px;
+}
+.neck,
+.nod {
+  transform-origin: 146px 171px;
+}
+.shoulder {
+  transform-origin: 187px 207px;
+}
+.elbow,
+.piston {
+  transform-origin: 228px 226px;
+}
+.wrist {
+  transform-origin: 270px 104px;
+}
+.pendulum {
+  transform-origin: 61px 208px;
+}
+.gear,
+.pulse {
+  transform-origin: 151px 229px;
+}
+.dial {
+  transform-origin: 157px 170px;
+}
+.sprout {
+  transform-origin: 131px 62px;
+}
+.eyes {
+  transform-origin: 157px 134px;
+}
+:host([data-pose='client']) {
+  .body {
+    transform: translateY(3px) rotate(2deg);
+  }
+  .shoulder {
+    transform: rotate(21deg);
+  }
+  .elbow {
+    transform: rotate(-5deg);
+  }
+  .piston {
+    transform: scale(0.82, 0.68);
+  }
+  .extension {
+    transform: translate(-16px, 35px);
+  }
+  .wrist {
+    transform: rotate(2deg);
+  }
+  .neck {
+    transform: rotate(5deg);
+  }
+  .gaze {
+    transform: translate(3px, 2px);
+  }
+  .pendulum {
+    transform: rotate(6deg);
+  }
+}
+:host([data-pose='server']) {
+  .body {
+    transform: translateY(6px) rotate(4deg);
+  }
+  .shoulder {
+    transform: rotate(52deg);
+  }
+  .elbow {
+    transform: rotate(10deg);
+  }
+  .piston {
+    transform: scale(0.78, 0.54);
+  }
+  .extension {
+    transform: translate(-16px, 61px);
+  }
+  .wrist {
+    transform: rotate(-33deg);
+  }
+  .neck {
+    transform: rotate(12deg);
+  }
+  .gaze {
+    transform: translate(3px, 6px);
+  }
+  .pendulum {
+    transform: rotate(-11deg);
+  }
+}
+:host([data-pose='head']) {
+  background: none;
+  .neck {
+    transform: rotate(var(--tilt, 5deg));
+  }
+  .gaze {
+    transform: translate(var(--look, 0px), 4px);
+  }
+}

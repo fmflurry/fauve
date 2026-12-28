@@ -1,0 +1,241 @@
+.pane {
+  grid-area: pane;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  --place-padding: 0.25rem 1.4rem 0.25rem 0.25rem;
+  --workspace-height: 100%;
+  --workspace-position: relative;
+  --workspace-inset: auto;
+  animation: arrive 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Never filled: a transform that stays would hold the fixed panel of the golem in the conversation. */
+.talk {
+  animation: settle 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:host(.talking) .talk {
+  animation-name: arrive;
+}
+
+/* A transform that runs holds it too. */
+:host(.paneled) .talk {
+  animation-duration: 0s;
+}
+
+.pane router-outlet,
+:host(.talking) .pane,
+:host(.working) .place {
+  display: none;
+}
+
+:host(.placed) .scene {
+  grid-template-columns: minmax(17rem, 23rem) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas:
+    'room pane'
+    'words pane'
+    'talk pane'
+    'ideas pane';
+  justify-content: stretch;
+  gap: 1rem 1.4rem;
+  padding: calc(4.4rem + env(safe-area-inset-top)) 0 1.3rem 1.4rem;
+}
+
+/* Beside a place the golem is one button, the way home. No light of it opens a job. */
+:host(.placed) fauve-golem-stage {
+  pointer-events: none;
+}
+
+.said {
+  font-size: 1.22rem;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  line-height: 1.32;
+  text-wrap: balance;
+}
+
+:host(.placed) .reply {
+  overflow: auto;
+  max-height: 38vh;
+  font-size: 1.08rem;
+  line-height: 1.42;
+  pointer-events: auto;
+}
+
+:host(.placed) .asked {
+  max-width: 100%;
+}
+
+.words .primary {
+  pointer-events: auto;
+}
+
+:host(.phone) .dock {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 0;
+}
+
+:host(.phone) .scene {
+  /* The dock already keeps the composers clear of the edge of the screen. */
+  --composer-inset: 0rem;
+  padding-bottom: calc(4.6rem + max(0rem, env(safe-area-inset-bottom) - 1.2rem));
+}
+
+:host(.phone.placed) .scene {
+  grid-template-columns: 6.6rem minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'room words'
+    'pane pane'
+    'ideas ideas'
+    'talk talk';
+  gap: 0.5rem 0;
+  padding-top: calc(0.4rem + env(safe-area-inset-top));
+  padding-left: 0;
+}
+
+/* The golem stands there on a phone. The badge waits at home. */
+:host(.phone.placed) fauve-update-badge {
+  display: none;
+}
+
+/* The way back takes its room. */
+@media (max-width: 1180px) {
+  :host(.talking) fauve-update-badge {
+    display: none;
+  }
+}
+
+:host(.phone) .desk {
+  padding-left: 1rem;
+}
+
+:host(.phone.placed) .room {
+  min-height: 6.6rem;
+}
+
+:host(.phone.placed) .words {
+  align-items: flex-start;
+  padding: 3.1rem 1rem 0 0.4rem;
+  text-align: left;
+}
+
+:host(.phone.placed) .words .row {
+  justify-content: flex-start;
+  margin-left: -0.9rem;
+}
+
+/* Three buttons on one line. */
+:host(.phone.placed) .where {
+  display: none;
+}
+
+:host(.phone.placed) .said,
+:host(.phone.placed) .reply {
+  max-height: 24vh;
+  font-size: 1.02rem;
+}
+
+:host(.phone.placed) .ideas {
+  padding-bottom: 0;
+}
+
+/* Plugins use the conversation button and keep their prompts in the menu.
+   Keep the chat mounted so a draft survives opening a plugin. */
+:host(.phone-plugins) .talk,
+:host(.phone.placed.threaded) :is(.talk, .ideas) {
+  display: none;
+}
+
+/* A tap blurs the editor before the click. Keep the controls still until the keyboard recedes. */
+:host(.phone.threaded) {
+  container: channel-frame / size;
+}
+
+@container channel-frame (height < 80dvh) {
+  :host(.phone.threaded) .bar,
+  .dock,
+  .room,
+  .words,
+  fauve-golem-stage {
+    display: none;
+  }
+
+  :host(.phone.threaded) .scene {
+    padding-block: env(safe-area-inset-top) 0;
+    gap: 0;
+  }
+
+  /* Take the row that normally holds a folded companion reply, too. */
+  .pane {
+    grid-row: 1 / -1;
+  }
+}
+
+:host(.phone-plugins:not(.on-call)) .scene {
+  grid-template-areas: 'room words' 'pane pane';
+  grid-template-columns: 5.3rem minmax(0, 1fr);
+}
+
+:host(.phone.placed.phone-plugins) .room {
+  min-height: 5.3rem;
+}
+
+/* A transform on the pane would position fixed sheets below the companion header. */
+:host(.phone) .pane:has([aria-modal='true']) {
+  animation-duration: 0s;
+  animation-fill-mode: none;
+}
+
+:host(.phone.paneled) .dock,
+:host(.phone) .scene:has([aria-modal='true'], dialog[open], :popover-open) ~ .dock {
+  display: none;
+}
+
+/* The keyboard needs the room more. */
+:host(.phone)
+  .scene:has(:is(textarea, input:not([type='checkbox'], [type='radio']), [contenteditable]):focus) {
+  padding-bottom: 0.3rem;
+}
+
+:host(.phone)
+  .scene:has(:is(textarea, input:not([type='checkbox'], [type='radio']), [contenteditable]):focus)
+  ~ .dock,
+:host(.phone)
+  .scene:has(:is(textarea, input:not([type='checkbox'], [type='radio']), [contenteditable]):focus)
+  .ideas {
+  display: none;
+}
+
+/* A long answer can otherwise push the editor below the keyboard. */
+:host(.phone:not(.placed, .talking)) .scene:has(.talk [contenteditable]:focus) .words {
+  max-height: calc(var(--visual-height, 100dvh) * 0.3);
+  overflow: auto;
+  pointer-events: auto;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(2.5rem);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(1.2rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pane,
+  .talk {
+    animation: none;
+  }
+}

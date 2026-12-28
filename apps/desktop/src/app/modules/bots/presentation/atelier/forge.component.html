@@ -1,0 +1,164 @@
+<dialog
+  #dialog
+  aria-labelledby="forge-title"
+  (cancel)="busy() ? $event.preventDefault() : close.emit()"
+>
+  <form (submit)="$event.preventDefault(); create()" [class.born]="born()">
+    <div class="bench" [style.--spark]="finish()[1].eyes">
+      <div class="mark">{{ tr('Fauve / Assembly') }}</div>
+      <div
+        class="rig"
+        #rig
+        [class.named]="!!name().trim()"
+        [class.awake]="!!role().trim() || born()"
+        [class.charged]="!!agent() || born()"
+      >
+        <svg viewBox="0 0 320 284" fill="none" stroke="#18181c" stroke-width="3" aria-hidden="true">
+          <defs>
+            <linearGradient id="rail" x2="0" y2="1">
+              <stop stop-color="#f8d7a0" />
+              <stop offset=".24" stop-color="#ce8950" />
+              <stop offset=".66" stop-color="#794026" />
+              <stop offset="1" stop-color="#e69f52" />
+            </linearGradient>
+            <g id="grip">
+              <path d="M-5 142H38L62 116" stroke-width="23" />
+              <path d="M-5 142H38L62 116" stroke="url(#rail)" stroke-width="15" />
+              <path d="M0 129H33V155H0" fill="#545461" />
+              <path d="M51 100H70V167H51L43 156V112Z" fill="url(#rail)" />
+              <circle cx="39" cy="142" r="13" fill="#505460" />
+              <circle cx="39" cy="142" r="6" fill="#e1a358" />
+            </g>
+          </defs>
+          <circle cx="160" cy="134" r="117" stroke="#f7be7e" opacity=".23" stroke-width="1" />
+          <circle
+            class="ticks"
+            cx="160"
+            cy="134"
+            r="110"
+            stroke-dasharray="1 5"
+            stroke-width="8"
+            stroke="#d4ab78"
+            opacity=".52"
+          />
+          <path
+            d="M160 4V36M145 20H175M58 62L72 72M262 62L248 72"
+            stroke="#e9a458"
+            stroke-width="2"
+          />
+          <g class="grips">
+            <use href="#grip" />
+            <use href="#grip" transform="translate(320 0) scale(-1 1)" />
+          </g>
+          <path d="M46 239H274L297 261V276H23V261Z" fill="#42424d" />
+          <rect x="57" y="229" width="206" height="22" rx="8" fill="url(#rail)" />
+          <rect x="80" y="235" width="160" height="9" rx="4" fill="#161519" />
+          <path class="power" d="M90 239H230" stroke-width="4" stroke-dasharray="7 4" />
+          <path
+            d="M49 264H88M232 264H271"
+            stroke="#161519"
+            stroke-dasharray="4 3"
+            stroke-width="8"
+          />
+          <path
+            class="surge"
+            d="M86 236L66 162 108 95 160 19 219 93 251 158 235 238"
+            stroke="var(--spark)"
+            stroke-dasharray="3 13"
+            stroke-width="5"
+          />
+        </svg>
+        @for (look of [finish()]; track look[0]) {
+          <fauve-bot-avatar
+            [fauveGaze]="rig"
+            class="assembling"
+            [class.energized]="!!agent() || born()"
+            botId="forge"
+            [appearance]="look[1]"
+            [alive]="born()"
+          />
+        }
+      </div>
+      <strong>{{ name().trim() || tr('Unnamed golem') }}</strong>
+      <fauve-tool-keys [keys]="keys()" />
+    </div>
+    <div class="controls">
+      <h2 id="forge-title">{{ born() ? tr('Your golem is ready') : tr('Forge a golem') }}</h2>
+      <fieldset [disabled]="busy() || born() || partial()">
+        <label
+          >{{ tr('Golem name')
+          }}<input
+            #title
+            required
+            autofocus
+            autocomplete="off"
+            [maxLength]="nameMax"
+            (input)="name.set(title.value)"
+            [placeholder]="tr('Nova')"
+        /></label>
+        <label
+          >{{ tr('Description')
+          }}<input
+            #description
+            autocomplete="off"
+            [maxLength]="descriptionMax"
+            (input)="role.set(description.value)"
+            [placeholder]="tr('What should I help with?')"
+        /></label>
+        <div class="finishes" role="group" [attr.aria-label]="tr('Finish|surface')">
+          @for (look of finishes; track look[0]) {
+            <button
+              type="button"
+              [attr.aria-pressed]="finish() === look"
+              (click)="finish.set(look)"
+              [style.--color]="look[1].color"
+            >
+              {{ look[0] }}
+            </button>
+          }
+        </div>
+        <label
+          >{{ tr('Agent')
+          }}<span class="harness-select">
+            @if (agent(); as harness) {
+              <fauve-harness-logo [agent]="harness" />
+            }
+            <select #engine (change)="agent.set(engine.value)">
+              <option value="">{{ tr('Server default') }}</option>
+              @for (a of agents(); track a.id) {
+                <option [value]="a.id"><fauve-harness-logo [agent]="a.id" /> {{ a.label }}</option>
+              }
+            </select>
+          </span></label
+        >
+        <details>
+          <summary>{{ tr('Built-in tools · {0} enabled', keys().length) }}</summary>
+          @for (tool of tools; track tool) {
+            <label class="tool"
+              ><input
+                type="checkbox"
+                [checked]="keys().includes(tool)"
+                (change)="toggle(tool)"
+              /><span
+                >{{ labels[tool] }}<small>{{ hints[tool] }}</small></span
+              ></label
+            >
+          }
+        </details>
+      </fieldset>
+      @if (error()) {
+        <p role="alert">{{ error() }}</p>
+      }
+      <footer>
+        <button type="button" [disabled]="busy()" (click)="close.emit()">
+          {{ partial() || born() ? tr('Close') : tr('Cancel') }}
+        </button>
+        @if (!partial()) {
+          <button class="primary" [disabled]="!name().trim() || busy() || born()">
+            {{ born() ? tr('Ready') : busy() ? tr('Assembling…') : tr('Create golem') }}
+          </button>
+        }
+      </footer>
+    </div>
+  </form>
+</dialog>

@@ -1,0 +1,114 @@
+@let shown = view();
+@for (attachment of files(); track attachment.id) {
+  @if (attachment.kind === 'image') {
+    <fauve-chat-image
+      [src]="shown.attachmentSrc(attachment)"
+      [name]="attachment.name"
+      [alt]="attachment.name"
+      [size]="shown.imageSize(attachment.id)"
+      [showAs]="shown.shownImageSize()"
+      [copyState]="shown.copyState(attachment)"
+      (sizeChange)="shown.setImageSize(attachment.id, $event)"
+      [outsideTitle]="shown.outside.title(attachment)"
+      (opened)="shown.openAttachment(attachment)"
+      (openOutside)="shown.outside.open(attachment)"
+      (copyFile)="shown.copyAttachment(attachment)"
+    />
+  } @else if (isAudio(attachment) && audioPlayer(); as player) {
+    <ng-container *ngComponentOutlet="player; inputs: audioInputs(attachment, shown)" />
+  } @else {
+    @if (isVideo(attachment)) {
+      @if (shown.attachmentSrc(attachment); as src) {
+        <video
+          class="attachment-video"
+          controls
+          playsinline
+          preload="metadata"
+          [src]="src"
+          [attr.aria-label]="attachment.name"
+        ></video>
+      }
+    }
+    <div class="attachment-card">
+      <span class="attachment-icon" aria-hidden="true">{{
+        attachment.kind === 'html'
+          ? tr('HTML')
+          : isVideo(attachment)
+            ? tr('VIDEO')
+            : isAudio(attachment)
+              ? tr('AUDIO')
+              : tr('FILE')
+      }}</span>
+      <span class="attachment-name" [title]="attachment.name">{{ attachment.name }}</span>
+      <span class="attachment-size">{{ shown.attachmentSize(attachment.size) }}</span>
+      @if (attachment.kind === 'html') {
+        <button
+          type="button"
+          class="attachment-action"
+          [attr.aria-expanded]="shown.previewingAttachment() === attachment.id"
+          [attr.aria-controls]="'attachment-' + attachment.id"
+          [attr.aria-label]="
+            tr(
+              '{0}{1}',
+              shown.previewingAttachment() === attachment.id ? tr('Hide ') : tr('Preview '),
+              attachment.name
+            )
+          "
+          (click)="shown.toggleAttachmentPreview(attachment)"
+        >
+          {{ shown.previewingAttachment() === attachment.id ? tr('Hide') : tr('Preview') }}
+        </button>
+      }
+      <button
+        type="button"
+        class="attachment-action"
+        [attr.aria-label]="tr('Open {0}', attachment.name)"
+        (click)="shown.openAttachment(attachment)"
+      >
+        {{ tr('Open|action') }}
+      </button>
+      <button
+        type="button"
+        class="attachment-action"
+        [attr.aria-label]="shown.outside.title(attachment)"
+        [attr.title]="shown.outside.title(attachment)"
+        (click)="shown.outside.open(attachment)"
+      >
+        {{ shown.outside.label(attachment) }}
+      </button>
+      <button
+        type="button"
+        class="attachment-action"
+        [attr.aria-label]="shown.copyLabel(attachment) + ' ' + attachment.name"
+        [attr.title]="shown.copyHint(attachment)"
+        [attr.aria-disabled]="shown.attachmentBlob(attachment) === undefined ? true : null"
+        (click)="shown.copyAttachment(attachment)"
+      >
+        {{ shown.copyLabel(attachment) }}
+      </button>
+      <button
+        type="button"
+        class="attachment-action"
+        [attr.aria-label]="tr('Download {0}', attachment.name)"
+        (click)="shown.downloadAttachment(attachment)"
+      >
+        {{ tr('Download') }}
+      </button>
+    </div>
+    @if (attachment.kind === 'html' && shown.previewingAttachment() === attachment.id) {
+      @if (shown.attachmentPreview(attachment); as page) {
+        <iframe
+          class="attachment-preview"
+          sandbox=""
+          referrerpolicy="no-referrer"
+          loading="lazy"
+          [id]="'attachment-' + attachment.id"
+          [src]="page"
+          [title]="attachment.name"
+        ></iframe>
+      } @else {
+        <p class="attachment-gone">{{ tr('This file is not available.') }}</p>
+      }
+    }
+  }
+}

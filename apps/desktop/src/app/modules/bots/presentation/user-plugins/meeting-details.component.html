@@ -1,0 +1,54 @@
+<details #panel (toggle)="expanded.set(panel.open)">
+  <summary>{{ tr('Meeting details') }}</summary>
+  @if (meeting.isLoading()) {
+    <small aria-live="polite">{{ tr('Loading…') }}</small>
+  } @else if (meeting.error(); as error) {
+    <p role="alert">
+      {{
+        'code' in error && error.code === 'plugin_error'
+          ? error.message
+          : tr('Calendar unavailable. Check the gateway and try again.')
+      }}
+    </p>
+    <button (click)="meeting.reload()">{{ tr('Try again') }}</button>
+  } @else if (meeting.value(); as info) {
+    @if (info.notes) {
+      <div>
+        <h4>{{ tr('Description') }}</h4>
+        <p class="notes" dir="auto">{{ info.notes }}</p>
+      </div>
+    }
+    @if (info.organizer; as host) {
+      <div>
+        <h4>{{ tr('Organizer') }}</h4>
+        <p>{{ host.name || host.email || tr('Unnamed participant') }}</p>
+        @if (host.name && host.email && host.email !== host.name) {
+          <small>{{ host.email }}</small>
+        }
+      </div>
+    }
+    @if (info.attendees.length) {
+      <div>
+        <h4>{{ tr('Invitees') }} · {{ info.attendees.length }}</h4>
+        <ul>
+          @for (person of info.attendees; track $index) {
+            <li>
+              <span>
+                {{ person.name || person.email || tr('Unnamed participant') }}
+                @if (person.name && person.email && person.email !== person.name) {
+                  <small>{{ person.email }}</small>
+                }
+              </span>
+              <small class="response" [attr.data-status]="person.status">{{
+                tr(responses[person.status])
+              }}</small>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+    @if (!info.notes && !info.organizer && !info.attendees.length) {
+      <p>{{ tr('This calendar provided no description or participants.') }}</p>
+    }
+  }
+</details>

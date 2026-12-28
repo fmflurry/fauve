@@ -1,0 +1,252 @@
+<svg
+  focusable="false"
+  [attr.viewBox]="
+    pose() === 'wake'
+      ? '-17 -5 335 365'
+      : pose() === 'head'
+        ? '25 0 245 184'
+        : pose() === 'split'
+          ? '-78 0 450 355'
+          : '0 0 360 355'
+  "
+  fill="none"
+  stroke="#18181c"
+  stroke-width="4"
+  stroke-linejoin="round"
+  stroke-linecap="round"
+>
+  <defs>
+    <linearGradient id="stone" x2=".35" y2="1">
+      <stop stop-color="#b2b5b4" />
+      <stop offset=".25" stop-color="#82888c" />
+      <stop offset=".72" stop-color="#535561" />
+      <stop offset="1" stop-color="#353540" />
+    </linearGradient>
+    <linearGradient id="brass" x2=".2" y2="1">
+      <stop stop-color="#ffe2a2" />
+      <stop offset=".26" stop-color="#ffa44d" />
+      <stop offset=".68" stop-color="#c2672f" />
+      <stop offset="1" stop-color="#733820" />
+    </linearGradient>
+    <linearGradient id="glass" x2=".3" y2="1">
+      <stop stop-color="#121319" />
+      <stop offset="1" stop-color="#243839" />
+    </linearGradient>
+    <radialGradient id="core">
+      <stop stop-color="#fffadf" />
+      <stop offset=".5" stop-color="#ffbf5b" />
+      <stop offset="1" stop-color="#f17827" />
+    </radialGradient>
+    <radialGradient id="aura">
+      <stop stop-color="#ffb143" stop-opacity=".85" />
+      <stop offset=".46" stop-color="#ff9326" stop-opacity=".36" />
+      <stop offset="1" stop-color="#ff9326" stop-opacity="0" />
+    </radialGradient>
+    <filter id="light" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="6" />
+    </filter>
+    <g id="joint">
+      <circle r="19" fill="url(#brass)" />
+      <circle r="11" fill="#34343e" stroke-width="3" />
+      <path d="M-4 4 4-4" stroke="#909293" stroke-width="3" />
+    </g>
+    <g id="foot">
+      <rect x="-16" y="-25" width="32" height="43" rx="8" fill="url(#brass)" />
+      <path d="M-31 6 -20-6 14-9 33 3 35 23 25 29H-24L-34 22Z" fill="url(#stone)" />
+      <path d="M-32 17 -24 22H24L34 16M-12 5V13M0 5V13" stroke-width="3" />
+    </g>
+    <g id="digit">
+      <rect x="-11" y="-10" width="25" height="24" rx="8" fill="url(#brass)" stroke-width="3" />
+      <path d="M-5-4H5" stroke="#ffd398" stroke-width="2" />
+    </g>
+    <path id="spark" d="M0-12 3-3 10 0 3 3 0 12-3 3-10 0-3-3Z" stroke="none" fill="#ffb360" />
+    <g id="pointing-glove">
+      <path d="M-24-11 -7-25 24-21 29 10 6 36 -29 26Z" fill="url(#stone)" />
+      <rect x="4" y="-26" width="51" height="22" rx="9" fill="url(#brass)" />
+      <path d="M42-26H70L79-18 77-9 69-4H42Z" fill="url(#brass)" />
+      <path d="M50-20H68" stroke="#ffe8b1" stroke-width="3" />
+      <use href="#digit" x="21" y="5" />
+      <use href="#digit" x="11" y="23" />
+      <path d="M-24 8 -20-15Q-7-32 0-13L-5 5" fill="url(#brass)" />
+    </g>
+  </defs>
+  @if (pose() !== 'head') {
+    <g stroke="#faac60" opacity=".34" stroke-width="1.2">
+      <circle class="dial" cx="157" cy="170" r="127" stroke-dasharray="2 7" />
+      <path d="M21 175A136 136 0 0 1 199 41M241 63A136 136 0 0 1 289 136" />
+      <path d="M16 154H34M65 70 54 59M257 86 269 75M278 129 295 124" />
+    </g>
+    <use class="spark" href="#spark" x="41" y="106" />
+    <use class="spark" href="#spark" x="248" y="37" />
+    <use class="spark" href="#spark" x="274" y="258" />
+    <ellipse cx="145" cy="324" rx="111" ry="12" fill="#101016" stroke="none" opacity=".63" />
+    <use href="#foot" x="105" y="296" />
+    <use href="#foot" x="190" y="296" />
+  }
+  <g class="breath">
+    <g class="body">
+      @if (pose() !== 'head') {
+        @if (pose() === 'split') {
+          <g transform="translate(294 0) scale(-1 1)">
+            <g class="scan-arm">
+              <path d="M191 207 231 233 281 132" stroke-width="35" />
+              <path d="M191 207 231 233 281 132" stroke-width="23" stroke="#795136" />
+              <path d="M208 210 233 165 248 163 280 178 262 220 236 242Z" fill="url(#stone)" />
+              <path d="M234 178 271 194" stroke="#ffac59" stroke-width="6" />
+              <use href="#joint" x="231" y="233" />
+              <g class="scan-hand">
+                <use href="#pointing-glove" transform="translate(280 132) rotate(-23)" />
+                <path
+                  d="M333 65 336 52 M351 71 361 61 M357 88H370"
+                  stroke="#ffc678"
+                  stroke-width="3"
+                />
+              </g>
+            </g>
+          </g>
+          <g class="manual-arm">
+            <path d="M187 207 226 250 286 208" stroke-width="34" />
+            <path d="M187 207 226 250 286 208" stroke-width="23" stroke="#795136" />
+            <path d="M200 240 242 205 267 204 281 231 246 259Z" fill="url(#stone)" />
+            <path d="M247 207 270 239" stroke="#ffac59" stroke-width="6" />
+            <use href="#joint" x="226" y="250" />
+            <use href="#pointing-glove" transform="translate(277 201) rotate(9)" />
+            <path
+              d="M356 179 362 170M363 193H373M360 210 369 217"
+              stroke="#ffc678"
+              stroke-width="3"
+            />
+          </g>
+        } @else if (pose() === 'wake') {
+          <g transform="translate(300 0) scale(-1 1)">
+            <g class="salute">
+              <path d="M66 207 19 214 4 169" stroke-width="33" />
+              <path
+                d="M66 207 19 214 4 169"
+                stroke="#dc8b40"
+                stroke-width="22"
+                stroke-dasharray="6 4"
+              />
+              <use href="#joint" x="55" y="209" />
+              <use href="#joint" x="17" y="212" />
+              <path
+                d="M-19 167 -23 131 Q-17 116 -9 128L-4 144 -5 113 Q1 102 8 113L10 143 16 117 Q25 109 28 121 L26 156 39 146Q53 146 46 159L21 181H-6Z"
+                fill="url(#stone)"
+              />
+              <path d="M-4 151L18 150 20 163 6 169Z" fill="url(#brass)" />
+            </g>
+          </g>
+        } @else {
+          <g class="shoulder">
+            <path d="M187 207 228 226" stroke-width="34" />
+            <path d="M187 207 228 226" stroke="#795136" stroke-width="23" />
+            <g class="elbow">
+              <g class="piston">
+                <path d="M228 226 265 121" stroke-width="34" />
+                <path d="M228 226 265 121" stroke="#795136" stroke-width="23" />
+                <path d="M237 198 263 116" stroke="#d7a975" stroke-width="10" />
+                <path d="M208 210 222 157 237 149 274 163 275 176 248 231Z" fill="url(#stone)" />
+                <path d="M224 169 270 186" stroke="#ffac59" stroke-width="6" />
+              </g>
+              <g class="extension">
+                <g class="wrist">
+                  <g transform="translate(270 104) rotate(-23)">
+                    <use href="#pointing-glove" />
+                  </g>
+                  <path
+                    d="M320 32 323 19M337 39 347 30M342 55 354 55"
+                    stroke="#ffc678"
+                    stroke-width="3"
+                  />
+                </g>
+              </g>
+            </g>
+            <use href="#joint" x="228" y="226" />
+          </g>
+        }
+        <g class="torso">
+          <path
+            d="M81 194 108 164 178 163 213 193 204 257 185 279 102 278 80 255Z"
+            fill="url(#stone)"
+          />
+          <path d="M87 245 112 262H179L202 248 197 265 183 280H101L87 266Z" fill="url(#brass)" />
+          <path d="M106 204 131 218M191 202 171 218M115 269H173" stroke-width="3" />
+          <circle cx="151" cy="229" r="35" class="pulse" fill="url(#aura)" stroke="none" />
+          <circle cx="151" cy="229" r="30" fill="#32323b" />
+          <circle
+            cx="151"
+            cy="229"
+            class="gear"
+            r="23"
+            stroke="url(#brass)"
+            stroke-width="7"
+            stroke-dasharray="9 3"
+          />
+          <path d="M151 213 164 229 151 245 138 229Z" fill="url(#core)" stroke-width="2" />
+          <circle
+            cx="151"
+            cy="229"
+            class="pulse"
+            r="16"
+            fill="#ffae49"
+            stroke="none"
+            filter="url(#light)"
+          />
+        </g>
+        @if (pose() !== 'split') {
+          <g class="pendulum">
+            <path d="M61 211 47 263" stroke-width="36" />
+            <path d="M61 211 47 263" stroke="#cb773b" stroke-width="25" stroke-dasharray="7 6" />
+            <path d="M30 216 36 193 58 179 83 185 94 204 84 232 46 234Z" fill="url(#stone)" />
+            <use href="#joint" x="59" y="209" />
+            <path d="M24 247 62 250 76 274 56 293 24 288 16 269Z" fill="url(#stone)" />
+            <use href="#digit" x="35" y="281" />
+            <use href="#digit" x="57" y="280" />
+          </g>
+        }
+      }
+      <g class="neck">
+        <g class="nod">
+          <g transform="rotate(-6 143 129)">
+            <g class="sprout">
+              <path d="M128 89Q135 45 112 25" stroke-width="9" />
+              <path d="M131 60Q91 62 88 17Q136 13 131 60" fill="#87ae60" />
+              <path d="M133 54Q133 18 174 23Q167 61 133 54" fill="#baca67" />
+              <path d="M128 55 106 34M136 50 157 34" stroke="#4c6738" stroke-width="3" />
+            </g>
+            <rect x="110" y="58" width="47" height="23" rx="8" fill="url(#brass)" />
+            <rect x="52" y="100" width="192" height="54" rx="15" fill="url(#brass)" />
+            <path
+              d="M65 112 79 80 107 69 190 67 219 82 232 112 226 161 204 187 101 189 73 170Z"
+              fill="url(#stone)"
+            />
+            <path d="M75 110 86 85 109 76 189 74 208 84 111 85Z" fill="#c7c9c4" stroke="none" />
+            <path
+              d="M109 103 196 98Q220 98 220 126L216 147Q214 166 188 167L119 171Q92 170 91 146L90 127Q90 106 109 103Z"
+              fill="url(#glass)"
+              stroke-width="6"
+            />
+            <path d="M114 111 197 106" stroke="#48565a" stroke-width="3" />
+            <g class="gaze">
+              <g class="eyes" stroke="none" fill="#79ffdc">
+                <rect x="120" y="119" width="18" height="31" rx="9" filter="url(#light)" />
+                <rect x="179" y="116" width="18" height="31" rx="9" filter="url(#light)" />
+                <rect x="122" y="121" width="14" height="27" rx="7" />
+                <rect x="181" y="118" width="14" height="27" rx="7" />
+              </g>
+            </g>
+            <path d="M151 149Q160 158 169 147" stroke="#90eed1" stroke-width="3" />
+            <path d="M80 106 86 107M85 164 89 161M211 93 214 96M112 179 135 178" stroke-width="3" />
+            <use href="#joint" x="63" y="129" />
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+  @if (pose() === 'wake') {
+    <g class="first-light" stroke="none" fill="#79ffdc">
+      <rect x="120" y="130" width="17" height="28" rx="9" filter="url(#light)" />
+      <rect x="179" y="127" width="17" height="28" rx="9" filter="url(#light)" />
+    </g>
+  }
+</svg>

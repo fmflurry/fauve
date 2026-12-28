@@ -1,0 +1,25 @@
+@if (known()) {
+  <button
+    type="button"
+    class="trigger"
+    data-activity-entry
+    aria-haspopup="dialog"
+    [attr.aria-label]="label()"
+    [attr.title]="label()"
+    [class.active]="open()"
+    [class.working]="working()"
+    [attr.data-working]="working() ? 'true' : 'false'"
+    (click)="open.set(true)"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path class="wave-base" d="M3 12h4l2.5-6 5 12 2.5-6h4" />
+      <path class="wave" pathLength="100" d="M3 12h4l2.5-6 5 12 2.5-6h4" />
+    </svg>
+    @if (counter(); as shown) {
+      <span class="count" aria-hidden="true" data-activity-count>{{ shown }}</span>
+    }
+  </button>
+}
+@if (open()) {
+  <fauve-activity-dialog [scope]="null" (closed)="open.set(false)" />
+}

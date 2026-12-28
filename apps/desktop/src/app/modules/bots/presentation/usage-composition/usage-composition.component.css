@@ -1,0 +1,80 @@
+.body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+  flex: 1;
+}
+.donut {
+  flex: none;
+  width: clamp(7rem, 11cqi, 10.5rem);
+  aspect-ratio: 1;
+}
+.track,
+.arc {
+  fill: none;
+  stroke-width: 10;
+}
+.track {
+  stroke: var(--line);
+}
+.arc {
+  transform: rotate(-90deg);
+  transform-origin: 50px 50px;
+}
+text {
+  fill: var(--text);
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
+}
+.big {
+  font:
+    600 16px system-ui,
+    sans-serif;
+  letter-spacing: -0.5px;
+}
+.small {
+  fill: var(--muted);
+  font-size: 8px;
+}
+.legend {
+  flex: 1;
+  min-width: min(100%, 11.75rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.825rem;
+}
+.legend li {
+  display: grid;
+  grid-template-columns: auto 1fr auto 2.4rem;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.6rem 0;
+}
+li + li {
+  border-top: 1px solid var(--line);
+}
+.swatch {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+}
+.value,
+.share {
+  text-align: right;
+}
+.share {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+@container (max-width: 72rem) {
+  .body {
+    gap: 0.6rem;
+  }
+  .legend li {
+    padding: 0.35rem 0;
+  }
+}

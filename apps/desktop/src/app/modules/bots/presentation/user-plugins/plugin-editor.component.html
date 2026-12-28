@@ -1,0 +1,261 @@
+@if (preview(); as m) {
+  <div class="bar">
+    <h2 #step tabindex="-1">{{ tr('Try your plugin') }}</h2>
+    <button class="link" (click)="switchMode(mode())" [disabled]="plugins.busy()">
+      {{ mode() === 'idea' ? tr('Edit my request') : tr('Back to editor') }}
+    </button>
+  </div>
+  @if (mode() === 'idea') {
+    <p class="quote">« {{ idea() }} »</p>
+    @if (previousIdea() && localExample()) {
+      <button class="link restore" [disabled]="plugins.busy()" (click)="restoreIdea()">
+        {{ tr('‹ Resume my idea') }}
+      </button>
+    }
+  }
+  <fauve-plugin-import-review #checks [manifest]="m" />
+  @if (checks.report().ok) {
+    <fauve-plugin-view-editor
+      [design]="m"
+      (edited)="setView(m, $event, m.calendar)"
+      (calendarChange)="setView(m, m.view, $event)"
+    />
+    <fauve-plugin-preview [manifest]="m" [sample]="sample()" />
+  }
+  @if (duplicate()) {
+    <p role="alert">
+      {{ tr('This plugin already exists. Change its name to create another version.') }}
+    </p>
+  }
+  <div class="bar">
+    <button
+      class="primary"
+      [disabled]="plugins.busy() || duplicate() || !checks.report().ok"
+      (click)="install(m)"
+    >
+      {{ tr('Install plugin') }}
+    </button>
+    <button (click)="customize(m)" [disabled]="plugins.busy()">{{ tr('Customize fields') }}</button>
+    <button class="link" [disabled]="plugins.busy()" (click)="editJson(m)">
+      {{ tr('View JSON') }}
+    </button>
+  </div>
+  <small>{{ tr('You can choose which golems have access after installation.') }}</small>
+} @else {
+  <div class="bar heading">
+    <h2 #step tabindex="-1">{{ tr('Create a plugin') }}</h2>
+    <div class="modes" role="group" [attr.aria-label]="tr('Creation mode')">
+      <button [attr.aria-pressed]="mode() === 'idea'" (click)="switchMode('idea')">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM19 2v6m-3-3h6" />
+        </svg>
+        {{ tr('Guided') }}
+      </button>
+      <button [attr.aria-pressed]="mode() !== 'idea'" (click)="switchMode('form')">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 7h3m5 0h10M3 17h10m5 0h3" />
+          <circle cx="8.5" cy="7" r="2.5" />
+          <circle cx="15.5" cy="17" r="2.5" />
+        </svg>
+        {{ tr('Manual') }}
+      </button>
+    </div>
+  </div>
+  @if (mode() === 'idea') {
+    <form class="composer" (submit)="$event.preventDefault(); generate()">
+      <label for="plugin-idea">{{ tr('Describe your plugin') }}</label>
+      <textarea
+        id="plugin-idea"
+        maxlength="1000"
+        rows="3"
+        [readOnly]="plugins.drafting()"
+        [placeholder]="
+          tr(
+            'I want to track my plants, note the next watering date and check off the ones I watered.'
+          )
+        "
+        #prompt
+        [value]="idea()"
+        (input)="idea.set(prompt.value); plugins.error.set('')"
+      ></textarea>
+      <div class="bar">
+        @if (plugins.drafting()) {
+          <small role="status">{{ tr('Creating your preview…') }}</small>
+          <button type="button" (click)="plugins.cancelDraft()">{{ tr('Undo') }}</button>
+        } @else {
+          <small>{{
+            localExample()
+              ? tr('This example works without AI.')
+              : tr('Your request will be sent to the default model.')
+          }}</small>
+          <button type="submit" class="primary" [disabled]="!idea().trim()">
+            {{ tr('Create preview') }} <span aria-hidden="true">→</span>
+          </button>
+        }
+      </div>
+    </form>
+    @if (plugins.error()) {
+      <p role="alert">{{ plugins.error() }}</p>
+    }
+    <h3>{{ tr('Or try an example without AI') }}</h3>
+    <div class="examples">
+      @for (example of examples; track example.title) {
+        <button [disabled]="plugins.drafting()" (click)="choose(example)">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            @switch (example.title) {
+              @case ('Courses') {
+                <path d="M3 10h18l-2 10H5L3 10Zm-1 0h20M6 10l4-7m8 7-4-7M10 14v2m4-2v2" />
+              }
+              @case ('Agenda') {
+                <rect x="3" y="5" width="18" height="16" rx="3" />
+                <path d="M7 3v4m10-4v4M3 11h18M8 16h2m4 0h2" />
+              }
+              @case ('Lectures') {
+                <path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14" />
+              }
+              @case ('Sport') {
+                <path d="M3 10v4m18-4v4M8 12h8" />
+                <rect x="5" y="6" width="3" height="12" rx="1" />
+                <rect x="16" y="6" width="3" height="12" rx="1" />
+              }
+            }
+          </svg>
+          <strong>{{ example.title }}</strong>
+          <small>{{ example.idea }}</small>
+        </button>
+      }
+    </div>
+  } @else if (mode() === 'form') {
+    <div class="bar">
+      <h3>{{ tr('Choose your record fields') }}</h3>
+      <button class="link" (click)="switchMode('json')">{{ tr('Import or paste JSON') }}</button>
+    </div>
+    <form (submit)="$event.preventDefault(); build()">
+      <label
+        >{{ tr('Plugin name')
+        }}<input
+          required
+          #title
+          [value]="titleDraft()"
+          (input)="titleDraft.set(title.value)"
+          maxlength="60"
+          [placeholder]="tr('My reading list')"
+      /></label>
+      <label
+        >{{ tr('Description')
+        }}<input
+          #description
+          [value]="descriptionDraft()"
+          (input)="descriptionDraft.set(description.value)"
+          maxlength="240"
+          [placeholder]="tr('Books I want to read (optional)')"
+      /></label>
+      @for (f of fields(); track f.key; let i = $index) {
+        <div class="bar field">
+          <label
+            >{{ tr('Label')
+            }}<input
+              #label
+              required
+              maxlength="48"
+              [value]="f.label"
+              (input)="update(i, label.value, kind.value)"
+              [placeholder]="tr('Author')"
+          /></label>
+          <label
+            >{{ tr('Type|field')
+            }}<select #kind (change)="update(i, label.value, kind.value)">
+              @for (t of types; track t) {
+                <option [value]="t" [selected]="t === f.type">
+                  {{
+                    t === 'text'
+                      ? tr('Text')
+                      : t === 'multiline'
+                        ? tr('Multiline text')
+                        : t === 'number'
+                          ? tr('Number')
+                          : t === 'checkbox'
+                            ? tr('Checkbox')
+                            : tr('Date')
+                  }}
+                </option>
+              }
+            </select></label
+          >
+          @if (fields().length > 1) {
+            <button
+              type="button"
+              [attr.aria-label]="tr('Remove field {0}', i + 1)"
+              (click)="removeField(i)"
+            >
+              ×
+            </button>
+          }
+        </div>
+      }
+      <div class="bar">
+        @if (fields().length < 8) {
+          <button type="button" (click)="addField()">{{ tr('+ Add field') }}</button>
+        }
+        <button class="primary">{{ tr('Create preview') }}</button>
+      </div>
+    </form>
+  } @else {
+    <div class="bar">
+      <button class="link" (click)="switchMode('form')">{{ tr('‹ Back to fields') }}</button>
+      <button (click)="source.set(example)">{{ tr('Load example') }}</button>
+    </div>
+    <label
+      >{{ tr('Import file')
+      }}<input
+        type="file"
+        accept=".json,application/json"
+        #file
+        (change)="importFile(file.files?.[0])"
+    /></label>
+    <label
+      >{{ tr('JSON manifest')
+      }}<textarea
+        #json
+        spellcheck="false"
+        rows="9"
+        [value]="source()"
+        (input)="source.set(json.value)"
+        [placeholder]="tr('Paste the plugin JSON…')"
+      ></textarea>
+    </label>
+    @let result = parsed();
+    @if (tooLarge()) {
+      <p role="alert">{{ tr('Manifest exceeds 32 KB.') }}</p>
+    } @else if (result.success) {
+      <button class="primary" (click)="show(result.data)">{{ tr('Create preview') }}</button>
+    } @else if (source()) {
+      <p role="alert">
+        {{
+          tr(
+            'Invalid manifest · {0} — {1}',
+            result.error.issues[0]?.path?.join('.') || 'JSON',
+            result.error.issues[0]?.message
+          )
+        }}
+      </p>
+    }
+    <details>
+      <summary>{{ tr('Instructions for a golem') }}</summary>
+      <p>
+        {{ tr('Copy these instructions, add your request at the end and paste the reply above.') }}
+      </p>
+      <textarea
+        readonly
+        [attr.aria-label]="tr('Golem instructions')"
+        rows="8"
+        #guideBox
+        [value]="guide"
+        (click)="guideBox.select()"
+      ></textarea>
+    </details>
+  }
+}
+@if (plugins.error() && (mode() !== 'idea' || preview())) {
+  <p role="alert">{{ plugins.error() }}</p>
+}

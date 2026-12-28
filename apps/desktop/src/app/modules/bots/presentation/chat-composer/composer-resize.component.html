@@ -1,0 +1,11 @@
+<button
+  type="button"
+  [attr.aria-label]="tr('Resize message field')"
+  [title]="tr('Drag or use arrow keys to resize. Double-click or press Enter to reset.')"
+  (pointerdown)="start($event)"
+  (pointermove)="move($event)"
+  (lostpointercapture)="drag = null"
+  (keydown)="key($event)"
+  (dblclick)="resize.emit(null)"
+  (click)="$event.detail === 0 && resize.emit(null)"
+></button>

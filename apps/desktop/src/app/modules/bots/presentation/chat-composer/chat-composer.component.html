@@ -1,0 +1,299 @@
+@if (replyingTo(); as quote) {
+  <div class="reply-bar" role="status">
+    <span class="reply-label">{{ tr('Replying to') }}</span>
+    <span class="reply-text">{{ quote }}</span>
+    <button
+      type="button"
+      [attr.aria-label]="tr('Cancel reply')"
+      (mousedown)="$event.preventDefault()"
+      (click)="cancelReply()"
+    >
+      ×
+    </button>
+  </div>
+}
+@if (attachments().length > 0) {
+  <ul
+    class="attachments"
+    [class.compact]="attachments().length > 1"
+    [attr.aria-label]="tr('Photos and files to send')"
+  >
+    @for (item of attachments(); track item.id) {
+      @if (item.preview; as preview) {
+        <li class="image-preview">
+          <img [src]="preview" [alt]="tr('Image to send: {0}', item.name)" />
+          <button
+            type="button"
+            [attr.aria-label]="tr('Remove {0}', item.name)"
+            (click)="removeAttachment(item.id)"
+          >
+            ×
+          </button>
+        </li>
+      } @else {
+        <li class="file-chip" [attr.aria-label]="tr('File to send: {0}', item.name)">
+          <span class="file-chip-icon" aria-hidden="true">FILE</span>
+          <span class="file-chip-name" [title]="item.name + ', ' + fileSize(item.size)">{{
+            item.name
+          }}</span>
+          @if (attachments().length === 1) {
+            <span class="file-chip-size">{{ fileSize(item.size) }}</span>
+          }
+          <button
+            type="button"
+            [attr.aria-label]="tr('Remove {0}', item.name)"
+            (click)="removeAttachment(item.id)"
+          >
+            ×
+          </button>
+        </li>
+      }
+    }
+  </ul>
+}
+@if (readingImage()) {
+  <p class="image-reading" role="status">{{ tr('Preparing the photo…') }}</p>
+}
+@if (readingFile()) {
+  <p class="image-reading" role="status">{{ tr('Preparing the file…') }}</p>
+}
+@if (imageError(); as error) {
+  <p class="image-error" role="alert">{{ error }}</p>
+}
+@if (shareTarget(); as target) {
+  @if (hasShare()) {
+    <div class="call-share">
+      <button type="button" [disabled]="reading()" (click)="addToCall()">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M5 3h3l2 5-2 2q2 4 6 6l2-2 5 2v3q0 2-2 2C11 21 3 13 3 5q0-2 2-2Z" />
+        </svg>
+        {{ tr('Add to call') }}
+      </button>
+      <span>{{ tr('Speak to send it to {0}', target.name) }}</span>
+    </div>
+  }
+}
+<form
+  #box
+  class="composer stone"
+  [class.resized]="manualHeight() !== null"
+  [style.height.px]="manualHeight()"
+  (submit)="send($event)"
+  (dragover)="onDragOver($event)"
+  (drop)="onDrop($event)"
+>
+  <fauve-composer-resize [box]="box" (resize)="manualHeight.set($event)" />
+  @if (tagChoices().length > 0) {
+    <ul class="tags stone-menu" role="listbox" [attr.aria-label]="tagListLabel()" [id]="listId">
+      @for (choice of tagChoices(); track choice.key; let index = $index) {
+        <li
+          #tagOption
+          role="option"
+          [id]="listId + '-' + index"
+          [attr.aria-selected]="index === activeChoice()"
+          (mousedown)="$event.preventDefault(); pickTag(choice)"
+        >
+          {{ choice.label }}
+        </li>
+      }
+    </ul>
+  }
+  <div
+    #photoBox
+    class="photo"
+    (focusout)="onPhotoFocusOut($event)"
+    (keydown.escape)="closePhotoMenu()"
+  >
+    <button
+      #photoButton
+      type="button"
+      class="photo-button"
+      [attr.aria-label]="
+        canDictate() ? tr('Attach a photo or a file, or dictate') : tr('Attach a photo or a file')
+      "
+      [title]="canDictate() ? tr('Attachments and dictation') : tr('Attachments')"
+      [attr.aria-expanded]="photoMenuOpen()"
+      [attr.aria-controls]="photoMenuOpen() ? 'photo-choices' : null"
+      (click)="choosePhoto()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M5 12h14M12 5v14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </button>
+    @if (photoMenuOpen()) {
+      <div id="photo-choices" class="photo-menu stone-menu">
+        @if (canCapture) {
+          <button type="button" (click)="takePhoto()">
+            <fauve-rune name="camera" />{{ tr('Take a photo') }}
+          </button>
+        }
+        <button type="button" (click)="pickPhoto()">
+          <fauve-rune name="photo" />{{ tr('Choose a photo') }}
+        </button>
+        <button type="button" (click)="pickFile()">
+          <fauve-rune name="file" />{{ tr('Choose a file') }}
+        </button>
+        @if (canDictate()) {
+          <button type="button" (click)="closePhotoMenu(); dictation.toggle()">
+            <fauve-rune name="microphone" />{{
+              voice.status()?.provider === 'voxtral' ? tr('Dictate with Mistral') : tr('Dictate')
+            }}
+          </button>
+        }
+      </div>
+    }
+    <input #library type="file" accept="image/*" multiple hidden (change)="onPhoto($event)" />
+    <input #files type="file" multiple hidden (change)="onFile($event)" />
+    <input
+      #camera
+      type="file"
+      accept="image/*"
+      capture="environment"
+      hidden
+      (change)="onPhoto($event)"
+    />
+  </div>
+  <div
+    #composer
+    class="editor"
+    role="textbox"
+    aria-multiline="true"
+    [attr.aria-label]="tr('Message')"
+    aria-autocomplete="list"
+    data-empty
+    [attr.data-max-length]="messageMaxLength"
+    [attr.data-placeholder]="placeholder()"
+    [attr.aria-placeholder]="placeholder()"
+    [attr.aria-controls]="tagChoices().length > 0 ? listId : null"
+    [attr.aria-activedescendant]="tagChoices().length > 0 ? listId + '-' + activeChoice() : null"
+    [attr.data-vim]="vimMode()"
+    contenteditable="true"
+    tabindex="0"
+    spellcheck="true"
+    (paste)="onPaste($event)"
+    (click)="onCaret($event)"
+    (focus)="onCaret($event)"
+    (blur)="closeTags()"
+  ></div>
+  @if (vimBadge(); as badge) {
+    <button
+      type="button"
+      class="vim-mode"
+      [class.normal]="vimMode() !== 'insert'"
+      [attr.aria-label]="badge.label"
+      (mousedown)="$event.preventDefault()"
+      (click)="toggleVimMode()"
+    >
+      {{ badge.text }}
+    </button>
+    <span class="sr-only" role="status">{{ badge.name }}</span>
+  }
+  <fauve-voice-dictation #dictation [showIdle]="false" (spoken)="onSpoken($event)" />
+  @if (working()) {
+    <div #stopBox class="stop-box" (keydown.escape)="closeStopMenu()">
+      <button
+        #stopButton
+        type="button"
+        class="stop"
+        [attr.aria-label]="stopLabel()"
+        [attr.title]="stopLabel()"
+        [attr.aria-busy]="stoppingTurn() !== null"
+        [disabled]="stoppingTurn() !== null"
+        [attr.aria-expanded]="availableTurns().length > 1 ? stopMenuOpen() : null"
+        [attr.aria-controls]="stopMenuOpen() ? 'running-turns' : null"
+        (click)="stopClicked()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="7" y="7" width="10" height="10" rx="1.8" fill="currentColor" />
+        </svg>
+      </button>
+      @if (stopMenuOpen() && availableTurns().length > 0) {
+        <div
+          #stopMenu
+          id="running-turns"
+          class="stop-menu stone-menu"
+          role="menu"
+          [attr.aria-label]="tr('Running work')"
+        >
+          <p class="stop-menu-title">{{ tr('Stop which work?') }}</p>
+          @for (turn of availableTurns(); track turn.id) {
+            <button
+              type="button"
+              role="menuitem"
+              [disabled]="stoppingTurn() === turn.id"
+              (click)="stopTurnClicked(turn)"
+            >
+              <span class="turn-kind">{{ turnKind(turn.kind) }}</span>
+              <span class="turn-label">{{ turn.label }}</span>
+              @if (stoppingTurn() === turn.id) {
+                <span class="turn-state" role="status">{{ tr('Stopping…') }}</span>
+              }
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+  @if (stopQuestion(); as question) {
+    <fauve-confirm-dialog
+      [heading]="question.heading"
+      [body]="question.body"
+      [confirmLabel]="tr('Stop')"
+      (confirmed)="confirmStop()"
+      (cancelled)="cancelStop()"
+    />
+  }
+  @if (canCall()) {
+    <button
+      type="button"
+      class="call"
+      [attr.aria-label]="tr('Start voice call')"
+      [attr.title]="
+        voice.status()?.provider === 'voxtral'
+          ? tr('Start voice call · Audio sent to Mistral')
+          : tr('Start voice call · Speech sends automatically')
+      "
+      [disabled]="offline()"
+      (click)="voice.callRequested.next(channelCall())"
+    >
+      <svg
+        width="19"
+        height="19"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.9"
+        stroke-linejoin="round"
+      >
+        <path d="M4 3h4l2 5-2.5 2.5a15 15 0 006 6L16 14l5 2v4q0 2-3 1A19 19 0 013 6Q2 3 4 3Z" />
+      </svg>
+    </button>
+  }
+  <button
+    type="submit"
+    class="send"
+    [attr.aria-label]="tr('Send')"
+    [disabled]="reading() || locked()"
+    (mousedown)="$event.preventDefault()"
+    (touchend)="sendFromTouch($event)"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M12 19V5M6 11l6-6 6 6"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  </button>
+</form>

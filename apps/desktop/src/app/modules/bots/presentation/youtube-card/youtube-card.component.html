@@ -1,0 +1,31 @@
+<div class="yt-card" [class.playing]="playing()">
+  <button
+    type="button"
+    class="yt-play"
+    [attr.aria-label]="tr('Play {0}', label())"
+    [attr.aria-pressed]="playing()"
+    (click)="toggle()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      @if (playing()) {
+        <rect x="7" y="6" width="3.5" height="12" rx="1" />
+        <rect x="13.5" y="6" width="3.5" height="12" rx="1" />
+      } @else {
+        <path d="M8 5.5v13l10.5-6.5z" />
+      }
+    </svg>
+  </button>
+  <span class="yt-text">
+    <span class="yt-title">{{ label() }}</span>
+    <span class="yt-meta">{{
+      tr(
+        'YouTube{0}{1}',
+        video().start > 0 ? tr(' · from {0}', start()) : '',
+        playing() ? tr(' · playing') : ''
+      )
+    }}</span>
+  </span>
+  <button type="button" class="yt-open" (click)="openOnYoutube()">
+    {{ tr('Open on YouTube') }}
+  </button>
+</div>

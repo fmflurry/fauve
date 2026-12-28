@@ -1,0 +1,77 @@
+:host(.staged) {
+  height: 100%;
+  background: transparent;
+}
+
+:host(.staged) .page {
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+}
+
+:host(.staged) .content {
+  padding: var(--place-padding);
+}
+
+:host(.staged) .title p {
+  display: none;
+}
+
+/* Out of the way while it says nothing, and still there for a screen reader. */
+:host(.staged) .status:empty {
+  position: absolute;
+}
+
+:host(.staged) h1 {
+  font-family: var(--voice);
+  font-size: 1.7rem;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+}
+
+:host(.staged) .title {
+  min-width: 0;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.filters button {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.filters button:hover {
+  color: var(--text);
+}
+
+.filters button[aria-pressed='true'] {
+  border-color: var(--tab-edge);
+  background: var(--stone-lit);
+  color: var(--text);
+}
+
+:host(.staged) .tile {
+  padding: 0.75rem;
+  border-color: var(--glass-edge);
+  border-radius: 1.4rem;
+  background: var(--glass);
+}
+
+:host(.staged) .page-button {
+  border: 0;
+  border-radius: 0.95rem;
+}
+
+:host(.staged) .about .name {
+  font-family: var(--voice);
+  font-size: 1.05rem;
+}
+
+@media (max-width: 700px) {
+  :host(.staged) .content {
+    padding: 0.25rem 0.9rem;
+  }
+}

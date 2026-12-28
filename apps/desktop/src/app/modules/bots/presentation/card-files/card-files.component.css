@@ -1,0 +1,137 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.files {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.field-label {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.quiet {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem 0.72rem 0.8rem 0.75rem;
+  background: var(--bg-input);
+}
+
+.open {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.62rem 0.52rem 0.6rem 0.54rem;
+  background: var(--stone-fill, var(--bg-hover));
+  color: var(--muted);
+  overflow: hidden;
+}
+
+button.open {
+  cursor: zoom-in;
+}
+
+.open img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.what {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  font-size: 0.88rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.size {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  border-radius: var(--round);
+}
+
+.remove:hover:not(:disabled) {
+  color: var(--red);
+}
+
+svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.add {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.add > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.photo-menu {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  z-index: 5;
+  min-width: 13rem;
+}
+
+@media (pointer: coarse) {
+  .add > button {
+    min-height: 2.75rem;
+    padding-inline: 0.8rem;
+  }
+}

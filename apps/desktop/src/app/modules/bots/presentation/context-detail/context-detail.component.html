@@ -1,0 +1,993 @@
+@if (!embedded()) {
+  <header>
+    <button
+      #backButton
+      type="button"
+      class="back"
+      [attr.aria-label]="
+        botId() === null ? tr('Back to server settings') : tr('Back to the golem panel')
+      "
+      (click)="back.emit()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+    </button>
+    <h2>{{ title() }}</h2>
+  </header>
+}
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+@switch (kind() === 'sharedMemory' ? 'memory' : kind()) {
+  @case ('memory') {
+    @for (list of memoryLists(); track list.scope) {
+      @if (list.heading !== null) {
+        <h3>{{ list.heading }}</h3>
+      }
+      <ul class="cards" [attr.aria-label]="list.heading">
+        @for (memory of list.entries; track $index) {
+          <li>
+            @if (isEditingMemory(list, $index)) {
+              <textarea
+                [attr.aria-label]="tr('Edit {0}', list.noun)"
+                rows="3"
+                [value]="draft()"
+                (input)="onDraft($event)"
+              ></textarea>
+              <div class="row">
+                <button type="button" class="primary" (click)="saveMemory(list)">
+                  {{ tr('Save') }}
+                </button>
+                <button type="button" (click)="editing.set(null)">{{ tr('Cancel') }}</button>
+              </div>
+            } @else {
+              <p>{{ memory }}</p>
+              <div class="row">
+                <button
+                  type="button"
+                  [attr.aria-label]="tr('Edit {0}: {1}', list.noun, memory)"
+                  (click)="startMemory(list, $index)"
+                >
+                  {{ tr('Edit') }}
+                </button>
+                <button
+                  type="button"
+                  class="danger"
+                  [attr.aria-label]="tr('Remove {0}: {1}', list.noun, memory)"
+                  (click)="removeMemory(list, $index)"
+                >
+                  {{ tr('Remove') }}
+                </button>
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="empty">{{ list.empty }}</li>
+        }
+      </ul>
+      @if (isEditingMemory(list, -1)) {
+        <div class="card">
+          <textarea
+            [attr.aria-label]="tr('New {0}', list.noun)"
+            rows="3"
+            [value]="draft()"
+            (input)="onDraft($event)"
+          ></textarea>
+          <div class="row">
+            <button type="button" class="primary" (click)="saveMemory(list)">
+              {{ tr('Add') }}
+            </button>
+            <button type="button" (click)="editing.set(null)">{{ tr('Cancel') }}</button>
+          </div>
+        </div>
+      } @else {
+        <button type="button" class="add" (click)="startMemory(list, -1)">
+          {{ tr('Add {0}', list.noun) }}
+        </button>
+      }
+    }
+  }
+  @case ('skills') {
+    <ul class="cards skill-list">
+      @for (skill of shownSkills(); track skill.name) {
+        <ng-container *ngTemplateOutlet="skillRow; context: { $implicit: skill }" />
+      } @empty {
+        <li class="empty">
+          {{ tr('No skills yet. A skill is a short instruction the golem follows when it is on.') }}
+        </li>
+      }
+    </ul>
+    @if (otherSkills().length > 0) {
+      <details class="library" [attr.open]="otherSkills().some(isFocused) ? '' : null">
+        <summary>{{ tr('Other skills in the library ({0})', otherSkills().length) }}</summary>
+        <ul class="cards skill-list">
+          @for (skill of otherSkills(); track skill.name) {
+            <ng-container *ngTemplateOutlet="skillRow; context: { $implicit: skill }" />
+          }
+        </ul>
+      </details>
+    }
+    <ng-template #skillRow let-skill>
+      <li class="skill-row" [class.focused]="skill.name === focusSkill()">
+        @if (botId() !== null) {
+          <label class="toggle">
+            <input
+              type="checkbox"
+              [checked]="isEnabled(skill.name) || skill.global === true"
+              [disabled]="skill.global === true"
+              [attr.title]="skill.global ? tr('On for all golems') : null"
+              (change)="toggleSkill(skill.name, $event)"
+            />
+            <span class="sr-only">{{
+              tr('Enable {0}', friendlyName(skill.name, skill.learned === true))
+            }}</span>
+          </label>
+        }
+        <button type="button" class="skill-open" (click)="openSkill(skill)">
+          <strong>{{ friendlyName(skill.name, skill.learned === true) }}</strong>
+          @if (skill.global) {
+            <span class="tag global-tag">{{ tr('All golems') }}</span>
+          }
+          @if (skill.learned) {
+            <span class="quiet learned-by">
+              @if (learnedByBot(skill); as bot) {
+                <fauve-bot-avatar [botId]="bot.id" [appearance]="bot.appearance" />
+                <span>{{ tr('Learned by {0}', bot.name) }}</span>
+              } @else {
+                <span>{{ tr('Learned by a golem') }}</span>
+              }
+            </span>
+          }
+          <span class="quiet skill-usage">{{ skillUsage(skill) }}</span>
+        </button>
+      </li>
+    </ng-template>
+    <ng-template #skillForm>
+      <div class="skill-form">
+        @if (editingSkill() === '') {
+          <label>
+            {{ tr('Skill name') }}
+            <input
+              [value]="skillName()"
+              (input)="onSkillName($event)"
+              [placeholder]="tr('lowercase_name')"
+              autocomplete="off"
+            />
+          </label>
+          @if (skillTaken()) {
+            <p class="error">
+              {{ tr('A skill with this name exists. Edit it from the list instead.') }}
+            </p>
+          }
+        }
+        <label>
+          {{ tr('Instructions') }}
+          <textarea
+            rows="4"
+            [maxLength]="skillMax"
+            [value]="skillBody()"
+            (input)="onSkillBody($event)"
+          ></textarea>
+        </label>
+        @if (skillTooLong()) {
+          <p class="error">
+            {{
+              tr(
+                'Instructions are {0} characters; the limit is {1}.',
+                skillBody().trim().length,
+                skillMax
+              )
+            }}
+          </p>
+        }
+        <div class="row">
+          <button type="button" class="primary" [disabled]="!canSaveSkill()" (click)="saveSkill()">
+            {{ tr('Save skill') }}
+          </button>
+          <button type="button" (click)="editingSkill.set(null)">{{ tr('Cancel') }}</button>
+        </div>
+      </div>
+    </ng-template>
+    @if (openedSkill(); as skill) {
+      <div class="skill-backdrop" (click)="closeSkill()"></div>
+      <section
+        class="skill-dialog"
+        role="dialog"
+        aria-modal="true"
+        [attr.aria-label]="friendlyName(skill.name, skill.learned === true)"
+        (keydown.escape)="closeSkill()"
+      >
+        <h2>{{ friendlyName(skill.name, skill.learned === true) }}</h2>
+        @if (isGlobal(skill.name)) {
+          <p class="quiet">{{ tr('On for every golem, including golems created later.') }}</p>
+        }
+        @if (skill.learned) {
+          <p class="quiet learned-by">
+            @if (learnedByBot(skill); as bot) {
+              <fauve-bot-avatar [botId]="bot.id" [appearance]="bot.appearance" />
+              <span>{{ tr('Learned by {0}', bot.name) }}</span>
+            } @else {
+              <span>{{ tr('Learned by a golem') }}</span>
+            }
+          </p>
+        }
+        <p class="quiet skill-usage">{{ skillUsage(skill) }}</p>
+        @if (editingSkill() === skill.name) {
+          <ng-container *ngTemplateOutlet="skillForm" />
+        } @else {
+          <p class="skill-body">{{ skill.body }}</p>
+          <div class="row">
+            <label class="toggle global-toggle">
+              <input
+                type="checkbox"
+                [checked]="isGlobal(skill.name)"
+                (change)="toggleGlobal(skill.name, $event)"
+              />
+              <span>{{ tr('All golems') }}</span>
+            </label>
+            @if (botId() !== null) {
+              <label class="toggle">
+                <input
+                  type="checkbox"
+                  [checked]="isEnabled(skill.name) || isGlobal(skill.name)"
+                  [disabled]="isGlobal(skill.name)"
+                  (change)="toggleSkill(skill.name, $event)"
+                />
+                <span>{{ tr('On for this golem') }}</span>
+              </label>
+            }
+            @if (botId() === null || (skill.learned && isEnabled(skill.name))) {
+              <button type="button" (click)="startSkill(skill.name, skill.body)">
+                {{ tr('Edit') }}
+              </button>
+              <button type="button" class="danger" (click)="confirmingSkill.set(skill.name)">
+                {{ botId() === null ? tr('Delete for all golems') : tr('Delete') }}
+              </button>
+            }
+            <button type="button" class="close" (click)="closeSkill()">{{ tr('Close') }}</button>
+          </div>
+        }
+      </section>
+    }
+    @if (confirmingSkill(); as name) {
+      <fauve-confirm-dialog
+        [heading]="tr('Delete skill {0}?', confirmingSkillLabel())"
+        [body]="
+          botId() === null
+            ? tr('Every golem that uses this skill loses it. This cannot be undone.')
+            : tr('This golem forgets this skill. This cannot be undone.')
+        "
+        [confirmLabel]="tr('Delete skill')"
+        (confirmed)="deleteSkill(name)"
+        (cancelled)="confirmingSkill.set(null)"
+      />
+    }
+    @if (editingSkill() === '') {
+      <div class="card">
+        <ng-container *ngTemplateOutlet="skillForm" />
+      </div>
+    } @else if (botId() !== null) {
+      <p class="quiet">{{ tr('Add or edit skills in Settings, under the server.') }}</p>
+    } @else {
+      <button type="button" class="add" (click)="startSkill(null)">{{ tr('New skill') }}</button>
+    }
+  }
+  @case ('mcp') {
+    <ul class="cards">
+      @for (server of mcpServers(); track server.name) {
+        <li>
+          <strong>{{ server.name }}</strong>
+          <p class="quiet">
+            @if ('command' in server) {
+              <code>{{ server.command }} {{ server.args.join(' ') }}</code>
+            } @else {
+              <code>{{ server.type.toUpperCase() }} {{ server.url }}</code>
+            }
+          </p>
+          @if ('headerNames' in server && server.headerNames.length > 0) {
+            <p class="quiet">{{ tr('Headers: {0}', server.headerNames.join(', ')) }}</p>
+          }
+          @if ('oauthClient' in server && server.oauthClient !== null) {
+            <p class="quiet">
+              {{ tr('OAuth client:') }} <code>{{ server.oauthClient.clientId }}</code
+              >{{ server.oauthClient.hasSecret ? tr(', secret set') : '' }}
+            </p>
+          }
+          <div class="row">
+            <label class="toggle">
+              <input
+                type="checkbox"
+                role="switch"
+                [checked]="server.askEachTool === true"
+                [disabled]="savingAskEachTool(server.name)"
+                [attr.aria-label]="tr('Ask before each tool for {0}', server.name)"
+                (change)="toggleAskEachTool(server.name, $event)"
+              />
+              {{ tr('Ask before each tool') }}
+            </label>
+            @if (savingAskEachTool(server.name)) {
+              <span class="quiet" role="status">{{ tr('Saving…') }}</span>
+            }
+          </div>
+          @if (
+            'signInError' in server &&
+            server.signInError !== null &&
+            !server.signedIn &&
+            (signingIn()?.botId !== mcpScope() || signingIn()?.name !== server.name)
+          ) {
+            <p class="error" role="alert">{{ server.signInError }}</p>
+          }
+          @if (signingIn(); as signIn) {
+            @if (
+              signIn.botId === mcpScope() &&
+              signIn.name === server.name &&
+              'signedIn' in server &&
+              !server.signedIn
+            ) {
+              <p class="quiet" role="status">
+                @if (signIn.start.mode === 'device') {
+                  {{ tr('Enter the code') }} <strong>{{ signIn.start.userCode }}</strong>
+                  {{ tr('on the sign-in page.') }}
+                } @else {
+                  {{ tr('Finish signing in on the page that opened.') }}
+                }
+                <button type="button" class="link" (click)="openSignIn(signIn.start)">
+                  {{ tr('Open it again') }}
+                </button>
+              </p>
+            }
+          }
+          <div class="row">
+            @if ('signedIn' in server) {
+              @if (server.signedIn) {
+                <span class="quiet">{{ tr('Signed in') }}</span>
+                <button
+                  type="button"
+                  [attr.aria-label]="tr('Sign out of {0}', server.name)"
+                  (click)="signOutMcpServer(server.name)"
+                >
+                  {{ tr('Sign out') }}
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  [attr.aria-label]="tr('Sign in to {0}', server.name)"
+                  (click)="signInMcpServer(server.name)"
+                >
+                  {{ tr('Sign in') }}
+                </button>
+              }
+            }
+            <button
+              type="button"
+              class="danger"
+              [attr.aria-label]="tr('Remove {0}', server.name)"
+              (click)="removeMcpServer(server.name)"
+            >
+              {{ tr('Remove') }}
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li class="empty">
+          @if (botId() === null) {
+            {{ tr('No server MCP servers yet. Every golem gets the ones added here.') }}
+          } @else {
+            {{
+              tr('No MCP servers of its own yet. The golem can ask to add one, or add one here.')
+            }}
+          }
+        </li>
+      }
+    </ul>
+    @if (botId() !== null && sharedMcp().length > 0) {
+      <h3>{{ tr('Server MCP servers') }}</h3>
+      <ul class="cards">
+        @for (server of sharedMcp(); track server.name) {
+          <li class="row">
+            <label class="toggle">
+              <input
+                type="checkbox"
+                role="switch"
+                [checked]="server.enabled"
+                [disabled]="savingSharedMcp(server.name)"
+                [attr.aria-label]="tr('Use {0} in this golem', server.name)"
+                (change)="toggleSharedMcp(server.name, $event)"
+              />
+              <strong>{{ server.name }}</strong>
+            </label>
+            @if (savingSharedMcp(server.name)) {
+              <span class="quiet" role="status">{{ tr('Saving…') }}</span>
+            }
+          </li>
+        }
+      </ul>
+      <p class="quiet">{{ tr('Added for every golem in Settings › Server › MCP servers.') }}</p>
+    }
+    @if (botId() === null) {
+      <fauve-connectors-card />
+    }
+    <div class="card">
+      <label>
+        {{ tr('Server name') }}
+        <input
+          [value]="mcpName()"
+          (input)="onMcpName($event)"
+          [placeholder]="tr('fetch')"
+          autocomplete="off"
+        />
+      </label>
+      <div class="label">
+        <span aria-hidden="true">{{ tr('Transport') }}</span>
+        <fauve-combobox
+          [name]="tr('Transport')"
+          [options]="mcpTransports"
+          [value]="mcpTransport()"
+          (picked)="onMcpTransport($event)"
+        />
+      </div>
+      @if (mcpTransport() === 'stdio') {
+        <label>
+          {{ tr('Command') }}
+          <input
+            [value]="mcpCommand()"
+            (input)="onMcpCommand($event)"
+            [placeholder]="tr('uvx')"
+            autocomplete="off"
+          />
+        </label>
+        <label>
+          {{ tr('Arguments, one per line') }}
+          <textarea rows="3" [value]="mcpArgs()" (input)="onMcpArgs($event)"></textarea>
+        </label>
+      } @else {
+        <label>
+          URL
+          <input
+            type="url"
+            [value]="mcpUrl()"
+            (input)="onMcpUrl($event)"
+            placeholder="https://example.com/mcp"
+            autocomplete="off"
+          />
+        </label>
+        <label>
+          {{ tr('Header name, optional') }}
+          <input
+            [value]="mcpHeaderName()"
+            (input)="onMcpHeaderName($event)"
+            [placeholder]="tr('Authorization')"
+            autocomplete="off"
+          />
+        </label>
+        <label>
+          {{ tr('Header value') }}
+          <input
+            type="password"
+            [value]="mcpHeaderValue()"
+            (input)="onMcpHeaderValue($event)"
+            [placeholder]="tr('Bearer …')"
+            autocomplete="off"
+          />
+        </label>
+        <label>
+          {{ tr('OAuth client ID, optional') }}
+          <input
+            [value]="mcpClientId()"
+            (input)="onMcpClientId($event)"
+            [placeholder]="tr('For a server that lets no app register, as Google')"
+            autocomplete="off"
+          />
+        </label>
+        <label>
+          {{ tr('OAuth client secret') }}
+          <input
+            type="password"
+            [value]="mcpClientSecret()"
+            (input)="onMcpClientSecret($event)"
+            autocomplete="off"
+          />
+        </label>
+        <label>
+          {{ tr('OAuth scopes, optional') }}
+          <input
+            [value]="mcpClientScope()"
+            (input)="onMcpClientScope($event)"
+            [placeholder]="tr('Space-separated; the server\'s own list when empty')"
+            autocomplete="off"
+          />
+        </label>
+      }
+      <div class="row">
+        <button
+          type="button"
+          class="primary"
+          [disabled]="mcpDraft() === null"
+          (click)="saveMcpServer()"
+        >
+          {{ mcpReplaces() ? tr('Replace server') : tr('Add server') }}
+        </button>
+      </div>
+    </div>
+    <p class="quiet">
+      {{
+        tr(
+          "The golem's agent starts or connects to these on its next message. A header value or an OAuth client secret stays on the host and never shows again. A server keyed with an OAuth client reaches the golem only once signed in; register its client with the redirect URI"
+        )
+      }}
+      <code>/v1/oauth/callback</code>
+      {{
+        tr(
+          "on this gateway's address. Each tool still asks before it runs. Only golems with an agent picked use them."
+        )
+      }}
+    </p>
+    <p class="quiet" data-secret-hint>
+      {{
+        tr(
+          'A header value can name a secret from Settings › Secrets, as in {0}; the golem never sees it.',
+          secretExample
+        )
+      }}
+    </p>
+  }
+  @case ('routines') {
+    <section class="routines" [attr.aria-label]="tr('Routines')">
+      @if (botId(); as id) {
+        <fauve-autonomy-panel
+          (refresh)="refreshRoutines(id)"
+          [botId]="id"
+          [routines]="routines()"
+        />
+      }
+      @if (routines().length === 0) {
+        <p class="quiet">
+          {{
+            tr(
+              'No routines yet. A quiet routine runs on its schedule and writes nothing to the chat unless it needs you.'
+            )
+          }}
+        </p>
+      } @else {
+        <ul class="cards">
+          @for (routine of routines(); track routine.id) {
+            <li class="routine">
+              <div class="routine-head">
+                <h3>{{ routine.name }}</h3>
+                <span class="tag">{{
+                  routine.kind === 'cron' ? routine.schedule : tr('Webhook')
+                }}</span>
+                @if (routine.once === true) {
+                  <span class="tag">{{ tr('Once') }}</span>
+                }
+                <span class="tag">{{ routine.quiet ? tr('Quiet') : tr('In the chat') }}</span>
+                @if (routine.kind === 'webhook' && routine.signed !== undefined) {
+                  <span class="tag" [attr.data-signed]="routine.signed">{{
+                    routine.signed ? tr('Signed') : tr('Unsigned')
+                  }}</span>
+                }
+              </div>
+              @if (issuedHookSecret(); as issued) {
+                @if (issued.routineId === routine.id) {
+                  <div class="hook-secret" role="status" data-hook-secret>
+                    <p class="hook-secret-lead">
+                      <strong>{{ tr('Copy this signing secret now.') }}</strong>
+                      {{
+                        tr(
+                          "It is shown this once and kept only in the golem's vault; renew it to get a new one."
+                        )
+                      }}
+                    </p>
+                    <div class="row">
+                      <code class="hook-secret-value">{{ issued.secret }}</code>
+                      <button type="button" class="primary" (click)="copyHookSecret(issued.secret)">
+                        {{ hookSecretCopied() ? tr('Copied') : tr('Copy') }}
+                      </button>
+                    </div>
+                    <p class="quiet">
+                      {{ tr('Sign each request:') }} <code>{{ signatureHeaders.signature }}</code>
+                      {{ tr('is|value') }} <code>sha256=</code>
+                      {{ tr('and the hex HMAC-SHA256 of') }} <code>timestamp.delivery-id.body</code
+                      >{{ tr(', sent with') }} <code>{{ signatureHeaders.timestamp }}</code>
+                      {{ tr('(Unix seconds) and') }} <code>{{ signatureHeaders.deliveryId }}</code
+                      >.
+                    </p>
+                    <div class="row">
+                      <button type="button" (click)="dismissHookSecret()">Done</button>
+                    </div>
+                  </div>
+                }
+              }
+              <p class="quiet run-when">
+                @if (routine.kind === 'cron' && routine.nextRunAt !== null) {
+                  {{ tr('Next run {0} ·', routineWhen(routine.nextRunAt)) }}
+                }
+                @if (routine.runs[0]; as latest) {
+                  {{ tr('Last run {0}', routineWhen(latest.startedAt)) }}
+                  <span class="tag last-verdict" [attr.data-result]="latest.result">{{
+                    runResultLabel[latest.result]
+                  }}</span>
+                } @else {
+                  {{ tr('Not run yet') }}
+                }
+              </p>
+              @if (editingRoutine() === routine.id) {
+                <form class="routine-edit" (submit)="saveRoutine($event, routine)">
+                  <label>
+                    {{ tr('Name') }}
+                    <input
+                      [value]="editRoutineName()"
+                      (input)="onEditRoutineName($event)"
+                      maxlength="40"
+                      autocomplete="off"
+                    />
+                  </label>
+                  @if (routine.kind === 'cron') {
+                    <fauve-clockwork [(schedule)]="editRoutineSchedule" />
+                    <label>
+                      {{ tr('Schedule') }}
+                      <input
+                        [value]="editRoutineSchedule()"
+                        (input)="onEditRoutineSchedule($event)"
+                        maxlength="80"
+                        autocomplete="off"
+                        spellcheck="false"
+                      />
+                    </label>
+                  }
+                  <label>
+                    {{ tr('Prompt') }}
+                    <textarea
+                      rows="8"
+                      maxlength="2000"
+                      [value]="editRoutinePrompt()"
+                      (input)="onEditRoutinePrompt($event)"
+                    ></textarea>
+                  </label>
+                  <label class="toggle">
+                    <input
+                      type="checkbox"
+                      [checked]="editRoutineQuiet()"
+                      (change)="onEditRoutineQuiet($event)"
+                    />
+                    {{ tr('Quiet') }}
+                  </label>
+                  <div class="row">
+                    <button type="submit" class="primary" [disabled]="!routineEditFilled(routine)">
+                      {{ tr('Save') }}
+                    </button>
+                    <button type="button" (click)="editingRoutine.set(null)">
+                      {{ tr('Cancel') }}
+                    </button>
+                  </div>
+                </form>
+              } @else {
+                <div class="routine-what">
+                  <span class="label">{{ tr('Prompt') }}</span>
+                  <p class="routine-prompt">{{ routine.prompt }}</p>
+                </div>
+              }
+              @if (routine.runs.length > 0) {
+                <details class="runs-log">
+                  <summary>{{ tr('Last runs ({0})', routine.runs.length) }}</summary>
+                  <ol class="runs">
+                    @for (run of routine.runs; track run.id) {
+                      <li class="run">
+                        <p class="run-head">
+                          <span class="tag" [attr.data-result]="run.result">{{
+                            runResultLabel[run.result]
+                          }}</span>
+                          <span class="quiet">{{ routineWhen(run.startedAt) }}</span>
+                        </p>
+                        @if (runOutput(run.output); as said) {
+                          <p class="run-output">{{ said }}</p>
+                        } @else {
+                          <p class="quiet">{{ tr('Nothing to report.') }}</p>
+                        }
+                      </li>
+                    }
+                  </ol>
+                </details>
+              }
+              @if (editingRoutine() !== routine.id) {
+                <div class="row">
+                  <button type="button" (click)="editRoutine(routine)">
+                    {{ tr('Edit routine') }}
+                  </button>
+                  @if (routine.kind === 'webhook') {
+                    <button type="button" (click)="askRenewSecret(routine)">
+                      {{ routine.signed === false ? tr('Add secret…') : tr('Renew secret…') }}
+                    </button>
+                  }
+                  <button type="button" class="danger" (click)="askRemoveRoutine(routine)">
+                    {{ tr('Delete routine…') }}
+                  </button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+      <div class="card">
+        <label>
+          {{ tr('Routine name') }}
+          <input [value]="routineName()" (input)="onRoutineName($event)" autocomplete="off" />
+        </label>
+        <fauve-clockwork [(schedule)]="routineSchedule" />
+        <label>
+          {{ tr('Schedule') }}
+          <input
+            [value]="routineSchedule()"
+            (input)="onRoutineSchedule($event)"
+            autocomplete="off"
+          />
+        </label>
+        <label>
+          {{ tr('Routine prompt') }}
+          <textarea
+            rows="4"
+            maxlength="2000"
+            [value]="routinePrompt()"
+            (input)="onRoutinePrompt($event)"
+          ></textarea>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" [checked]="routineQuiet()" (change)="onRoutineQuiet($event)" />
+          {{ tr('Quiet') }}
+        </label>
+        <div class="row">
+          <button type="button" class="primary" (click)="createRoutine($event, 'cron')">
+            {{ tr('Create routine') }}
+          </button>
+          <button type="button" (click)="createRoutine($event, 'webhook')">
+            {{ tr('Create webhook') }}
+          </button>
+        </div>
+      </div>
+      @if (confirmingRenew(); as routineId) {
+        <fauve-confirm-dialog
+          [heading]="tr('Renew this webhook\'s secret?')"
+          [body]="
+            tr('The current secret stops working at once. Update the sender with the new one.')
+          "
+          [confirmLabel]="tr('Renew secret')"
+          (confirmed)="renewSecret(routineId)"
+          (cancelled)="confirmingRenew.set(null)"
+        />
+      }
+      @if (confirmingRoutine(); as routineId) {
+        <fauve-confirm-dialog
+          [heading]="tr('Delete this routine?')"
+          [body]="
+            tr(
+              'Its schedule stops, and its run log and webhook secret go with it. This cannot be undone.'
+            )
+          "
+          [confirmLabel]="tr('Delete routine')"
+          (confirmed)="deleteRoutine(routineId)"
+          (cancelled)="confirmingRoutine.set(null)"
+        />
+      }
+    </section>
+  }
+  @case ('browser') {
+    <dl>
+      <dt>{{ tr('Status') }}</dt>
+      <dd>{{ browserPhase() }}</dd>
+    </dl>
+    <p class="quiet">
+      {{
+        tr(
+          "Take over to use the golem's browser yourself; the golem cannot drive it until you release it."
+        )
+      }}
+    </p>
+    @if (browserError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+    @if (browserPhase() === 'signing_in') {
+      <div class="card" role="status">
+        <p>
+          {{
+            tr(
+              "The golem's own Chrome is open on the gateway host's screen, with nothing driving it, so sites like Google treat it as an ordinary Chrome. Sign in there, at the host, from Settings › Computers on this app, or through Screen Sharing, then come back here."
+            )
+          }}
+        </p>
+        <div class="row">
+          <button type="button" [disabled]="browserChanging() !== null" (click)="finishSignIn()">
+            {{ browserChanging() === 'sign-in-done' ? tr('Closing…') : tr('Done, I am signed in') }}
+          </button>
+        </div>
+      </div>
+    } @else {
+      <p class="quiet">
+        {{
+          tr(
+            "A site that refuses the golem's browser, like Google: sign in once from a plain Chrome on the host, and the golem keeps the session."
+          )
+        }}
+      </p>
+      <form class="row" (submit)="startSignIn($event)">
+        <input
+          type="text"
+          inputmode="url"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          [attr.aria-label]="tr('Site to sign in to')"
+          [placeholder]="tr('accounts.google.com (or another site)')"
+          maxlength="2000"
+          [value]="signInAddress()"
+          (input)="setSignInAddress($event)"
+        />
+        <button type="submit" [disabled]="browserChanging() !== null">
+          {{ browserChanging() === 'sign-in' ? tr('Opening…') : tr('Sign in on the host') }}
+        </button>
+      </form>
+    }
+    @if (browserPhase() === 'closed') {
+      <form class="row" (submit)="openBrowser($event)">
+        <input
+          type="text"
+          inputmode="url"
+          autocapitalize="off"
+          autocorrect="off"
+          autocomplete="off"
+          spellcheck="false"
+          [attr.aria-label]="tr('Address to open')"
+          [placeholder]="tr('x.com or https://… (optional)')"
+          maxlength="2000"
+          [value]="openAddress()"
+          (input)="setOpenAddress($event)"
+        />
+        <button type="submit" [disabled]="browserChanging() !== null">
+          {{ browserChanging() === 'open' ? tr('Opening…') : tr('Open and take over') }}
+        </button>
+      </form>
+    }
+    @if (browserPhase() !== 'signing_in') {
+      <div class="row">
+        @if (browserPhase() === 'taken_over') {
+          <button #browserControl type="button" (click)="fullScreen()">
+            {{ tr('Full screen') }}
+          </button>
+        } @else {
+          <button
+            #browserControl
+            type="button"
+            [disabled]="browserChanging() !== null || browserPhase() === 'closed'"
+            (click)="takeover()"
+          >
+            {{ browserChanging() === 'takeover' ? tr('Taking over…') : tr('Take over') }}
+          </button>
+        }
+        <button
+          type="button"
+          [disabled]="browserChanging() !== null || browserPhase() !== 'taken_over'"
+          (click)="release()"
+        >
+          {{ browserChanging() === 'release' ? tr('Releasing…') : tr('Release') }}
+        </button>
+      </div>
+    }
+    @if (browserPhase() !== 'closed' && browserPhase() !== 'signing_in' && botId(); as id) {
+      <fauve-browser-live
+        [botId]="id"
+        [takenOver]="browserPhase() === 'taken_over'"
+        (released)="release()"
+        (exited)="restoreFocus.set(true)"
+      />
+    }
+  }
+  @default {
+    @if (openFile(); as file) {
+      <div class="card">
+        <label>
+          {{ tr('Path') }}
+          <input
+            [value]="filePath()"
+            [readOnly]="file.path !== ''"
+            (input)="onFilePath($event)"
+            [placeholder]="tr('notes/todo.md')"
+            autocomplete="off"
+          />
+        </label>
+        <label>
+          {{ tr('Content') }}
+          <textarea
+            class="file"
+            rows="12"
+            [maxLength]="fileMax"
+            [value]="fileText()"
+            (input)="onFileText($event)"
+          ></textarea>
+        </label>
+        <div class="row">
+          <button type="button" class="primary" [disabled]="filePath() === ''" (click)="saveFile()">
+            {{ tr('Save file') }}
+          </button>
+          @if (file.path !== '') {
+            <button type="button" class="danger" (click)="deleteFile(file.path)">
+              {{ tr('Delete') }}
+            </button>
+          }
+          <button type="button" (click)="closeFile()">{{ tr('Close') }}</button>
+        </div>
+      </div>
+    } @else {
+      @if (files().length > 0) {
+        <div class="file-tools">
+          <label class="toggle">
+            <input
+              type="checkbox"
+              [checked]="allFilesPicked()"
+              [indeterminate]="pickedCount() > 0 && !allFilesPicked()"
+              [disabled]="deletingFiles()"
+              (change)="toggleAllPicked()"
+            />
+            <span>{{ tr('Select all') }}</span>
+          </label>
+          <span class="quiet" role="status">{{
+            pickedCount() > 0 ? tr('{0} selected', pickedCount()) : ''
+          }}</span>
+          @if (pickedCount() > 0) {
+            <button
+              type="button"
+              class="danger"
+              [disabled]="deletingFiles()"
+              (click)="confirmingFiles.set(true)"
+            >
+              {{
+                tr('Delete {0} {1}…', pickedCount(), pickedCount() === 1 ? tr('file') : tr('files'))
+              }}
+            </button>
+          }
+        </div>
+      }
+      @if (filesTruncated()) {
+        <p class="quiet" role="status">
+          {{
+            tr(
+              'This workspace holds more files than the panel lists; only the first ones are shown.'
+            )
+          }}
+        </p>
+      }
+      <ul class="cards files" [attr.aria-busy]="deletingFiles()">
+        @for (file of files(); track file.path) {
+          <li [class.picked]="isPicked(file.path)">
+            <input
+              type="checkbox"
+              class="file-pick"
+              [attr.aria-label]="tr('Select {0}', file.path)"
+              [checked]="isPicked(file.path)"
+              [disabled]="deletingFiles()"
+              (change)="togglePicked(file.path)"
+            />
+            <button
+              type="button"
+              class="file-row"
+              [disabled]="deletingFiles()"
+              (click)="open(file.path)"
+            >
+              <span>{{ file.path }}</span>
+              <span class="quiet">{{ tr('{0} B', file.bytes) }}</span>
+            </button>
+          </li>
+        } @empty {
+          <li class="empty"><fauve-vignette scene="files" />{{ tr('No files yet.') }}</li>
+        }
+      </ul>
+      @if (confirmingFiles() && pickedCount() > 0) {
+        <fauve-confirm-dialog
+          [heading]="confirmFilesHeading()"
+          [body]="confirmFilesBody()"
+          [confirmLabel]="pickedCount() === 1 ? tr('Delete file') : tr('Delete files')"
+          (confirmed)="deletePicked()"
+          (cancelled)="confirmingFiles.set(false)"
+        />
+      }
+      <button type="button" class="add" (click)="newFile()">{{ tr('New file') }}</button>
+    }
+  }
+}

@@ -1,0 +1,63 @@
+@if (disabled()) {
+  <div class="sigils">
+    @for (tag of tags(); track tag) {
+      <fauve-tag-sigil [tag]="tag" />
+    } @empty {
+      <span class="note">{{ tr('No tag') }}</span>
+    }
+  </div>
+} @else {
+  <input
+    #field
+    type="text"
+    role="combobox"
+    [attr.aria-label]="tr('Find or add a tag')"
+    [placeholder]="tr('Find a tag, or name a new one')"
+    aria-autocomplete="list"
+    aria-expanded="true"
+    autocomplete="off"
+    autocapitalize="off"
+    enterkeyhint="done"
+    [attr.aria-controls]="id"
+    [attr.aria-describedby]="id + '-note'"
+    [attr.aria-activedescendant]="at() < 0 ? null : optionId(at())"
+    [maxLength]="maxLength"
+    [value]="typed()"
+    (input)="onType($event)"
+    (keydown)="onKey($event)"
+  />
+  <div
+    class="sigils"
+    role="listbox"
+    [attr.aria-label]="tr('Tags')"
+    aria-multiselectable="true"
+    [class.explained]="explained()"
+    [id]="id"
+  >
+    @for (tag of choices(); track tag.key; let index = $index) {
+      <div
+        class="option"
+        role="option"
+        [id]="optionId(index)"
+        [class.active]="index === at()"
+        [class.new]="tag.isNew"
+        [class.known]="explained() && tag.meaning !== null"
+        [attr.aria-selected]="tag.on"
+        [attr.aria-disabled]="full() && !tag.on"
+        [style.--lit]="tag.color"
+        (mousedown)="$event.preventDefault()"
+        (click)="toggle(tag.label)"
+      >
+        <fauve-tag-sigil [tag]="tag.label" [out]="!tag.on" />
+        @if (tag.isNew) {
+          <span class="meaning">{{ tr('New tag') }}</span>
+        } @else if (explained() && tag.meaning !== null) {
+          <span class="meaning">{{ tag.meaning }}</span>
+        }
+      </div>
+    }
+  </div>
+  <p class="note" role="status" [id]="id + '-note'" [class.problem]="problem() !== null">
+    {{ problem() ?? note() }}
+  </p>
+}

@@ -1,0 +1,23 @@
+export const reportStatuses = ['done', 'failed'] as const;
+export type ReportStatus = (typeof reportStatuses)[number];
+
+export function shortReportId(correlationId: string): string {
+  return correlationId
+    .replace(/[^0-9a-f]/gi, '')
+    .slice(0, 8)
+    .toLowerCase();
+}
+
+export function reportTag(status: ReportStatus, correlationId: string): string {
+  return `task report [${status}] #${shortReportId(correlationId)}`;
+}
+
+const tagPattern = /^task report \[(done|failed)\] #([0-9a-f]{1,8})$/;
+
+export function readReportTag(tag: string): { status: ReportStatus; id: string } | null {
+  const match = tagPattern.exec(tag);
+  if (match === null) {
+    return null;
+  }
+  return { status: match[1] === 'failed' ? 'failed' : 'done', id: match[2] ?? '' };
+}

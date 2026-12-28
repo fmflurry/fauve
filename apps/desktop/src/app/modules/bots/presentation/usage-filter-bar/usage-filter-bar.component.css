@@ -1,0 +1,71 @@
+:host {
+  display: contents;
+}
+@container (max-width: 43.99rem) {
+  .types {
+    flex: 1 1 13rem;
+  }
+  .types button {
+    flex: 1;
+  }
+}
+.active[role='status'] {
+  order: 1;
+  flex: 1 0 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+}
+@container (min-width: 46rem) {
+  .active[role='status']:has(.clear:only-of-type) {
+    flex: none;
+  }
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+button.golem-tag {
+  max-width: 100%;
+  margin: 0;
+  padding: 0.15rem 0.55rem 0.15rem 0.3rem;
+  border-radius: var(--pebble);
+  background: color-mix(in srgb, var(--bot-edge) 8%, transparent);
+  box-shadow: none;
+}
+.golem-tag-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: none;
+  font-weight: 500;
+}
+button.golem-tag:hover,
+button.golem-tag:focus-visible {
+  border-color: var(--bot-edge);
+}
+.x {
+  color: var(--muted);
+  font-size: 1rem;
+}
+.clear {
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.clear:hover {
+  color: var(--text);
+  background: var(--stone-hover);
+}
+@media (pointer: coarse) {
+  button.golem-tag,
+  .clear {
+    min-height: 44px;
+  }
+}

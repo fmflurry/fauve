@@ -1,0 +1,68 @@
+<dialog #dialog aria-label="Plugins" (cancel)="close()" [class.store]="shop.view() === 'store'">
+  @let list = shop.list();
+  @let view = shop.view();
+  <header>
+    @if (view === 'store' || view === 'delegate') {
+      <button (click)="back()">{{ tr('‹ Shopping List') }}</button>
+    } @else {
+      <strong>{{ tr('Shopping List') }}</strong>
+    }
+    <button class="icon" [attr.aria-label]="tr('Close')" autofocus (click)="close()">×</button>
+  </header>
+  <div class="layout">
+    <div class="content">
+      @if (!list) {
+        <p role="alert">{{ shop.error() || tr('Loading…') }}</p>
+        <button (click)="shop.refresh()">{{ tr('Try again') }}</button>
+      } @else if (!list.enabled) {
+        <p>{{ tr('Shopping List is disabled.') }}</p>
+      } @else if (view === 'delegate') {
+        <h2>{{ tr('Delegate shopping · {0}', list.name) }}</h2>
+        <label
+          >{{ tr('Private golem') }}
+          <select (change)="target.set($any($event.target).value)">
+            @for (bot of privateBots(); track bot.id) {
+              <option [value]="bot.id" [selected]="target() === bot.id">{{ bot.name }}</option>
+            }
+          </select>
+        </label>
+        <p>{{ tr('Only the items you still need will be shared.') }}</p>
+        <ul>
+          @for (item of shop.remaining(); track item.id) {
+            <li>{{ item.label }}</li>
+          } @empty {
+            <li>{{ tr('You have everything.') }}</li>
+          }
+        </ul>
+        <p>
+          {{
+            tr(
+              'The golem will prepare your cart and let you check prices and substitutions before placing an order.'
+            )
+          }}
+        </p>
+        @if (!privateBots().length) {
+          <p>{{ tr('Create a private golem first.') }}</p>
+        }
+        @if (failure()) {
+          <p role="alert">{{ failure() }}</p>
+        }
+        <button
+          class="primary"
+          [disabled]="
+            shop.pending().length > 0 ||
+            !list.agents ||
+            !target() ||
+            !shop.remaining().length ||
+            bots.offline()
+          "
+          (click)="delegate(list.revision)"
+        >
+          {{ tr('Prepare cart ({0})', shop.remaining().length) }}
+        </button>
+      } @else {
+        <fauve-shopping-list [mode]="view === 'store' ? 'store' : 'list'" />
+      }
+    </div>
+  </div>
+</dialog>

@@ -1,0 +1,97 @@
+<dialog
+  #dialog
+  class="sheet"
+  aria-labelledby="usage-all-title"
+  data-usage-dialog
+  (close)="closed.emit()"
+  (click)="backdrop($event)"
+>
+  <header class="top">
+    <h2 id="usage-all-title">
+      {{ tr('All sessions') }} <span class="quiet">· {{ periodLabel() }}</span>
+    </h2>
+    <button type="button" class="close" [attr.aria-label]="tr('Close')" (click)="close()">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" />
+      </svg>
+    </button>
+  </header>
+  <div class="tools">
+    <input
+      type="search"
+      class="search"
+      [placeholder]="tr('Search a title, golem, provider or model')"
+      [attr.aria-label]="tr('Search sessions')"
+      maxlength="100"
+      [value]="typed()"
+      (input)="onSearch($event)"
+    />
+    <select aria-label="Golem" (change)="onGolem($event)">
+      <option value="">{{ tr('Every golem') }}</option>
+      @for (golem of golems(); track golem.id) {
+        <option [value]="golem.id">{{ golem.name }}</option>
+      }
+    </select>
+    <span class="harness-select">
+      @if (provider(); as harness) {
+        <fauve-harness-logo [agent]="harness" />
+      }
+      <select [attr.aria-label]="tr('Provider')" (change)="onProvider($event)">
+        <option value="">{{ tr('Every provider') }}</option>
+        @for (name of providers(); track name) {
+          <option [value]="name"><fauve-harness-logo [agent]="name" /> {{ name }}</option>
+        }
+      </select>
+    </span>
+  </div>
+  <div class="bar">
+    <div class="sorts" role="group" [attr.aria-label]="tr('Sort sessions by')">
+      @for (option of sorts; track option.key) {
+        <button
+          type="button"
+          [class.active]="sort().key === option.key"
+          [attr.aria-pressed]="sort().key === option.key"
+          (click)="sortBy(option.key)"
+        >
+          {{ option.label }}<span class="arrow" aria-hidden="true">{{ arrow(option.key) }}</span>
+        </button>
+      }
+    </div>
+    <p class="count" role="status" data-usage-all-count>{{ count() }}</p>
+  </div>
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+  <div class="viewport" #viewport data-usage-all (scroll)="onScroll()">
+    @if (total() === 0) {
+      <p class="quiet empty">{{ tr('No session matches.') }}</p>
+    }
+    <div class="spacer" [style.height.px]="window().height">
+      <div
+        class="list"
+        role="list"
+        [attr.aria-label]="tr('All sessions')"
+        [style.transform]="'translateY(' + window().top + 'px)'"
+      >
+        @for (slot of slots(); track slot.index) {
+          @if (slot.session; as row) {
+            <fauve-usage-session-entry
+              scope="usage-all"
+              [session]="row"
+              [open]="expanded() === rowId(row)"
+              [periodTotal]="periodTotal()"
+              [attr.aria-posinset]="slot.index + 1"
+              [attr.aria-setsize]="total()"
+              (toggled)="toggle(row, slot.index)"
+              (closed)="collapse()"
+            />
+          } @else {
+            <div class="placeholder" role="listitem" aria-busy="true">
+              <span></span><span></span>
+            </div>
+          }
+        }
+      </div>
+    </div>
+  </div>
+</dialog>

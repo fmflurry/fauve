@@ -1,0 +1,44 @@
+:host {
+  position: absolute;
+  top: -0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+button {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+button::before {
+  content: '';
+  width: 2.4rem;
+  height: 0.25rem;
+  border-radius: 1rem;
+  background: currentColor;
+}
+
+button:is(:hover, :focus-visible, :active) {
+  color: var(--stone-light);
+}
+
+@media (pointer: coarse) {
+  :host {
+    top: -1.5rem;
+  }
+
+  button {
+    height: 44px;
+    align-items: end;
+    padding-bottom: 0.75rem;
+  }
+}

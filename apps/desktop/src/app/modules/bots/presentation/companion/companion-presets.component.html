@@ -1,0 +1,76 @@
+<div class="draft">
+  @if (profile().name) {
+    <p>
+      {{ tr('Save the look, name and personality of {0}.', profile().name) }}
+    </p>
+  } @else {
+    <p>{{ tr('Give your golem a name in Soul or try a saved preset.') }}</p>
+  }
+  <div class="save">
+    <input
+      [attr.aria-label]="tr('Preset name')"
+      [placeholder]="tr('Preset name')"
+      autocomplete="off"
+      [maxLength]="labelMax"
+      [value]="label()"
+      [disabled]="busy()"
+      (input)="label.set(value($event))"
+      (keydown.enter)="save($event)"
+    />
+    <button type="button" class="keep" [disabled]="!canSave()" (click)="save($event)">
+      {{ tr('Save preset') }}
+    </button>
+  </div>
+</div>
+
+@if (error()) {
+  <p role="alert">
+    {{ error() }} <button type="button" (click)="load()">{{ tr('Refresh') }}</button>
+  </p>
+}
+@if (notice()) {
+  <p role="status">{{ notice() }}</p>
+}
+@if (presets(); as saved) {
+  @if (saved.length) {
+    <p>{{ tr('Choose a preset to preview it.') }}</p>
+  }
+  @for (preset of saved; track preset.id) {
+    <div class="preset" [class.selected]="preset.id === selected()">
+      @if (removing() === preset.id) {
+        <b>{{ tr('Delete “{0}”?', preset.label) }}</b>
+        <button type="button" (click)="removing.set(null)">{{ tr('Keep') }}</button>
+        <button type="button" class="delete" (click)="remove(preset)">{{ tr('Delete') }}</button>
+      } @else {
+        <button
+          type="button"
+          class="preview"
+          [attr.aria-pressed]="preset.id === selected()"
+          [title]="preset.label + ' · ' + preset.name + ' · ' + manner(preset)"
+          (click)="preview(preset)"
+        >
+          <fauve-bot-avatar [botId]="preset.id" [appearance]="preset.appearance" />
+          <span>
+            <strong>{{ preset.label }}</strong>
+            <small>{{ preset.name }} · {{ manner(preset) }}</small>
+          </span>
+        </button>
+        <button
+          type="button"
+          class="trash"
+          [attr.aria-label]="tr('Delete {0}', preset.label)"
+          [disabled]="busy()"
+          (click)="removing.set(preset.id)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 6h16M9 6V3h6v3m-9 0 1 15h10l1-15M10 10v7m4-7v7" />
+          </svg>
+        </button>
+      }
+    </div>
+  } @empty {
+    <p>{{ tr('No presets yet. Save a favorite, then try another look with Surprise me.') }}</p>
+  }
+} @else if (busy()) {
+  <p role="status">{{ tr('Loading presets…') }}</p>
+}

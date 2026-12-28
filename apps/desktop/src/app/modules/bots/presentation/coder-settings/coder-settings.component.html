@@ -1,0 +1,448 @@
+<header>
+  <p>{{ tr('Choose where Coder works and which agent runs each task.') }}</p>
+  <button type="button" class="scan" [disabled]="loading() || saving()" (click)="reload(true)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6" /></svg>
+    {{ loading() || scanning() ? tr('Scanning…') : tr('Scan again') }}
+  </button>
+</header>
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+}
+@if (notice()) {
+  <p role="status">{{ notice() }}</p>
+}
+@if (data(); as state) {
+  @if (!picker() && state.useHarness !== undefined) {
+    <fauve-harness-guide>
+      @if (state.useHarness && !state.harness) {
+        <p>{{ tr('Harness Manifesto is unavailable. Coder is using standard instructions.') }}</p>
+      }
+      @let update = state.harnessUpdate;
+      @if (update) {
+        @if (update.version) {
+          <div class="edition">
+            <strong>{{ tr('v{0}', update.version) }}</strong>
+            <span>
+              @switch (update.source) {
+                @case ('bundled') {
+                  {{ tr('Built into Fauve') }}
+                }
+                @case ('github') {
+                  {{ tr('GitHub') }}
+                }
+                @case ('local') {
+                  {{ tr('Local Codex plugin') }}
+                }
+                @case ('custom') {
+                  {{ tr('Managed by the gateway operator') }}
+                }
+              }
+              @if (update.commit) {
+                · <code>{{ update.commit.slice(0, 7) }}</code>
+              }
+            </span>
+          </div>
+        }
+        @if (update.source !== 'custom') {
+          <div aria-live="polite">
+            @if (update.checking) {
+              <p>{{ tr('Checking GitHub…') }}</p>
+            } @else if (update.failed) {
+              <p class="warning">
+                {{ tr('Couldn’t update from GitHub. Your current version is still available.') }}
+              </p>
+            } @else if (update.available; as next) {
+              <p class="available">
+                {{ tr('Update available · v{0} ·', next.version) }}
+                <code>{{ next.commit.slice(0, 7) }}</code>
+              </p>
+            } @else if (update.checkedAt && state.harness) {
+              <p>{{ tr('Up to date · Checked {0}', update.checkedAt | date: 'short') }}</p>
+            } @else if (state.harness) {
+              <p>
+                {{ update.auto &amp;&amp; !state.useHarness
+                    ? tr('Automatic updates start when you enable Harness Manifesto.')
+                    : tr('No update check yet.') }}
+              </p>
+            }
+          </div>
+          <label class="share">
+            <input
+              type="checkbox"
+              [checked]="update.auto"
+              [disabled]="harnessBusy()"
+              (click)="
+                $event.preventDefault(); changeHarness(state, { autoUpdateHarness: !update.auto })
+              "
+            />
+            {{ tr('Update automatically from GitHub') }}
+          </label>
+        }
+      }
+      <div class="harness-actions">
+        <button
+          type="button"
+          [disabled]="harnessBusy()"
+          (click)="changeHarness(state, { useHarness: !state.harness || !state.useHarness })"
+        >
+          {{
+            !state.harness
+              ? tr('Install for Coder')
+              : state.useHarness
+                ? tr('Disable for Coder')
+                : tr('Enable for Coder')
+          }}
+        </button>
+        @if (update && state.harness && update.source !== 'custom') {
+          @if (update.available; as next) {
+            <button
+              type="button"
+              class="available"
+              [disabled]="harnessBusy() || update.checking"
+              (click)="changeHarness(state, { installHarness: next.commit })"
+            >
+              {{ tr('Update now') }}
+            </button>
+          }
+          <button
+            type="button"
+            [disabled]="harnessBusy() || update.checking"
+            (click)="changeHarness(state, { checkHarness: true })"
+          >
+            {{ tr('Check for updates') }}
+          </button>
+        }
+      </div>
+    </fauve-harness-guide>
+  }
+  @if (!picker()) {
+    <div class="section">
+      <h3>{{ tr('Machines') }}</h3>
+    </div>
+    <div class="machines">
+      @for (m of state.machines; track m.id) {
+        <article [class.chosen]="m.id === draft()?.machineId">
+          <div class="identity">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              @if (m.location === 'gateway') {
+                <rect x="3" y="5" width="26" height="9" rx="3" />
+                <rect x="3" y="18" width="26" height="9" rx="3" />
+                <path d="M8 9.5h2M8 22.5h2M17 9.5h6M17 22.5h6" />
+              } @else if (m.location === 'cloud') {
+                <path d="M9 24a7 7 0 0 1-1-14 9 9 0 0 1 17 4 5 5 0 0 1-1 10Z" />
+              } @else {
+                <rect x="5" y="5" width="22" height="17" rx="2" />
+                <path d="M5 22l-3 4h28l-3-4M13 22h6" />
+              }
+            </svg>
+            <div>
+              <strong>{{ m.name }}</strong>
+              <p>
+                <i [class.online]="m.online"></i>{{ m.online ? tr('Online') : tr('Offline') }} ·
+                {{ m.location }}{{ m.id === state.self ? tr(' · This device') : '' }}
+              </p>
+            </div>
+          </div>
+          @for (a of m.agents; track a.id) {
+            <details>
+              <summary>
+                <fauve-harness-logo [agent]="a.id" /> {{ a.label }}
+                <span>{{
+                  a.state === 'checking'
+                    ? tr('Checking…')
+                    : a.models.length
+                      ? tr(
+                          '{0}{1}',
+                          a.models.length,
+                          a.models.length === 1 ? tr(' model') : tr(' models')
+                        )
+                      : tr('Agent default')
+                }}</span>
+              </summary>
+              @for (model of a.models; track model.id) {
+                <p [title]="model.id">{{ model.label }}</p>
+              } @empty {
+                <p>
+                  {{
+                    a.state === 'checking'
+                      ? tr('Reading the agent catalogue…')
+                      : tr(
+                          'No model list returned. Check sign-in on this machine or use the agent default.'
+                        )
+                  }}
+                </p>
+              }
+            </details>
+          } @empty {
+            <p>
+              {{
+                m.online
+                  ? tr('No ACP agents detected yet. Check the installation on this machine.')
+                  : tr('Open Fauve on this machine to reconnect.')
+              }}
+            </p>
+          }
+          @if (!m.id.startsWith('adapter-') && m.online && m.agents.length && !draft()) {
+            <button class="add" type="button" [disabled]="saving()" (click)="start(m)">
+              {{ tr('+ Add project here') }}
+            </button>
+          }
+        </article>
+      }
+    </div>
+    @if (client) {
+      <label class="share"
+        ><input type="checkbox" [checked]="discovery.enabled()" (change)="discovery.toggle()" />
+        {{ tr('Share this computer’s ACP agents and model names with this gateway') }}</label
+      >
+      @if (discovery.error()) {
+        <p role="alert">{{ discovery.error() }}</p>
+      }
+    }
+    @if (native) {
+      <details class="register">
+        <summary>{{ tr('Manage custom ACP agents on this computer') }}</summary>
+        <p>
+          {{
+            tr(
+              'Choose an installed ACP executable. Only register a program you trust. Its arguments stay on this computer. Use the agent’s sign-in, never enter secrets here.'
+            )
+          }}
+        </p>
+        <form #profile="ngForm" (ngSubmit)="register()">
+          <label
+            >{{ tr('Agent name')
+            }}<input
+              [(ngModel)]="profileName"
+              name="profileName"
+              [placeholder]="tr('review')"
+              pattern="[a-z0-9-]{1,26}"
+              required
+          /></label>
+          <label
+            >{{ tr('Runs on')
+            }}<select [(ngModel)]="profileCloud" name="cloud">
+              <option [ngValue]="false">{{ tr('This computer') }}</option>
+              @if (!client) {
+                <option [ngValue]="true">{{ tr('Cloud via this adapter') }}</option>
+              }
+            </select></label
+          >
+          <label class="full"
+            >{{ tr('Arguments · one per line')
+            }}<textarea
+              [(ngModel)]="profileArgs"
+              rows="2"
+              name="profileArgs"
+              [placeholder]="tr('Optional')"
+            ></textarea>
+          </label>
+          <div class="actions full">
+            <button type="button" [disabled]="saving() || profile.invalid" (click)="register(true)">
+              {{ tr('Forget this name') }}
+            </button>
+            <button type="submit" [disabled]="saving() || profile.invalid">
+              {{ tr('Choose executable…') }}
+            </button>
+          </div>
+        </form>
+      </details>
+    }
+    <p class="hint">
+      {{
+        tr(
+          'Open the desktop app on a paired Mac to discover its agents. Each remote session asks for confirmation on that Mac.'
+        )
+      }}
+    </p>
+    <div class="section">
+      <h3>{{ tr('Project destinations') }}</h3>
+      @if (!draft()) {
+        <button type="button" [disabled]="saving()" class="primary" (click)="start()">
+          {{ tr('+ Add destination') }}
+        </button>
+      }
+    </div>
+  }
+  @if (draft(); as d) {
+    <form (ngSubmit)="save()" #form="ngForm">
+      <h3 class="full">{{ editing() ? tr('Edit destination') : tr('New destination') }}</h3>
+      <label
+        >{{ tr('Project')
+        }}<input
+          name="project"
+          [placeholder]="tr('Boutique')"
+          required
+          maxlength="80"
+          [ngModel]="d.project"
+          (ngModelChange)="name($event)"
+      /></label>
+      <label
+        >{{ tr('Shortcut')
+        }}<input
+          name="shortcut"
+          [placeholder]="tr('boutique-mini')"
+          required
+          pattern="[a-z0-9][a-z0-9_-]{0,62}"
+          [readOnly]="editing()"
+          [ngModel]="d.id"
+          (ngModelChange)="update({ id: $event })"
+      /></label>
+      <label class="full"
+        >{{ tr('Machine')
+        }}<select name="machine" [ngModel]="d.machineId" (ngModelChange)="machine($event)">
+          @for (m of state.machines; track m.id) {
+            @if (!m.id.startsWith('adapter-')) {
+              <option [value]="m.id" [disabled]="!m.online">
+                {{ m.name }} · {{ m.location }}{{ m.online ? '' : tr(' · offline') }}
+              </option>
+            }
+          }
+        </select></label
+      >
+      <label class="full"
+        >{{ tr('Folder on {0}', selected()?.name)
+        }}<span class="folder"
+          ><input
+            name="directory"
+            required
+            placeholder="/Users/me/Projects/boutique"
+            [ngModel]="d.directory"
+            (ngModelChange)="update({ directory: $event })"
+          />
+          @if (native && state.self === d.machineId) {
+            <button type="button" (click)="browse()">{{ tr('Browse…') }}</button>
+          }
+        </span></label
+      >
+      <label
+        >{{ tr('ACP agent')
+        }}<span class="harness-select">
+          @if (provider()?.id; as harness) {
+            <fauve-harness-logo [agent]="harness" />
+          }
+          <select
+            name="agent"
+            required
+            [ngModel]="d.agent"
+            (ngModelChange)="update({ agent: $event, model: undefined, effort: undefined })"
+          >
+            @if (!provider()) {
+              <option value="">{{ tr('Select an installed agent') }}</option>
+            }
+            @for (a of selected()?.agents; track a.id) {
+              <option [value]="a.id"><fauve-harness-logo [agent]="a.id" /> {{ a.label }}</option>
+            }
+          </select>
+        </span></label
+      >
+      <label
+        >{{ tr('Model') }}
+        @if (provider()?.models?.length) {
+          <select
+            name="model"
+            [ngModel]="d.model || ''"
+            (ngModelChange)="update({ model: $event })"
+          >
+            <option value="">{{ tr('Agent default') }}</option>
+            @for (model of provider()?.models; track model.id) {
+              <option [value]="model.id">{{ model.label }}</option>
+            }
+          </select>
+        } @else {
+          <input
+            name="model"
+            [placeholder]="tr('Agent default')"
+            [ngModel]="d.model"
+            (ngModelChange)="update({ model: $event })"
+          />
+        }
+      </label>
+      <label class="full"
+        >{{ tr('Reasoning effort · optional')
+        }}<input
+          name="effort"
+          maxlength="40"
+          [placeholder]="tr('Agent default (e.g. high)')"
+          [ngModel]="d.effort"
+          (ngModelChange)="update({ effort: $event })"
+      /></label>
+      <label class="full"
+        >{{ tr('Best for · optional')
+        }}<input
+          name="bestFor"
+          maxlength="80"
+          [placeholder]="tr('Reviews and regression tests')"
+          [ngModel]="d.bestFor"
+          (ngModelChange)="update({ bestFor: $event })"
+      /></label>
+      <code class="full">/code [{{ d.id || 'shortcut' }}] run the tests</code>
+      <div class="actions full">
+        <button type="button" [disabled]="saving()" (click)="draft.set(null); error.set('')">
+          {{ tr('Cancel') }}</button
+        ><button
+          class="primary"
+          type="submit"
+          [disabled]="form.invalid || !selected()?.online || !provider() || saving()"
+        >
+          {{ saving() ? tr('Saving…') : tr('Save destination') }}
+        </button>
+      </div>
+    </form>
+  }
+  @if (!picker()) {
+    @for (t of state.targets; track t.id) {
+      <div class="destination">
+        <div class="section">
+          <strong>{{ t.project }}</strong
+          ><span class="badge" [class.good]="t.available">{{
+            t.busy ? 'Running' : t.available ? tr('Available') : tr('Unavailable')
+          }}</span>
+        </div>
+        @for (m of state.machines; track m.id) {
+          @if (m.id === t.machineId) {
+            <p>
+              {{ m.name }} · <fauve-harness-logo [agent]="t.agent" /> {{ t.agent }} ·
+              {{ t.model || tr('Agent default')
+              }}{{ t.effort ? tr(' · effort {0}', t.effort) : '' }}
+            </p>
+          }
+        }
+        <p>{{ t.directory }}</p>
+        @if (t.bestFor) {
+          <p>{{ t.bestFor }}</p>
+        }
+        <div class="section">
+          <code>/code [{{ t.id }}]</code>
+          @if (t.managed) {
+            <p>{{ tr('Managed by gateway') }}</p>
+          } @else if (removing() === t.id) {
+            <div class="actions">
+              <span>{{ tr('Remove destination?') }}</span
+              ><button (click)="removing.set('')">{{ tr('Cancel') }}</button
+              ><button [disabled]="saving()" (click)="save(t.id)">{{ tr('Confirm') }}</button>
+            </div>
+          } @else if (!draft()) {
+            <div class="actions">
+              <button [disabled]="t.busy || saving()" (click)="start(undefined, t)">
+                {{ tr('Edit') }}</button
+              ><button [disabled]="t.busy || saving()" (click)="confirmRemove(t.id)">
+                {{ tr('Remove') }}
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+    } @empty {
+      @if (!draft()) {
+        <p class="empty">
+          {{
+            tr(
+              'Add your first project folder. You can give the same project several destinations for different agents or machines.'
+            )
+          }}
+        </p>
+      }
+    }
+  }
+}

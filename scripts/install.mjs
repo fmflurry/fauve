@@ -1,0 +1,591 @@
+#!/usr/bin/env node
+/* global fetch */
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
+import process from 'node:process';
+import { createInterface } from 'node:readline/promises';
+import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import {
+  checkPrerequisites,
+  detectPhoneUrl,
+  gatewayHealth,
+  launchdLabel,
+  launchdPlist,
+  legacyLabel,
+  minutesLeft,
+  normalizePhoneUrl,
+  parseArgs,
+  requestPairingCode,
+  setupPreferredName,
+  systemdUnit,
+  systemdUnitName,
+  usage,
+  waitForGateway,
+  watchdogLabel,
+  watchdogPlist,
+} from './install-lib.mjs';
+
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const color = process.stdout.isTTY && !process.env.NO_COLOR;
+const paint = (code) => (text) => (color ? `\u001b[${code}m${text}\u001b[0m` : String(text));
+const bold = paint('1');
+const dim = paint('2');
+const green = paint('32');
+const red = paint('31');
+const yellow = paint('33');
+const violet = paint('35');
+
+const out = (text = '') => process.stdout.write(`${text}\n`);
+const say = (text = '') => out(`  ${text}`);
+const tick = (text) => say(`${green('✓')} ${text}`);
+const cross = (text) => say(`${red('✗')} ${text}`);
+const warn = (text) => say(`${yellow('!')} ${text}`);
+const note = (text) => say(dim(text));
+
+let stepNumber = 0;
+function step(title) {
+  stepNumber += 1;
+  out();
+  out(`${violet(bold(` ${stepNumber} `))} ${bold(title)}`);
+}
+
+class Stop extends Error {
+  constructor(message, exitCode = 1) {
+    super(message);
+    this.exitCode = exitCode;
+  }
+}
+
+let prompt = null;
+async function ask(question, fallback) {
+  prompt = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const answer = (await prompt.question(`  ${question} `)).trim();
+    return answer.length === 0 ? fallback : answer;
+  } finally {
+    prompt.close();
+    prompt = null;
+  }
+}
+
+async function confirm(question, interactive, fallback) {
+  if (!interactive) {
+    return fallback;
+  }
+  const answer = await ask(`${question} ${fallback ? '[Y/n]' : '[y/N]'}`, fallback ? 'y' : 'n');
+  return /^y(es)?$/i.test(answer);
+}
+
+function capture(command, args, options = {}) {
+  const result = spawnSync(command, args, { encoding: 'utf8', timeout: 15_000, ...options });
+  return result.status === 0 ? result.stdout.trim() : null;
+}
+
+function run(command, args, { dryRun, cwd = repo } = {}) {
+  say(dim(`$ ${[command, ...args].join(' ')}`));
+  if (dryRun) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { cwd, stdio: 'inherit' });
+    child.on('error', (error) => reject(new Stop(`${command} did not start: ${error.message}`)));
+    child.on('exit', (code) =>
+      code === 0
+        ? resolve()
+        : reject(new Stop(`"${[command, ...args].join(' ')}" failed (exit ${code}).`)),
+    );
+  });
+}
+
+const sleep = (ms) => delay(ms);
+const home = os.homedir();
+const tilde = (file) => (file.startsWith(`${home}/`) ? `~${file.slice(home.length)}` : file);
+
+async function chooseMode(options, interactive) {
+  step('What to install');
+  let mode = options.mode;
+  if (mode === null && interactive) {
+    say(
+      `1) ${bold('Gateway only')}         runs your golems; phones and browsers open its web app`,
+    );
+    say(`2) ${bold('Gateway + desktop app')} also builds the native app for this computer (Rust)`);
+    const answer = await ask('Choose 1 or 2 [1]:', '1');
+    if (answer !== '1' && answer !== '2') {
+      throw new Stop(`"${answer}" is not 1 or 2.`, 2);
+    }
+    mode = answer === '1' ? 'gateway' : 'client';
+  }
+  mode ??= 'gateway';
+  tick(mode === 'gateway' ? 'Gateway only' : 'Gateway + desktop app');
+  return mode;
+}
+
+function versions(mode) {
+  return {
+    git: capture('git', ['--version']),
+    node: process.version,
+    pnpm: capture('pnpm', ['--version']),
+    cargo: mode === 'client' ? capture('cargo', ['--version']) : null,
+    webkit:
+      mode === 'client' && process.platform === 'linux'
+        ? capture('pkg-config', ['--modversion', 'webkit2gtk-4.1'])
+        : null,
+  };
+}
+
+async function prerequisites(mode, options, interactive) {
+  step('Prerequisites');
+  let results = checkPrerequisites({ platform: process.platform, mode, versions: versions(mode) });
+  const pnpm = results.find((result) => result.name === 'pnpm');
+  if (!pnpm.ok && !options.dryRun && capture('corepack', ['--version']) !== null) {
+    if (await confirm('pnpm is missing. Run "corepack enable" to get it?', interactive, true)) {
+      await run('corepack', ['enable']).catch(() => undefined);
+      results = checkPrerequisites({ platform: process.platform, mode, versions: versions(mode) });
+    }
+  }
+  for (const result of results) {
+    if (result.ok) {
+      say(
+        `${result.skipped ? dim('–') : green('✓')} ${result.name}${result.found ? dim(`  ${result.found}`) : ''}`,
+      );
+    } else {
+      cross(`${result.name}${result.found ? dim(`  ${result.found}`) : dim('  missing')}`);
+      say(`    ${result.fix}`);
+    }
+  }
+  if (results.some((result) => !result.ok)) {
+    throw new Stop('Install what is missing above, then run the wizard again.');
+  }
+}
+
+async function install(mode, options) {
+  step('Install and build');
+  note(`In ${tilde(repo)}`);
+  await run('pnpm', ['install'], options);
+  await run('pnpm', ['build'], options);
+  if (mode === 'client') {
+    await run('pnpm', ['--filter', '@fauve/desktop', 'tauri', 'build'], options);
+  }
+  tick('Built');
+}
+
+function writeFileShown(file, text, dryRun) {
+  say(dim(`write ${tilde(file)}`));
+  if (!dryRun) {
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, text, { mode: 0o644 });
+  }
+}
+
+async function service(options, interactive) {
+  step('Background service');
+  const { port, dryRun } = options;
+  const node = process.execPath;
+  const envPath = process.env.PATH ?? '/usr/bin:/bin';
+  const before = dryRun ? { up: false } : await gatewayHealth({ fetch, port });
+  if (process.platform === 'darwin') {
+    const plist = path.join(home, 'Library', 'LaunchAgents', `${launchdLabel}.plist`);
+    const logFile = path.join(home, 'Library', 'Logs', 'Fauve', 'gateway.log');
+    await guardPort(before, existsSync(plist), port, interactive);
+    if (!dryRun) {
+      mkdirSync(path.dirname(logFile), { recursive: true });
+    }
+    writeFileShown(
+      plist,
+      launchdPlist({ node, repo, path: envPath, port, logFile, env: process.env }),
+      dryRun,
+    );
+    const target = `gui/${process.getuid()}`;
+    await reloadLaunchAgent(target, launchdLabel, plist, dryRun);
+    tick(`launchd agent ${launchdLabel}, started at login`);
+    note(`Logs: ${tilde(logFile)}`);
+    note(`Restart: launchctl kickstart -k ${target}/${launchdLabel}`);
+    await installWatchdog(options, launchdLabel);
+  } else if (process.platform === 'linux' && hasUserSystemd(dryRun)) {
+    const unit = path.join(home, '.config', 'systemd', 'user', systemdUnitName);
+    await guardPort(before, existsSync(unit), port, interactive);
+    writeFileShown(
+      unit,
+      systemdUnit({ node, repo, path: envPath, port, env: process.env }),
+      dryRun,
+    );
+    await run('systemctl', ['--user', 'daemon-reload'], { dryRun });
+    await run('systemctl', ['--user', 'enable', systemdUnitName], { dryRun });
+    await run('systemctl', ['--user', 'restart', systemdUnitName], { dryRun });
+    tick(`systemd user unit ${systemdUnitName}, started at login`);
+    note(`Logs: journalctl --user -u ${systemdUnitName} -f`);
+    note(`Keep it running after you log out: loginctl enable-linger ${os.userInfo().username}`);
+  } else {
+    warn(
+      process.platform === 'linux'
+        ? 'No systemd user session here, so no background service was set up.'
+        : `No background service for ${process.platform}.`,
+    );
+    manualStart(port);
+    return false;
+  }
+  if (dryRun) {
+    return true;
+  }
+  const health = await waitForGateway({ fetch, port, deadlineMs: 60_000, sleep });
+  if (!health.up) {
+    throw new Stop(`The gateway did not come up on port ${port} (${health.reason}). See its logs.`);
+  }
+  tick(`Gateway up${health.version ? ` (version ${health.version})` : ''}`);
+  return true;
+}
+
+async function installWatchdog({ port, dryRun }, gatewayLabel) {
+  if (process.platform !== 'darwin') {
+    throw new Stop('The gateway watchdog requires macOS and launchd.');
+  }
+  const target = `gui/${process.getuid()}`;
+  if (!gatewayLabel) {
+    const jobs = [legacyLabel, launchdLabel]
+      .map((label) => ({ label, info: capture('launchctl', ['print', `${target}/${label}`]) }))
+      .filter(({ info }) => info !== null);
+    if (jobs.length !== 1) {
+      throw new Stop(
+        `Expected one loaded gateway (${legacyLabel} or ${launchdLabel}), found ${jobs.length}.`,
+      );
+    }
+    gatewayLabel = jobs[0].label;
+    const configuredPort = jobs[0].info.match(/^\s*FAUVE_PORT\s*=>\s*(\d+)\s*$/m)?.[1];
+    if (configuredPort && Number(configuredPort) !== port) {
+      throw new Stop(
+        `The loaded gateway uses port ${configuredPort}. Pass --port ${configuredPort}.`,
+      );
+    }
+  }
+  const plist = path.join(home, 'Library', 'LaunchAgents', `${watchdogLabel}.plist`);
+  const nodeDir = path.dirname(process.execPath);
+  for (const script of ['watch-gateway.sh', 'restart-gateway.sh']) {
+    if (!existsSync(path.join(repo, 'scripts', script))) {
+      throw new Stop(`Cannot install automatic recovery. Missing scripts/${script}.`);
+    }
+  }
+  writeFileShown(plist, watchdogPlist({ repo, nodeDir, port, gatewayLabel }), dryRun);
+  await reloadLaunchAgent(target, watchdogLabel, plist, dryRun);
+  if (!dryRun && !agentLoaded(`${target}/${watchdogLabel}`)) {
+    throw new Stop(`Automatic recovery failed. launchd did not load ${watchdogLabel}.`);
+  }
+  tick(`Watchdog for ${gatewayLabel} on 127.0.0.1:${port}`);
+  note('Recovery log: ~/.local/share/fauve/logs/watchdog.log');
+}
+
+function agentLoaded(job) {
+  return spawnSync('launchctl', ['print', job], { stdio: 'ignore' }).status === 0;
+}
+
+async function reloadLaunchAgent(target, label, plist, dryRun) {
+  const job = `${target}/${label}`;
+  if (dryRun) {
+    say(dim(`$ launchctl bootout ${job}`));
+    say(dim(`$ launchctl bootstrap ${target} ${tilde(plist)}`));
+    return;
+  }
+  if (agentLoaded(job)) {
+    say(dim(`$ launchctl bootout ${job}`));
+    spawnSync('launchctl', ['bootout', job], { stdio: 'ignore' });
+    for (let tries = 0; tries < 20 && agentLoaded(job); tries += 1) {
+      await sleep(250);
+    }
+  }
+  say(dim(`$ launchctl bootstrap ${target} ${tilde(plist)}`));
+  let last = '';
+  for (let tries = 0; tries < 5; tries += 1) {
+    const result = spawnSync('launchctl', ['bootstrap', target, plist], { encoding: 'utf8' });
+    if (result.status === 0) {
+      return;
+    }
+    last = (result.stderr || result.stdout || '').trim();
+    await sleep(1_000);
+  }
+  throw new Stop(`launchctl bootstrap failed: ${last || 'no reason given'}`);
+}
+
+function hasUserSystemd(dryRun) {
+  return dryRun
+    ? capture('systemctl', ['--version']) !== null
+    : capture('systemctl', ['--user', 'show-environment']) !== null;
+}
+
+async function guardPort(before, ours, port, interactive) {
+  if (!before.up || ours) {
+    return;
+  }
+  warn(`A gateway already answers on port ${port} (pnpm dev:host in a terminal?).`);
+  note('Stop it first, or the service cannot take the port.');
+  if (!(await confirm('Go on anyway?', interactive, false))) {
+    throw new Stop(`Stop the gateway on port ${port}, then run the wizard again.`);
+  }
+}
+
+function manualStart(port) {
+  note('Start it yourself and keep that terminal open:');
+  say(`  cd ${tilde(repo)} && FAUVE_PORT=${port} pnpm --filter @fauve/gateway start`);
+}
+
+function listening(port, serviceUp) {
+  step('Where it listens');
+  say(`Gateway and web app: ${bold(`http://127.0.0.1:${port}`)} ${dim('(this computer only)')}`);
+  const localApi = process.env.FAUVE_LOCAL_API_PORT?.trim() || '4939';
+  say(`Loopback API for the fauve command: ${bold(`http://127.0.0.1:${localApi}`)}`);
+  if (!serviceUp) {
+    note('Once you have started it.');
+  }
+  note('Phones and other computers reach it through tailscale serve or HTTPS; see the next step.');
+}
+
+function desktopApp(port) {
+  step('Desktop app');
+  const bundles = path.join(repo, 'apps', 'desktop', 'src-tauri', 'target', 'release', 'bundle');
+  const found = [];
+  for (const kind of ['macos', 'dmg', 'appimage', 'deb', 'rpm']) {
+    const folder = path.join(bundles, kind);
+    if (existsSync(folder)) {
+      found.push(...readdirSync(folder).map((name) => path.join(folder, name)));
+    }
+  }
+  if (found.length === 0) {
+    say(`The installers are in ${tilde(bundles)}`);
+  } else {
+    for (const file of found) {
+      tick(tilde(file));
+    }
+  }
+  if (process.platform === 'darwin') {
+    note('Drag Fauve.app to Applications. It is unsigned: open it once with Control-click › Open.');
+  }
+  note(`In the app, set Gateway URL to http://127.0.0.1:${port} and press Save connection.`);
+}
+
+function tailscale(args) {
+  for (const bin of ['tailscale', '/Applications/Tailscale.app/Contents/MacOS/Tailscale']) {
+    const output = capture(bin, args);
+    if (output !== null) {
+      return output;
+    }
+  }
+  return null;
+}
+
+async function phoneUrl(options, interactive) {
+  const detect = () =>
+    detectPhoneUrl({
+      given: options.phoneUrl,
+      port: options.port,
+      serveStatus: options.phoneUrl ? null : tailscale(['serve', 'status', '--json']),
+      tailscaleStatus: options.phoneUrl ? null : tailscale(['status', '--json']),
+      env: process.env,
+      hostname: os.hostname(),
+    });
+  let found = detect();
+  if (found.url === null && found.suggestion && !options.dryRun) {
+    say(`Tailscale is on: ${bold(found.suggestion.command)} would give your phone`);
+    say(`${bold(found.suggestion.url)}, reachable only from your tailnet.`);
+    if (await confirm('Run it now?', interactive, false)) {
+      try {
+        await run(tailscaleBin(), ['serve', '--bg', String(options.port)]);
+        found = detect();
+      } catch {
+        warn('tailscale serve did not run. On Linux it needs root or the Tailscale operator:');
+        note(`  sudo tailscale set --operator=${os.userInfo().username}`);
+      }
+    }
+  }
+  if (found.url !== null) {
+    tick(`Found ${bold(found.url)} ${dim(`(${found.source})`)}`);
+    if (found.funnel) {
+      warn('Tailscale Funnel is on for it: the gateway is on the public internet.');
+    }
+  }
+  let url = found.url;
+  if (interactive) {
+    const answer = await ask(
+      url === null
+        ? 'Address your phone opens (e.g. https://mini.tail1234.ts.net), empty to skip:'
+        : `Phone address [${url}]:`,
+      url ?? '',
+    );
+    url = answer.length === 0 ? null : answer;
+  }
+  if (url === null) {
+    return null;
+  }
+  const checked = normalizePhoneUrl(url);
+  if (!checked.ok) {
+    throw new Stop(`Phone address: ${checked.error}.`, 2);
+  }
+  for (const warning of checked.warnings) {
+    warn(warning);
+  }
+  return checked.url;
+}
+
+function tailscaleBin() {
+  return capture('tailscale', ['version']) !== null
+    ? 'tailscale'
+    : '/Applications/Tailscale.app/Contents/MacOS/Tailscale';
+}
+
+function qr(text) {
+  try {
+    const generator = createRequire(path.join(repo, 'package.json'))('qrcode-terminal');
+    let rendered = '';
+    generator.generate(text, { small: true }, (code) => {
+      rendered = code;
+    });
+    return rendered;
+  } catch {
+    return null;
+  }
+}
+
+async function pair(options, interactive) {
+  step('Pair a phone');
+  const url = await phoneUrl(options, interactive);
+  if (url === null) {
+    warn('No address a phone can open yet.');
+    note(`Run tailscale serve --bg ${options.port}, or serve HTTPS yourself (docs/reference.md),`);
+    note('then pair with: pnpm pair   (or scripts/install.sh --pair)');
+    return false;
+  }
+  const code = qr(url);
+  out();
+  if (code === null) {
+    note('(Run pnpm install to draw the QR code here.)');
+  } else {
+    for (const line of code.trimEnd().split('\n')) {
+      say(`  ${line}`);
+    }
+  }
+  out();
+  say(`1. Scan this with your phone's camera. It opens ${bold(url)}`);
+  say(
+    '2. Add it to the home screen: Share › Add to Home Screen (iPhone), ⋮ › Install app (Android).',
+  );
+  if (options.dryRun) {
+    say('3. Enter the pairing code the wizard gets here from the gateway.');
+    return true;
+  }
+  const token = process.env.FAUVE_GATEWAY_TOKEN?.trim() || undefined;
+  const pairing = await requestPairingCode({ fetch, port: options.port, token });
+  if (!pairing.ok) {
+    cross(pairing.message);
+    throw new Stop('No pairing code. Pair from Settings › This server › Pair a phone instead.');
+  }
+  const minutes = minutesLeft(pairing.expiresAt);
+  say(`3. Under ${bold('Pairing code')}, enter ${bold(green(pairing.code))} and press Connect.`);
+  note(`   It works once, for ${minutes} minutes. A new one: pnpm pair`);
+  return true;
+}
+
+function version() {
+  try {
+    return JSON.parse(readFileSync(path.join(repo, 'package.json'), 'utf8')).version ?? '';
+  } catch {
+    return '';
+  }
+}
+
+async function main() {
+  const parsed = parseArgs(process.argv.slice(2), process.env);
+  if (!parsed.ok) {
+    process.stderr.write(`install: ${parsed.error}\n\n${usage}\n`);
+    return 2;
+  }
+  const options = parsed.options;
+  if (options.help) {
+    out(usage);
+    return 0;
+  }
+  if (options.watchdogOnly) {
+    await installWatchdog(options);
+    return 0;
+  }
+  if (options.dir !== null && path.resolve(options.dir) !== repo) {
+    warn(`--dir is read by install.sh; this checkout is ${tilde(repo)}.`);
+  }
+  const interactive = !options.yes && process.stdin.isTTY === true;
+  if (!options.yes && !interactive) {
+    throw new Stop(
+      'There is no terminal to ask in. Pass --yes, with --gateway-only or --with-client (or --pair).',
+      2,
+    );
+  }
+  out();
+  out(`${violet(bold('Fauve'))} ${bold('install wizard')} ${dim(`v${version()}`)}`);
+  if (options.dryRun) {
+    note('Dry run: nothing is changed.');
+  }
+  if (options.pairOnly) {
+    const health = options.dryRun
+      ? { up: true }
+      : await gatewayHealth({ fetch, port: options.port });
+    if (!health.up) {
+      throw new Stop(
+        `No gateway answers on http://127.0.0.1:${options.port}. Install it first, or pass --port.`,
+      );
+    }
+    await pair(options, interactive);
+    return 0;
+  }
+  const mode = await chooseMode(options, interactive);
+  await prerequisites(mode, options, interactive);
+  await install(mode, options);
+  const serviceUp = options.service ? await service(options, interactive) : false;
+  if (!options.service) {
+    step('Background service');
+    note('Skipped (--no-service).');
+    manualStart(options.port);
+  }
+  listening(options.port, serviceUp);
+  if (interactive && serviceUp && !options.dryRun) {
+    const saved = await setupPreferredName({
+      fetch,
+      port: options.port,
+      token: process.env.FAUVE_GATEWAY_TOKEN?.trim(),
+      ask,
+    });
+    if (saved === false)
+      warn('Could not save your name. Set it in Settings › This server › About you.');
+  }
+  if (mode === 'client') {
+    desktopApp(options.port);
+  }
+  if (options.pair && (serviceUp || options.dryRun)) {
+    await pair(options, interactive);
+  } else if (options.pair) {
+    step('Pair a phone');
+    note('Once the gateway runs: pnpm pair   (or scripts/install.sh --pair)');
+  }
+  out();
+  tick(
+    bold(
+      options.dryRun
+        ? 'Dry run done: nothing was changed.'
+        : serviceUp
+          ? 'Fauve is installed and running.'
+          : 'Fauve is installed. Start the gateway as shown above.',
+    ),
+  );
+  out();
+  return 0;
+}
+
+main()
+  .then((code) => {
+    prompt?.close();
+    process.exitCode = code;
+  })
+  .catch((error) => {
+    prompt?.close();
+    out();
+    cross(error instanceof Stop ? error.message : (error?.stack ?? String(error)));
+    process.exitCode = error instanceof Stop ? error.exitCode : 1;
+  });

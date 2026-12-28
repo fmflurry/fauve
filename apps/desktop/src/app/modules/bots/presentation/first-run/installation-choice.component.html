@@ -1,0 +1,51 @@
+<div class="art">
+  <fauve-assembly-guide [pose]="mode()" />
+</div>
+<fieldset>
+  <legend class="sr-only">{{ tr('What should this computer do?') }}</legend>
+  @for (role of roles; track role.id) {
+    <label [class.selected]="mode() === role.id">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path [attr.d]="role.icon" />
+      </svg>
+      <span>
+        <strong>{{ role.name }}</strong>
+        @if (role.id === 'both' && !gateways().length) {
+          <small>{{ tr('Recommended') }}</small>
+        }
+        @if (role.id === 'client' && gateways().length) {
+          <small class="found">{{
+            gateways().length === 1
+              ? tr('Gateway found')
+              : tr('{0} gateways found', gateways().length)
+          }}</small>
+        }
+        <span class="description">{{
+          role.id === 'client' && gateways().length === 1 ? gateways()[0] : role.description
+        }}</span>
+      </span>
+      <input
+        type="radio"
+        name="mode"
+        [value]="role.id"
+        [checked]="mode() === role.id"
+        (change)="mode.set(role.id)"
+      />
+    </label>
+  }
+  <div class="hint" role="status">
+    @for (role of roles; track role.id) {
+      @if (role.id === mode()) {
+        <span aria-hidden="true">i</span>{{ role.help }}
+      }
+    }
+  </div>
+</fieldset>

@@ -1,0 +1,236 @@
+:host {
+  container-type: inline-size;
+}
+h3 {
+  flex: 1;
+  font-size: 1.15rem;
+}
+h3::first-letter {
+  text-transform: uppercase;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+.grid small {
+  text-align: center;
+}
+.grid button {
+  position: relative;
+  display: grid;
+  gap: 0.3rem;
+  justify-content: stretch;
+  align-content: start;
+  height: 4.5rem;
+
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  padding: 0.5rem;
+  text-align: left;
+
+  box-shadow: none;
+}
+.today span {
+  color: var(--accent);
+  font-weight: bold;
+}
+.grid button:hover {
+  border-color: var(--tab-edge);
+  background: var(--stone-lit);
+}
+b.single {
+  width: 0.38rem;
+  height: 0.38rem;
+  background: var(--accent);
+  border-radius: 50%;
+  font-size: 0;
+  box-shadow: 0 0 0.5rem var(--accent);
+}
+b {
+  position: absolute;
+  right: 0.45rem;
+  top: 0.45rem;
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+em {
+  font-size: 0.8rem;
+  font-style: normal;
+  padding: 0.12rem 0.25rem;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 0.25rem;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  min-width: 0;
+}
+.event {
+  display: grid;
+  justify-items: start;
+}
+@container (max-width: 34rem) {
+  section {
+    padding: 0.6rem;
+  }
+
+  .grid button {
+    height: 3rem;
+    padding: 0.3rem 0.1rem;
+    text-align: center;
+    align-content: center;
+  }
+  b {
+    position: static;
+    justify-self: center;
+    font-size: 0.7rem;
+  }
+  em {
+    display: none;
+  }
+  .bar h3 {
+    flex-basis: 100%;
+  }
+}
+
+.month,
+.details {
+  display: grid;
+  min-width: 0;
+  gap: 0.8rem;
+  align-content: start;
+}
+.month .bar button[aria-label] {
+  font-size: 1.35rem;
+  min-width: 2.45rem;
+  padding: 0;
+}
+.event button {
+  min-height: 2.2rem;
+  font-size: 0.84rem;
+  margin-top: 0.3rem;
+}
+@container (min-width: 56rem) {
+  section {
+    grid-template-columns: minmax(0, 1.8fr) minmax(20rem, 1fr);
+    gap: 1.25rem;
+    padding: 1.25rem;
+  }
+  .details {
+    border-left: 1px solid var(--line);
+    padding-left: 1.25rem;
+  }
+  .tools .primary {
+    width: 100%;
+  }
+}
+:host {
+  font-family: var(--voice, ui-rounded, 'Avenir Next', system-ui, sans-serif);
+  --surface: var(--glass, var(--bg-raised));
+  --edge: var(--glass-edge, var(--line));
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+header div {
+  margin-right: auto;
+}
+h2 {
+  font-size: 1.7rem;
+  letter-spacing: -0.025em;
+  font-weight: 620;
+}
+section {
+  border-radius: 1.4rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 15%, var(--edge));
+  background:
+    radial-gradient(
+      36rem 20rem at top right,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent
+    ),
+    var(--surface);
+  box-shadow: var(--bevel);
+}
+.grid button {
+  background: var(--stone-fill);
+  border: 1px solid var(--stone-edge);
+  border-radius: 0.85rem 0.72rem 0.8rem 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.grid button[aria-pressed='true'] {
+  border-color: var(--tab-edge);
+  box-shadow: var(--tab-light);
+  background: var(--stone-lit);
+}
+.grid small {
+  font-size: 0.77rem;
+  padding: 0.3rem;
+  font-weight: 600;
+}
+form {
+  border-radius: 1.1rem;
+  background: var(--surface);
+  box-shadow: var(--bevel);
+  border: 1px solid var(--edge);
+  padding: 0.9rem;
+}
+.event {
+  padding: 0.95rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+}
+.event strong:before {
+  content: '';
+  display: inline-block;
+  margin-right: 0.45rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0.65rem color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.refresh {
+  font-size: 1.25rem;
+  padding: 0.2rem 0.65rem;
+}
+@container (max-width:34rem) {
+  header div {
+    flex-basis: 100%;
+  }
+  header button {
+    flex: 1 0 auto;
+    padding-inline: 0.5rem;
+  }
+  section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grid button {
+    border-radius: 0.7rem;
+  }
+  .grid small {
+    padding: 0.3rem 0;
+  }
+  .grid {
+    gap: 0.2rem;
+  }
+  .month .bar {
+    justify-content: space-between;
+  }
+  .details {
+    padding: 0.45rem 0.2rem;
+  }
+}
+.classification {
+  display: grid;
+  width: 100%;
+  color: var(--muted);
+  font-size: 0.84rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.reminders {
+  color: var(--accent);
+}

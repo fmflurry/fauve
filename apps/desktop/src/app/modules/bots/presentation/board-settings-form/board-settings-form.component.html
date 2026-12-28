@@ -1,0 +1,238 @@
+<form (submit)="save($event)">
+  <label>
+    {{ tr('Name') }}
+    <input
+      [value]="name()"
+      (input)="onName($event)"
+      [maxLength]="nameMaxLength"
+      autocomplete="off"
+    />
+  </label>
+  <label>
+    {{ tr('Description') }}
+    <input
+      [value]="description()"
+      (input)="onDescription($event)"
+      [maxLength]="descriptionMaxLength"
+      autocomplete="off"
+    />
+  </label>
+  <div class="field wide">
+    <span class="field-label">{{ tr('Coder sessions') }}</span>
+    @if (coderDefaults(); as defaults) {
+      <span class="hint"
+        >{{ defaults.target }} · {{ defaults.model || tr('Destination model') }} ·
+        {{ defaults.effort || tr('Destination effort')
+        }}{{ defaults.ship ? tr(' · Ships every card') : '' }}</span
+      >
+    }
+    <button type="button" (click)="configuring.set(true)">
+      {{ tr('Configure Coder defaults') }}
+    </button>
+  </div>
+  <label class="wide">
+    {{ tr('Project context') }}
+    <span class="hint">{{
+      tr('Sent with every card: the repository, conventions, how to test.')
+    }}</span>
+    <textarea
+      rows="5"
+      [value]="context()"
+      (input)="onContext($event)"
+      [maxLength]="contextMaxLength"
+    ></textarea>
+  </label>
+  <div class="field wide">
+    <label class="merge">
+      <input
+        type="checkbox"
+        aria-describedby="board-merge"
+        [checked]="requirePrMerge()"
+        (change)="toggleMerge()"
+      />
+      {{ tr('Require all pull requests to merge before Done') }}
+    </label>
+    <span class="hint" id="board-merge">{{
+      tr(
+        'Cards with GitHub pull requests stay in Review until every merge is confirmed. This also applies to auto-run waves.'
+      )
+    }}</span>
+  </div>
+  <div class="field wide">
+    <label class="auto-run">
+      <input
+        type="checkbox"
+        aria-describedby="board-auto-run"
+        [checked]="autoRun()"
+        (change)="toggleAutoRun()"
+      />
+      {{ tr('Auto-run waves') }}
+    </label>
+    <span class="hint" id="board-auto-run">{{
+      tr(
+        'Each card that reaches Done starts the next ones that are ready. You start the first wave with Run ready cards.'
+      )
+    }}</span>
+  </div>
+  <div class="field wide">
+    <label
+      >{{ tr('Azure DevOps project URL') }}
+      <input
+        type="url"
+        [value]="azureProjectUrl() ?? ''"
+        (input)="onProject($event)"
+        placeholder="https://dev.azure.com/org/project"
+      />
+    </label>
+    <span class="hint">{{
+      tr(
+        'Each card has its own work item. Saving a project checks unlinked cards, including existing ones. The gateway uses its Azure CLI and a golem to find a match or create an item at 80% confidence or higher. If uncertain, it asks you to decide.'
+      )
+    }}</span>
+    @if (invalidProject()) {
+      <span role="alert">{{ tr('Use the project URL without a work item number.') }}</span>
+    } @else if (azureProjectUrl()) {
+      <label class="work-item-states">
+        <input
+          type="checkbox"
+          aria-describedby="board-work-item-states"
+          [checked]="syncWorkItemStates()"
+          (change)="toggleWorkItemStates()"
+        />
+        {{ tr('Sync work item states with Azure DevOps') }}
+      </label>
+      <span class="hint" id="board-work-item-states">{{
+        tr(
+          'The gateway checks existing and new cards. Running and Review move New items to Active. Done moves New or Active items to Resolved for QA. Closed items stay closed.'
+        )
+      }}</span>
+      @if (
+        syncWorkItemStates() &&
+        azureProjectUrl() === board().azureProjectUrl &&
+        resolutionFields().length
+      ) {
+        <span class="hint">{{
+          tr(
+            'Use these values only when Azure DevOps requires an empty field to resolve this type of work item. Leave a field blank to fill it in Azure DevOps.'
+          )
+        }}</span>
+        @for (row of resolutionFields(); track $index) {
+          <label
+            >{{ row.type }} · {{ row.field }}
+            <input [value]="row.value" maxlength="255" (input)="editResolution($index, $event)" />
+          </label>
+        }
+      }
+    }
+  </div>
+  <div class="field wide">
+    <span class="field-label" aria-hidden="true">{{ tr('Default golem') }}</span>
+    <span class="hint">{{
+      tr('A new card that names no golem goes to this one. Cards already on the board keep theirs.')
+    }}</span>
+    <fauve-combobox
+      [name]="tr('Default golem')"
+      [searchable]="true"
+      [placeholder]="tr('Search golems')"
+      [options]="golemOptions()"
+      [value]="defaultGolemId()"
+      (picked)="onDefaultGolem($event)"
+    />
+  </div>
+  <fieldset class="field scope">
+    <legend class="field-label">{{ tr('Project') }}</legend>
+    <div class="segmented" role="radiogroup" [attr.aria-label]="tr('Project scope')">
+      @for (entry of scopes; track entry) {
+        <label class="segment" [class.on]="scope() === entry">
+          <input
+            type="radio"
+            name="scope"
+            [value]="entry"
+            [checked]="scope() === entry"
+            (change)="onScope(entry)"
+          />
+          {{ scopeLabels[entry] }}
+        </label>
+      }
+    </div>
+  </fieldset>
+  <fieldset class="field color">
+    <legend class="field-label">{{ tr('Color') }}</legend>
+    <div class="swatches">
+      @for (swatch of palette; track swatch) {
+        <button
+          type="button"
+          class="swatch"
+          [style.background]="swatch"
+          [attr.aria-label]="tr('Color {0}', swatch)"
+          [attr.aria-pressed]="shownColor() === swatch"
+          (click)="onColor(swatch)"
+        ></button>
+      }
+      <input
+        type="color"
+        [attr.aria-label]="tr('Custom color')"
+        [value]="shownColor()"
+        (input)="onColorInput($event)"
+      />
+    </div>
+  </fieldset>
+  <fieldset class="field wide golems">
+    <legend class="field-label">{{ tr('Golems of the project') }}</legend>
+    <span class="hint">{{
+      tr(
+        "The golems its cards name are in already. Add others by hand: they join the project's channel too."
+      )
+    }}</span>
+    <ul class="golem-list">
+      @for (golem of golems(); track golem.id) {
+        <li>
+          <label>
+            <input
+              type="checkbox"
+              [checked]="cardGolems().has(golem.id) || manualGolems().includes(golem.id)"
+              [disabled]="
+                cardGolems().has(golem.id) ||
+                (!manualGolems().includes(golem.id) && manualGolems().length >= golemsMax)
+              "
+              (change)="toggleGolem(golem.id)"
+            />
+            {{ golem.name }}
+            @if (cardGolems().has(golem.id)) {
+              <span class="hint">{{ tr('on a card') }}</span>
+            }
+          </label>
+        </li>
+      }
+    </ul>
+  </fieldset>
+  <div class="actions">
+    <button type="button" class="danger" (click)="confirming.set(true)">
+      {{ tr('Delete board…') }}
+    </button>
+    <button
+      type="submit"
+      class="primary"
+      [disabled]="invalidProject() || name().trim().length === 0"
+    >
+      {{ tr('Save') }}
+    </button>
+  </div>
+</form>
+@if (configuring()) {
+  <fauve-board-coder-wizard
+    [name]="name()"
+    [initial]="coderDefaults()"
+    (closed)="configuring.set(false)"
+    (applied)="setCoder($event)"
+  />
+}
+@if (confirming()) {
+  <fauve-confirm-dialog
+    [heading]="tr('Delete {0}?', board().name)"
+    [body]="tr('Its cards go with it. The golems keep their chats. This cannot be undone.')"
+    [confirmLabel]="tr('Delete board')"
+    (confirmed)="confirming.set(false); deleted.emit()"
+    (cancelled)="confirming.set(false)"
+  />
+}

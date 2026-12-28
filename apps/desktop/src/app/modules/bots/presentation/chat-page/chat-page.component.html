@@ -1,0 +1,1053 @@
+<div
+  class="shell"
+  [attr.inert]="viewingAttachment() !== null ? '' : null"
+  [class.prompting]="showPrompt()"
+  [class.solo]="solo"
+  [class.folded]="solo?.open() === false"
+  fauveSidePanelGrid
+  [sidePanelOff]="showPrompt() || solo !== null"
+  [sidePanelTrailing]="panelOpen() && solo === null"
+>
+  <ng-template #settingsGear>
+    <a class="gear" routerLink="/settings" [attr.aria-label]="tr('Settings')">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.49-.42h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.58.22-1.12.53-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 7.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 14.16a.5.5 0 0 0-.12.64l1.92 3.32c.13.23.4.32.64.22l2.39-.96c.5.41 1.05.72 1.63.94l.36 2.54c.05.24.26.42.49.42h3.8c.24 0 .44-.18.49-.42l.36-2.54c.58-.22 1.12-.53 1.63-.94l2.39.96c.24.1.51 0 .64-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"
+        />
+      </svg>
+    </a>
+  </ng-template>
+  <ng-template #serverStatus>
+    @if (server().saved) {
+      <p class="server-status">
+        <span class="server-badge" aria-hidden="true">
+          @if (serverIcon(); as icon) {
+            <img [src]="icon" alt="" />
+          } @else if (serverInitials()) {
+            {{ serverInitials() }}
+          } @else {
+            <svg viewBox="0 0 24 24">
+              <rect x="4" y="4.5" width="16" height="6" rx="1.6" />
+              <rect x="4" y="13.5" width="16" height="6" rx="1.6" />
+              <path d="M7.5 7.5h.01M7.5 16.5h.01" />
+            </svg>
+          }
+        </span>
+        <span
+          class="dot"
+          role="img"
+          [class.live]="server().state === 'connected'"
+          [attr.aria-label]="serverLabel()"
+        ></span>
+        <a
+          class="server-name"
+          routerLink="/settings"
+          [attr.title]="tr('Rename {0}', server().name)"
+          >{{ server().name }}</a
+        >
+      </p>
+    }
+  </ng-template>
+
+  @if (showPrompt()) {
+    <form class="connect-prompt" (submit)="connect($event)">
+      <h2>{{ tr('Connect') }}</h2>
+      <label>
+        {{ tr('Server name') }}
+        <input
+          [value]="draftServerName()"
+          (input)="onServerName($event)"
+          [placeholder]="tr('Optional, for example Mac mini')"
+          autocomplete="off"
+        />
+      </label>
+      <label>
+        {{ tr('Gateway URL') }}
+        <input [value]="draftUrl()" (input)="onUrl($event)" spellcheck="false" autocomplete="off" />
+      </label>
+      <label>
+        {{ tr('Gateway token') }}
+        <input
+          [value]="draftToken()"
+          (input)="onToken($event)"
+          type="password"
+          spellcheck="false"
+          autocomplete="off"
+        />
+      </label>
+      <label>
+        {{ tr('Pairing code') }}
+        <input
+          [value]="draftPairingCode()"
+          (input)="onPairingCode($event)"
+          [placeholder]="tr('Instead of a token, from the host\'s Settings')"
+          spellcheck="false"
+          autocomplete="one-time-code"
+          autocapitalize="characters"
+        />
+      </label>
+      <button type="submit" class="primary">{{ tr('Connect') }}</button>
+      @if (connectError(); as problem) {
+        <p class="error" role="alert">{{ problem }}</p>
+      }
+      @if (keychainError(); as problem) {
+        <p class="error" role="alert">{{ problem }}</p>
+      }
+      @if (showStatus()) {
+        <p class="connection-status" role="status">
+          {{ connectionProblem() ?? connectionStatus() }}
+        </p>
+      }
+      <footer class="sidebar-foot">
+        <ng-container [ngTemplateOutlet]="serverStatus" />
+        <ng-container [ngTemplateOutlet]="settingsGear" />
+      </footer>
+    </form>
+  } @else {
+    @if (sidebarOpen()) {
+      <aside id="fauve-side-panel" class="side" aria-label="Golems" cdkScrollable>
+        @if (phone()) {
+          <h1 class="home-title sr-only" tabindex="-1">Golems</h1>
+        }
+        <fauve-workspace-switch #views class="views" />
+        @let golemsOnly = views.golemsOnly();
+        @if (!golemsOnly) {
+          @if (update.serverBehind()) {
+            <fauve-host-update [compact]="true" />
+          }
+          <fauve-away-recap />
+        }
+        <div class="sidebar-top">
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="2" />
+              <path d="M16 16l4 4" fill="none" stroke="currentColor" stroke-width="2" />
+            </svg>
+            <input
+              [attr.aria-label]="tr('Search golems')"
+              [placeholder]="tr('Search')"
+              [value]="query()"
+              (input)="onQuery($event)"
+              autocomplete="off"
+            />
+          </label>
+          @if (!golemsOnly) {
+            <button
+              type="button"
+              class="icon"
+              [attr.aria-label]="tr('Add golem')"
+              (click)="openCreate()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" />
+              </svg>
+            </button>
+          }
+        </div>
+        @if (!golemsOnly && search) {
+          <button
+            type="button"
+            class="search-all"
+            aria-haspopup="dialog"
+            (click)="search.show(query())"
+          >
+            <span>{{
+              query().trim()
+                ? tr('Search messages for “{0}”', query().trim())
+                : tr('Search everything')
+            }}</span>
+            <kbd aria-hidden="true">{{ searchShortcut() }}</kbd>
+          </button>
+        }
+        @if (!golemsOnly && creating()) {
+          <fauve-forge (close)="creating.set(false)" />
+        }
+        @if (
+          !golemsOnly &&
+          !creating() &&
+          bots().length === 0 &&
+          connectionStatus()?.startsWith('Connected to ')
+        ) {
+          <p class="quiet">{{ tr('No golems yet, create one with +.') }}</p>
+          <button class="primary" type="button" (click)="openCreate()">
+            {{ tr('Create golem') }}
+          </button>
+        }
+        @if (connectionStatus() === null && !bots().length) {
+          <div
+            class="chat-skeleton golem-skeleton"
+            role="status"
+            [attr.aria-label]="tr('Loading…')"
+          >
+            @for (width of [64, 82, 52, 72]; track width) {
+              <span aria-hidden="true" [style.width.%]="width"></span>
+            }
+          </div>
+        } @else {
+          <fauve-bot-list [query]="query()" [golemsOnly]="golemsOnly" />
+        }
+        @if (!golemsOnly) {
+          <fauve-host-mcp />
+        }
+        @if (!phone()) {
+          <fauve-side-panel-resize />
+        }
+        @if (!golemsOnly) {
+          <footer class="sidebar-foot">
+            <ng-container [ngTemplateOutlet]="serverStatus" />
+            @if (!phone()) {
+              <div class="foot-actions" role="group" [attr.aria-label]="tr('Server actions')">
+                <fauve-activity-entry />
+                <fauve-provider-usage />
+                <ng-container [ngTemplateOutlet]="settingsGear" />
+              </div>
+            }
+          </footer>
+          @if (phone()) {
+            <div class="fabs" role="group" [attr.aria-label]="tr('Navigation')">
+              <fauve-activity-entry />
+              <fauve-provider-usage />
+              <ng-container [ngTemplateOutlet]="settingsGear" />
+            </div>
+          }
+        }
+      </aside>
+    }
+    @if (!phone() && !solo) {
+      <fauve-side-panel-toggle controls="fauve-side-panel" />
+    }
+
+    @let report = solo?.reportReply();
+    <main
+      [attr.role]="solo?.aside() ? 'region' : null"
+      [attr.aria-label]="solo?.aside() ? tr('Conversation') : null"
+      [attr.inert]="phone() && sidebarOpen() ? '' : null"
+      [fauveSwipeGestures]="phone()"
+      (swipeBack)="goHome()"
+      (swipeReply)="replyToId($event)"
+    >
+      <div class="tabbar" [class.with-panel]="panelOpen() && !phone()">
+        @if (phone()) {
+          <button
+            type="button"
+            class="icon back"
+            [attr.aria-label]="tr('Back to golems')"
+            (click)="goHome()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" />
+            </svg>
+          </button>
+        }
+        @if (selectedBot(); as bot) {
+          <button
+            type="button"
+            class="tab"
+            #golemTab
+            popovertarget="fauve-golem-tabs"
+            [attr.aria-label]="
+              tr(
+                'Golem: {0}{1}. Open its tabs, browser, or settings',
+                bot.name,
+                phone() && headerModel() ? ' (' + headerModel() + ')' : ''
+              )
+            "
+            [attr.data-open]="panelOpen()"
+            (click)="placeGolemMenu($event)"
+          >
+            <fauve-bot-avatar
+              [fauveGaze]="busyIds().has(bot.id) || chatApprovals().length ? null : golemTab"
+              [botId]="bot.id"
+              [appearance]="bot.appearance"
+            />
+            <span class="tab-name">{{ bot.name }}</span>
+            @if (phone() && headerModel(); as model) {
+              <span class="tab-model">
+                @if (bot.agent ?? models()?.provider; as harness) {
+                  <fauve-harness-logo [agent]="harness" />
+                }
+                ({{ model }})
+              </span>
+            }
+            @if (!phone()) {
+              <svg class="caret" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 10l5 5 5-5" />
+              </svg>
+            }
+          </button>
+          <div
+            id="fauve-golem-tabs"
+            #golemPopover
+            class="golem-menu stone-menu"
+            role="group"
+            [attr.aria-label]="tr('Golem menu')"
+            popover
+          >
+            @let menu = golemMenu();
+            @if (menu.tabs.length > 0) {
+              <div class="menu-group" role="group" aria-labelledby="fauve-golem-open-tabs">
+                <p id="fauve-golem-open-tabs" class="menu-heading">{{ tr('Open tabs') }}</p>
+                @for (option of menu.tabs; track option.id) {
+                  <button
+                    type="button"
+                    [attr.data-item]="option.id"
+                    [attr.aria-current]="isCurrentTab(option.id) ? 'true' : null"
+                    (click)="openPanelTab(option.id)"
+                  >
+                    <span class="option-label">{{ option.label }}</span>
+                    <span class="option-summary">{{ option.summary }}</span>
+                  </button>
+                }
+              </div>
+            }
+            <div class="menu-group">
+              @for (option of [menu.browser, menu.settings]; track option.id) {
+                <button
+                  type="button"
+                  [attr.data-item]="option.id"
+                  [attr.aria-current]="isCurrentTab(option.id) ? 'true' : null"
+                  (click)="openPanelTab(option.id)"
+                >
+                  <span class="option-label">{{ option.label }}</span>
+                  <span class="option-summary">{{ option.summary }}</span>
+                </button>
+              }
+            </div>
+          </div>
+        }
+        @if (selectedBot(); as bot) {
+          <fauve-activity-badge [botIds]="[bot.id]" />
+        }
+        <span class="tab-spacer"></span>
+        @if (!phone()) {
+          <fauve-update-badge />
+        }
+        @if (modelLabel()) {
+          <fauve-model-picker
+            [label]="modelLabel()"
+            [agents]="agents()"
+            [agentsFailed]="agentsFailed()"
+            [agent]="selectedBot()?.agent ?? null"
+            [browseAgent]="browsing()?.agent ?? null"
+            [browseList]="browsing()?.list ?? null"
+            [browseModel]="browsing()?.model"
+            [browseEffort]="browsing()?.effort ?? null"
+            [working]="busyIds().has(selectedBotId() ?? '')"
+            (preview)="browse($event.agent, $event.model)"
+            [browseLoading]="browsing() !== null && !browsing()?.loaded"
+            [browseError]="browsing()?.error ?? null"
+            [listError]="modelsError()"
+            (retry)="retryModels()"
+            [listSignedOut]="modelsSignedOut()"
+            [browseSignedOut]="browsing()?.signedOut === true"
+            [hostSignInAgents]="hostSignInAgents()"
+            [hostSignIn]="hostSignIn()"
+            (hostSignInStarted)="startHostSignIn($event)"
+            (hostSignInCode)="submitHostSignInCode($event)"
+            (hostSignInDone)="confirmHostSignIn()"
+            (hostSignInCancelled)="cancelHostSignIn()"
+            (accountsRequested)="loadSignIns($event)"
+            [signIns]="signIns()"
+            [signingIn]="signingIn()"
+            [signInError]="signInError()"
+            [signInsFailed]="signInsFailed()"
+            (signedIn)="signIn($event)"
+            (browsed)="browse($event)"
+            (chosen)="choose($event)"
+            [list]="models()"
+            [loading]="!modelsLoaded()"
+            [value]="selectedModel()"
+            (picked)="setModel($event)"
+            [effort]="selectedEffort()"
+            (effortPicked)="setEffort($event)"
+            [saving]="saving()"
+            [saveError]="saveError()"
+          />
+        }
+        @if (!phone()) {
+          <button
+            type="button"
+            class="icon"
+            [attr.aria-label]="panelOpen() ? tr('Hide golem panel') : tr('Show golem panel')"
+            [attr.aria-pressed]="panelOpen()"
+            (click)="togglePanel()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect
+                x="3.5"
+                y="5"
+                width="17"
+                height="14"
+                rx="3"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+              />
+              <path d="M15 5v14" stroke="currentColor" stroke-width="1.8" />
+            </svg>
+          </button>
+        }
+      </div>
+      @if (error(); as message) {
+        <p class="error" role="alert">{{ message }}</p>
+      }
+      @if (chatSignIn(); as out) {
+        <p class="error" role="alert">{{ out.message }}</p>
+        <fauve-host-sign-in class="chat-sign-in" [agent]="out.agent" />
+      }
+      <div class="outbox-status" role="status">
+        @if (offline()) {
+          <p class="offline-banner">
+            <fauve-vignette scene="offline" />
+            {{ connectionProblem() }}
+            @if (queuedSummary()) {
+              {{
+                tr(
+                  "{0} is offline. Golems on this server can't reply until it's back. Messages you send will go out when it reconnects.",
+                  server().name
+                )
+              }}
+            }
+          </p>
+        } @else if (connectionProblem(); as problem) {
+          <div class="offline-banner stale-messages">
+            <span>{{ problem }}</span>
+            <button type="button" (click)="retryMessages()">{{ tr('Retry') }}</button>
+          </div>
+        }
+        @if (queuedSummary(); as summary) {
+          <p class="outbox-count">{{ summary }}</p>
+        }
+      </div>
+      @if (selectedBotId(); as botId) {
+        <fauve-machine-control-banner [botIds]="[botId]" />
+      }
+      <div class="transcript-frame">
+        <ol
+          #transcript
+          class="transcript"
+          [attr.aria-busy]="loadingMessages()"
+          (scroll)="onTranscriptScroll()"
+          [style.--bot-bubble]="botColors()?.bubble"
+          [style.--bot-edge]="botColors()?.edge"
+        >
+          @let activeGolem = selectedBot();
+          @if (loadingMessages()) {
+            <li
+              class="chat-skeleton message-skeleton"
+              role="status"
+              [attr.aria-label]="tr('Loading messages…')"
+            >
+              <span aria-hidden="true"></span>
+              <span aria-hidden="true"></span>
+              <span aria-hidden="true"></span>
+              <span aria-hidden="true"></span>
+            </li>
+          } @else if (activeGolem === null && !selectedBotId()) {
+            <li class="empty">
+              <p>{{ tr('Pick a golem on the left, or add one with +.') }}</p>
+            </li>
+          } @else if (
+            activeGolem &&
+            historyStatus() === 'ready' &&
+            !offline() &&
+            !sessions.filter() &&
+            !shownMessages().length &&
+            !awaiting().length &&
+            !busyIds().has(activeGolem.id) &&
+            !lastTurnResult()
+          ) {
+            <li class="empty">
+              <fauve-vignette
+                scene="chat"
+                [id]="activeGolem.id"
+                [appearance]="activeGolem.appearance"
+              />
+              @if (activeGolem.templateId === 'coder') {
+                <h3>{{ tr('What are we building?') }}</h3>
+                <p>
+                  {{
+                    tr(
+                      'Name a project and describe the change. {0} will suggest an agent, model and machine before starting.',
+                      activeGolem.name
+                    )
+                  }}
+                </p>
+                <button type="button" (click)="sendFromInterface('/code')">
+                  {{ tr('Show projects and agents') }}
+                </button>
+                <a routerLink="/settings" [queryParams]="{ section: 'coder' }">{{
+                  tr('Projects and machines')
+                }}</a>
+              } @else {
+                <p>{{ tr('Start a conversation with {0}.', activeGolem.name) }}</p>
+              }
+            </li>
+          }
+          @if (earlierCount() > 0) {
+            <li class="earlier">
+              <button type="button" (click)="showEarlier()">
+                {{ tr('Show earlier messages') }}
+              </button>
+            </li>
+          }
+          @for (message of shownMessages(); track message.id) {
+            @let letter = letters().get(message.id);
+            @let handoff = handoffs().get(message.id);
+            @let folded = handoff && !openLetters().has(message.id);
+            @if (message.role === 'user' && message.origin === 'routine') {
+              @let promptOpen = openLetters().has(message.id);
+              <li class="routine-prompt" [attr.data-message-id]="message.id">
+                <button
+                  type="button"
+                  class="routine-prompt-toggle"
+                  [attr.aria-expanded]="promptOpen"
+                  [attr.aria-controls]="promptOpen ? 'routine-prompt-' + message.id : null"
+                  (click)="toggleLetter(message.id)"
+                >
+                  {{ promptOpen ? tr('Hide routine prompt') : tr('Routine prompt') }}
+                  @if (preferences.showTimes()) {
+                    · {{ messageTime(message.createdAt) }}
+                  }
+                  <svg class="letter-chevron" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m9 6 6 6-6 6" />
+                  </svg>
+                </button>
+                @if (promptOpen) {
+                  <div
+                    class="rich"
+                    [id]="'routine-prompt-' + message.id"
+                    [fauveMentionChips]="chipBots()"
+                    [innerHTML]="
+                      message.content
+                        | markdown: botNames() : false : sketchTitles() : boardTitles()
+                    "
+                    (click)="openLink($event)"
+                    (keydown.enter)="openLink($event)"
+                  ></div>
+                }
+              </li>
+            } @else {
+              <li
+                [class]="letter ? 'assistant letter' : message.role"
+                [style.--bot-bubble]="letter ? botBubble(letter.look.color) : null"
+                [style.--bot-edge]="letter?.look.eyes ?? null"
+                [attr.data-message-id]="message.id"
+                [attr.data-swipe-reply]="report || isDraft(message) ? null : ''"
+                (contextmenu)="messageMenu($event, message)"
+              >
+                @if (sessionMarks().get(message.id); as mark) {
+                  <button
+                    type="button"
+                    class="session-mark"
+                    [attr.aria-pressed]="sessions.filter() === mark.id"
+                    [attr.aria-label]="
+                      tr(
+                        'Session {0}, {1}. Show only this session',
+                        mark.title,
+                        sessionStateLabel(mark)
+                      )
+                    "
+                    (click)="sessions.toggleFilter(mark.id)"
+                  >
+                    {{ mark.title }}
+                  </button>
+                }
+                @if (message.replyToId) {
+                  <blockquote class="message-quote">{{ quoteOf(message.replyToId) }}</blockquote>
+                }
+                @if (handoff) {
+                  <fauve-handoff-button
+                    [recipient]="handoff.recipient"
+                    [expanded]="!folded"
+                    [controls]="'handoff-' + message.id"
+                    (pressed)="toggleLetter(message.id)"
+                  />
+                  @if (!folded) {
+                    <div
+                      class="rich"
+                      [id]="'handoff-' + message.id"
+                      [fauveMentionChips]="chipBots()"
+                      [innerHTML]="
+                        handoff.text | markdown: botNames() : false : sketchTitles() : boardTitles()
+                      "
+                      (click)="openLink($event)"
+                      (keydown.enter)="openLink($event)"
+                    ></div>
+                  }
+                } @else if (letter) {
+                  @let letterOpen = openLetters().has(message.id);
+                  <div class="letter-head">
+                    <button
+                      type="button"
+                      class="letter-toggle"
+                      [attr.aria-expanded]="letterOpen"
+                      [attr.aria-controls]="letterOpen ? 'letter-' + message.id : null"
+                      (click)="toggleLetter(message.id)"
+                    >
+                      <fauve-bot-avatar [botId]="letter.botId" [appearance]="letter.look" />
+                      <span class="letter-name">{{ letter.from }}</span>
+                      @if (letter.report; as report) {
+                        <span
+                          class="report-chip"
+                          [class.failed]="report.status === 'failed'"
+                          [title]="tr('Task report #{0}', report.id)"
+                          >{{ report.status }}</span
+                        >
+                      }
+                      @if (!letterOpen) {
+                        <span class="letter-peek">{{ letter.peek }}</span>
+                      }
+                      <svg class="letter-chevron" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m9 6 6 6-6 6" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="letter-open"
+                      [attr.aria-label]="tr('Open {0}', letter.from)"
+                      [title]="tr('Open {0}', letter.from)"
+                      (click)="openBot('@' + letter.from)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M14 5h5v5" />
+                        <path d="M19 5 11 13" />
+                        <path d="M18 14v3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3" />
+                      </svg>
+                    </button>
+                  </div>
+                  @if (letterOpen) {
+                    <div
+                      class="rich"
+                      [id]="'letter-' + message.id"
+                      [fauveMentionChips]="chipBots()"
+                      [innerHTML]="
+                        letter.text | markdown: botNames() : true : sketchTitles() : boardTitles()
+                      "
+                      (click)="openLink($event)"
+                      (keydown.enter)="openLink($event)"
+                    ></div>
+                  }
+                } @else if (message.role === 'assistant') {
+                  @let reply = message.content | learnedSkills;
+                  @for (part of reply.markdown | interfaces; track $index) {
+                    @if (part.kind === 'markdown') {
+                      <div
+                        class="rich"
+                        [fauveMentionChips]="chipBots()"
+                        [innerHTML]="
+                          part.text | markdown: botNames() : true : sketchTitles() : boardTitles()
+                        "
+                        (click)="openLink($event)"
+                        (keydown.enter)="openLink($event)"
+                      ></div>
+                    } @else {
+                      <fauve-message-interface
+                        [part]="part"
+                        [draft]="isDraft(message)"
+                        [stateKey]="message.id + ':' + $index"
+                        [imageSrc]="imageSource(message)"
+                        [imageOpen]="imageOpener(message)"
+                        [keepSecret]="keepSecretFor(message.botId)"
+                        [computerName]="computerName"
+                        [botId]="message.botId"
+                        (send)="sendFromInterface($event, message.sessionId)"
+                      />
+                    }
+                  }
+                  @if (message.shoppingListId && shopping.list()?.enabled) {
+                    @if (shopping.listIds().has(message.shoppingListId)) {
+                      <button
+                        type="button"
+                        class="shopping-open"
+                        aria-haspopup="dialog"
+                        [disabled]="shopping.pending().includes('select')"
+                        (click)="shopping.openList(message.shoppingListId, message.id)"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M3 9h18l-2 11H5L3 9Zm4 0 3-6m7 6-3-6m-5 10v3m6-3v3" />
+                        </svg>
+                        {{ tr('Open your list') }}
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M5 12h14m-6-6 6 6-6 6" />
+                        </svg>
+                      </button>
+                      @if (shopping.opening() === message.id && shopping.error()) {
+                        <small role="alert">{{ shopping.error() }}</small>
+                      }
+                    } @else {
+                      <small>{{ tr('This list is no longer available.') }}</small>
+                    }
+                  }
+                  @if (
+                    message.id === shoppingMessage() &&
+                    shopping.list()?.enabled &&
+                    (!message.shoppingListId ||
+                      (!phone() && message.shoppingListId === shopping.list()?.listId))
+                  ) {
+                    <fauve-shopping-list />
+                  }
+                  @for (skill of reply.skills; track $index) {
+                    @let label = skill.updated ? 'Skill updated' : 'New skill learned';
+                    <button
+                      type="button"
+                      class="learned-skill"
+                      [attr.aria-label]="
+                        tr('{0}: {1}. Open it', label, friendlySkillName(skill.name, true))
+                      "
+                      [title]="friendlySkillName(skill.name, true)"
+                      (click)="openSkill(skill.name)"
+                    >
+                      <span aria-hidden="true">🧠</span> {{ label }}!
+                    </button>
+                  }
+                  @if (reply.memorySaved) {
+                    <button
+                      type="button"
+                      class="learned-skill memory-saved"
+                      [attr.aria-label]="tr('Memory saved. Open memory')"
+                      [title]="tr('Open memory')"
+                      (click)="openMemory()"
+                    >
+                      <span aria-hidden="true">💾</span> {{ tr('Memory saved') }}
+                    </button>
+                  }
+                } @else {
+                  <div
+                    class="rich"
+                    [fauveMentionChips]="chipBots()"
+                    [innerHTML]="
+                      message.content
+                        | markdown: botNames() : false : sketchTitles() : boardTitles()
+                    "
+                    (click)="openLink($event)"
+                    (keydown.enter)="openLink($event)"
+                  ></div>
+                }
+                @if (!letter && !handoff) {
+                  @for (video of message.content | youtubeLinks; track video.id) {
+                    <fauve-youtube-card [video]="video" />
+                  }
+                }
+                @if (message.attachments?.length) {
+                  <div class="attachments">
+                    <fauve-message-attachments
+                      [files]="
+                        message.role === 'assistant'
+                          ? (message.attachments | listedAttachments: message.content)
+                          : message.attachments
+                      "
+                      [view]="this"
+                    />
+                  </div>
+                }
+                @if (shotUrl(message.screenshotId); as shot) {
+                  @let picture = pictures().get(message.screenshotId ?? '');
+                  @let shotName = picture?.name ?? '';
+                  <fauve-chat-image
+                    class="shot"
+                    [src]="shot"
+                    [name]="shotName"
+                    [alt]="shotName"
+                    [openable]="picture !== undefined"
+                    [copyState]="picture === undefined ? null : copyState(picture)"
+                    [outsideTitle]="picture === undefined ? null : outside.title(picture)"
+                    [size]="imageSize('shot:' + message.screenshotId)"
+                    [showAs]="shownImageSize()"
+                    (sizeChange)="setImageSize('shot:' + message.screenshotId, $event)"
+                    (opened)="picture && openAttachment(picture)"
+                    (openOutside)="picture && outside.open(picture)"
+                    (copyFile)="picture && copyAttachment(picture)"
+                  />
+                }
+                @if (message.reactions?.length) {
+                  <fauve-message-reactions
+                    [reactions]="message.reactions"
+                    (toggled)="react(message, $event)"
+                  />
+                }
+                @let bookmark = bookmarks?.byId()?.get(message.id);
+                @if (bookmark?.thread; as thread) {
+                  <button type="button" class="linked-thread" (click)="bookmarks?.visit(thread.id)">
+                    {{ tr('Open thread · {0}', thread.title) }}
+                  </button>
+                }
+                @if (!folded && preferences.showTimes() && !isDraft(message)) {
+                  <time class="message-time" [attr.datetime]="message.createdAt">{{
+                    messageTime(message.createdAt)
+                  }}</time>
+                }
+                @if (!folded && !isDraft(message)) {
+                  <fauve-message-quick-actions
+                    [withReply]="!report"
+                    [withMore]="true"
+                    [saved]="bookmarks ? !!bookmark?.savedAt : null"
+                    [saving]="bookmarks?.saving() ?? false"
+                    (bookmark)="bookmarks?.toggle(message.id)"
+                    (react)="picker.set({ messageId: message.id, kind: 'react' })"
+                    (reply)="replyTo(message)"
+                    (more)="moreActions($event)"
+                  />
+                }
+                @if (picker(); as open) {
+                  @if (open.messageId === message.id) {
+                    <div
+                      class="message-picker"
+                      role="group"
+                      [attr.aria-label]="
+                        open.kind === 'react'
+                          ? tr('React')
+                          : open.kind === 'move'
+                            ? tr('Move to session')
+                            : tr('Forward to')
+                      "
+                      (keydown.escape)="picker.set(null)"
+                    >
+                      @if (open.kind === 'react') {
+                        <fauve-reaction-choices (picked)="react(message, $event)" />
+                      } @else if (open.kind === 'move') {
+                        @for (session of moveTargets(message); track session.id) {
+                          <button
+                            type="button"
+                            [disabled]="sessions.busy()"
+                            (click)="moveTo(message, session.id)"
+                          >
+                            {{ session.title }}
+                          </button>
+                        }
+                        <button
+                          type="button"
+                          [disabled]="sessions.busy()"
+                          (click)="moveTo(message, 'new')"
+                        >
+                          {{ tr('New session') }}
+                        </button>
+                      } @else {
+                        @for (bot of forwardTargets(); track bot.id) {
+                          <button type="button" (click)="forward(message, bot.id)">
+                            {{ bot.name }}
+                          </button>
+                        }
+                      }
+                      <button type="button" class="cancel" (click)="picker.set(null)">
+                        {{ tr('Cancel') }}
+                      </button>
+                    </div>
+                  }
+                }
+              </li>
+            }
+          }
+          @for (entry of awaiting(); track entry.id) {
+            <li class="user outbox-entry">
+              @if (entry.replyToId) {
+                <blockquote class="message-quote">{{ quoteOf(entry.replyToId) }}</blockquote>
+              }
+              <div
+                class="rich"
+                [id]="'outbox-' + entry.id"
+                [fauveMentionChips]="chipBots()"
+                [innerHTML]="
+                  entry.content | markdown: botNames() : false : sketchTitles() : boardTitles()
+                "
+                (click)="openLink($event)"
+                (keydown.enter)="openLink($event)"
+              ></div>
+              @if (carried(entry); as file) {
+                <div class="outbox-file" [attr.aria-label]="tr('Attached: {0}', file)">
+                  <span class="attachment-icon" aria-hidden="true">{{
+                    file === 'Image' ? tr('IMG') : tr('FILE')
+                  }}</span>
+                  <span class="attachment-name" [title]="file">{{ file }}</span>
+                </div>
+              }
+              <div class="outbox-note">
+                @if (sendingEntry(entry)) {
+                  {{ tr('Sending…') }}
+                } @else {
+                  @if (!offline() && needsConfirm(entry)) {
+                    {{ tr('Not sent yet: a command waits for you') }}
+                    <button
+                      type="button"
+                      [attr.aria-describedby]="'outbox-' + entry.id"
+                      [disabled]="delivering() !== null || steering() !== null"
+                      (click)="sendNow(entry.id)"
+                    >
+                      {{ tr('Deliver now') }}
+                    </button>
+                  } @else if (!offline() && busyIds().has(entry.botId)) {
+                    {{ tr('Not sent yet: waiting for the current reply to finish') }}
+                  } @else {
+                    {{ tr('Not sent yet: waiting for the server') }}
+                  }
+                  <button
+                    type="button"
+                    [attr.aria-label]="tr('Undo')"
+                    [attr.aria-describedby]="'outbox-' + entry.id"
+                    (click)="undoSend(entry.id)"
+                  >
+                    {{ tr('Undo') }}
+                  </button>
+                }
+              </div>
+            </li>
+          }
+          @if (working() && !offline() && selectedBot(); as bot) {
+            @for (row of workingRows(); track selectedBotId() + ':' + row.key) {
+              <li class="working">
+                <fauve-working-row
+                  [startedAt]="row.startedAt"
+                  [compact]="$count > 1 || chatApprovals().length > 0"
+                  [source]="row.source"
+                  [stopping]="row.stopping"
+                  [status]="row.status"
+                  [preview]="row.preview"
+                  [label]="row.label"
+                  [botId]="bot.id"
+                  [appearance]="bot.appearance"
+                />
+              </li>
+            }
+          }
+          @if (lastTurnResult(); as end) {
+            @if (
+              activeGolem &&
+              end.botId === activeGolem.id &&
+              !offline() &&
+              !busyIds().has(end.botId) &&
+              !preferences.discreetGolems()
+            ) {
+              <li class="turn-result" aria-hidden="true">
+                <fauve-work-actor
+                  [botId]="end.botId"
+                  [appearance]="activeGolem.appearance"
+                  [pose]="end.result"
+                />
+                <span>{{ resultText[end.result] }}</span>
+              </li>
+            }
+          }
+          @if (selectedBotId(); as botId) {
+            @for (name of signInNames(); track name) {
+              <li fauveMcpSignInCard [botId]="botId" [name]="name"></li>
+            }
+          }
+          @for (approval of chatApprovals(); track approval.id) {
+            <li>
+              <fauve-approval-card
+                [approval]="approval"
+                [appearance]="activeGolem?.appearance ?? null"
+                [showActor]="$first"
+              />
+            </li>
+          }
+          @for (choice of routeChoices(); track choice.messageId) {
+            <li>
+              <fauve-route-choice
+                [choice]="choice"
+                [sessions]="sessions.byId()"
+                [excerpt]="choice.excerpt"
+                [disabled]="sessions.busy()"
+                (picked)="
+                  $event === null
+                    ? cancelRoute(choice.messageId)
+                    : sessions.pick(choice.messageId, $event)
+                "
+              />
+            </li>
+          }
+        </ol>
+        @if (awayFromFirst() || awayFromLatest()) {
+          <div class="jump">
+            @if (awayFromFirst()) {
+              <button
+                type="button"
+                [attr.aria-label]="tr('Go to the first message')"
+                [title]="tr('Go to the first message')"
+                (click)="jumpToFirst()"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 5h12M12 19V9M7 14l5-5 5 5" />
+                </svg>
+              </button>
+            }
+            @if (awayFromLatest()) {
+              <button
+                type="button"
+                [attr.aria-label]="tr('Jump to the latest message')"
+                [title]="tr('Jump to the latest message')"
+                (click)="jumpToLatest()"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 19h12M12 5v10M7 10l5 5 5-5" />
+                </svg>
+              </button>
+            }
+          </div>
+        }
+        <fauve-mini-player />
+      </div>
+      @if (!solo) {
+        <div class="session-tools">
+          <fauve-session-strip />
+          <fauve-context-gauge />
+        </div>
+      }
+      <fauve-chat-composer
+        [withTurns]="true"
+        [sender]="report?.send ?? null"
+        [replyQuote]="report?.quote ?? null"
+        [placeholderText]="report?.placeholder ?? null"
+        (replyCancelled)="report?.cancel()"
+      />
+    </main>
+
+    @if (panelOpen()) {
+      <div class="scrim" aria-hidden="true" (click)="togglePanel()"></div>
+      @if (!phone() && !solo) {
+        <fauve-side-panel-resize [trailing]="true" [label]="tr('Resize golem panel')" />
+      }
+      <fauve-bot-panel />
+    }
+  }
+</div>
+<fauve-delete-bot-dialog />
+<fauve-browser-control />
+@if (viewingAttachment(); as viewed) {
+  <fauve-attachment-viewer
+    [file]="viewed"
+    [blob]="attachmentBlob(viewed)"
+    [url]="attachmentSrc(viewed)"
+    [page]="attachmentPreview(viewed)"
+    [size]="attachmentSize(viewed.size)"
+    [copyState]="copyState(viewed)"
+    [outsideLabel]="outside.label(viewed)"
+    [outsideTitle]="outside.title(viewed)"
+    [revealText]="outside.revealText()"
+    (openOutside)="outside.open(viewed)"
+    (reveal)="outside.reveal(viewed)"
+    (closed)="closeAttachment()"
+    [downloadable]="canDownload(viewed)"
+    (download)="downloadAttachment(viewed)"
+    (copyFile)="copyAttachment(viewed)"
+    (richClick)="openLink($event)"
+  />
+}
+<p class="sr-only copy-status" role="status">{{ copyAnnouncement() }}</p>
+
+@if (transfer(); as row) {
+  @defer (when transfer()) {
+    <fauve-transfer-dialog
+      [first]="row"
+      [running]="!!row.sessionId && sessions.byId().get(row.sessionId)?.state === 'running'"
+      [rows]="transferRows()"
+      [bots]="bots()"
+      (closed)="transfer.set(null)"
+    />
+  }
+}
+
+@if (shopping.view()) {
+  <fauve-plugins-dialog />
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@fauve/mobile",
+  "version": "0.228.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "bundle:ios": "expo export --platform ios --output-dir dist",
+    "pretest": "node ../../scripts/ensure-shared.mjs",
+    "test": "vitest run",
+    "pretypecheck": "node ../../scripts/ensure-shared.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fauve/shared": "workspace:*",
+    "expo": "~58.0.23",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-svg": "15.16.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.20",
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3",
+    "vitest": "^4.0.0"
+  }
+}

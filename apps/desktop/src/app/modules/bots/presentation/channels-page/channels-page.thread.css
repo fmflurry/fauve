@@ -1,0 +1,193 @@
+.content.threaded {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.threaded > .status:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.threaded > .error {
+  margin: 0.6rem 0.75rem 0;
+}
+
+.thread-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.thread-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.9rem;
+  padding: 0.35rem 0.75rem;
+  background: linear-gradient(180deg, var(--bg-sidebar), var(--bg));
+}
+
+.title-group {
+  display: contents;
+}
+
+.title-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.title-tab svg {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0.23rem;
+  background: var(--tab-face);
+  border-radius: 0.62rem 0.52rem 0.6rem 0.54rem;
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.title-tab h1 {
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: var(--pebble);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.chip.card {
+  border-color: var(--stone-edge);
+  background: var(--stone-fill);
+}
+
+.chip.state.running {
+  border-color: color-mix(in srgb, var(--green) 50%, var(--line));
+  color: var(--green);
+}
+
+.chip.state[data-state='stopped'] {
+  color: var(--warn);
+}
+
+.chip.card {
+  color: var(--accent);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.chip svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0 0.75rem 0.55rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.85rem;
+}
+
+.bearer svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.chip.state::before {
+  content: '';
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.chip.state[data-state='active']::before {
+  background: var(--green);
+}
+
+.participants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.participants li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 0.15rem 0.5rem 0.15rem 0.25rem;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.participants li.bearer {
+  background: var(--tab-face);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  color: var(--text);
+}
+
+.actions,
+.reassign {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.reassign {
+  max-height: 40%;
+  overflow-y: auto;
+  margin: 0.5rem 0.75rem 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--bg-raised);
+}
+
+.reassign .link {
+  border: 0;
+  color: var(--muted);
+}
+.reassign .link:hover {
+  color: var(--text);
+}

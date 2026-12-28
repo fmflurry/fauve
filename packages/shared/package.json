@@ -1,0 +1,46 @@
+{
+  "name": "@fauve/shared",
+  "version": "0.228.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./version": {
+      "types": "./dist/version.d.ts",
+      "import": "./dist/version.js"
+    },
+    "./mascot": {
+      "types": "./dist/mascot.d.ts",
+      "import": "./dist/mascot.js"
+    },
+    "./usage": {
+      "types": "./dist/usage.d.ts",
+      "import": "./dist/usage.js"
+    },
+    "./browser-card": {
+      "types": "./dist/browser-card.d.ts",
+      "import": "./dist/browser-card.js"
+    },
+    "./token-usage": {
+      "types": "./dist/token-usage.d.ts",
+      "import": "./dist/token-usage.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "@vitest/coverage-v8": "^4.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.0"
+  }
+}

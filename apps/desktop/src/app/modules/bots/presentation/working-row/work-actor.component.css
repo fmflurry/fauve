@@ -1,0 +1,224 @@
+:host {
+  display: block;
+  position: relative;
+  flex: none;
+  width: var(--actor-size, 5.25rem);
+  aspect-ratio: 1;
+  pointer-events: none;
+  isolation: isolate;
+}
+:host::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--light) 14%, transparent),
+    transparent
+  );
+}
+:host(.discreet) {
+  width: 2.4rem;
+}
+:host(.discreet)::before {
+  display: none;
+}
+fauve-bot-avatar,
+svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+@media (max-width: 40rem) {
+  :host:not(.discreet) {
+    width: min(var(--actor-size, 5.25rem), 4rem);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prop {
+    animation: equip 0.38s cubic-bezier(0.27, 0.75, 0.32, 1.3);
+    transform-origin: 72px 92px;
+  }
+  .lens {
+    transform-origin: 109px 87px;
+    animation: seek 3.2s ease-in-out infinite;
+  }
+  .page {
+    transform-origin: 74px 85px;
+    animation: turnpage 3.8s ease-in-out infinite;
+  }
+  .cog {
+    transform-origin: 106px 87px;
+    animation: turn 5s linear infinite;
+  }
+  .driver {
+    transform-origin: 37px 83px;
+    animation: tighten 2.55s ease-in-out infinite;
+  }
+  .finger {
+    animation: type 1.8s ease-in-out infinite;
+  }
+  .right {
+    animation-delay: -0.21s;
+  }
+  .return {
+    animation: carriage 4.2s ease-in-out infinite;
+  }
+  .hand {
+    transform-origin: 113px 91px;
+    animation: turn 7s steps(12) infinite;
+  }
+  .capsule {
+    animation: pass 2.8s ease-in-out infinite;
+  }
+  .signal {
+    transform-origin: 130px 11px;
+    animation: announce 0.42s cubic-bezier(0.25, 0.9, 0.42, 1.35) both;
+  }
+  .stone {
+    animation: think 1.95s ease-in-out infinite;
+  }
+  .stones > :nth-child(2) .stone {
+    animation-delay: 0.21s;
+  }
+  .stones > :nth-child(3) .stone {
+    animation-delay: 0.42s;
+  }
+  .wipe {
+    transform-origin: 36px 87px;
+    animation: wipe 2s both;
+  }
+  .drop {
+    animation: drop 1.6s both;
+  }
+}
+@keyframes equip {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.8);
+  }
+}
+@keyframes turnpage {
+  0%,
+  38% {
+    transform: scaleX(1);
+  }
+  67%,
+  88% {
+    transform: scaleX(-1);
+    opacity: 1;
+  }
+  95% {
+    transform: scaleX(-1);
+    opacity: 0;
+  }
+  96% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+@keyframes seek {
+  48%,
+  58% {
+    transform: rotate(-17deg) translate(-2px, -2px);
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes tighten {
+  30% {
+    transform: rotate(-21deg);
+  }
+  60% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes type {
+  12%,
+  40%,
+  68% {
+    transform: translateY(6px);
+  }
+  26%,
+  54%,
+  82% {
+    transform: none;
+  }
+}
+@keyframes carriage {
+  68% {
+    transform: translateX(-11px);
+  }
+  85% {
+    transform: none;
+  }
+}
+@keyframes pass {
+  0%,
+  12% {
+    opacity: 0;
+    transform: translateX(-46px);
+  }
+  25%,
+  60% {
+    opacity: 1;
+    transform: none;
+  }
+  82%,
+  100% {
+    transform: translateX(46px);
+    opacity: 0;
+  }
+}
+@keyframes announce {
+  from {
+    opacity: 0;
+    transform: translateY(9px) scale(0.25);
+  }
+}
+@keyframes think {
+  0%,
+  62%,
+  100% {
+    opacity: 0.63;
+    transform: scale(0.85);
+  }
+  31% {
+    opacity: 1;
+    transform: translateY(-5px) scale(1.2);
+  }
+}
+@keyframes wipe {
+  0%,
+  100% {
+    opacity: 0;
+    transform: rotate(-85deg);
+  }
+  22%,
+  76% {
+    opacity: 1;
+    transform: rotate(9deg);
+  }
+  48% {
+    transform: rotate(37deg);
+  }
+}
+@keyframes drop {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(9px);
+  }
+}

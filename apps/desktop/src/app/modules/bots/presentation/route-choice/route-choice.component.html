@@ -1,0 +1,43 @@
+<header>
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 21v-5c0-5-7-4-7-9V3m-3 3 3-3 3 3m4 10c0-5 7-4 7-9V3m-3 3 3-3 3 3" />
+  </svg>
+  <strong [id]="'route-' + choice().messageId">{{
+    canStart() ? tr('Which task do you mean?') : tr('All sessions are full')
+  }}</strong>
+</header>
+@if (!canStart()) {
+  <p>{{ tr('Choose an open session to continue.') }}</p>
+}
+@if (excerpt()) {
+  <p class="excerpt">“{{ excerpt() }}”</p>
+}
+<div class="options">
+  @for (option of options(); track option.to) {
+    <button class="task" type="button" [disabled]="disabled()" (click)="picked.emit(option.to)">
+      <span class="summary">
+        <span class="headline">
+          <strong>{{ option.title }}</strong>
+          @if (option.label) {
+            <span class="state" [attr.data-state]="option.state">{{ option.label }}</span>
+          }
+        </span>
+        @if (option.detail) {
+          <span class="detail">{{ option.detail }}</span>
+        }
+      </span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+    </button>
+  }
+</div>
+<footer>
+  @if (canStart()) {
+    <button class="new" type="button" [disabled]="disabled()" (click)="picked.emit('new')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
+      {{ tr('New session') }}
+    </button>
+  }
+  <button class="cancel" type="button" [disabled]="disabled()" (click)="picked.emit(null)">
+    {{ tr('Cancel') }}
+  </button>
+</footer>

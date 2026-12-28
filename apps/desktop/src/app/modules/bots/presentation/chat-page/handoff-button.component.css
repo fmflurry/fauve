@@ -1,0 +1,47 @@
+:host {
+  display: block;
+  max-width: 100%;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.85rem 0.25rem 0.45rem;
+  box-shadow: var(--stone-cut);
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+fauve-golem-portrait {
+  width: 2.65rem;
+  height: 2.65rem;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--light) 44%, transparent),
+    transparent
+  );
+  filter: drop-shadow(0 0 0.45rem color-mix(in srgb, var(--light) 55%, transparent));
+}
+
+span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+strong {
+  color: color-mix(in srgb, var(--light) 65%, var(--text));
+  font-weight: 650;
+}
+
+svg {
+  color: var(--muted);
+}
+
+button[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}

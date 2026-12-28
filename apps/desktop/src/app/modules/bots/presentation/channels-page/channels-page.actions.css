@@ -1,0 +1,53 @@
+.actions button[hidden] {
+  display: none;
+}
+.actions svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.actions > button {
+  min-height: 2.1rem;
+  box-shadow: var(--stone-cut);
+}
+.actions button.resume svg {
+  color: var(--accent);
+}
+.actions button.stop svg {
+  color: var(--red);
+}
+.actions:has(:popover-open) > button[popovertarget] {
+  background: var(--stone-lit);
+  border-color: var(--tab-edge);
+}
+.tools {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(13rem, 90vw);
+}
+.tools button {
+  gap: 0.65rem;
+  min-height: 2.45rem;
+}
+@media (max-width: 850px) {
+  .actions > button span {
+    display: none;
+  }
+  .actions > button {
+    min-height: 2.6rem;
+    min-width: 2.5rem;
+    padding: 0;
+    justify-content: center;
+  }
+  .actions {
+    margin-left: auto;
+  }
+  .tools button {
+    min-height: 2.75rem;
+  }
+}

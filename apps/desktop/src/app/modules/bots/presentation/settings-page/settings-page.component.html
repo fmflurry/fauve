@@ -1,0 +1,629 @@
+<div class="layout">
+  @if (!compact() || !current()) {
+    <aside class="side">
+      <a class="back" routerLink="/"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg
+        >{{ tr('Back') }}</a
+      >
+      @if (compact()) {
+        <header class="station">
+          <h1>{{ tr('Settings') }}</h1>
+          <fauve-workbench botId="settings" />
+        </header>
+      } @else {
+        <h2>{{ tr('Settings') }}</h2>
+      }
+      <div class="find">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10" cy="10" r="6.5" />
+          <path d="m15 15 6 6" />
+        </svg>
+        <input
+          class="search"
+          type="search"
+          [placeholder]="tr('Search settings…')"
+          [attr.aria-label]="tr('Search settings')"
+          [value]="query()"
+          (input)="onSearch($event)"
+        />
+      </div>
+      <nav [attr.aria-label]="tr('Settings sections')">
+        @for (entry of shownSections(); track entry.id) {
+          <button
+            type="button"
+            [class.active]="entry.id === current()"
+            [attr.aria-current]="entry.id === current() ? 'page' : null"
+            (click)="openSection(entry.id)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="entry.icon" /></svg>
+            {{ entry.label }}
+            @if (entry.id === 'server' && activeId() && update.serverBehind()) {
+              <span class="badge">{{ tr('Update') }}</span>
+            }
+            @if (compact()) {
+              <svg class="next" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            }
+          </button>
+        } @empty {
+          <p class="quiet">{{ tr('No setting matches.') }}</p>
+        }
+      </nav>
+    </aside>
+  } @else {
+    <button class="back up" type="button" (click)="backToList()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg
+      >{{ tr('Settings') }}
+    </button>
+  }
+
+  <main class="pane" [class.wide]="current() === 'usage'">
+    <p class="sr-only" role="status">
+      {{ query() ? tr('{0} sections match', shownSections().length) : '' }}
+    </p>
+    @if (!compact() && shownSections().length === 0) {
+      <p class="quiet">{{ tr('No setting matches “{0}”.', query()) }}</p>
+    } @else if (current(); as id) {
+      <header class="station">
+        <h1>{{ heading() }}</h1>
+        <fauve-workbench [botId]="id" />
+      </header>
+      @switch (id) {
+        @case ('general') {
+          <h3 class="group">{{ tr('Appearance') }}</h3>
+          <div class="card">
+            <div class="row">
+              <div class="text">
+                <p class="title">{{ tr('Language') }}</p>
+                <p class="quiet">{{ tr('Only changes the interface on this device.') }}</p>
+              </div>
+              <fauve-language-picker />
+            </div>
+            <div class="row stacked">
+              <div class="text">
+                <p class="title" id="theme-title">{{ tr('Theme') }}</p>
+                <p class="quiet">{{ tr('The colours of Fauve, on this device.') }}</p>
+              </div>
+              <div class="themes" role="radiogroup" aria-labelledby="theme-title">
+                @for (entry of themes; track entry.id) {
+                  <label
+                    class="theme"
+                    [style.--swatch-bg]="entry.colors.bg"
+                    [style.--swatch-side]="entry.colors.bgSidebar"
+                    [style.--swatch-text]="entry.colors.text"
+                    [style.--swatch-muted]="entry.colors.muted"
+                    [style.--swatch-accent]="entry.colors.accent"
+                  >
+                    <input
+                      type="radio"
+                      name="theme"
+                      [value]="entry.id"
+                      [checked]="entry.id === theme().id"
+                      (change)="onTheme(entry.id)"
+                    />
+                    <span class="swatch" aria-hidden="true">
+                      <span class="swatch-side"></span>
+                      <span class="swatch-body">
+                        <span class="swatch-line"></span>
+                        <span class="swatch-line short"></span>
+                        <span class="swatch-dot"></span>
+                      </span>
+                    </span>
+                    <span class="theme-name">{{ entry.name }}</span>
+                  </label>
+                }
+              </div>
+            </div>
+            <div class="row">
+              <div class="text">
+                <p class="title">{{ tr('Interface size') }}</p>
+                <p class="quiet">
+                  {{ tr('The size of text and controls in Fauve, on this device.') }}
+                </p>
+              </div>
+              <fauve-combobox
+                [name]="tr('Interface size')"
+                [options]="sizeOptions"
+                [value]="interfaceSize()"
+                (picked)="onSize($event)"
+              />
+            </div>
+          </div>
+          <h3 class="group">{{ tr('Conversations') }}</h3>
+          <div class="card">
+            <div class="row">
+              <div class="text">
+                <p class="title">{{ tr('Send shortcut') }}</p>
+                <p class="quiet">
+                  {{
+                    tr(
+                      'The keys that send a message on this device. Shift Enter always adds a line.'
+                    )
+                  }}
+                </p>
+              </div>
+              <fauve-combobox
+                [name]="tr('Send shortcut')"
+                [options]="shortcutOptions()"
+                [value]="sendShortcut()"
+                (picked)="onShortcut($event)"
+              />
+            </div>
+            <div class="row">
+              <div class="text">
+                <p class="title">{{ tr('Long lines in code') }}</p>
+                <p class="quiet">
+                  {{ tr('How a code block shows a line wider than its message, on this device.') }}
+                </p>
+              </div>
+              <fauve-combobox
+                [name]="tr('Long lines in code')"
+                [options]="codeLinesOptions"
+                [value]="codeLines()"
+                (picked)="onCodeLines($event)"
+              />
+            </div>
+            <div class="row">
+              <div class="text">
+                <p class="title">{{ tr('Chat images') }}</p>
+                <p class="quiet">
+                  {{
+                    tr(
+                      'How images show in a chat on this device. Each image also has its own Full size, Small size, and Hide buttons.'
+                    )
+                  }}
+                </p>
+              </div>
+              <fauve-combobox
+                [name]="tr('Chat images')"
+                [options]="imageSizeOptions"
+                [value]="imageSize()"
+                (picked)="onImageSize($event)"
+              />
+            </div>
+            <div class="row">
+              <div class="text">
+                <p class="title">{{ tr('Golem activity') }}</p>
+                <p class="quiet">
+                  {{
+                    tr(
+                      'Show your golem at work or keep a small, still avatar with its status on this device.'
+                    )
+                  }}
+                </p>
+              </div>
+              <fauve-combobox
+                [name]="tr('Golem activity')"
+                [options]="activityOptions"
+                [value]="golemActivity()"
+                (picked)="onActivity($event)"
+              />
+            </div>
+            <div class="row">
+              <div class="text">
+                <p class="title">{{ tr('Vim keys') }}</p>
+                <p class="quiet">
+                  {{
+                    tr(
+                      "Edit messages with Vim's normal and insert modes on this device. Escape enters normal mode; the mode badge beside the field switches it too."
+                    )
+                  }}
+                </p>
+              </div>
+              <fauve-combobox
+                [name]="tr('Vim keys')"
+                [options]="onOffOptions"
+                [value]="vimKeys()"
+                (picked)="onVimKeys($event)"
+              />
+            </div>
+            @if (showMailApp) {
+              <div class="row">
+                <div class="text">
+                  <p class="title">{{ tr('Mail app on this device') }}</p>
+                  <p class="quiet">
+                    {{
+                      tr(
+                        "Where a flagged email's mail button opens it. Outlook opens on its inbox, so look for the email by its subject; Apple Mail opens that very email. Both open its web link if the app does not open."
+                      )
+                    }}
+                  </p>
+                </div>
+                <fauve-combobox
+                  [name]="tr('Mail app on this device')"
+                  [options]="mailAppOptions"
+                  [value]="mailApp()"
+                  (picked)="onMailApp($event)"
+                />
+              </div>
+            }
+          </div>
+          <h3 class="group">{{ tr('About') }}</h3>
+          <div class="card">
+            <div class="row">
+              <div class="text">
+                <p class="title">{{ tr('Version') }}</p>
+                <p class="quiet">
+                  {{
+                    tr(
+                      'This app: Fauve {0}. Server: Fauve {1}.',
+                      update.appVersion,
+                      update.latest() ?? tr('unknown')
+                    )
+                  }}
+                </p>
+                @switch (update.freshness()) {
+                  @case ('rebuild-host') {
+                    <p class="quiet version-note">
+                      {{
+                        tr(
+                          'This app is older than its server, and a reload did not help: the host serves an old build. On the host, run'
+                        )
+                      }}
+                      <code>pnpm --filter &#64;fauve/desktop build</code>{{ tr(', then reload.') }}
+                    </p>
+                  }
+                  @case ('reload') {
+                    <p class="quiet version-note">
+                      {{
+                        tr(
+                          'A newer build of Fauve is ready. It loads by itself the next time Fauve opens or comes back to the screen with nothing being typed or sent.'
+                        )
+                      }}
+                    </p>
+                  }
+                  @case ('update-app') {
+                    <p class="quiet version-note">
+                      {{ tr('The server runs a newer Fauve.') }}
+                      @if (desktopUpdates.enabled() !== true) {
+                        {{ tr('Update this app.') }}
+                      }
+                    </p>
+                  }
+                }
+              </div>
+              @if (update.freshness() === 'rebuild-host' || update.freshness() === 'reload') {
+                <button
+                  type="button"
+                  [attr.aria-label]="tr('Reload Fauve')"
+                  (click)="update.reload()"
+                >
+                  {{ tr('Reload') }}
+                </button>
+              }
+            </div>
+            @if (desktopUpdates.enabled() !== null) {
+              <div class="row">
+                <div class="text">
+                  <p class="title">{{ tr('Automatic desktop updates') }}</p>
+                  <p class="quiet">
+                    {{
+                      tr(
+                        'Download new versions on this computer and install them when you quit Fauve.'
+                      )
+                    }}
+                  </p>
+                  <p class="quiet" role="status">
+                    {{
+                      desktopUpdates.saveError() ||
+                        desktopUpdates.restartError() ||
+                        desktopUpdates.status()
+                    }}
+                  </p>
+                </div>
+                @if (desktopUpdates.ready()) {
+                  <button
+                    #restart
+                    type="button"
+                    [disabled]="desktopUpdates.restarting() || desktopUpdates.saving()"
+                    (click)="desktopUpdates.restart(restart)"
+                  >
+                    {{ tr('Restart now') }}
+                  </button>
+                } @else if (desktopUpdates.enabled()) {
+                  <button
+                    type="button"
+                    [disabled]="desktopUpdates.checking() || desktopUpdates.saving()"
+                    (click)="desktopUpdates.check()"
+                  >
+                    {{ tr('Check now') }}
+                  </button>
+                }
+                <fauve-combobox
+                  [name]="tr('Automatic desktop updates')"
+                  [options]="onOffOptions"
+                  [value]="desktopUpdates.enabled() ? 'on' : 'off'"
+                  [disabled]="desktopUpdates.saving() || desktopUpdates.restarting()"
+                  (picked)="desktopUpdates.select($event)"
+                />
+              </div>
+            }
+          </div>
+          <h3 class="group">{{ tr('Keyboard') }}</h3>
+          <div class="card">
+            <p class="quiet key-help">
+              {{
+                tr(
+                  'Changes apply only to this device. Choose Change, then press a new combination. Escape cancels.'
+                )
+              }}
+            </p>
+            @for (id of keys.actions; track id) {
+              @let title = shortcutNames[id];
+              <div class="row shortcut">
+                <div class="text">
+                  <p class="title">{{ title }}</p>
+                  @if (id === 'region') {
+                    <label class="capture-toggle">
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        [attr.aria-label]="tr('Enable selection shortcut')"
+                        [disabled]="keys.busy()"
+                        [checked]="keys.enabled()"
+                        (click)="
+                          $event.preventDefault();
+                          keys.save('region', keys.binding('region'), !keys.enabled())
+                        "
+                      />
+                      {{ tr('Use from any app while your mascot is open') }}
+                    </label>
+                  }
+                </div>
+                <div class="key-buttons">
+                  <kbd>{{ keys.label(id) }}</kbd>
+                  <button
+                    type="button"
+                    [attr.aria-label]="tr('Change {0}', title)"
+                    [attr.aria-pressed]="recording() === id"
+                    [disabled]="keys.busy()"
+                    #changeKey
+                    (click)="changeKey.focus(); startRecording(id)"
+                    (keydown)="record($event, id)"
+                    (blur)="recording.set(null)"
+                  >
+                    {{ recording() === id ? tr('Press keys…') : tr('Change') }}
+                  </button>
+                  @if (keys.binding(id) !== keys.defaults[id]) {
+                    <button
+                      type="button"
+                      [attr.aria-label]="tr('Reset {0}', title)"
+                      [disabled]="keys.busy()"
+                      (click)="keys.reset(id)"
+                    >
+                      {{ tr('Reset') }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+            @if (keys.error()) {
+              <p class="error key-help" role="alert">{{ keys.error() }}</p>
+            }
+            <div class="row">
+              <p class="title">{{ tr('New line in a message') }}</p>
+              <kbd>{{ keys.apple ? tr('⇧ Enter') : tr('Shift + Enter') }}</kbd>
+            </div>
+          </div>
+        }
+        @case ('servers') {
+          <h3 class="group">{{ tr('Saved servers') }}</h3>
+          <p class="quiet lead">
+            {{ tr('The gateways this device connects to. Only one is active at a time.') }}
+          </p>
+          <div class="card">
+            @for (server of servers(); track server.id) {
+              <div class="row" [class.active]="server.id === activeId()">
+                <div class="text">
+                  <p class="title">{{ server.name }}</p>
+                  <p class="quiet">
+                    {{ server.url }}
+                    @if (tokenKeys()[server.id]; as key) {
+                      · {{ tr(key) }}
+                    }
+                  </p>
+                </div>
+                <div class="actions">
+                  @if (server.id === activeId()) {
+                    <span class="badge">{{ tr('Active') }}</span>
+                  } @else {
+                    <button
+                      type="button"
+                      [attr.aria-label]="tr('Use {0}', server.name)"
+                      (click)="use(server.id)"
+                    >
+                      {{ tr('Use') }}
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    [attr.aria-label]="tr('Edit {0}', server.name)"
+                    (click)="edit(server)"
+                  >
+                    {{ tr('Edit') }}
+                  </button>
+                  <button
+                    type="button"
+                    [attr.aria-label]="tr('Remove {0}', server.name)"
+                    (click)="remove(server.id)"
+                  >
+                    {{ tr('Remove') }}
+                  </button>
+                </div>
+              </div>
+            } @empty {
+              <div class="row">
+                <p class="quiet">{{ tr('No saved servers') }}</p>
+              </div>
+            }
+          </div>
+
+          <form class="card server-editor" aria-labelledby="server-title" (submit)="submit($event)">
+            <header>
+              <h3 id="server-title">{{ editingId() ? tr('Edit server') : tr('Add a server') }}</h3>
+              <fauve-server-assembly />
+            </header>
+            <div class="server-address">
+              <label>
+                {{ tr('Server name') }}
+                <input
+                  [value]="draftName()"
+                  (input)="onName($event)"
+                  [placeholder]="tr('e.g. Studio')"
+                  autocomplete="off"
+                />
+              </label>
+              <label>
+                {{ tr('Gateway URL') }}
+                <input
+                  [value]="draftUrl()"
+                  (input)="onUrl($event)"
+                  inputmode="url"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  autocomplete="off"
+                />
+              </label>
+            </div>
+            <div class="server-access">
+              <label>
+                {{ tr('Gateway token') }}
+                <input
+                  [value]="draftToken()"
+                  (input)="onToken($event)"
+                  [placeholder]="
+                    editingId() ? tr('Leave blank to keep unchanged') : tr('Paste token')
+                  "
+                  type="password"
+                  spellcheck="false"
+                  autocomplete="off"
+                />
+              </label>
+              <div class="server-buttons">
+                @if (editingId()) {
+                  <button type="button" (click)="cancel()">{{ tr('Cancel') }}</button>
+                }
+                <button type="submit" class="primary">
+                  @if (editingId()) {
+                    {{ tr('Save server') }}
+                  } @else {
+                    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                      <path
+                        d="M8 3v10M3 8h10"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                      />
+                    </svg>
+                    {{ tr('Add server') }}
+                  }
+                </button>
+              </div>
+            </div>
+            @if (keychainError(); as problem) {
+              <p class="error" role="alert">{{ problem }}</p>
+            }
+          </form>
+        }
+        @case ('server') {
+          @if (activeId()) {
+            @if (servers().length > 1) {
+              <div class="server-picker">
+                <span>{{ tr('Active server') }}</span>
+                <fauve-combobox
+                  [name]="tr('Active server')"
+                  [options]="serverOptions()"
+                  [searchable]="servers().length > 8"
+                  [value]="activeId()"
+                  [disabled]="switching()"
+                  (picked)="use($event)"
+                />
+              </div>
+            }
+            @if (switching()) {
+              <p class="quiet" role="status">{{ tr('Switching servers…') }}</p>
+            } @else {
+              <fauve-server-settings [query]="query()" />
+            }
+          } @else {
+            <p class="quiet">{{ tr('Connect to a server first, under Servers.') }}</p>
+          }
+        }
+        @case ('marketplace') {
+          @if (!activeId()) {
+            <p class="quiet">{{ tr('Connect to a server first, under Servers.') }}</p>
+          } @else {
+            @defer (on immediate) {
+              <fauve-marketplace />
+            }
+          }
+        }
+        @case ('plugins') {
+          @if (activeId()) {
+            <fauve-plugins-settings />
+          } @else {
+            <p class="quiet">{{ tr('Connect to a server first, under Servers.') }}</p>
+          }
+        }
+        @case ('usage') {
+          @if (!activeId()) {
+            <p class="quiet">{{ tr('Connect to a server first, under Servers.') }}</p>
+          } @else if (usagePage(); as page) {
+            <ng-container *ngComponentOutlet="page; inputs: usageInputs()" />
+          } @else if (usageFailed()) {
+            <p class="error" role="alert">
+              {{ tr('Could not load the usage page. Reload the app.') }}
+            </p>
+          } @else {
+            <p class="quiet">{{ tr('Reading usage…') }}</p>
+          }
+        }
+        @case ('coder') {
+          @if (activeId()) {
+            @defer (on immediate) {
+              <fauve-coder-settings />
+            }
+          } @else {
+            <p class="quiet">{{ tr('Connect to a server first, under Servers.') }}</p>
+          }
+        }
+        @case ('computers') {
+          @if (activeId()) {
+            <fauve-computers-section />
+          } @else {
+            <p class="quiet">{{ tr('Connect to a server first, under Servers.') }}</p>
+          }
+        }
+        @case ('companion') {
+          @if (activeId()) {
+            <fauve-companion-settings />
+          } @else {
+            <p class="quiet">{{ tr('Connect to a server first, under Servers.') }}</p>
+          }
+        }
+        @case ('members') {
+          @if (activeId()) {
+            <fauve-members-section />
+          } @else {
+            <p class="quiet">{{ tr('Connect to a server first, under Servers.') }}</p>
+          }
+        }
+        @case ('backups') {
+          @if (activeId()) {
+            <fauve-backups-section />
+          } @else {
+            <p class="quiet">{{ tr('Connect to a server first, under Servers.') }}</p>
+          }
+        }
+        @case ('secrets') {
+          @if (activeId()) {
+            <fauve-secrets-section />
+          } @else {
+            <p class="quiet">{{ tr('Connect to a server first, under Servers.') }}</p>
+          }
+        }
+      }
+    }
+  </main>
+</div>

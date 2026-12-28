@@ -1,0 +1,26 @@
+<div class="backdrop" (click)="cancel()"></div>
+<div
+  class="dialog"
+  role="alertdialog"
+  aria-modal="true"
+  [attr.aria-labelledby]="id + '-title'"
+  [attr.aria-describedby]="id + '-body'"
+  (keydown.escape)="cancel()"
+  (keydown)="trap($event)"
+>
+  <h2 [class.warning]="warning()" [id]="id + '-title'">{{ heading() }}</h2>
+  <p [id]="id + '-body'">{{ body() }}</p>
+  <ng-content />
+  <div class="actions">
+    <button type="button" (click)="cancel()">{{ cancelLabel() ?? tr('Cancel') }}</button>
+    @if (retryLabel(); as label) {
+      <button type="button" (click)="retried.emit()">{{ label }}</button>
+    }
+    @if (alternativeLabel(); as label) {
+      <button type="button" (click)="alternativeChosen.emit()">{{ label }}</button>
+    }
+    <button type="button" class="danger" (click)="confirm()">
+      {{ confirmLabel() ?? tr('Delete') }}
+    </button>
+  </div>
+</div>

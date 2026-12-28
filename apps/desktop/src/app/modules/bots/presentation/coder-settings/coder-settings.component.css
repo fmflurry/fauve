@@ -1,0 +1,231 @@
+:host {
+  display: block;
+  font-size: 0.89rem;
+  overflow-wrap: anywhere;
+}
+header,
+.identity,
+.edition,
+.harness-actions,
+.section,
+.folder,
+.actions,
+.scan,
+.share {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+header,
+.section {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+header {
+  margin-bottom: 0.8rem;
+}
+h3,
+p {
+  margin: 0;
+}
+small {
+  font-weight: 750;
+  color: var(--accent);
+  letter-spacing: 0.18em;
+}
+h3 {
+  font-size: 1rem;
+}
+p {
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 0.25rem;
+}
+svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.identity svg {
+  width: 2rem;
+  height: 2rem;
+  color: var(--accent);
+}
+.identity {
+  margin-bottom: 0.55rem;
+}
+.identity p,
+.hint,
+.share,
+details,
+.destination p,
+.badge {
+  font-size: 0.82rem;
+}
+.section {
+  margin: 1.55rem 0 0.7rem;
+}
+.badge {
+  color: var(--muted);
+}
+.badge.good {
+  color: var(--green);
+}
+i {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  background: var(--muted);
+  border-radius: 50%;
+  margin-right: 0.4rem;
+}
+i.online {
+  background: var(--green);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--green) 50%, transparent);
+}
+.machines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+}
+article,
+form,
+.destination,
+.empty {
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1rem;
+}
+article.chosen,
+form {
+  border-color: color-mix(in srgb, var(--accent) 46%, var(--line));
+}
+summary {
+  cursor: pointer;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+summary span {
+  float: right;
+  color: var(--muted);
+}
+details p {
+  padding: 0 0 0.3rem 1rem;
+}
+.add {
+  color: var(--accent);
+  margin-top: 0.65rem;
+  padding: 0;
+}
+.hint,
+.share,
+.warning,
+[role] {
+  margin: 0.75rem 0;
+}
+input[type='checkbox'] {
+  accent-color: var(--accent);
+}
+.warning,
+[role='alert'] {
+  color: var(--warn);
+}
+[role='status'] {
+  color: var(--green);
+}
+button {
+  font-size: 0.84rem;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.destination {
+  margin-top: 0.65rem;
+}
+.destination .section {
+  margin: 0;
+}
+.destination .section:last-child {
+  margin-top: 0.75rem;
+}
+form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.95rem;
+}
+.full {
+  grid-column: 1/-1;
+}
+form label {
+  display: grid;
+  gap: 0.32rem;
+  font-size: 0.84rem;
+  min-width: 0;
+}
+form input,
+textarea,
+select {
+  background: var(--bg-input);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--text);
+  font: inherit;
+  padding: 0.62rem;
+  width: 100%;
+  min-width: 0;
+}
+form input.ng-invalid.ng-touched {
+  border-color: var(--warn);
+}
+code {
+  color: var(--accent);
+  font-size: 0.82rem;
+}
+.actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+@media (max-width: 620px) {
+  form {
+    grid-template-columns: 1fr;
+  }
+}
+
+.register {
+  margin-top: 1rem;
+}
+.register form {
+  margin-top: 0.7rem;
+}
+textarea {
+  resize: vertical;
+}
+
+.edition,
+.harness-actions {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.edition span,
+fauve-harness-guide p {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+fauve-harness-guide .share {
+  flex-direction: row;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+fauve-harness-guide .warning {
+  color: var(--warn);
+}
+fauve-harness-guide .available {
+  color: var(--accent);
+}

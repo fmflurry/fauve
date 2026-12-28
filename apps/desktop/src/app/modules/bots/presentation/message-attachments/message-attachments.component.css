@@ -1,0 +1,97 @@
+:host {
+  display: contents;
+}
+
+.attachment-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: var(--bg-raised);
+}
+
+.attachment-icon {
+  padding: 0.1rem 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  color: var(--muted);
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+}
+
+.attachment-name {
+  flex: 1 1 auto;
+  min-width: 4rem;
+  max-width: 20rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-size {
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.attachment-action {
+  white-space: nowrap;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--stone-edge);
+  border-radius: 0.62rem 0.52rem 0.6rem 0.54rem;
+  background: var(--stone-fill);
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.attachment-action[aria-disabled] {
+  cursor: default;
+  /* Most files are there before this starts, so the button does not blink. */
+  animation: wait 0.15s 0.2s forwards;
+}
+
+@keyframes wait {
+  to {
+    opacity: 0.55;
+  }
+}
+
+.attachment-action:hover:not([aria-disabled]) {
+  background: var(--stone-lit);
+}
+
+.attachment-preview {
+  width: 100%;
+  max-width: 46rem;
+  height: 24rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: #fff;
+}
+
+.attachment-video {
+  display: block;
+  width: 100%;
+  max-width: 46rem;
+  max-height: 26rem;
+  border-radius: 0.7rem;
+  background: #000;
+}
+
+.attachment-gone {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 700px) {
+  .attachment-name {
+    max-width: 9rem;
+  }
+}

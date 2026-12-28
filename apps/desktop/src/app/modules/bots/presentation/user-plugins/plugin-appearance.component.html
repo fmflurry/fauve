@@ -1,0 +1,136 @@
+@if (!open()) {
+  <button
+    class="customize"
+    [attr.aria-label]="tr('Customize the display')"
+    [title]="tr('Customize the display')"
+    [disabled]="editing()"
+    (click)="begin()"
+  >
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <path d="M3 7h3m5 0h10M3 17h10m5 0h3" />
+      <circle cx="8.5" cy="7" r="2.5" />
+      <circle cx="15.5" cy="17" r="2.5" />
+    </svg>
+    <span class="full">{{ tr('Customize the display') }}</span
+    ><span class="short">{{ tr('Display') }}</span>
+  </button>
+  @if (editing()) {
+    <small>{{ tr('Finish editing to customize the display.') }}</small>
+  }
+} @else {
+  <section [attr.aria-label]="tr('Customize the display')">
+    <div class="bar">
+      <h3>{{ plugin()?.manifest?.name ?? tr('Shopping List') }}</h3>
+      <button class="quiet" (click)="close()" [disabled]="busy() && !plugins.drafting()">
+        {{ tr('Undo') }}
+      </button>
+    </div>
+    @if (plugin()) {
+      <small>{{
+        tr(
+          'To add a field or allow multiple lines, open Manage plugins and choose Edit fields and view.'
+        )
+      }}</small>
+    }
+    <div class="modes">
+      <button
+        [attr.aria-pressed]="!manual()"
+        (click)="manual.set(false)"
+        [class.active]="!manual()"
+        [disabled]="!candidate()"
+      >
+        {{ tr('By prompt') }}
+      </button>
+      <button [attr.aria-pressed]="manual()" [class.active]="manual()" (click)="manual.set(true)">
+        {{ tr('JSON template') }}
+      </button>
+    </div>
+    @if (manual()) {
+      <label
+        >{{ tr('Display template') }}
+        <textarea
+          spellcheck="false"
+          #code
+          rows="11"
+          maxlength="4096"
+          [value]="source()"
+          [disabled]="busy()"
+          (input)="source.set(code.value); notice.set(''); plugins.error.set('')"
+        ></textarea>
+      </label>
+      @if (!candidate()) {
+        <p role="alert">{{ tr('Invalid template. Check the JSON, keys and allowed values.') }}</p>
+      }
+      <details>
+        <summary>{{ tr('Allowed values') }}</summary>
+        <small>{{ guide() }}</small>
+      </details>
+    } @else {
+      <label
+        >{{ tr('What would you like to change?') }}
+        <textarea
+          class="idea"
+          rows="2"
+          #prompt
+          maxlength="1000"
+          [value]="idea()"
+          [disabled]="busy()"
+          (input)="idea.set(prompt.value)"
+          [placeholder]="
+            plugin()
+              ? tr('Show my records in a grid with a larger title and blue accents.')
+              : tr(
+                  'Group items by status, make checkboxes larger and show quantities before names.'
+                )
+          "
+        ></textarea>
+      </label>
+      <div class="bar">
+        <button (click)="propose()" [disabled]="busy() || !idea().trim() || stale()">
+          {{ plugins.drafting() ? tr('Creating preview…') : tr('Create preview') }}
+        </button>
+        @if (plugins.drafting()) {
+          <button (click)="plugins.cancelDraft()">{{ tr('Stop') }}</button>
+        }
+      </div>
+      <small>{{
+        tr(
+          'The model receives your request and the template{0}. Records and items are excluded.',
+          plugin() ? tr(' with field and action labels') : ''
+        )
+      }}</small>
+    }
+    @if (notice()) {
+      <p role="status">{{ notice() }}</p>
+    }
+    @if (stale()) {
+      <p role="alert">{{ tr('The display changed on another device.') }}</p>
+      <button (click)="begin()" [disabled]="busy()">{{ tr('Reload template') }}</button>
+    }
+    @if (!plugin() && shop.error()) {
+      <p role="alert">{{ shop.error() }}</p>
+    }
+    <div class="bar footer">
+      <button class="quiet" (click)="use(original())" [disabled]="busy()">
+        {{ tr('Restore original') }}
+      </button>
+      <button
+        class="primary"
+        (click)="save()"
+        [disabled]="busy() || !candidate() || !changed() || stale()"
+      >
+        {{ tr('Save display') }}
+      </button>
+    </div>
+  </section>
+}
+<div class="render">
+  @if (open()) {
+    <div class="preview">
+      <strong>{{ tr('Preview') }}</strong> ·
+      {{ !candidate() ? tr('saved display') : empty() ? tr('sample data') : tr('read only') }}
+      <span class="sr-only" role="status">{{ previewSummary() }}</span>
+    </div>
+  }
+  <ng-content />
+</div>

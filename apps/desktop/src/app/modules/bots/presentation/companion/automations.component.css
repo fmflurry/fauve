@@ -1,0 +1,130 @@
+:host {
+  display: block;
+  width: min(100%, 34rem);
+  margin: auto;
+  min-width: 0;
+}
+:host:empty {
+  display: none;
+}
+.notice {
+  width: 100%;
+  text-align: left;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--accent);
+  padding: 0.6rem 1rem;
+}
+.scroll,
+article,
+label,
+form,
+.examples,
+.flow,
+li {
+  display: grid;
+  min-width: 0;
+  gap: 0.55rem;
+}
+.scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+article {
+  padding: 1rem;
+  background: var(--bg);
+  border-radius: var(--slab);
+}
+.top,
+.actions,
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.top {
+  justify-content: space-between;
+}
+.choice {
+  margin-top: 0.7rem;
+  font-weight: 600;
+}
+p {
+  margin: 0;
+  white-space: pre-line;
+}
+small,
+summary {
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+summary {
+  cursor: pointer;
+  padding: 0.4rem 0;
+}
+input,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+  box-sizing: border-box;
+}
+input[type='checkbox'] {
+  width: auto;
+}
+button {
+  min-height: 44px;
+}
+.examples {
+  margin-top: 1rem;
+}
+.examples button {
+  text-align: left;
+}
+.flow {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  gap: 1.65rem;
+}
+li {
+  position: relative;
+  padding: 0.6rem 0.8rem;
+  background: var(--bg-raised);
+  border-radius: var(--slab);
+  gap: 0.15rem;
+}
+li + li:before {
+  content: '↓';
+  position: absolute;
+  left: 1.15rem;
+  top: -1.6rem;
+  color: var(--accent);
+}
+li.current {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+li b,
+.top small {
+  text-transform: capitalize;
+}
+b,
+button[aria-pressed='true'] {
+  color: var(--accent);
+}
+canvas {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+pre {
+  overflow-x: auto;
+  font-size: 0.78rem;
+}

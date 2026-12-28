@@ -1,0 +1,182 @@
+/* What a card needs stays next to the name. The rest is one quiet line below. */
+.head,
+.bar,
+.tools {
+  display: flex;
+  align-items: center;
+}
+
+.head {
+  flex-wrap: wrap;
+  gap: 0.55rem 0.8rem;
+  container-type: inline-size;
+}
+
+.title {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.title h2,
+.title p {
+  margin: 0;
+}
+
+.title h2 {
+  font-size: 1.45rem;
+  font-weight: 620;
+  letter-spacing: -0.015em;
+}
+
+.title h2:focus {
+  outline: none;
+}
+
+.title p {
+  margin-top: 0.1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.acts {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.bar {
+  flex: 1 0 100%;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.tools {
+  flex: none;
+  gap: 0.15rem;
+  margin-left: auto;
+}
+
+.views {
+  display: flex;
+  flex: none;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: var(--pebble);
+  background: var(--groove);
+  box-shadow: var(--groove-edge);
+}
+
+.views button {
+  padding: 0.3rem 0.85rem;
+  border: 0;
+  border-radius: var(--pebble);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.views button:hover {
+  color: var(--text);
+}
+
+.views button.active {
+  background: var(--stone-lit);
+  color: var(--text);
+}
+
+.acts button,
+.tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.tools button,
+.tools .switch {
+  border-color: transparent;
+  background: none;
+  color: color-mix(in srgb, var(--muted) 72%, var(--text));
+  white-space: nowrap;
+}
+
+.tools .switch {
+  margin-right: 0.45rem;
+}
+
+.tools button:hover {
+  background: var(--stone-hover);
+  color: var(--text);
+}
+
+.acts svg,
+.tools svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+fauve-tag-lights {
+  flex: 0 1 auto;
+}
+
+@container (width < 68rem) {
+  .bar {
+    flex-wrap: wrap;
+  }
+
+  fauve-tag-lights {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+
+@media (max-width: 700px) {
+  .title {
+    flex-basis: 0;
+  }
+
+  .title h2 {
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .acts {
+    flex: 1 0 100%;
+  }
+
+  .acts button {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .acts button,
+  .tools button,
+  .tools .switch,
+  .views button {
+    min-height: 2.75rem;
+  }
+
+  /* One line to swipe through, for the cards to begin on the first screen. */
+  .bar {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    margin: 0 calc(-1 * var(--side, 1rem));
+    padding: 0 var(--side, 1rem);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .views {
+    padding: 0;
+  }
+
+  fauve-tag-lights {
+    flex: none;
+    order: 0;
+    overflow: visible;
+  }
+}

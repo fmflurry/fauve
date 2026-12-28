@@ -1,0 +1,162 @@
+.heading,
+.bar {
+  justify-content: space-between;
+}
+.heading {
+  gap: 0.8rem;
+}
+.modes {
+  display: flex;
+  background: var(--groove);
+  padding: 0.25rem;
+  border-radius: var(--pebble);
+  box-shadow: var(--groove-edge);
+}
+.modes button {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  background: none;
+  border: none;
+  color: var(--muted);
+  min-height: 2rem;
+  border-radius: var(--pebble);
+}
+.modes [aria-pressed='true'] {
+  background: var(--stone-lit);
+  box-shadow: var(--bevel);
+  color: var(--text);
+}
+svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[aria-pressed='true'] svg,
+.link {
+  color: var(--accent);
+}
+.link {
+  background: none;
+  border: none;
+  padding: 0.25rem;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.composer {
+  background: var(--metal);
+  box-shadow: var(--bevel);
+  padding: 1.25rem;
+}
+.composer label {
+  font-size: 1.12rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.composer textarea {
+  font: inherit;
+  line-height: 1.5;
+  padding: 0.9rem;
+  min-height: 6.5rem;
+}
+.composer small {
+  font-size: 0.82rem;
+  flex: 1 1 14rem;
+}
+.primary span {
+  margin-left: 0.5rem;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+.examples button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  align-items: center;
+  text-align: left;
+  gap: 0.7rem;
+  padding: 1rem;
+  border-radius: var(--slab);
+}
+.examples svg {
+  color: var(--accent);
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0.45rem;
+  background: color-mix(in srgb, currentColor 11%, transparent);
+  border-radius: 0.62rem 0.52rem 0.6rem 0.54rem;
+}
+.examples button:nth-child(2) svg {
+  color: #b6a3fe;
+}
+.examples button:nth-child(3) svg {
+  color: #60d4ab;
+}
+.examples small {
+  grid-column: 1/-1;
+  color: color-mix(in srgb, var(--muted) 75%, var(--text));
+}
+.examples strong {
+  font-size: 1rem;
+}
+.quote {
+  border-left: 2px solid var(--accent);
+  padding-left: 1rem;
+}
+.field {
+  align-items: end;
+  flex-wrap: nowrap;
+}
+.field label {
+  min-width: 0;
+}
+.field button {
+  padding: 0.45rem 0.8rem;
+}
+@media (max-width: 560px) {
+  .composer {
+    padding: 1rem;
+  }
+  .composer button,
+  .modes {
+    width: 100%;
+  }
+  .modes button {
+    flex: 1;
+    justify-content: center;
+    min-height: 2.6rem;
+  }
+  .examples {
+    grid-template-columns: 1fr;
+  }
+  .examples small {
+    grid-column: 2;
+  }
+  .examples button {
+    gap: 0.2rem 0.75rem;
+    padding: 0.8rem;
+  }
+}
+
+h2:focus {
+  outline: none;
+}
+.restore {
+  justify-self: start;
+}
+.composer textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}

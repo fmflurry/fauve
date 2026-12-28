@@ -1,0 +1,222 @@
+/* The stone itself: its cut, its grain, and the words carved on it. */
+:host {
+  --rock: color-mix(in srgb, var(--bg-raised) 60%, var(--bg));
+  --face: color-mix(in srgb, var(--stone, var(--muted)) 15%, var(--rock));
+  --ink: color-mix(in srgb, var(--text) 70%, #fff);
+  --quiet: color-mix(in srgb, var(--muted) 30%, var(--ink));
+  --cut:
+    inset 0 1px 0 color-mix(in srgb, #fff 13%, transparent),
+    inset 1px 0 0 color-mix(in srgb, #fff 4%, transparent),
+    inset 0 -0.16rem 0.3rem -0.1rem rgb(0 0 0 / 42%);
+  --lift: 0 0.1rem 0.18rem rgb(0 0 0 / 38%), 0 0.75rem 1.1rem -0.8rem rgb(0 0 0 / 75%);
+  --halo: 0 0 0 transparent;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.55rem;
+  align-content: start;
+  width: 100%;
+  padding: 0.85rem 0.9rem 0.8rem;
+  border: 0;
+  border-radius: 1.15rem 0.85rem 1.05rem 0.95rem / 0.95rem 1.1rem 0.9rem 1.1rem;
+  box-shadow: var(--cut), var(--lift), var(--halo);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: grab;
+  isolation: isolate;
+  transition:
+    translate 0.2s var(--ease-soft, ease),
+    box-shadow 0.2s,
+    opacity 0.25s;
+}
+
+/* Under the pointer it stays stone: the page's own hover paints every button flat. */
+:host,
+:host(:hover) {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .9 0 0 0 -.38'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E"),
+    linear-gradient(
+      168deg,
+      color-mix(in srgb, var(--face) 93%, #fff),
+      var(--face) 42%,
+      color-mix(in srgb, var(--face) 82%, #000)
+    );
+}
+
+/* No two stones are cut alike. */
+:host(:nth-child(3n)) {
+  border-radius: 0.9rem 1.15rem 0.9rem 1.1rem / 1.1rem 0.95rem 1.1rem 0.9rem;
+}
+
+:host(:nth-child(4n + 1)) {
+  border-radius: 1rem 1.05rem 1.2rem 0.85rem / 1.15rem 0.9rem 1rem 1rem;
+}
+
+.sigils {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: -0.1rem 0 0.05rem -0.2rem;
+}
+
+.card-title {
+  font-size: 0.95rem;
+  font-weight: 520;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.waits,
+.state,
+.notice,
+.wave,
+.clip {
+  color: var(--quiet);
+  font-size: 0.79rem;
+  line-height: 1.35;
+}
+
+.waits,
+.state.failed {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.state.failed {
+  color: color-mix(in srgb, var(--red) 45%, var(--ink));
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: color-mix(in srgb, var(--warn) 70%, var(--ink));
+}
+
+svg {
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.5rem;
+  min-width: 0;
+}
+
+.foot:empty {
+  display: none;
+}
+
+.foot fauve-golem-portrait {
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: -0.1rem 0 -0.1rem -0.15rem;
+}
+
+.who {
+  display: grid;
+  flex: 1 1 3.5rem;
+  min-width: 0;
+}
+
+.golem {
+  overflow: hidden;
+  color: var(--quiet);
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.work-item {
+  color: color-mix(in srgb, var(--accent) 42%, var(--ink));
+  font-size: 0.79rem;
+}
+
+/* Marks cut in the stone: they only show for what is not ordinary. */
+.priority {
+  color: var(--quiet);
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.priority.high {
+  color: color-mix(in srgb, var(--warn) 70%, var(--ink));
+}
+
+.priority.urgent {
+  color: color-mix(in srgb, var(--red) 38%, var(--ink));
+}
+
+.priority:is(.high, .urgent)::before {
+  content: '';
+  display: inline-block;
+  width: 0.42rem;
+  height: 0.42rem;
+  margin-right: 0.32rem;
+  background: currentColor;
+  rotate: 45deg;
+  vertical-align: 0.04rem;
+}
+
+.tile-files,
+.thumbs,
+.clip {
+  display: flex;
+  align-items: center;
+}
+
+.tile-files {
+  gap: 0.5rem;
+}
+
+.clip {
+  gap: 0.2rem;
+}
+
+.thumbs img {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  background: var(--bg-hover);
+  box-shadow: 0 0 0 2px var(--face);
+  object-fit: cover;
+}
+
+.thumbs img + img {
+  margin-left: -0.7rem;
+}
+
+@media (max-width: 700px) {
+  :host {
+    gap: 0.5rem;
+    padding: 0.9rem 1rem 0.35rem;
+    /* Clear of the lanes that stay at the top of the page. */
+    scroll-margin-top: 5rem;
+  }
+
+  .card-title {
+    font-size: 1.02rem;
+  }
+
+  /* Room for what the page puts at the foot of the stone. */
+  .foot,
+  .foot:empty {
+    display: flex;
+    min-height: 2.75rem;
+    padding-right: var(--acts, 0);
+  }
+}

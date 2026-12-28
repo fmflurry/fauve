@@ -1,0 +1,153 @@
+:host {
+  display: block;
+}
+
+form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  max-width: 44rem;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--slab);
+  background: var(--bg-raised);
+}
+
+.wide,
+.actions {
+  grid-column: 1 / -1;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.field-label {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.field .hint {
+  color: var(--muted);
+  margin-top: 0;
+}
+
+.hint {
+  margin-top: -0.15rem;
+  font-size: 0.76rem;
+  opacity: 0.85;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 0.15rem;
+  width: fit-content;
+  padding: 0.2rem;
+  border-radius: var(--pebble);
+  background: var(--groove);
+  box-shadow: var(--groove-edge);
+}
+
+.segment {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0.35rem 0.8rem;
+  border-radius: 0.85rem 0.72rem 0.8rem 0.75rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.segment.on {
+  background: var(--tab-face);
+  box-shadow: var(--tab-light);
+  font-weight: 600;
+}
+
+.segment:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.segment input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.swatch {
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+}
+
+.swatch[aria-pressed='true'] {
+  border-color: var(--text);
+}
+
+.swatches input[type='color'] {
+  width: 2rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: none;
+}
+
+.golem-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.2rem 0.75rem;
+  max-height: 10rem;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.merge,
+.work-item-states,
+.auto-run,
+.golem-list label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+textarea {
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+@media (max-width: 700px) {
+  form {
+    grid-template-columns: 1fr;
+  }
+}

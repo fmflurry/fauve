@@ -1,0 +1,23 @@
+{
+  "name": "@fauve/cli",
+  "version": "0.228.0",
+  "private": true,
+  "type": "module",
+  "description": "fauve: start a golem run from a script, a git hook, CI, or a keyboard shortcut",
+  "bin": {
+    "fauve": "dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"require('node:fs').chmodSync('dist/bin.js', 0o755)\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.0"
+  }
+}

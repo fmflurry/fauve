@@ -1,0 +1,113 @@
+:host {
+  display: block;
+}
+.browser,
+.vault,
+.meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.head,
+.line {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin: 0;
+  gap: 0.4rem;
+  align-items: center;
+}
+.head {
+  justify-content: space-between;
+  font-weight: 600;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-weight: 400;
+}
+.page {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+}
+.thumb {
+  flex: none;
+  width: min(12rem, 40%);
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.none {
+  display: grid;
+  place-items: center;
+  padding: 0.4rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: center;
+}
+.meta {
+  gap: 0.2rem;
+  min-width: 0;
+}
+.url,
+.note,
+.only {
+  color: var(--muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.line > input,
+.line > select {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+input,
+select {
+  font: inherit;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.4rem 0.6rem;
+}
+input,
+select {
+  background: var(--bg-input);
+}
+button:disabled,
+input:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.icon {
+  min-width: 2.4rem;
+}
+.vault {
+  padding: 0.6rem;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+.legend {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.masked {
+  letter-spacing: 0.12em;
+}
+.bad {
+  margin: 0;
+  color: var(--red);
+  font-size: 0.85rem;
+}
+@container (max-width: 26rem) {
+  .page {
+    flex-direction: column;
+  }
+  .thumb {
+    width: 100%;
+  }
+}

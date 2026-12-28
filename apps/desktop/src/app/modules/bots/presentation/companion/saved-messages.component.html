@@ -1,0 +1,131 @@
+<fauve-sheet-dialog
+  [heading]="starting() ? tr('Create a thread') : tr('Saved messages')"
+  (closed)="marks.dialog.set(null)"
+>
+  @if (starting(); as selection) {
+    <form (submit)="create($event)">
+      <blockquote>{{ selection.preview }}</blockquote>
+      <p>
+        {{
+          tr(
+            'Start a separate thread with {0} from this message. The original stays in your chat and saved messages.',
+            name()
+          )
+        }}
+      </p>
+      <label>
+        {{ tr('Thread name') }}
+        <input
+          #field
+          [value]="title()"
+          required
+          [maxLength]="max"
+          (input)="title.set(field.value)"
+        />
+      </label>
+      @if (thread.failure()) {
+        <p role="alert">{{ thread.failure() }}</p>
+      }
+      <div class="actions">
+        <button type="button" [disabled]="thread.busy()" (click)="marks.dialog.set('list')">
+          {{ tr('Back') }}
+        </button>
+        <button
+          type="submit"
+          class="primary"
+          [disabled]="!title().trim() || thread.busy() || marks.saving()"
+        >
+          {{ tr('Create a thread') }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    @if (marks.saved().length || query()) {
+      <input
+        #search
+        type="search"
+        [placeholder]="tr('Search saved messages')"
+        [attr.aria-label]="tr('Search saved messages')"
+        [value]="query()"
+        (input)="query.set(search.value)"
+      />
+    }
+    @if (marks.error()) {
+      <p role="alert">
+        {{ marks.error() }} <button type="button" (click)="marks.load()">{{ tr('Retry') }}</button>
+      </p>
+    } @else if (removed(); as id) {
+      @if (!marks.byId().get(id)?.savedAt) {
+        <div class="actions" role="status">
+          <span>{{ tr('Bookmark removed') }}</span>
+          <button type="button" [disabled]="marks.saving()" (click)="undo(id)">
+            {{ tr('Undo') }}
+          </button>
+        </div>
+      }
+    }
+    <div class="scroll">
+      @for (item of list(); track item.message.id) {
+        <article>
+          <button
+            type="button"
+            class="source"
+            [title]="tr('Go to message')"
+            (click)="marks.jump(item.message)"
+          >
+            <span class="byline">
+              <strong>{{ item.message.role === 'user' ? tr('You') : name() }}</strong>
+              <time [attr.datetime]="item.message.createdAt">{{ item.time }}</time>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+            </span>
+            <span>{{ item.text }}</span>
+          </button>
+          <div class="actions">
+            <button
+              type="button"
+              class="thread"
+              [disabled]="marks.saving()"
+              (click)="marks.thread(item.message)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 5h16v12h-9l-5 4v-4H4zM8 9h8m-8 4h5" />
+              </svg>
+              <span>{{
+                item.thread ? tr('Open thread · {0}', item.thread.title) : tr('Create a thread')
+              }}</span>
+            </button>
+            <button
+              type="button"
+              class="remove"
+              [title]="tr('Remove bookmark')"
+              [attr.aria-label]="tr('Remove bookmark')"
+              [disabled]="marks.saving()"
+              (click)="remove(item.message.id)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 4h12v17l-6-4-6 4zM10 10h4" />
+              </svg>
+            </button>
+          </div>
+        </article>
+      } @empty {
+        @if (marks.loading()) {
+          <p class="empty" role="status">{{ tr('Loading messages…') }}</p>
+        } @else if (!marks.error()) {
+          <div class="empty">
+            {{
+              query()
+                ? tr('No matching messages.')
+                : tr('Use the bookmark beside a message to find it here later.')
+            }}
+            @if (marks.search) {
+              <button type="button" (click)="marks.searchAll(query())">
+                {{ tr('Search everything') }}
+              </button>
+            }
+          </div>
+        }
+      }
+    </div>
+  }
+</fauve-sheet-dialog>

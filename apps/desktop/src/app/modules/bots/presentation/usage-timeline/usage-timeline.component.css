@@ -1,0 +1,138 @@
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.switch button {
+  padding: 0.13rem 0.55rem;
+  font-size: 0.76rem;
+}
+.key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 0.6rem 0 1.4rem;
+  gap: 0.5rem;
+}
+.earlier {
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-size: 0.77rem;
+  background: none;
+}
+@media (pointer: coarse) {
+  .earlier {
+    min-height: 44px;
+  }
+}
+.earlier:hover {
+  text-decoration: underline;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.legend b {
+  margin-left: 0.3rem;
+  color: var(--text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.swatch {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.35rem;
+  border-radius: 2px;
+}
+.plot {
+  position: relative;
+  padding: 0 0 1.3rem 2.6rem;
+}
+.grid {
+  position: absolute;
+  inset: 0 0 1.3rem 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+.grid span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 0;
+  font-variant-numeric: tabular-nums;
+}
+.grid span::after {
+  content: '';
+  flex: 1;
+  border-top: 1px dashed var(--line);
+}
+.bars {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 10.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bars li {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 3.8rem;
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  border-radius: 3px 3px 0 0;
+}
+.bars li:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.seg {
+  min-height: 1px;
+  width: max(80%, calc(100% - 8px));
+}
+.seg:last-child {
+  border-radius: 3px 3px 0 0;
+}
+.ticks {
+  position: absolute;
+  left: 2.6rem;
+  right: 0;
+  bottom: 0;
+  height: 1.1rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.ticks.dense span:first-child {
+  transform: none;
+}
+.ticks.dense span:last-child {
+  transform: translateX(-100%);
+}
+@container (max-width: 44rem) {
+  .ticks .minor {
+    display: none;
+  }
+}

@@ -1,0 +1,211 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+h3 {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+}
+
+.back {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.62rem 0.52rem 0.6rem 0.54rem;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.back:hover,
+.back:focus-visible {
+  background: var(--stone-hover);
+}
+
+.back svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards > li,
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 0.88rem;
+}
+
+.cards > li.empty {
+  color: var(--muted);
+}
+
+p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.quiet {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.learned-by {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.learned-by fauve-bot-avatar {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.routine-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.routine-head h3 {
+  margin: 0;
+}
+
+.tag {
+  padding: 0.05rem 0.4rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.global-tag {
+  align-self: flex-start;
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.run {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.55rem;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.run-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tag[data-result='failed'] {
+  color: var(--red);
+  border-color: var(--red-deep);
+}
+
+.tag[data-signed='true'] {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.hook-secret {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.hook-secret-lead {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.hook-secret-value {
+  flex: 1;
+  min-width: 0;
+  padding: 0.3rem 0.45rem;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  border-radius: 0.4rem;
+  background: rgba(0, 0, 0, 0.25);
+  user-select: all;
+}
+
+.tag[data-result='kept'] {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.run-output {
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.runs-log summary {
+  color: var(--muted);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.run-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.routine-what {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.routine-prompt {
+  margin: 0;
+  padding: 0.45rem 0.55rem;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+}

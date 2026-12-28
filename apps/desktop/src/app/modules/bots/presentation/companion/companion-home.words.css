@@ -1,0 +1,279 @@
+.words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  text-align: center;
+  font-family: var(--voice);
+}
+
+.words p,
+.intro p,
+h1 {
+  margin: 0;
+}
+
+h1 {
+  font-family: var(--voice);
+  font-size: clamp(1.7rem, 1.1rem + 2.3vw, 2.9rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.line,
+.status {
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.status {
+  color: color-mix(in srgb, var(--glow) 72%, var(--text));
+}
+
+.asked {
+  max-width: 34rem;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.95rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reply {
+  max-width: 40rem;
+  font-size: clamp(1.25rem, 1rem + 0.9vw, 1.7rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.32;
+  text-wrap: pretty;
+}
+
+.reply.long {
+  font-size: 1.12rem;
+  line-height: 1.45;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  pointer-events: auto;
+}
+
+.quiet {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: var(--pebble);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.quiet:hover {
+  border-color: var(--glass-edge);
+  background: var(--glass);
+  color: var(--text);
+}
+
+.rolled {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(100%, 26rem);
+  padding: 0.5rem 1rem 0.5rem 0.75rem;
+  border-color: var(--glass-edge);
+  background: var(--glass);
+  color: var(--muted);
+  font-size: 0.9rem;
+  pointer-events: auto;
+}
+
+.rolled:hover {
+  background: var(--stone-lit);
+  color: var(--text);
+}
+
+.rolled svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.peek {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+/* The composer above stays where it is. */
+.ideas.away {
+  visibility: hidden;
+}
+
+.ideas button {
+  padding: 0.45rem 0.85rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.ideas button:hover {
+  background: var(--stone-lit);
+  color: var(--text);
+}
+
+.intro {
+  position: absolute;
+  inset: auto 0 9vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 0 1.5rem;
+  text-align: center;
+  animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.intro p {
+  max-width: 35rem;
+  color: var(--muted);
+  font-size: 1.05rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.intro .primary {
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+}
+
+.waking {
+  bottom: 14vh;
+  animation-delay: 1.2s;
+}
+
+:host(.talking) .words {
+  padding: 0 1.5rem 9vh;
+}
+
+:host(.phone) .words {
+  padding-inline: 1.2rem;
+}
+
+@media (max-height: 610px) {
+  :host(.phone) .delivered h1 {
+    font-size: 1.4rem;
+  }
+}
+
+:host(.phone) .ideas {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  padding: 0 1rem 0.8rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+:host(.phone) .ideas button {
+  flex: none;
+  min-height: 40px;
+}
+
+:host(.phone.talking) {
+  --golem-row: max(calc(env(safe-area-inset-top) + 4.8rem), 18%);
+}
+
+:host(.phone.talking) .words {
+  justify-content: flex-end;
+  padding: 0 1rem 0.2rem;
+  font-size: 0.85rem;
+}
+
+/* One line, so it stays between the bar and the conversation over the keyboard. */
+:host(.phone.talking) .status {
+  max-width: 100%;
+  overflow: hidden;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.2rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro {
+    animation: none;
+  }
+}
+
+.asker {
+  margin: 0 0 0.3rem 0.2rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* What goes on, one touch away. */
+.deeds {
+  display: grid;
+  gap: 0.45rem;
+  width: min(100%, 24rem);
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: auto;
+}
+
+.deeds button {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.4rem 1rem 0.4rem 0.5rem;
+  border-color: var(--glass-edge);
+  border-radius: 1.2rem;
+  background: var(--glass);
+  text-align: left;
+}
+
+.deeds button:hover {
+  background: var(--stone-lit);
+}
+
+.deeds span {
+  display: grid;
+  min-width: 0;
+}
+
+.deeds :is(strong, small) {
+  overflow: hidden;
+  font-size: 0.92rem;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deeds small {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}

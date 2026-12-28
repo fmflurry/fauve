@@ -1,0 +1,160 @@
+@let p = plugin();
+@let t = template();
+@if (!demo()) {
+  <h2>{{ p.manifest.name }}</h2>
+  @if (t.showDescription) {
+    <p>{{ p.manifest.description }}</p>
+  }
+}
+@if (p.manifest.calendar) {
+  <fauve-plugin-calendar
+    [plugin]="p"
+    [preview]="readonlyMode()"
+    (dayChange)="calendarDay.set($event)"
+  />
+  <div class="bar">
+    <h3>{{ tr('Local records{0}', calendarDay() ? ' · ' + calendarDay() : '') }}</h3>
+    @if (calendarDay()) {
+      <button (click)="calendarDay.set('')">{{ tr('All dates') }}</button>
+    }
+  </div>
+}
+@if (draft(); as edit) {
+  <form class="plugin-stone" #editor (submit)="$event.preventDefault(); save()">
+    <strong>{{ edit.id ? tr('Edit record') : tr('New record') }}</strong>
+    @for (f of fields(); track f.key) {
+      @if (f.type === 'checkbox') {
+        <label class="check"
+          ><input
+            type="checkbox"
+            #box
+            [checked]="edit.values[f.key] === true"
+            (change)="set(f.key, box.checked)"
+          />{{ f.label }}</label
+        >
+      } @else if (f.type === 'multiline') {
+        <label
+          >{{ f.label }}
+          <textarea
+            rows="5"
+            [required]="!f.optional"
+            #area
+            [value]="edit.values[f.key] ?? ''"
+            (input)="set(f.key, area.value)"
+            [attr.aria-describedby]="'hint-' + f.key"
+          ></textarea>
+        </label>
+        <small [id]="'hint-' + f.key">{{
+          tr(
+            '{0}{1}{2} / 8,000 characters · 128 lines maximum',
+            f.optional ? tr('Optional · ') : '',
+            t.formats?.[f.key] === 'steps'
+              ? tr('One step per line · ')
+              : t.formats?.[f.key] === 'bullets'
+                ? tr('One item per line · ')
+                : '',
+            area.value.length
+          )
+        }}</small>
+      } @else {
+        <label
+          >{{ f.label
+          }}<input
+            [required]="!f.optional"
+            [type]="f.type"
+            step="any"
+            #field
+            [value]="edit.values[f.key] ?? ''"
+            (input)="
+              set(f.key, f.type === 'number' && field.value ? field.valueAsNumber : field.value)
+            "
+        /></label>
+      }
+    }
+    @if (plugins.error(); as issue) {
+      <p role="alert">{{ issue }}</p>
+    }
+    <div class="bar">
+      <button class="primary" [disabled]="plugins.busy()">{{ tr('Save') }}</button>
+      <button type="button" (click)="draft.set(null)">{{ tr('Undo') }}</button>
+    </div>
+  </form>
+} @else if (!readonlyMode()) {
+  <div class="bar">
+    <button class="primary" (click)="begin()">{{ tr('+ New record') }}</button>
+    <small>{{ p.rows.length }} / 100</small>
+  </div>
+}
+@if (t.filterBy; as key) {
+  <label class="filter"
+    >{{ filterLabel() }}
+    <select #filter [value]="category()" (change)="category.set(filter.value)">
+      <option value="">{{ tr('Show all') }}</option>
+      @for (label of categories(); track label) {
+        <option [value]="label">{{ label }}</option>
+      }
+    </select>
+  </label>
+}
+@if (requestedRow() && selected() && !active()) {
+  <p role="status">{{ tr('This record is no longer available.') }}</p>
+}
+<div class="rows" [attr.data-layout]="t.layout">
+  @for (row of visible(); track row.id) {
+    <article [class.plugin-stone]="t.layout !== 'list'">
+      @if (t.summary) {
+        <button class="open" aria-haspopup="dialog" (click)="selected.set(row.id)">
+          <strong>{{ display(row.values[title().key]) }}</strong
+          ><span aria-hidden="true">↗</span>
+        </button>
+      } @else if (title().type !== 'multiline' && !title().optional && !t.formats?.[title().key]) {
+        <strong>{{ display(row.values[title().key]) }}</strong>
+      }
+      <fauve-plugin-record [fields]="summaryFields()" [values]="row.values" [formats]="t.formats" />
+      @if (deleteId() === row.id && !readonlyMode()) {
+        <div class="bar">
+          {{ tr('Delete this record?') }}
+          <button class="danger" [disabled]="plugins.busy()" (click)="remove(row.id)">
+            {{ tr('Confirm') }}
+          </button>
+          <button (click)="deleteId.set('')">{{ tr('Undo') }}</button>
+        </div>
+      } @else if (actions().length || !readonlyMode()) {
+        <div class="bar">
+          @for (action of actions(); track action.key) {
+            <button
+              [disabled]="plugins.busy() || (!!preview() && !demo())"
+              (click)="run(row.id, action)"
+            >
+              {{ action.label }}
+            </button>
+          }
+          @if (!readonlyMode()) {
+            <button (click)="begin(row)">{{ tr('Edit') }}</button>
+            <button (click)="deleteId.set(row.id)">{{ tr('Delete') }}</button>
+          }
+        </div>
+      }
+    </article>
+  } @empty {
+    <p>{{ tr('Records added here or by your golems will appear in this list.') }}</p>
+  }
+</div>
+<dialog
+  #detail
+  [attr.aria-label]="active() ? display(active()!.values[title().key]) : null"
+  (close)="selected.set('')"
+>
+  @if (active(); as item) {
+    <header>
+      <h2>{{ display(item.values[title().key]) }}</h2>
+      <div class="bar">
+        @if (!readonlyMode()) {
+          <button class="primary" (click)="begin(item)">{{ tr('Edit') }}</button>
+        }
+        <button (click)="detail.close()">{{ tr('Close') }}</button>
+      </div>
+    </header>
+    <fauve-plugin-record [fields]="detailFields()" [values]="item.values" [formats]="t.formats" />
+  }
+</dialog>

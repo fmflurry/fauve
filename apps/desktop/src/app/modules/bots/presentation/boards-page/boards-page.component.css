@@ -1,0 +1,264 @@
+:host {
+  display: block;
+  height: var(--workspace-height, 100dvh);
+  color: var(--text);
+  background: var(--bg);
+}
+
+.page {
+  display: grid;
+  position: relative;
+  grid-template-columns: 272px minmax(0, 1fr);
+  height: 100%;
+}
+
+.boards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  position: relative;
+  padding: 1rem 0.8rem 3.2rem;
+  border-right: 1px solid var(--line);
+  background: var(--bg-sidebar);
+  overflow-y: auto;
+}
+
+.back {
+  align-self: flex-start;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.back:hover,
+.to-constellation:hover {
+  color: var(--text);
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+ul {
+  display: grid;
+  gap: 0.2rem;
+}
+
+ul a {
+  position: relative;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.85rem 0.72rem 0.8rem 0.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+ul a:hover,
+ul a[aria-current='page'] {
+  background: var(--stone-hover);
+}
+
+ul a[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset: 0.55rem auto 0.55rem 0;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count,
+.quiet {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.new {
+  flex-direction: row;
+  gap: 0.4rem;
+}
+
+.new input {
+  flex: 1;
+  min-width: 0;
+}
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+  padding: 1rem;
+  overflow: hidden;
+}
+
+.notes {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--bg-raised);
+}
+
+.notes-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.7rem;
+}
+
+.notes-head h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.pages {
+  display: flex;
+  gap: 0.6rem;
+  padding-bottom: 0.2rem;
+  overflow-x: auto;
+}
+
+.page-tile {
+  display: grid;
+  flex: 0 0 9.5rem;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.page-button {
+  display: block;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.62rem 0.52rem 0.6rem 0.54rem;
+  background: #fff;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.page-button:hover,
+.page-button:focus-visible {
+  border-color: var(--accent);
+}
+
+.page-button img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.page-name {
+  overflow: hidden;
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-where {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.74rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-tile .link {
+  justify-self: start;
+}
+
+.notes .fold,
+.notes .link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.notes .fold {
+  color: var(--muted);
+}
+
+.notes .fold:hover,
+.notes .link:hover {
+  text-decoration: underline;
+}
+
+.notes .quiet {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.5rem 0.5rem 0.5rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--red) 35%, transparent);
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+  color: var(--red);
+  font-size: 0.88rem;
+}
+
+.merge-status {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  display: grid;
+  place-items: center;
+  background: #0006;
+}
+
+.merge-status span {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: var(--bg-raised);
+}
+
+.merge-status span::before {
+  content: '';
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .merge-status span::before {
+    animation: none;
+  }
+}
+
+fauve-confirm-dialog fauve-board-pull-requests {
+  display: block;
+  margin-top: 0.65rem;
+}

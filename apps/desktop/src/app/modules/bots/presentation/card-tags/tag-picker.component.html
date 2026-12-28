@@ -1,0 +1,42 @@
+<div class="dark" aria-hidden="true" (mousedown)="$event.preventDefault()" (click)="close()">
+  @if (lit(); as box) {
+    <div
+      class="lit"
+      [style.left.px]="box.left"
+      [style.top.px]="box.top"
+      [style.width.px]="box.right - box.left"
+      [style.height.px]="box.bottom - box.top"
+    ></div>
+  }
+</div>
+<div
+  #panel
+  class="picker"
+  role="dialog"
+  tabindex="-1"
+  aria-modal="true"
+  [class.shown]="shown()"
+  [class.placed]="place() !== null"
+  [attr.aria-labelledby]="id"
+  [style.--floor.px]="floor()"
+  [style.left.px]="place()?.left"
+  [style.top.px]="place()?.top"
+  (keydown.escape)="onEscape($event)"
+  (keydown)="trap($event)"
+>
+  <header>
+    <h2 [id]="id" [title]="card().title">
+      <span class="sr-only">{{ tr('Tags of') }} </span>{{ card().title }}
+    </h2>
+    <button type="button" class="done" (click)="done()">Done</button>
+  </header>
+  <fauve-tag-tray
+    [tags]="card().tags"
+    [onBoard]="onBoard()"
+    [explained]="!phone()"
+    (changed)="onChanged($event)"
+  />
+  @if (problem(); as text) {
+    <p class="problem" role="alert">{{ text }}</p>
+  }
+</div>

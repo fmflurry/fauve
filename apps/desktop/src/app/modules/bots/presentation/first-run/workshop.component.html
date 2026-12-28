@@ -1,0 +1,209 @@
+<svg
+  viewBox="0 0 340 300"
+  fill="none"
+  stroke="#15151b"
+  stroke-width="4"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  focusable="false"
+>
+  <defs>
+    <linearGradient id="iron" x2=".28" y2="1">
+      <stop stop-color="#bec4c5" />
+      <stop offset=".23" stop-color="#828892" />
+      <stop offset=".67" stop-color="#535763" />
+      <stop offset="1" stop-color="#30303c" />
+    </linearGradient>
+    <linearGradient id="rim" x2=".6" y2="1">
+      <stop stop-color="#fdfff6" />
+      <stop offset=".21" stop-color="#a1a7ad" />
+      <stop offset=".47" stop-color="#464954" />
+      <stop offset=".8" stop-color="#888d98" />
+      <stop offset="1" stop-color="#373741" />
+    </linearGradient>
+    <linearGradient id="bronze" x2=".16" y2="1">
+      <stop stop-color="#ffe2a3" />
+      <stop offset=".27" stop-color="#ffae56" />
+      <stop offset=".63" stop-color="#d47935" />
+      <stop offset="1" stop-color="#794124" />
+    </linearGradient>
+    <linearGradient id="cavity" x2=".35" y2="1">
+      <stop stop-color="#111217" />
+      <stop offset=".65" stop-color="#252735" />
+      <stop offset="1" stop-color="#68472d" />
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="currentColor" stop-opacity=".85" />
+      <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+    </radialGradient>
+    <path id="flash" d="M0-12 3-3 10 0 3 3 0 12-3 3-10 0-3-3Z" stroke="none" fill="#ffbf78" />
+    <g id="bolt">
+      <circle r="6" fill="url(#rim)" stroke-width="2" />
+      <path d="M-2 2 2-2" stroke-width="2" />
+    </g>
+    <g id="footing">
+      <path d="M-18-17H18L24 0 18 5H-18L-24 0Z" fill="url(#iron)" />
+      <path d="M-16-3H16" stroke="#db8e48" />
+    </g>
+  </defs>
+  <ellipse cx="170" cy="271" rx="131" ry="12" fill="#0c0c11" opacity=".58" stroke="none" />
+  @if (scene() !== 'core') {
+    <use href="#footing" x="90" y="264" />
+    <use href="#footing" x="240" y="264" />
+    <path d="M55 60 95 33H267Q279 33 279 46V216Q279 228 269 234L245 251 64 246Z" fill="#353640" />
+    <path d="M55 60 91 33H267L235 59Z" fill="url(#iron)" />
+    <path d="M78 54 99 40H237L219 53" stroke="#d3d5ce" stroke-width="3" />
+    <path d="M246 68 279 43V70L246 94ZM247 218 279 195V221L245 246Z" fill="url(#bronze)" />
+    <path d="M259 108 269 101M259 119 269 112M259 130 269 123" stroke-width="5" />
+    <rect x="49" y="55" width="205" height="199" rx="21" fill="url(#iron)" />
+    <rect x="63" y="68" width="178" height="172" rx="13" fill="url(#cavity)" />
+    <path d="M82 88H220V218H82Z" stroke="#55545d" stroke-width="3" />
+    <path d="M93 105H211M93 113H211" stroke="#fbb35f" stroke-width="3" opacity=".4" />
+    <path d="M144 92H197" stroke="#ffce88" stroke-width="5" />
+    <circle
+      cx="185"
+      cy="118"
+      r="66"
+      fill="url(#halo)"
+      color="#ff9e38"
+      stroke="none"
+      opacity=".46"
+    />
+    <path d="M75 143V119L116 119 128 129H217V217H75Z" fill="#b66830" />
+    @for (version of [revision()]; track version) {
+      <g class="papers">
+        <g transform="rotate(8 190 168)">
+          <rect x="119" y="103" width="92" height="103" rx="4" fill="#bfac8a" />
+          <path d="M139 119H198" stroke="#8c7157" />
+        </g>
+        <g transform="rotate(-5 171 170)">
+          <path d="M130 108H187L207 127V212H130Z" fill="#f3e6bf" stroke-width="3" />
+          <path
+            d="M187 108V127H207M144 132H174M144 143H194M144 153H180"
+            stroke="#96754d"
+            stroke-width="3"
+          />
+        </g>
+      </g>
+    }
+    <path d="M90 164H160L170 154H226L219 215H89Z" fill="url(#bronze)" />
+    <path d="M181 164H217" stroke="#ffe0a0" stroke-width="3" />
+    <rect x="177" y="178" width="29" height="14" rx="3" fill="#ffe5ab" stroke-width="3" />
+    <path d="M69 219H235" stroke="#b17447" stroke-width="6" />
+    <g class="door">
+      <rect x="62" y="66" width="180" height="176" rx="14" fill="url(#iron)" stroke-width="6" />
+      <rect x="70" y="74" width="163" height="159" rx="9" stroke="#bbbdb7" stroke-width="2" />
+      <path
+        d="M78 118V90L90 82H115M190 82H214L226 94V113M78 193V214L90 226H115M190 226H214L226 214V193"
+        stroke="#343540"
+        stroke-width="6"
+      />
+      <path
+        d="M81 112V92L92 85H110M196 85H212L223 95V110M81 195V212L92 223H110M195 223H212L223 212V195"
+        stroke="#ffad54"
+        stroke-width="3"
+      />
+      <use href="#bolt" x="94" y="98" />
+      <use href="#bolt" x="210" y="98" />
+      <use href="#bolt" x="94" y="210" />
+      <use href="#bolt" x="210" y="210" />
+      <circle cx="151" cy="154" r="57" fill="#25252e" />
+      <circle
+        cx="151"
+        cy="154"
+        r="50"
+        stroke="url(#bronze)"
+        stroke-width="9"
+        stroke-dasharray="9 3"
+      />
+      <circle cx="151" cy="154" r="40" fill="url(#cavity)" />
+      <g class="wheel">
+        @for (angle of [0, 120, 240]; track angle) {
+          <g [attr.transform]="'rotate(' + angle + ' 151 154)'">
+            <path d="M151 154V119" stroke-width="16" />
+            <path d="M151 154V119" stroke="url(#rim)" stroke-width="10" />
+            <rect
+              x="142"
+              y="116"
+              width="18"
+              height="14"
+              rx="5"
+              fill="url(#bronze)"
+              stroke-width="3"
+            />
+          </g>
+        }
+      </g>
+      <circle cx="151" cy="154" r="23" fill="url(#bronze)" />
+      <circle cx="151" cy="154" r="16" fill="#30323b" stroke-width="2" />
+      <path class="lock" d="M151 143 160 154 151 165 142 154Z" fill="#ffb559" stroke-width="2" />
+    </g>
+    @for (y of [84, 192]; track y) {
+      <rect x="43" [attr.y]="y" width="25" height="35" rx="7" fill="url(#bronze)" />
+      <path [attr.d]="'M47 ' + (y + 11) + 'h17m-17 13h17'" stroke-width="3" />
+    }
+    <use href="#flash" x="299" y="78" />
+    <use href="#flash" x="39" y="35" opacity=".65" />
+  } @else {
+    <path d="M91 153Q21 181 59 237H100M249 153Q319 181 281 237H240" stroke-width="17" />
+    <path
+      d="M91 153Q21 181 59 237H100M249 153Q319 181 281 237H240"
+      stroke="url(#bronze)"
+      stroke-width="10"
+    />
+    <circle
+      cx="170"
+      cy="130"
+      r="115"
+      stroke="#dc985a"
+      opacity=".42"
+      stroke-width="1.5"
+      stroke-dasharray="2 7"
+    />
+    <circle cx="170" cy="130" r="99" fill="url(#iron)" stroke-width="6" />
+    <circle cx="170" cy="130" r="91" fill="url(#bronze)" />
+    <circle cx="170" cy="130" r="81" fill="url(#cavity)" />
+    <circle cx="170" cy="130" r="72" stroke="#474952" stroke-width="7" stroke-dasharray="10 5" />
+    <circle
+      class="charge"
+      cx="170"
+      cy="130"
+      r="72"
+      stroke="currentColor"
+      stroke-width="5"
+      stroke-dasharray="10 5"
+    />
+    @for (angle of [0, 45, 90, 135, 180, 225, 270, 315]; track angle) {
+      <g [attr.transform]="'rotate(' + angle + ' 170 130)'">
+        <path d="M150 31 159 22H181L190 31 184 56 156 56Z" fill="url(#iron)" />
+        <use href="#bolt" x="170" y="39" />
+      </g>
+    }
+    <g class="gem" stroke="none">
+      <circle class="radiance" cx="170" cy="130" r="109" fill="url(#halo)" />
+      <path d="M170 63 222 130 170 197 118 130Z" fill="#13141a" />
+      <path d="M170 70 216 130 170 190 124 130Z" fill="currentColor" />
+      <path d="M124 130 170 70 151 130 170 190Z" fill="#fff" opacity=".38" />
+      <path d="M216 130 170 190 189 130 170 70Z" fill="#240e08" opacity=".35" />
+      <path d="M124 130H216L170 190Z" fill="#37151a" opacity=".23" />
+      <path d="M170 70 189 130 170 190 151 130Z" fill="#fff" opacity=".25" />
+      <path d="M170 99 185 130 170 161 155 130Z" fill="#fff" opacity=".86" />
+      <path d="M133 126 168 81" stroke="#fff9cd" stroke-width="3" />
+    </g>
+    <path d="M92 235 116 204H224L248 235Z" fill="url(#iron)" />
+    <rect x="71" y="232" width="198" height="35" rx="12" fill="#30313b" />
+    <path d="M71 244 94 222H246L269 244 258 253H82Z" fill="url(#iron)" />
+    <path d="M103 230H237" stroke="#b6b9b7" stroke-width="3" />
+    <path d="M82 243H102M238 243H258" stroke="#ffac59" stroke-width="6" />
+    <rect x="115" y="236" width="110" height="24" rx="8" fill="#202128" />
+    <path
+      class="meter"
+      d="M127 248H213"
+      stroke="currentColor"
+      stroke-width="8"
+      stroke-dasharray="2 12"
+    />
+    <use href="#flash" x="43" y="111" />
+    <use href="#flash" x="286" y="58" />
+  }
+</svg>

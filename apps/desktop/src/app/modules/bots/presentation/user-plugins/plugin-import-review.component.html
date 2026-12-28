@@ -1,0 +1,32 @@
+@let check = report();
+@if (check.ok) {
+  <details [open]="expanded()">
+    <summary>
+      {{
+        tr(
+          'Pre-installation checks · {0}',
+          check.tested === 0
+            ? tr('no actions')
+            : check.tested === 1
+              ? tr('1 action tested')
+              : tr('{0} actions tested', check.tested)
+        )
+      }}
+    </summary>
+    <p>
+      {{
+        tr(
+          'Valid format. No suspicious text detected. These checks do not verify the author’s identity.'
+        )
+      }}
+    </p>
+    @if (check.tested) {
+      <strong>{{ tr('Effects tested on a sample record') }}</strong>
+      @for (a of check.manifest.actions; track a.key) {
+        <p>« {{ a.label }} » · {{ effect(a) }}</p>
+      }
+    }
+  </details>
+} @else {
+  <p role="alert">{{ check.reason }}</p>
+}

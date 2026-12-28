@@ -1,0 +1,229 @@
+@if (shop.list(); as list) {
+  @let card = mode() === 'card';
+  @let store = mode() === 'store';
+  @let t = template();
+  @let total = items().length;
+  @let left = total - count();
+  <section
+    [attr.data-density]="t.density"
+    [class.large]="t.textSize === 'large'"
+    [class.big-check]="t.largeCheckboxes"
+    [class.compact]="card"
+    [class.store]="store"
+    [class.list]="mode() === 'list'"
+    [attr.aria-label]="tr('Shopping List')"
+  >
+    @if (!card) {
+      <h2 class="sr-only">{{ tr('Shopping List') }}</h2>
+    }
+    @if (mode() === 'list') {
+      <fauve-shopping-lists>
+        <small class="tally" aria-live="polite">
+          <span aria-hidden="true">{{ count() }} / {{ total }}</span>
+          <span class="sr-only">{{ tr('{0} of {1} in cart', count(), total) }}</span>
+        </small>
+      </fauve-shopping-lists>
+    } @else {
+      <div class="top">
+        @if (store) {
+          <strong>{{
+            !total
+              ? tr('In store')
+              : !left
+                ? tr('You have everything!')
+                : left === 1
+                  ? tr('1 item left')
+                  : tr('{0} items left', left)
+          }}</strong>
+          <span>{{ count() }} / {{ total }}</span>
+        } @else {
+          <span class="basket" aria-hidden="true">🧺</span>
+          <div>
+            <strong>{{ tr('Shopping List · {0}', list.name) }}</strong>
+            <small aria-live="polite">{{ tr('{0} of {1} in cart', count(), total) }}</small>
+          </div>
+          <button
+            type="button"
+            class="icon"
+            [attr.aria-label]="tr('Open Shopping List')"
+            (click)="shop.view.set('list')"
+          >
+            ↗
+          </button>
+        }
+      </div>
+    }
+    @if (t.progress) {
+      <div class="track"><div [style.width.%]="total ? (100 * count()) / total : 0"></div></div>
+    }
+    @if (!card) {
+      <form class="add" (submit)="add($event)">
+        <input
+          [attr.aria-label]="tr('Add an item')"
+          [placeholder]="tr('Add an item…')"
+          [value]="draft()"
+          [disabled]="shop.pending().includes('add')"
+          (input)="draft.set($any($event.target).value)"
+          autocomplete="off"
+          maxlength="1000"
+        />
+        <button
+          type="submit"
+          class="primary"
+          [attr.aria-label]="tr('Add')"
+          [disabled]="!draft().trim() || shop.pending().includes('add')"
+        >
+          +
+        </button>
+      </form>
+    }
+    @if (!card && shop.pending().includes('add')) {
+      <small role="status">{{ tr('Adding…') }}</small>
+    }
+    @if (!total) {
+      <div class="empty">
+        <strong>{{ tr('What do you need?') }}</strong
+        ><small>{{
+          tr('Type “Shopping list: milk, 6 eggs and bread” in a private golem chat.')
+        }}</small>
+      </div>
+    }
+    @for (group of groups(); track group[0]) {
+      @if (group[0]) {
+        <h4>{{ group[0] }}</h4>
+      }
+      <div class="items" [attr.data-layout]="t.layout">
+        @for (item of group[1]; track item.id) {
+          @let edit = editing();
+          @if (edit && edit.id === item.id && !store && !card) {
+            <form class="edit" (submit)="save($event)">
+              <input
+                [attr.aria-label]="tr('Edit item')"
+                maxlength="120"
+                [value]="edit.label"
+                (input)="
+                  editing.set({
+                    ...edit,
+                    label: $any($event.target).value,
+                  })
+                "
+              />
+              <select
+                [attr.aria-label]="tr('Item aisle')"
+                #choice
+                (change)="pickAisle(choice.value)"
+              >
+                <option value="">{{ tr('Change aisle…') }}</option>
+                @for (aisle of aisles; track aisle) {
+                  <option [value]="aisle" [selected]="edit.aisle === aisle">{{ aisle }}</option>
+                }
+              </select>
+              <button type="submit" [disabled]="!edit.label.trim()">OK</button>
+              <button
+                type="button"
+                [attr.aria-label]="tr('Cancel edit')"
+                (click)="editing.set(null)"
+              >
+                ×
+              </button>
+              <button
+                type="button"
+                class="danger"
+                [attr.aria-label]="tr('Remove from list')"
+                (click)="shop.change({ type: 'remove', id: item.id })"
+              >
+                {{ tr('Remove') }}
+              </button>
+            </form>
+          } @else {
+            <div class="item" [class.taken]="item.checked">
+              <label>
+                <input
+                  type="checkbox"
+                  [attr.aria-label]="item.label"
+                  [checked]="item.checked"
+                  [disabled]="!shop.connected() || shop.pending().includes(item.id)"
+                  (change)="shop.change({ type: 'check', id: item.id, checked: !item.checked })"
+                />
+                @if (t.icons === 'always' || (t.icons === 'store' && store)) {
+                  <span class="art" aria-hidden="true">{{ item.icon }}</span>
+                }
+                <span class="name">{{ item.name }}</span>
+                @if (item.quantity) {
+                  <span class="qty" [class.before]="t.quantity === 'before'">{{
+                    item.quantity
+                  }}</span>
+                }
+              </label>
+              @if (item.needsAisle && !store && !preview()) {
+                <select
+                  #rayon
+                  class="aisle"
+                  [attr.aria-label]="tr('Which aisle for {0}?', item.label)"
+                  [disabled]="!shop.connected() || shop.pending().length > 0"
+                  (change)="assignAisle(item, list.revision, rayon)"
+                >
+                  <option value="">{{ tr('Which aisle?') }}</option>
+                  @for (aisle of aisles; track aisle) {
+                    <option [value]="aisle">{{ aisle }}</option>
+                  }
+                </select>
+              }
+              @if (!store && !card) {
+                <button
+                  type="button"
+                  class="icon"
+                  [attr.aria-label]="tr('Edit {0}', item.label)"
+                  (click)="editItem(item, list.revision)"
+                >
+                  ⋯
+                </button>
+              }
+            </div>
+          }
+        }
+      </div>
+    }
+    @if (card && total > 6) {
+      <button class="more" (click)="shop.view.set('list')">
+        {{ tr('Show all {0} items', total) }}
+      </button>
+    }
+    @if (list.canUndo) {
+      <div class="undo">
+        {{ tr('Deleted') }}
+        <button type="button" (click)="shop.change({ type: 'undo', revision: list.revision })">
+          {{ tr('Undo') }}
+        </button>
+      </div>
+    }
+    @if (shop.error()) {
+      <small role="alert">{{ shop.error() }}</small>
+    }
+    <div class="actions">
+      @if (!store) {
+        <button type="button" (click)="shop.view.set('store')">{{ tr('In store') }}</button>
+      }
+      @if (left && list.agents) {
+        <button
+          type="button"
+          [class.primary]="!store"
+          [disabled]="shop.pending().length > 0"
+          (click)="shop.view.set('delegate')"
+        >
+          {{ tr('✧ Delegate to golem') }}
+        </button>
+      }
+      @if (store || (!left && total)) {
+        <button
+          class="primary"
+          type="button"
+          [disabled]="!count() || shop.pending().length > 0"
+          (click)="shop.change({ type: 'finish', revision: list.revision })"
+        >
+          {{ tr('✓ Finish') }}
+        </button>
+      }
+    </div>
+  </section>
+}

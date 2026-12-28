@@ -1,0 +1,118 @@
+:host {
+  container-type: inline-size;
+}
+.permissions {
+  display: grid;
+  gap: 0.75rem;
+}
+small {
+  display: block;
+}
+.apps {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.5rem;
+}
+li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.55rem;
+  padding: 0.35rem;
+  border-radius: 0.65rem;
+  font-weight: 600;
+  font-size: 0.79rem;
+  --status: var(--green);
+}
+.app {
+  grid-row: span 2;
+  width: 2rem;
+  padding: 0.36rem;
+  border-radius: 0.53rem;
+  background: linear-gradient(#ffffff38, transparent), var(--tile, #157de5);
+  color: white;
+  box-shadow: var(--bevel);
+}
+[data-app='Calendar'] {
+  --tile: #e44846;
+}
+[data-app='Contacts'] {
+  --tile: #997451;
+}
+[data-app='Reminders'] {
+  --tile: #7658d4;
+}
+[data-app='Notes'] {
+  --tile: #eba716;
+}
+[data-app='Messages'] {
+  --tile: #20b955;
+}
+[data-app='Safari'] {
+  --tile: #079eda;
+}
+.result {
+  display: flex;
+  align-items: center;
+  gap: 0.18rem;
+  font-size: 0.73rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+.result svg {
+  color: var(--status);
+}
+[data-access='failed'] {
+  --status: var(--warn);
+}
+[data-access='denied'] {
+  --status: var(--red);
+}
+li:not([data-access='granted']) {
+  background: color-mix(in srgb, var(--status) 10%, transparent);
+}
+li:not([data-access='granted']) .result,
+.retry {
+  color: color-mix(in srgb, var(--status, var(--warn)) 75%, var(--text));
+}
+summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.79rem;
+}
+summary:hover {
+  color: var(--text);
+}
+details p {
+  margin-top: 0.35rem;
+}
+@container (min-width: 15.5rem) and (max-width: 19rem) {
+  .apps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.3rem;
+  }
+  li {
+    column-gap: 0.3rem;
+  }
+  .app {
+    width: 1.65rem;
+    padding: 0.25rem;
+  }
+}
+@container (min-width: 39rem) {
+  .apps {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.2rem;
+  }
+  li {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: 0.5rem 0;
+  }
+  .app {
+    grid-row: auto;
+    margin-bottom: 0.35rem;
+  }
+}

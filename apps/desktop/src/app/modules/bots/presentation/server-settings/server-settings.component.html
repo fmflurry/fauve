@@ -1,0 +1,647 @@
+@if (detail(); as kind) {
+  <fauve-context-detail [kind]="kind" [botId]="null" (back)="closeDetail()" />
+} @else {
+  <fauve-host-update [serverName]="serverLabel()" />
+  <p class="quiet">{{ tr('Shared by every app connected to {0}.', serverLabel()) }}</p>
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+  @let current = settings();
+  @if (!current && !error()) {
+    <p class="quiet">{{ tr('Loading…') }}</p>
+  }
+  <p class="save-status" role="status" [class.shown]="notice() !== ''">{{ notice() }}</p>
+  <ng-template #identityPanel>
+    @if (current) {
+      <form class="groups" (submit)="$event.preventDefault()">
+        @if (current.preferredName !== undefined) {
+          <section class="group" aria-labelledby="fauve-preferred-name">
+            <h4 id="fauve-preferred-name">{{ tr('About you') }}</h4>
+            <div class="card">
+              <div class="row">
+                <label class="field">
+                  <span class="name">{{ tr('What should your golems call you?') }}</span>
+                  <span class="hint">{{
+                    tr('Used in chats, calls and messages between golems.')
+                  }}</span>
+                  <input
+                    class="control"
+                    data-field="preferredName"
+                    [value]="current.preferredName ?? ''"
+                    [maxLength]="nameMax"
+                    [placeholder]="tr('First name or nickname')"
+                    (change)="onName($event, 'preferredName')"
+                    autocomplete="nickname"
+                    spellcheck="false"
+                  />
+                </label>
+              </div>
+            </div>
+          </section>
+        }
+        <section class="group" aria-labelledby="fauve-server-identity">
+          <h4 id="fauve-server-identity">{{ tr('Server profile') }}</h4>
+          <div class="card">
+            <div class="row">
+              <label class="field">
+                <span class="name">{{ tr('Display name') }}</span>
+                <input
+                  class="control"
+                  [value]="current.name ?? ''"
+                  [maxLength]="nameMax"
+                  [placeholder]="tr('The name saved on this device')"
+                  (change)="onName($event)"
+                  autocomplete="off"
+                />
+              </label>
+            </div>
+            <div class="row icon-field" role="group" aria-labelledby="fauve-server-icon-label">
+              <span id="fauve-server-icon-label" class="name">{{ tr('Picture') }}</span>
+              <div class="control icon-controls">
+                <span class="icon-preview" aria-hidden="true">
+                  @if (current.icon; as icon) {
+                    <img [src]="icon" alt="" />
+                  } @else {
+                    {{ initials() }}
+                  }
+                </span>
+                <input
+                  #iconFile
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif,image/heic,image/avif"
+                  hidden
+                  (change)="onIcon($event)"
+                />
+                <button
+                  type="button"
+                  [disabled]="iconBusy()"
+                  [attr.aria-label]="current.icon === null ? null : tr('Change picture')"
+                  (click)="iconFile.click()"
+                >
+                  {{ current.icon === null ? tr('Choose image') : tr('Change') }}
+                </button>
+                @if (current.icon !== null) {
+                  <button
+                    type="button"
+                    [disabled]="iconBusy()"
+                    [attr.aria-label]="tr('Remove picture')"
+                    (click)="removeIcon()"
+                  >
+                    {{ tr('Remove') }}
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+        </section>
+      </form>
+    }
+  </ng-template>
+  <ng-template #modelsPanel>
+    @if (current) {
+      <form class="groups" (submit)="$event.preventDefault()">
+        <section class="group" aria-labelledby="fauve-server-defaults">
+          <h4 id="fauve-server-defaults">{{ tr('Defaults') }}</h4>
+          <div class="card">
+            <div class="row">
+              <label class="field">
+                <span class="name">{{ tr('Default agent') }}</span>
+                <span class="harness-select control">
+                  @if (current.defaultAgent; as harness) {
+                    <fauve-harness-logo [agent]="harness" />
+                  }
+                  <select data-field="agent" (change)="onAgent($event)">
+                    <option value="" [selected]="current.defaultAgent === null">
+                      {{ tr('Server provider') }}
+                    </option>
+                    @for (agent of defaultAgents(); track agent.id) {
+                      <option
+                        [value]="agent.id"
+                        [selected]="agent.id === current.defaultAgent"
+                        [disabled]="!agent.installed"
+                      >
+                        <fauve-harness-logo [agent]="agent.id" /> {{ agent.label
+                        }}{{ agent.installed ? '' : tr(' (not installed)') }}
+                      </option>
+                    }
+                  </select>
+                </span>
+              </label>
+            </div>
+            <div class="row">
+              <label class="field">
+                <span class="name">{{ tr('Default model') }}</span>
+                <select
+                  class="control"
+                  [disabled]="models() === null"
+                  [attr.aria-describedby]="models() === null ? 'fauve-models-unavailable' : null"
+                  (change)="onModel($event)"
+                >
+                  <option value="" [selected]="current.defaultModel === null">
+                    {{ tr('Provider default ({0})', providerDefault()) }}
+                  </option>
+                  @for (group of modelGroups(); track group.name) {
+                    @if (group.name === '') {
+                      @for (model of group.models; track model.id) {
+                        <option [value]="model.id" [selected]="model.id === current.defaultModel">
+                          {{ model.label }}
+                        </option>
+                      }
+                    } @else {
+                      <optgroup [label]="group.name">
+                        @for (model of group.models; track model.id) {
+                          <option [value]="model.id" [selected]="model.id === current.defaultModel">
+                            {{ model.label }}
+                          </option>
+                        }
+                      </optgroup>
+                    }
+                  }
+                </select>
+              </label>
+              @if (models() === null) {
+                <p id="fauve-models-unavailable" class="hint">
+                  {{ tr("The default agent's model list is unavailable on this server.") }}
+                </p>
+              }
+            </div>
+            @if (models()?.efforts?.length) {
+              <div class="row">
+                <label class="field">
+                  <span class="name">{{ tr('Default effort') }}</span>
+                  <select class="control" (change)="onEffort($event)" data-field="effort">
+                    <option value="" [selected]="current.defaultEffort === null">
+                      {{ tr('Provider default') }}
+                    </option>
+                    @for (effort of models()?.efforts; track effort.id) {
+                      <option [value]="effort.id" [selected]="effort.id === current.defaultEffort">
+                        {{ effort.label }}
+                      </option>
+                    }
+                  </select>
+                </label>
+              </div>
+            }
+            <div class="row">
+              <label class="field">
+                <span class="name">{{ tr('Routine model') }}</span>
+                <select
+                  class="control"
+                  [disabled]="models() === null"
+                  [attr.aria-describedby]="
+                    models() === null
+                      ? 'fauve-routine-model-hint fauve-models-unavailable'
+                      : 'fauve-routine-model-hint'
+                  "
+                  (change)="onRoutineModel($event)"
+                  data-field="routine"
+                >
+                  <option value="" [selected]="current.routineModel === null">
+                    {{ tr('Same as default model') }}
+                  </option>
+                  @for (group of modelGroups(); track group.name) {
+                    @if (group.name === '') {
+                      @for (model of group.models; track model.id) {
+                        <option [value]="model.id" [selected]="model.id === current.routineModel">
+                          {{ model.label }}
+                        </option>
+                      }
+                    } @else {
+                      <optgroup [label]="group.name">
+                        @for (model of group.models; track model.id) {
+                          <option [value]="model.id" [selected]="model.id === current.routineModel">
+                            {{ model.label }}
+                          </option>
+                        }
+                      </optgroup>
+                    }
+                  }
+                </select>
+              </label>
+              <p id="fauve-routine-model-hint" class="hint">
+                {{ tr('Routines of a bot with no model of its own run on this model.') }}
+              </p>
+            </div>
+            @if (!current.providerFallbacks) {
+              <div class="row toggle">
+                <label class="field">
+                  <span class="name">{{ tr('Provider fallback') }}</span>
+                  <input
+                    class="control switch"
+                    type="checkbox"
+                    role="switch"
+                    data-field="providerFallback"
+                    aria-describedby="fauve-provider-fallback-hint"
+                    [checked]="current.providerFallback"
+                    (change)="onProviderFallback($event)"
+                  />
+                </label>
+                <p id="fauve-provider-fallback-hint" class="hint">
+                  {{
+                    tr(
+                      "When a golem's agent fails before replying, another installed agent answers. Each golem can follow this or choose for itself in its settings. A shared golem falls back only when turned on in its own settings."
+                    )
+                  }}
+                </p>
+              </div>
+            }
+          </div>
+        </section>
+        @if (current.providerFallbacks; as fallbacks) {
+          <section class="group" role="group" aria-labelledby="fauve-provider-fallback-title">
+            <h4 id="fauve-provider-fallback-title">{{ tr('Provider fallback') }}</h4>
+            <div class="card fallbacks">
+              <p id="fauve-provider-fallback-hint" class="hint">
+                {{
+                  tr(
+                    "When a golem's agent fails before replying, or is not signed in, these answer in order. Each golem can follow this list or keep its own; a shared golem falls back only when turned on in its own settings."
+                  )
+                }}
+              </p>
+              <fauve-fallback-list
+                [entries]="fallbacks"
+                [disabled]="fallbackSaving()"
+                (changed)="onProviderFallbacks($event)"
+              />
+            </div>
+          </section>
+        }
+      </form>
+    }
+  </ng-template>
+  <ng-template #behaviourPanel>
+    @if (current) {
+      <form class="groups" (submit)="$event.preventDefault()">
+        <section class="group" aria-labelledby="fauve-server-behaviour">
+          <h4 id="fauve-server-behaviour">{{ tr('Behaviour') }}</h4>
+          <div class="card">
+            <div class="row toggle">
+              <label class="field">
+                <span class="name">{{ tr('Run scheduled routines') }}</span>
+                <input
+                  class="control switch"
+                  type="checkbox"
+                  role="switch"
+                  [checked]="current.scheduler"
+                  (change)="onScheduler($event)"
+                />
+              </label>
+            </div>
+            <div class="row toggle">
+              <label class="field">
+                <span class="name">{{ tr('Autonomous') }}</span>
+                <input
+                  class="control switch"
+                  type="checkbox"
+                  role="switch"
+                  data-field="autonomous"
+                  aria-describedby="fauve-autonomous-hint"
+                  [checked]="current.autonomous"
+                  (change)="onAutonomous($event)"
+                />
+              </label>
+              <p id="fauve-autonomous-hint" class="hint">
+                {{ tr('Golems act without asking for approval.') }}
+              </p>
+            </div>
+            <div class="row toggle">
+              <label class="field">
+                <span class="name">{{ tr('Golems work in several sessions') }}</span>
+                <input
+                  class="control switch"
+                  type="checkbox"
+                  role="switch"
+                  data-field="orchestration"
+                  aria-describedby="fauve-orchestration-hint"
+                  [checked]="current.orchestration"
+                  (change)="onOrchestration($event)"
+                />
+              </label>
+              <p id="fauve-orchestration-hint" class="hint">
+                {{
+                  tr(
+                    'A golem then routes each message to the job it is about, answers at once with where it went, and runs jobs side by side. Each golem can follow this or choose for itself.'
+                  )
+                }}
+              </p>
+            </div>
+            <div class="row sub" [class.idle]="!current.orchestration">
+              <label class="field">
+                <span class="name">{{ tr('Routing model') }}</span>
+                <select
+                  class="control"
+                  [disabled]="models() === null"
+                  aria-describedby="fauve-router-model-hint"
+                  (change)="onRouterModel($event)"
+                  data-field="router"
+                >
+                  <option value="" [selected]="current.orchestratorModel === null">
+                    {{ tr('A fast model, picked for you') }}
+                  </option>
+                  @for (group of modelGroups(); track group.name) {
+                    @if (group.name === '') {
+                      @for (model of group.models; track model.id) {
+                        <option
+                          [value]="model.id"
+                          [selected]="model.id === current.orchestratorModel"
+                        >
+                          {{ model.label }}
+                        </option>
+                      }
+                    } @else {
+                      <optgroup [label]="group.name">
+                        @for (model of group.models; track model.id) {
+                          <option
+                            [value]="model.id"
+                            [selected]="model.id === current.orchestratorModel"
+                          >
+                            {{ model.label }}
+                          </option>
+                        }
+                      </optgroup>
+                    }
+                  }
+                </select>
+              </label>
+              <p id="fauve-router-model-hint" class="hint">
+                {{
+                  tr(
+                    'The model that decides which session a message is for. A small one keeps the answer fast.'
+                  )
+                }}
+              </p>
+            </div>
+            <div class="row">
+              <label class="field">
+                <span class="name">{{ tr('Golem browser') }}</span>
+                <select
+                  class="control"
+                  data-field="browserBackend"
+                  aria-describedby="fauve-browser-backend-hint"
+                  (change)="onBrowserBackend($event)"
+                >
+                  <option value="auto" [selected]="current.browserBackend === 'auto'">
+                    {{ tr('Auto') }}
+                  </option>
+                  <option value="extension" [selected]="current.browserBackend === 'extension'">
+                    {{ tr("The host's Chrome") }}
+                  </option>
+                  <option value="playwright" [selected]="current.browserBackend === 'playwright'">
+                    {{ tr("Fauve's own") }}
+                  </option>
+                </select>
+              </label>
+              <p id="fauve-browser-backend-hint" class="hint">
+                {{
+                  tr(
+                    'In the host\'s Chrome, each golem browses in a tab of its own, signed in as you, so sites see a real browser: turn on "Golems browse in this Chrome" in the Fauve side panel there. Auto uses it while it is connected, else Fauve\'s own browser.'
+                  )
+                }}
+              </p>
+            </div>
+          </div>
+        </section>
+        <section class="group" aria-labelledby="fauve-server-approvals">
+          <h4 id="fauve-server-approvals">{{ tr('Approvals') }}</h4>
+          <div class="card">
+            <div class="row">
+              <label class="field">
+                <span class="name">{{ tr('Approval timeout') }}</span>
+                <span class="control with-unit">
+                  <input
+                    type="number"
+                    [min]="minSeconds"
+                    [max]="maxSeconds"
+                    [value]="current.approvalTimeoutMs / 1000"
+                    (change)="onTimeout($event)"
+                  />
+                  <span class="unit">{{ tr('seconds') }}</span>
+                </span>
+              </label>
+            </div>
+          </div>
+        </section>
+      </form>
+    }
+  </ng-template>
+  <ng-template #agentsPanel>
+    <ul class="agents">
+      @for (agent of agentRows(); track agent.id) {
+        <li [attr.data-agent]="agent.id">
+          <fauve-harness-logo [agent]="agent.id" />
+          <span class="agent">
+            <span class="name">{{ agent.label }}</span>
+            @switch (agent.state) {
+              @case ('missing') {
+                <code [attr.title]="agent.hint">{{ agent.hint }}</code>
+              }
+              @case ('checking') {
+                <span class="status">{{ tr('Checking for updates…') }}</span>
+              }
+              @case ('current') {
+                <span class="status ok">{{ tr('Up to date · {0}', agent.version) }}</span>
+              }
+              @case ('outdated') {
+                <span class="status warn">{{
+                  tr('Update available · {0} → {1}', agent.version, agent.latest)
+                }}</span>
+              }
+              @case ('unknown') {
+                <span class="status">
+                  {{
+                    tr(
+                      'Installed{0} · Unable to check for updates',
+                      agent.version === null ? '' : ' · ' + agent.version
+                    )
+                  }}
+                </span>
+              }
+            }
+          </span>
+          @if (!agent.installable) {
+          } @else if (agent.state === 'missing') {
+            <button
+              type="button"
+              class="primary"
+              (click)="installAgent(agent.id)"
+              [disabled]="installing() !== null"
+              [attr.aria-label]="
+                tr(
+                  '{0}{1}',
+                  installing() === agent.id ? tr('Installing ') : tr('Install '),
+                  agent.label
+                )
+              "
+            >
+              {{ installing() === agent.id ? tr('Installing…') : tr('Install') }}
+            </button>
+          } @else if (agent.state !== 'current') {
+            <button
+              type="button"
+              [class.primary]="agent.state === 'outdated'"
+              (click)="installAgent(agent.id)"
+              [disabled]="installing() !== null || agent.state === 'checking'"
+              [attr.aria-label]="
+                tr(
+                  '{0}{1}',
+                  installing() === agent.id ? tr('Updating ') : tr('Update '),
+                  agent.label
+                )
+              "
+            >
+              {{ installing() === agent.id ? tr('Updating…') : tr('Update') }}
+            </button>
+          }
+          @if (installing() === agent.id) {
+            <p class="result busy">
+              <span class="spinner" aria-hidden="true"></span>{{ progressFor(agent) }}
+            </p>
+          } @else if (installResult(); as result) {
+            @if (result.id === agent.id) {
+              @if (result.ok) {
+                <p class="result ok" tabindex="-1">
+                  {{
+                    tr(
+                      '{0} successfully',
+                      result.action === 'update' ? tr('Updated') : tr('Installed')
+                    )
+                  }}
+                </p>
+              } @else if (result.code === 'agent_installer_missing') {
+                <p class="result failed" tabindex="-1">
+                  <strong>{{ tr('Installer missing on the host.') }}</strong> {{ result.message }}
+                </p>
+              } @else {
+                <p class="result failed" tabindex="-1">
+                  {{
+                    tr(
+                      '{0} failed: {1}',
+                      result.action === 'update' ? tr('Update') : tr('Install'),
+                      result.message
+                    )
+                  }}
+                </p>
+              }
+            }
+          }
+        </li>
+      }
+    </ul>
+  </ng-template>
+  <ng-template #sharedPanel>
+    <ul class="drill">
+      @for (row of rows; track row.kind) {
+        <li>
+          <button type="button" [attr.data-kind]="row.kind" (click)="detail.set(row.kind)">
+            <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path [attr.d]="row.icon" />
+            </svg>
+            <span class="label">{{ row.label }}</span>
+            <span class="summary">{{ row.summary }}</span>
+            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+        </li>
+      }
+    </ul>
+  </ng-template>
+  <ng-template #connectorsPanel>
+    <fauve-connectors-card />
+    <fauve-host-mcp-editor />
+  </ng-template>
+  <ng-template #devicesPanel>
+    <h4>{{ tr('Pair a device') }}</h4>
+    <fauve-phone-setup />
+    @if (!desktopApp) {
+      <h4>{{ tr('Notifications') }}</h4>
+      @switch (notifications()) {
+        @case ('unsupported') {
+          <p class="quiet">
+            {{
+              tr(
+                "This browser cannot get notifications here. On an iPhone, open Fauve from its Home Screen icon, over the server's https address."
+              )
+            }}
+          </p>
+        }
+        @case ('on') {
+          <p class="quiet" role="status">
+            {{
+              tr(
+                'On. This device is told when a routine has something for you, a golem asks for an approval, or a reply lands with no one watching.'
+              )
+            }}
+          </p>
+        }
+        @default {
+          <p class="quiet">
+            {{
+              tr(
+                'Get told on this device when a routine has something for you or a golem asks for an approval.'
+              )
+            }}
+          </p>
+          <button
+            type="button"
+            (click)="enableNotifications()"
+            [disabled]="notifications() === 'busy'"
+          >
+            {{ notifications() === 'busy' ? tr('Turning on…') : tr('Turn on notifications') }}
+          </button>
+        }
+      }
+      @if (notificationsError(); as problem) {
+        <p class="error" role="alert">{{ problem }}</p>
+      }
+    }
+  </ng-template>
+  <ng-template #voicePanel>
+    <fauve-voice-settings #voice [panel]="initialVoicePanel()">
+      @if (settings()?.speech) {
+        <fauve-speech-settings />
+      }
+    </fauve-voice-settings>
+  </ng-template>
+  @let panels =
+    {
+      identity: current ? identityPanel : null,
+      models: current ? modelsPanel : null,
+      behaviour: current ? behaviourPanel : null,
+      agents: agentRows().length ? agentsPanel : null,
+      shared: sharedPanel,
+      connectors: connectorsPanel,
+      devices: devicesPanel,
+      voice: voicePanel,
+    };
+  @for (group of groups().items; track group.id) {
+    @if (panels[group.id]; as panel) {
+      @let open = expanded().includes(group.id);
+      <section #card class="server-group">
+        <h3>
+          <button
+            type="button"
+            class="disclosure"
+            [attr.aria-expanded]="open"
+            [attr.aria-controls]="'server-group-' + group.id"
+            [attr.aria-describedby]="'server-hint-' + group.id"
+            (click)="toggleGroup(group.id, card)"
+          >
+            <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true">
+              <path [attr.d]="group.icon" />
+            </svg>
+            <span>{{ group.title }}</span>
+            <small aria-hidden="true" [id]="'server-hint-' + group.id">{{ group.hint }}</small>
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
+        </h3>
+        <div class="contents" [id]="'server-group-' + group.id" [hidden]="!open">
+          <ng-container [ngTemplateOutlet]="panel" />
+        </div>
+      </section>
+    }
+  }
+  <p class="sr-only" role="status">{{ installAnnouncement() }}</p>
+}

@@ -1,0 +1,262 @@
+<ng-template #tabsTpl>
+  @if (showTabs()) {
+    <div class="browser-tabs" (keydown)="tabKey($event)">
+      <div class="browser-tablist" role="tablist" [attr.aria-label]="tr('Browser tabs')">
+        @for (tab of tabs(); track tab.id) {
+          <div class="browser-tab" [class.active]="tab.id === activeTabId()">
+            <button
+              type="button"
+              role="tab"
+              class="browser-tab-label"
+              [id]="'fauve-browser-tab-' + tab.id"
+              [attr.data-tab-id]="tab.id"
+              [attr.aria-selected]="tab.id === activeTabId()"
+              [attr.aria-controls]="'fauve-browser-stage'"
+              [attr.aria-disabled]="!takenOver()"
+              [attr.tabindex]="tab.id === (activeTabId() ?? tabs()[0]?.id) ? 0 : -1"
+              [title]="tab.title || tab.url"
+              (click)="selectTab(tab.id)"
+            >
+              {{ labels().get(tab.id) }}
+            </button>
+            @if (takenOver()) {
+              <button
+                type="button"
+                class="browser-tab-close"
+                [attr.aria-label]="tr('Close {0}', labels().get(tab.id))"
+                (click)="closeTab(tab.id)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+              </button>
+            }
+          </div>
+        }
+      </div>
+      @if (takenOver()) {
+        <button
+          type="button"
+          class="browser-tab-new"
+          [attr.aria-label]="tr('New tab')"
+          [title]="tr('New tab')"
+          (click)="openTab()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        </button>
+      }
+    </div>
+  }
+</ng-template>
+
+<ng-template #clipTpl>
+  <button
+    type="button"
+    class="icon clip"
+    [attr.aria-label]="tr('Copy from the page')"
+    [title]="tr('Copy what is selected in the page')"
+    [disabled]="!takenOver()"
+    (mousedown)="$event.preventDefault()"
+    (click)="copySelection()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 9h10v10H9zM5 15V5h10" />
+    </svg>
+  </button>
+  <button
+    type="button"
+    class="icon clip"
+    [attr.aria-label]="tr('Paste into the page')"
+    [title]="tr('Paste your clipboard into the page')"
+    [disabled]="!takenOver()"
+    (mousedown)="$event.preventDefault()"
+    (click)="pasteClipboard()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 4h6v3H9zM7 5.5H5V21h14V5.5h-2M9 12h6M9 16h6" />
+    </svg>
+  </button>
+</ng-template>
+
+<ng-template #stageTpl>
+  <div
+    #stage
+    id="fauve-browser-stage"
+    class="stage"
+    [attr.role]="showTabs() ? 'tabpanel' : null"
+    [attr.aria-labelledby]="
+      showTabs() && activeTabId() !== null ? 'fauve-browser-tab-' + activeTabId() : null
+    "
+    [class.drivable]="takenOver()"
+    [attr.tabindex]="takenOver() || theatre() ? 0 : null"
+    [attr.aria-label]="
+      takenOver()
+        ? tr('Golem browser: click, type, and scroll here')
+        : theatre()
+          ? tr('Golem browser: connecting')
+          : null
+    "
+    (pointerdown)="notePointer($event)"
+    (click)="click($event)"
+    (keydown)="key($event)"
+    (paste)="pasted($event)"
+    (wheel)="wheel($event)"
+  >
+    @if (takenOver()) {
+      <textarea
+        #softKeys
+        class="soft-keys"
+        tabindex="-1"
+        [attr.aria-label]="tr('Type into the golem\'s page')"
+        autocapitalize="off"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+        (beforeinput)="softKey($event)"
+        (input)="softText($event)"
+        (compositionend)="softText($event)"
+      ></textarea>
+    }
+    @if (frame(); as src) {
+      <img #shot [src]="src" [alt]="tr('Live view of the golem\'s browser')" draggable="false" />
+    } @else if (loading()) {
+      <div class="skeleton" aria-busy="true"></div>
+    }
+    @if (tap(); as point) {
+      <span class="tap" [style.left.%]="point.x * 100" [style.top.%]="point.y * 100"></span>
+    }
+  </div>
+</ng-template>
+
+@if (theatre()) {
+  <div
+    class="theatre"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="tr('Golem browser')"
+    [style.top.px]="visible()?.top"
+    [style.height.px]="visible()?.height"
+    [style.bottom]="visible() === null ? null : 'auto'"
+    (keydown)="theatreKey($event)"
+    (mousedown)="keepFocus($event)"
+  >
+    <div class="bar">
+      <div class="chrome">
+        <button
+          type="button"
+          class="icon"
+          [attr.aria-label]="tr('Back')"
+          [disabled]="!takenOver()"
+          (click)="back()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <button
+          type="button"
+          class="icon"
+          [attr.aria-label]="tr('Forward')"
+          [disabled]="!takenOver()"
+          (click)="forward()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
+        <button
+          type="button"
+          class="icon"
+          [attr.aria-label]="tr('Reload')"
+          [disabled]="!takenOver()"
+          (click)="reload()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" />
+          </svg>
+        </button>
+        <form class="address" (submit)="go($event)">
+          <input
+            #addressField
+            type="text"
+            inputmode="url"
+            autocapitalize="off"
+            autocorrect="off"
+            [attr.aria-label]="tr('Address')"
+            [placeholder]="tr('Address, like x.com')"
+            maxlength="2000"
+            autocomplete="off"
+            spellcheck="false"
+            [disabled]="!takenOver()"
+            [value]="address()"
+            (input)="setAddress($event)"
+            (focus)="selectAddress($event)"
+            (mousedown)="noteAddressPointer($event)"
+            (click)="selectAddressOnClick($event)"
+            (blur)="blurAddress()"
+          />
+        </form>
+        <button type="button" class="release" [disabled]="!takenOver()" (click)="release()">
+          {{ tr('Release') }}
+        </button>
+        <button
+          type="button"
+          class="icon"
+          [attr.aria-label]="tr('Exit full screen')"
+          (click)="exitTheatre()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+        </button>
+      </div>
+      <ng-container [ngTemplateOutlet]="tabsTpl" />
+    </div>
+    @if (takenOver()) {
+      <div class="clip-bar" role="group" [attr.aria-label]="tr('Clipboard')">
+        <ng-container [ngTemplateOutlet]="clipTpl" />
+      </div>
+    }
+    <ng-container [ngTemplateOutlet]="stageTpl" />
+    @if (theatreNotice(); as notice) {
+      <p class="notice" role="status">{{ notice }}</p>
+    }
+    <p class="clip-notice" role="status" aria-live="polite" [class.shown]="clipNotice() !== null">
+      {{ clipNotice() }}
+    </p>
+    @if (error(); as message) {
+      <p class="error over" role="alert">{{ message }}</p>
+    }
+  </div>
+} @else {
+  <ng-container [ngTemplateOutlet]="tabsTpl" />
+  @if (takenOver()) {
+    <form class="address" (submit)="go($event)">
+      <input
+        type="text"
+        inputmode="url"
+        autocapitalize="off"
+        autocorrect="off"
+        [attr.aria-label]="tr('Address')"
+        [placeholder]="tr('Address, like x.com')"
+        maxlength="2000"
+        autocomplete="off"
+        spellcheck="false"
+        [value]="address()"
+        (input)="setAddress($event)"
+        (blur)="blurAddress()"
+      />
+      <button type="submit" [disabled]="pending()">
+        {{ pending() ? tr('Going…') : tr('Go') }}
+      </button>
+    </form>
+    <div class="clip-row" role="group" [attr.aria-label]="tr('Clipboard')">
+      <ng-container [ngTemplateOutlet]="clipTpl" />
+    </div>
+  }
+  <ng-container [ngTemplateOutlet]="stageTpl" />
+  <p class="status" role="status">{{ status() }}</p>
+  <p
+    class="clip-notice inline"
+    role="status"
+    aria-live="polite"
+    [class.shown]="clipNotice() !== null"
+  >
+    {{ clipNotice() }}
+  </p>
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+}

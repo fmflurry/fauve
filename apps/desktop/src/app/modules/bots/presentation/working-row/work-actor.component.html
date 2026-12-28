@@ -1,0 +1,191 @@
+<fauve-bot-avatar
+  [botId]="botId()"
+  [appearance]="appearance()"
+  [busy]="moving() || discreet()"
+  [pose]="discreet() ? 'quiet' : pose()"
+  [class.performing]="moving()"
+  aria-hidden="true"
+/>
+@if (!discreet() && pose() !== 'interrupted') {
+  <svg
+    viewBox="10 -5 125 125"
+    stroke="#15141e"
+    stroke-width="3"
+    stroke-linejoin="round"
+    stroke-linecap="round"
+    fill="none"
+    focusable="false"
+  >
+    <defs>
+      <linearGradient [attr.id]="uid + '-brass'" x2=".25" y2="1">
+        <stop stop-color="#ffe2a8" />
+        <stop offset=".35" stop-color="#f8b969" />
+        <stop offset=".68" stop-color="#c47536" />
+        <stop offset="1" stop-color="#8d4a26" />
+      </linearGradient>
+      <g [attr.id]="uid + '-glove'">
+        <rect x="-10" y="-8" width="20" height="17" rx="6" fill="var(--shell)" />
+        <path d="M-3 -1V6M3 -1V6" stroke-width="2" />
+        <path d="M-5 -4H5" stroke="white" opacity=".54" stroke-width="1.5" />
+      </g>
+    </defs>
+    @switch (pose()) {
+      @case ('work') {
+        <g class="stones" [attr.fill]="look().eyes" stroke="none">
+          @for (position of ['106 -3', '124 -9', '142 -3']; track position) {
+            <g [attr.transform]="'translate(' + position + ')'">
+              <g class="stone">
+                <path d="M0 -7L6 0 0 7 -6 0Z" />
+                <path d="M0 -7V0H-6Z" fill="white" opacity=".65" />
+                <path d="M0 7V0H6Z" fill="#121726" opacity=".4" />
+              </g>
+            </g>
+          }
+        </g>
+      }
+      @case ('read') {
+        <g class="prop">
+          <path
+            d="M21 79Q48 74 73 87Q98 74 125 79L118 109Q101 106 74 115Q46 106 27 109Z"
+            fill="#d88646"
+          />
+          <path
+            d="M29 73Q49 70 73 83Q94 70 118 73L112 104Q96 100 73 110Q48 100 35 104Z"
+            fill="#ffe2aa"
+          />
+          <path
+            d="M73 84V109M40 82L62 87M43 90L59 94M84 87L103 82M86 94L104 90"
+            stroke="#a56c41"
+            stroke-width="2"
+          />
+          <g class="page">
+            <path
+              d="M73 83Q90 62 110 64L108 96Q90 97 73 110Z"
+              fill="#fff0ca"
+              stroke="#c69461"
+              stroke-width="2"
+            />
+            <path d="M82 84L101 75M82 91L98 84" stroke="#b37a42" stroke-width="2" />
+          </g>
+          <use [attr.href]="glove" x="29" y="93" />
+          <use [attr.href]="glove" x="117" y="93" />
+        </g>
+      }
+      @case ('search') {
+        <g class="prop">
+          <g class="lens">
+            <path d="M105 69L120 98" stroke-width="15" />
+            <path d="M105 69L120 98" [attr.stroke]="brass" stroke-width="9" />
+            <path
+              d="M71 54a25 25 0 1 0 50 0a25 25 0 1 0-50 0M76.5 54a19.5 19.5 0 1 0 39 0a19.5 19.5 0 1 0-39 0"
+              fill-rule="evenodd"
+              [attr.fill]="brass"
+            />
+            <circle cx="96" cy="54" r="19.5" fill="#64d8d9" fill-opacity=".29" />
+            <path d="M82 51Q84 43 94 41" fill="none" stroke="#e0ffff" stroke-width="3" />
+            <use [attr.href]="glove" x="118" y="91" />
+          </g>
+        </g>
+      }
+      @case ('tool') {
+        <g class="prop">
+          <g class="cog">
+            <circle
+              cx="106"
+              cy="87"
+              r="21"
+              fill="#784824"
+              [attr.stroke]="brass"
+              stroke-dasharray="7 6.2"
+              stroke-width="10"
+            />
+            <circle cx="106" cy="87" r="17" stroke="#e8a05e" fill="#342834" stroke-width="4" />
+            <path d="M92 87H120M106 73V101" stroke="#df9255" stroke-width="5" />
+            <circle cx="106" cy="87" r="5" fill="#edb263" />
+          </g>
+          <g class="driver">
+            <path
+              d="M40 100L28 63Q13 61 14 45L24 53 31 49 29 36Q44 41 39 58L53 96Z"
+              [attr.fill]="brass"
+            />
+            <use [attr.href]="glove" x="42" y="88" />
+          </g>
+          <use [attr.href]="glove" x="122" y="98" />
+        </g>
+      }
+      @case ('write') {
+        <g class="prop">
+          <g class="return">
+            <path d="M49 71H104V94H49Z" fill="#ffebc7" />
+            <path d="M57 76H91M57 81H84" stroke="#936240" stroke-width="2" />
+          </g>
+          <rect x="35" y="85" width="77" height="21" rx="6" fill="#be743c" />
+          <path d="M34 94H112L122 109V115H24V109Z" [attr.fill]="brass" />
+          <path d="M39 102H109M35 108H111" stroke-dasharray="4 5" stroke-width="4" />
+          <g class="finger"><use [attr.href]="glove" x="44" y="90" /></g>
+          <g class="finger right"><use [attr.href]="glove" x="101" y="90" /></g>
+        </g>
+      }
+      @case ('approval') {
+        <g class="signal" data-signal="approval">
+          <rect
+            x="114"
+            y="-6"
+            width="33"
+            height="33"
+            rx="8"
+            transform="rotate(45 130 10)"
+            fill="#ffb452"
+          />
+          <path d="M130 1V11M130 19H130.1" stroke-width="5.5" />
+        </g>
+      }
+      @case ('done') {
+        <g class="signal" data-signal="done">
+          <circle cx="130" cy="11" r="19" fill="#7be5bc" />
+          <path d="M121 11L127 17 140 4" stroke-width="5" />
+        </g>
+      }
+      @case ('delegate') {
+        <g class="prop">
+          <rect x="4" y="77" width="138" height="34" rx="16" fill="#2c2930" />
+          <path d="M17 84H128M17 104H128" stroke="#937355" />
+          <g class="capsule">
+            <rect x="51" y="78" width="46" height="32" rx="11" [attr.fill]="brass" />
+            <rect x="58" y="83" width="32" height="22" rx="3" fill="#ffe5ae" />
+            <path d="M59 85L74 96L89 85" />
+          </g>
+        </g>
+      }
+      @case ('wait') {
+        <g class="prop">
+          <path d="M115 73Q102 51 130 62L125 80" [attr.stroke]="brass" stroke-width="6" />
+          <circle cx="113" cy="91" r="24" [attr.fill]="brass" />
+          <circle cx="113" cy="91" r="18" fill="#272532" />
+          <path d="M113 79V91L104 96" stroke="#ffcb7a" stroke-width="4" />
+          <path class="hand" d="M113 91L126 89" stroke="#78eecf" />
+          <use [attr.href]="glove" x="92" y="101" />
+        </g>
+      }
+      @case ('error') {
+        <g class="signal" data-signal="error">
+          <path
+            d="M128 -9L110 11 126 29 124 15 130 9 124 5ZM134 -7L150 11 132 31 134 17 140 9 132 3Z"
+            fill="#ff896f"
+            stroke="#ff896f"
+            stroke-width="2"
+          />
+        </g>
+      }
+      @case ('tired') {
+        <g class="wipe">
+          <path d="M36 87L6 55 37 34" stroke-width="20" />
+          <path d="M36 87L6 55 37 34" [attr.stroke]="brass" stroke-width="13" />
+          <path d="M21 27L51 20L65 39L32 46Z" fill="#ffe5c0" />
+          <use [attr.href]="glove" x="37" y="36" />
+        </g>
+        <path class="drop" d="M114 24L121 34Q125 45 115 45Q105 45 108 35Z" fill="#92d7ed" />
+      }
+    }
+  </svg>
+}

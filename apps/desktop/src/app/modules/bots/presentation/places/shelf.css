@@ -1,0 +1,173 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  margin-bottom: 1.1rem;
+}
+
+h1 {
+  margin: 0 auto 0 0;
+  font-family: var(--voice);
+  font-size: 1.7rem;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+}
+
+ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: 0.9rem;
+}
+
+li {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.tile {
+  --tint: var(--accent);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.55rem;
+  min-width: 0;
+  min-height: 9.6rem;
+  padding: 1.1rem 1.15rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--tint) 20%, var(--glass-edge));
+  border-radius: 1.4rem;
+  background:
+    radial-gradient(
+      110% 85% at 100% 0,
+      color-mix(in srgb, var(--tint) 19%, transparent),
+      transparent 68%
+    ),
+    var(--glass);
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+  transition:
+    border-color 0.2s,
+    transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.tile:hover {
+  border-color: color-mix(in srgb, var(--tint) 55%, transparent);
+  transform: translateY(-2px);
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 2px;
+}
+
+.tile strong {
+  overflow: hidden;
+  font-family: var(--voice);
+  font-size: 1.12rem;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: auto;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.faces {
+  display: flex;
+  margin-left: auto;
+}
+
+.faces fauve-golem-portrait {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: -0.4rem;
+}
+
+/* A tile to fill in, or a door to the place where it is made. */
+.fresh {
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--text) 16%, transparent);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--voice);
+  font-size: 0.98rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.fresh:hover {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  color: var(--text);
+}
+
+.fresh svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.none {
+  margin: 0 0 1rem;
+  color: var(--muted);
+}
+
+@container (max-width: 34rem) {
+  .top {
+    margin-bottom: 0.8rem;
+  }
+
+  h1 {
+    flex: 1 0 50%;
+    font-size: 1.35rem;
+  }
+
+  .top fauve-project-focus {
+    flex: 1 0 100%;
+    order: 1;
+  }
+
+  .tile {
+    min-height: 7.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
+
+  .tile:hover {
+    transform: none;
+  }
+}

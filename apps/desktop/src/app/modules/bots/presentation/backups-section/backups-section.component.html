@@ -1,0 +1,130 @@
+@if (facade.forbidden()) {
+  <div class="card">
+    <p>{{ tr("Only this server's owner manages backups.") }}</p>
+  </div>
+} @else {
+  @if (waiting(); as backup) {
+    <div class="card pending" role="status">
+      <p>
+        <strong>{{ tr('Restart the server to go back to {0}', when(backup)) }}</strong>
+      </p>
+      <p class="quiet">
+        {{
+          tr(
+            'In the Fauve app that runs the server, use the menu bar icon, then Restart server. Otherwise restart the gateway the way you installed it.'
+          )
+        }}
+      </p>
+      <div class="line end">
+        <button type="button" [disabled]="facade.busy()" (click)="facade.cancelRestore()">
+          {{ tr('Cancel the restore') }}
+        </button>
+      </div>
+    </div>
+  }
+  <div class="card">
+    <p>
+      {{
+        tr(
+          "A backup holds the server's database: golems, conversations, boards, routines, members and secrets. It does not hold attachments, workspaces or browser sign-ins."
+        )
+      }}
+    </p>
+    @if (state(); as now) {
+      <p class="quiet">
+        @if (now.automatic) {
+          {{ tr('One is made every day and the last seven are kept.') }}
+        } @else {
+          {{ tr('Automatic backups are off on this server (FAUVE_BACKUPS=off).') }}
+        }
+        {{ tr('They are in') }} <code>{{ now.folder }}</code
+        >{{ tr(', on the server.') }}
+      </p>
+      <div class="line end">
+        <button
+          type="button"
+          class="primary"
+          [disabled]="facade.busy() || now.running"
+          (click)="facade.create()"
+        >
+          {{ now.running ? tr('Backing up…') : tr('Back up now') }}
+        </button>
+      </div>
+      @if (now.error; as message) {
+        <p class="error" role="alert">{{ tr('The last backup failed: {0}', message) }}</p>
+      }
+    }
+  </div>
+  @if (facade.error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+  @if (state(); as now) {
+    @if (now.backups.length > 0) {
+      <h3 class="group">{{ tr('Backups') }}</h3>
+      <ul class="card list">
+        @for (backup of now.backups; track backup.id) {
+          <li>
+            <div class="text">
+              <strong>{{ when(backup) }}</strong>
+              <span class="quiet">{{ kind(backup) }} · {{ size(backup.bytes) }}</span>
+            </div>
+            <button
+              type="button"
+              [attr.aria-label]="tr('Restore the backup of {0}', when(backup))"
+              [disabled]="facade.busy() || now.restoring !== null"
+              (click)="asked.set({ what: 'restore', backup })"
+            >
+              {{ tr('Restore') }}
+            </button>
+            <button
+              type="button"
+              [attr.aria-label]="tr('Delete the backup of {0}', when(backup))"
+              [disabled]="facade.busy() || now.restoring === backup.id"
+              (click)="asked.set({ what: 'delete', backup })"
+            >
+              {{ tr('Delete') }}
+            </button>
+          </li>
+        }
+      </ul>
+    } @else if (!now.running) {
+      <p class="quiet">{{ tr('No backup yet.') }}</p>
+    }
+  }
+}
+@if (asked(); as question) {
+  @if (question.what === 'restore') {
+    <fauve-confirm-dialog
+      [heading]="tr('Go back to {0}?', when(question.backup))"
+      [body]="
+        tr(
+          'Everything saved in the database since then leaves the app at the next restart of the server. A copy of the current database is kept in this list.'
+        )
+      "
+      [confirmLabel]="tr('Restore at next restart')"
+      [warning]="true"
+      (confirmed)="confirm()"
+      (cancelled)="asked.set(null)"
+    >
+      <ul class="quiet notes">
+        <li>
+          {{
+            tr(
+              'Routines, autonomous work and automatic boards are off after the restore, so nothing runs twice. Turn them back on when you are ready.'
+            )
+          }}
+        </li>
+        <li>
+          {{ tr('Devices paired since then have to pair again. Revoked devices stay revoked.') }}
+        </li>
+      </ul>
+    </fauve-confirm-dialog>
+  } @else {
+    <fauve-confirm-dialog
+      [heading]="tr('Delete the backup of {0}?', when(question.backup))"
+      [body]="tr('This backup is deleted from the server. The current database does not change.')"
+      (confirmed)="confirm()"
+      (cancelled)="asked.set(null)"
+    />
+  }
+}

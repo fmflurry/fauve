@@ -1,0 +1,216 @@
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+fauve-confirm-dialog {
+  display: contents;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.card-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(92rem, 100%);
+  max-height: 100%;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--bg-sidebar);
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.card-dialog:focus {
+  outline: none;
+}
+
+header,
+footer {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+
+/* The light that the tags give the card on the board falls on its head here. */
+header {
+  justify-content: space-between;
+  background: radial-gradient(
+    26rem 7rem at 3rem 0,
+    color-mix(in srgb, var(--lit, transparent) 17%, transparent),
+    transparent
+  );
+  border-bottom: 1px solid var(--line);
+}
+
+.heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.status {
+  --dot: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+h2:focus {
+  outline: none;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.main,
+.side,
+.run,
+.edit,
+.feedback,
+.move,
+.field {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.main {
+  gap: 1.1rem;
+  padding: 1.1rem 1.25rem 1.4rem;
+}
+
+.side {
+  gap: 1rem;
+  padding: 1.1rem 1.25rem;
+  border-left: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.field,
+.move,
+.waits,
+.sketches {
+  gap: 0.35rem;
+}
+
+.waits {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+}
+
+.wait-list {
+  display: grid;
+  gap: 0.3rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wait {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.2rem 0.2rem 0.2rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--bg-raised);
+  font-size: 0.85rem;
+}
+
+.wait .status {
+  flex: none;
+}
+
+.wait-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wait.off .wait-title {
+  color: var(--muted);
+}
+
+.wait-state {
+  flex: none;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.wait .remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--round);
+  background: none;
+  color: var(--muted);
+}
+
+.wait .remove:not(:disabled):hover {
+  background: var(--stone-hover);
+  color: var(--text);
+}
+
+.wait .remove svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2;
+}

@@ -1,0 +1,146 @@
+/* Each scene loops through three shots. Keep effects on the same nine-second clock. */
+.shot,
+.target::after,
+.reveal,
+.type,
+.task,
+.chart {
+  animation: shot 9s ease-in-out calc(var(--offset, 0s) + var(--start, 0s)) infinite;
+}
+.shot:nth-child(2) {
+  --offset: -6s;
+}
+.shot:nth-child(3) {
+  --offset: -3s;
+}
+@keyframes shot {
+  0%,
+  30% {
+    opacity: 1;
+    transform: none;
+  }
+  33.33%,
+  96.66% {
+    opacity: 0;
+    transform: translateY(0.45em);
+  }
+}
+.target {
+  position: relative;
+}
+.target::after {
+  content: '';
+  position: absolute;
+  top: 65%;
+  right: -0.75em;
+  width: 1.45em;
+  height: 1.75em;
+  background: white;
+  clip-path: polygon(0 0, 98% 56%, 58% 61%, 80% 93%, 62% 100%, 40% 68%, 10% 94%);
+  animation-name: click;
+  transform-origin: top left;
+}
+@keyframes click {
+  0%,
+  7% {
+    opacity: 0;
+    transform: translate(-2.2em, 1.5em);
+  }
+  16%,
+  22%,
+  27% {
+    opacity: 1;
+    transform: none;
+  }
+  24% {
+    transform: scale(0.72);
+  }
+  31%,
+  100% {
+    opacity: 0;
+  }
+}
+.reveal {
+  animation-name: reveal;
+}
+@keyframes reveal {
+  0%,
+  5% {
+    opacity: 0;
+    transform: translateY(-0.4em);
+  }
+  9%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.type {
+  animation-name: type;
+  animation-timing-function: steps(23);
+}
+@keyframes type {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  17%,
+  100% {
+    clip-path: inset(0);
+  }
+}
+.task {
+  animation-name: move;
+}
+@keyframes move {
+  0%,
+  9% {
+    transform: none;
+  }
+  15% {
+    transform: translate(50%, -5%) rotate(-4deg);
+  }
+  21%,
+  100% {
+    transform: translateX(calc(100% + 0.45em));
+  }
+}
+.chart {
+  transform-origin: bottom;
+  animation-name: grow;
+}
+@keyframes grow {
+  0% {
+    transform: scaleY(0);
+  }
+  18%,
+  100% {
+    transform: none;
+  }
+}
+
+.opener::after {
+  animation-name: open;
+}
+@keyframes open {
+  0% {
+    transform: translate(-1em, 0.6em);
+  }
+  4% {
+    transform: scale(0.75);
+  }
+  6% {
+    opacity: 1;
+    transform: none;
+  }
+  8%,
+  100% {
+    opacity: 0;
+  }
+}
+:host(.paused) *,
+:host(.paused) .target::after {
+  animation-play-state: paused;
+}
+:host(.poster) {
+  --start: -1.8s;
+}

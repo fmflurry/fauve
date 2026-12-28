@@ -1,0 +1,119 @@
+form {
+  scroll-margin-block-start: 5rem;
+}
+.rows {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+article {
+  align-content: start;
+}
+article button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+[data-layout='grid'] {
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+}
+[data-layout='list'] article {
+  background: none;
+  padding-inline: 0;
+  border-radius: 0;
+  border: none;
+  border-top: 1px solid var(--line);
+}
+:host([data-density='compact']) :is(.rows, article) {
+  gap: 0.35rem;
+}
+:host([data-density='compact']) article {
+  padding-block: 0.55rem;
+}
+:host([data-density='airy']) :is(.rows, article) {
+  gap: 1.3rem;
+}
+:host([data-density='airy']) article {
+  padding-block: 1.5rem;
+}
+:host(.large) article {
+  font-size: 1.15rem;
+}
+:host(.large) article strong {
+  font-size: 1.25rem;
+}
+textarea {
+  font: inherit;
+  line-height: 1.5;
+}
+.filter {
+  width: min(100%, 22rem);
+}
+.open {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: space-between;
+  gap: 1rem;
+  border: none;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  color: var(--text);
+  font-size: 1.1rem;
+}
+.open:hover strong {
+  text-decoration: underline;
+}
+.open span {
+  color: var(--accent);
+}
+dialog {
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: 85dvh;
+  padding: 0 clamp(1rem, 4vw, 1.8rem) 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1.1rem;
+  color: var(--text);
+  background: var(--bg-raised);
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  background: var(--bg-raised);
+  padding-block: 1.1rem;
+}
+header h2 {
+  font-size: 1.35rem;
+}
+
+@media (max-width: 700px) {
+  :host {
+    gap: 0.65rem;
+  }
+  :host > h2 {
+    font: 620 1.35rem var(--voice, system-ui);
+    letter-spacing: -0.02em;
+  }
+  .rows,
+  article {
+    gap: 0.6rem;
+  }
+  .rows:not([data-layout='list']) article {
+    padding-inline: 0.85rem;
+    background: var(--glass, var(--metal));
+    border-color: var(--glass-edge, var(--line));
+    border-radius: 1.15rem;
+    box-shadow: var(--bevel);
+  }
+  article {
+    padding-block: 0.75rem;
+  }
+}

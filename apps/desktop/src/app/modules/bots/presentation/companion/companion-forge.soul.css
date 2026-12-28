@@ -1,0 +1,179 @@
+.name {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 2px solid color-mix(in srgb, var(--text) 14%, transparent);
+  /* Set here: on a touch screen the field takes the size of what is around it. */
+  font-size: 2.1rem;
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+
+.name:focus-within {
+  border-color: var(--glow);
+  box-shadow: 0 1.2rem 1.4rem -1.5rem var(--glow);
+}
+
+.name input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.2rem 0 0.5rem;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  caret-color: var(--glow);
+  font-family: var(--voice);
+  font-size: 1em;
+  font-weight: 640;
+  letter-spacing: -0.025em;
+}
+
+.name input::placeholder {
+  color: color-mix(in srgb, var(--text) 62%, transparent);
+}
+
+.manners {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.55rem;
+}
+
+.manners button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.85rem 1rem 0.95rem;
+  border: 0;
+  border-radius: 1.4rem 1.4rem 1.4rem 0.4rem;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  text-align: left;
+  transition:
+    background 0.2s,
+    box-shadow 0.25s;
+}
+
+.manners button:hover {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.manners button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--glow) 14%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--glow) 75%, transparent);
+}
+
+.manners strong {
+  font-family: var(--voice);
+  font-size: 1rem;
+  font-weight: 620;
+}
+
+.manners q {
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.38;
+  quotes: none;
+  text-wrap: pretty;
+}
+
+.manners button[aria-pressed='true'] q {
+  color: color-mix(in srgb, var(--text) 85%, transparent);
+}
+
+textarea {
+  margin-top: 0.55rem;
+  padding: 0.85rem 1rem;
+  border: 0;
+  border-radius: 1.4rem;
+  outline: none;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  color: var(--text);
+  caret-color: var(--glow);
+  font-size: 0.9rem;
+  line-height: 1.42;
+  resize: none;
+  field-sizing: content;
+}
+
+textarea:focus {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--glow) 75%, transparent);
+}
+
+.switches {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.switches label {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 1.2rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.42;
+  cursor: pointer;
+}
+
+.switches label > span {
+  flex: 1;
+}
+
+.switches strong {
+  display: block;
+  margin-bottom: 0.1rem;
+  color: var(--text);
+  font-family: var(--voice);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.switches input {
+  flex: none;
+  width: 3.1rem;
+  height: 1.85rem;
+  margin: 0.1rem 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 14%, transparent)
+    radial-gradient(circle, #fff 0 0.68rem, transparent 0.73rem) 0.1rem 50% / 1.65rem 1.65rem
+    no-repeat;
+  appearance: none;
+  cursor: pointer;
+  transition:
+    background-color 0.25s,
+    background-position 0.3s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.switches input:checked {
+  background-color: var(--accent);
+  background-position: calc(100% - 0.1rem) 50%;
+}
+
+.switches input:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+.crew {
+  display: flex;
+  margin-top: 0.55rem;
+}
+
+.crew fauve-bot-avatar {
+  width: 2.1rem;
+  height: 2.1rem;
+  margin-right: -0.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .name,
+  .manners button,
+  .switches input {
+    transition: none;
+  }
+}

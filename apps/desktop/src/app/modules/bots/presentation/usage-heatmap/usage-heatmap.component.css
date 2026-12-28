@@ -1,0 +1,45 @@
+.map {
+  display: grid;
+  grid-template-columns: 2rem repeat(24, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 0.6rem;
+  font-size: 0.66rem;
+  color: var(--muted);
+}
+.hour {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.day {
+  align-self: center;
+}
+.cell {
+  height: clamp(0.85rem, 1.2cqi, 1.1rem);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.055);
+}
+.cell[data-level='1'] {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.cell[data-level='2'] {
+  background: color-mix(in srgb, var(--accent) 48%, transparent);
+}
+.cell[data-level='3'] {
+  background: color-mix(in srgb, var(--accent) 72%, transparent);
+}
+.cell[data-level='4'] {
+  background: var(--accent);
+}
+.scale {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  margin: 0.5rem 0 0;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.scale .cell {
+  width: 0.7rem;
+  height: 0.7rem;
+}

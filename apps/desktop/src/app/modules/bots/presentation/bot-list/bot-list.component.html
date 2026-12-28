@@ -1,0 +1,230 @@
+@if (!golemsOnly()) {
+  <fauve-project-focus [boards]="focus.projects()" (listOpened)="focus.ensureProjects()" />
+}
+<div class="lists" cdkDropListGroup>
+  @for (list of lists(); track list.key) {
+    <section class="group" [class.pinned]="list.key === 'pinned'" [attr.aria-label]="list.label">
+      <h2>
+        @if (list.section) {
+          <button
+            type="button"
+            class="section-toggle"
+            [attr.aria-expanded]="!collapsed().has(list.name)"
+            (click)="toggleSection(list.name)"
+            (contextmenu)="sectionMenu($event, list.name)"
+          >
+            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" />
+            </svg>
+            <span>{{ list.name }}</span>
+          </button>
+          <span class="section-actions">
+            <button
+              type="button"
+              class="row-action"
+              [attr.aria-label]="tr('Rename section {0}', list.name)"
+              (click)="startRename(list.name)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M4 20h4l10-10-4-4L4 16zM13.5 6.5l4 4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="row-action"
+              [attr.aria-label]="tr('Delete section {0}', list.name)"
+              (click)="removeSection(list.name)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" />
+              </svg>
+            </button>
+          </span>
+        } @else {
+          <span>{{ list.name }}</span>
+        }
+      </h2>
+      @if (list.section && namingSection() === list.name) {
+        <ng-container [ngTemplateOutlet]="sectionForm" />
+      }
+      @if (!list.section || !collapsed().has(list.name)) {
+        <ul
+          cdkDropList
+          [cdkDropListData]="list.key"
+          [cdkDropListAutoScrollStep]="dragScrollStep"
+          (cdkDropListDropped)="dropped($event, list.bots)"
+          [class.empty]="list.bots.length === 0"
+        >
+          @for (bot of list.bots; track bot.id) {
+            <li
+              cdkDrag
+              fauveLongPressDrag
+              [cdkDragData]="bot.id"
+              (pointerdown)="rememberDragPosition()"
+              (cdkDragStarted)="dragStarted()"
+              (cdkDragEnded)="dragging.set(false)"
+              [cdkDragDisabled]="dragOff()"
+              [class.selected]="bot.id === selectedBotId()"
+            >
+              <button
+                type="button"
+                class="row"
+                [attr.aria-label]="rowLabel(bot)"
+                [attr.title]="offline() ? tr('Offline') : null"
+                (click)="selectBot(bot.id)"
+                (contextmenu)="botMenu($event, bot)"
+              >
+                <fauve-bot-avatar
+                  [botId]="bot.id"
+                  [appearance]="bot.appearance"
+                  [class.still]="discreet()"
+                  [pose]="
+                    offline()
+                      ? null
+                      : approvalIds().has(bot.id)
+                        ? 'attention'
+                        : busyIds().has(bot.id)
+                          ? 'dot'
+                          : null
+                  "
+                  [busy]="!offline() && busyIds().has(bot.id)"
+                />
+                <span class="copy" aria-hidden="true">
+                  <span class="title-line">
+                    <span class="name">{{ bot.name }}</span>
+                    @if (bot.description) {
+                      <span class="tag">{{ bot.description }}</span>
+                    }
+                    @if (bot.id === doctorGolemId) {
+                      <span class="tag">{{ tr('Built-in') }}</span>
+                    }
+                    @if (queuedBotIds().has(bot.id)) {
+                      <span class="queued-tag">{{ tr('queued') }}</span>
+                    }
+                    @if (backgroundCounts().get(bot.id); as running) {
+                      <span
+                        class="background-tag"
+                        data-background-tag
+                        [attr.title]="tr('{0} running in the background', running)"
+                        >{{ running }}</span
+                      >
+                    }
+                    <span class="time">{{ rowTimes().get(bot.id) }}</span>
+                  </span>
+                  @if (!offline() && busyIds().has(bot.id)) {
+                    <span class="preview activity" [class.attention]="approvalIds().has(bot.id)">{{
+                      activityLabel(bot.id)
+                    }}</span>
+                  } @else {
+                    <span class="preview">{{ bot.lastMessage ?? tr('No messages yet') }}</span>
+                  }
+                </span>
+              </button>
+              @if (bot.unread) {
+                <span class="unread" role="status" [attr.aria-label]="tr('Unread')"></span>
+              }
+              @if (!golemsOnly()) {
+                <span class="row-actions">
+                  <button
+                    type="button"
+                    class="row-action"
+                    [class.on]="bot.pinned"
+                    [attr.aria-label]="
+                      tr('{0}{1}', bot.pinned ? tr('Unpin ') : tr('Pin '), bot.name)
+                    "
+                    (click)="pin(bot)"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M8 4h8v7l3 3v2H5v-2l3-3z"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      />
+                      <path d="M12 16v4" stroke="currentColor" stroke-width="2" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="row-action"
+                    [attr.aria-label]="tr('Set description for {0}', bot.name)"
+                    (click)="startDescription(bot)"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M4 20h4l10-10-4-4L4 16zM13.5 6.5l4 4"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </button>
+                </span>
+              }
+              @if (describingId() === bot.id) {
+                <form class="group-form" (submit)="saveDescription($event)">
+                  <label>
+                    {{ tr('Golem description') }}
+                    <input
+                      [value]="descriptionDraft()"
+                      (input)="onDescriptionDraft($event)"
+                      [maxLength]="descriptionMaxLength"
+                      autocomplete="off"
+                    />
+                  </label>
+                  <button type="submit" class="primary">{{ tr('Save description') }}</button>
+                </form>
+              }
+            </li>
+          }
+          @if (list.bots.length === 0 && golemsOnly()) {
+            <li class="drop-hint" role="status">{{ tr('No matching golems') }}</li>
+          } @else if (list.bots.length === 0 && list.key === 'generalists') {
+            <li class="drop-hint">{{ tr('No generalist golem') }}</li>
+          } @else if (list.bots.length === 0 && !focus.narrowed()) {
+            <li class="drop-hint" aria-hidden="true">
+              {{
+                list.key === 'pinned' ? tr('Drop a golem here to pin it') : tr('Drop a golem here')
+              }}
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</div>
+@if (namingSection() === '') {
+  <ng-container [ngTemplateOutlet]="sectionForm" />
+} @else if (!golemsOnly() && !searching()) {
+  <button type="button" class="new-section" (click)="startNewSection()">
+    <span aria-hidden="true">+</span> {{ tr('New section') }}
+  </button>
+}
+<p class="sr-only" role="status">{{ announcement() }}</p>
+
+<ng-template #sectionForm>
+  <form class="group-form" (submit)="saveSection($event)" (keydown.escape)="cancelSection()">
+    <label>
+      {{ tr('Section name') }}
+      <input
+        [value]="sectionDraft()"
+        (input)="onSectionDraft($event)"
+        [maxLength]="sectionMaxLength"
+        autocomplete="off"
+      />
+    </label>
+    <button type="submit" class="primary">
+      {{ namingSection() === '' ? tr('Create section') : tr('Rename section') }}
+    </button>
+    @if (sectionError(); as problem) {
+      <p class="error" role="alert">{{ problem }}</p>
+    }
+  </form>
+</ng-template>

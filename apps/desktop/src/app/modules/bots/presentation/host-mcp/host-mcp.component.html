@@ -1,0 +1,14 @@
+@if (rows().length > 0) {
+  <section class="servers" [attr.aria-label]="tr('MCP servers')">
+    <p class="head">MCP</p>
+    <ul>
+      @for (server of rows(); track server.name) {
+        <li>
+          <span class="dot" [class.up]="server.up" aria-hidden="true"></span>
+          <span class="name">{{ server.name }}</span>
+          <span class="sr-only">{{ server.tip }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+}

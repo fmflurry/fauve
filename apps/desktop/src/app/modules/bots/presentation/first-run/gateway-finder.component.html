@@ -1,0 +1,84 @@
+<div
+  class="receiver"
+  [class.scanning]="!result() && !linked()"
+  [class.found]="linked() || result()?.gateways?.length"
+>
+  <div class="radar" aria-hidden="true"><i></i></div>
+  <div role="status">
+    @if (linked()) {
+      <strong>{{ tr('Pairing link ready') }}</strong>
+      <p>{{ tr('Check that you recognise the address, then choose Connect.') }}</p>
+    } @else if (result(); as scan) {
+      @if (scan.gateways.length) {
+        <strong>{{
+          scan.gateways.length === 1 ? tr('Gateway found') : tr('Choose your gateway')
+        }}</strong>
+        <p>{{ tr('Check the address before entering your code.') }}</p>
+      } @else {
+        <strong>{{ tr('No gateway found yet') }}</strong>
+        <p>
+          {{
+            scan.tailscale
+              ? tr('Check that your gateway is awake and sharing its HTTPS address on Tailscale.')
+              : tr('Use a pairing link, or sign in to Tailscale on both computers and try again.')
+          }}
+        </p>
+      }
+    } @else {
+      <strong>{{ tr('Looking for your gateway…') }}</strong>
+      <p>{{ tr('Checking saved addresses and your devices on Tailscale.') }}</p>
+    }
+  </div>
+  @if (result()) {
+    <button
+      type="button"
+      class="retry"
+      [disabled]="disabled()"
+      (click)="retry.emit()"
+      [attr.aria-label]="tr('Search again')"
+      [title]="tr('Search again')"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M20 5v6h-6 M20 11a8 8 0 1 0-2 7" />
+      </svg>
+    </button>
+  }
+</div>
+@if (result(); as scan) {
+  @if (scan.gateways.length) {
+    <fieldset [disabled]="disabled()">
+      <legend class="sr-only">{{ tr('Available gateways') }}</legend>
+      @for (url of scan.gateways; track url) {
+        <label [class.chosen]="selected() === url">
+          <input
+            type="radio"
+            name="gateway"
+            [value]="url"
+            [checked]="selected() === url"
+            (change)="choose.emit(url)"
+          />
+          <span>{{ url }}</span>
+          <small>{{ tr('Online') }}</small>
+        </label>
+      }
+      <label [class.chosen]="selected() === 'manual'">
+        <input
+          type="radio"
+          name="gateway"
+          value="manual"
+          [checked]="selected() === 'manual'"
+          (change)="choose.emit('manual')"
+        />
+        <span>{{ tr('Use another address') }}</span>
+      </label>
+    </fieldset>
+  }
+}

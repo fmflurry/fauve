@@ -1,0 +1,83 @@
+.chat-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  --placeholder: color-mix(in srgb, var(--text) 13%, transparent);
+}
+
+.golem-skeleton {
+  margin: 1rem 0.6rem;
+}
+
+.golem-skeleton span {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.golem-skeleton span::before {
+  content: '';
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--placeholder);
+}
+
+.golem-skeleton span::after,
+.message-skeleton span::before,
+.message-skeleton span:nth-child(even)::after {
+  content: '';
+  display: block;
+  flex: 1;
+  height: 0.75rem;
+  border-radius: 0.4rem;
+  background: var(--placeholder);
+}
+
+.message-skeleton span {
+  width: min(76%, 33rem);
+  padding: 1rem;
+}
+
+.message-skeleton span:nth-child(odd) {
+  align-self: flex-end;
+  width: min(48%, 20rem);
+  border-radius: 0.9rem;
+  background: var(--bubble-own);
+}
+
+.message-skeleton span:nth-child(3) {
+  width: min(36%, 15rem);
+}
+
+.message-skeleton span:nth-child(even) {
+  padding-left: 0;
+}
+
+.message-skeleton span:nth-child(even)::after {
+  margin-top: 0.7rem;
+  width: 68%;
+}
+
+.message-skeleton span:last-child::after {
+  width: 45%;
+}
+
+.stale-messages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.stale-messages button {
+  flex: none;
+  padding: 0.45rem 0.7rem;
+  cursor: pointer;
+}
+
+.solo:not(.folded) .outbox-status:has(.offline-banner) {
+  margin-top: var(--bar-height);
+}

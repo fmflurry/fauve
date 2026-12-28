@@ -1,0 +1,5 @@
+@if (botId(); as id) {
+  <div class="holder">
+    <fauve-browser-live [botId]="id" [takenOver]="takenOver()" (released)="release(id)" />
+  </div>
+}

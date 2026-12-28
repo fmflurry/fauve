@@ -1,0 +1,721 @@
+<div class="page" [class.has-board]="facade.board() !== null" fauveSidePanelGrid>
+  @if (!staged && (sidebar.open() || sidebar.phone())) {
+    <nav id="fauve-side-panel" class="boards" [attr.aria-label]="tr('Boards')">
+      @if (!inHome && sidebar.phone()) {
+        <a class="back" routerLink="/" (click)="homeView.select('golems')">{{ tr('← Golems') }}</a>
+      }
+      @if (facade.board() !== null) {
+        <a class="to-boards" routerLink="/boards">{{ tr('← All boards') }}</a>
+      }
+      <h1 class="sr-only">{{ tr('Boards') }}</h1>
+      <fauve-workspace-switch active="boards" />
+      <fauve-project-focus [boards]="facade.boards()" />
+      @if (facade.board() !== null && !sidebar.phone()) {
+        <a class="to-constellation" routerLink="/boards">{{ tr('Constellation') }}</a>
+      }
+      <ul>
+        @for (entry of shownBoards(); track entry.id) {
+          <li>
+            <a
+              [routerLink]="['/boards', entry.id]"
+              [attr.aria-current]="facade.board()?.id === entry.id ? 'page' : null"
+              (contextmenu)="boardMenu($event, entry)"
+            >
+              <span class="name"
+                ><span
+                  class="project-dot"
+                  [style.background]="boardColor(entry)"
+                  aria-hidden="true"
+                ></span
+                >{{ entry.name }}
+                @if (entry.scope === 'work') {
+                  <span class="scope-tag">{{ tr('Work') }}</span>
+                }
+              </span>
+              <span class="count">
+                {{
+                  tr(
+                    '{0} {1}/{2} done',
+                    entry.counts.running > 0 ? tr('{0} running · ', entry.counts.running) : '',
+                    entry.counts.done,
+                    entry.counts.backlog +
+                      entry.blockedCount +
+                      entry.counts.todo +
+                      entry.counts.running +
+                      entry.counts.review +
+                      entry.counts.done +
+                      entry.counts.failed
+                  )
+                }}
+              </span>
+            </a>
+          </li>
+        } @empty {
+          @if (facade.boards().length > 0) {
+            <li class="quiet">{{ tr('No project in focus.') }}</li>
+          }
+        }
+      </ul>
+      <form class="new" (submit)="createBoard($event)">
+        <input
+          #newBoard
+          [attr.aria-label]="tr('New board name')"
+          [placeholder]="tr('New board')"
+          [value]="draftBoard()"
+          (input)="onDraftBoard($event)"
+          [maxLength]="nameMaxLength"
+          autocomplete="off"
+        />
+        <button type="submit" class="primary" [disabled]="draftBoard().trim().length === 0">
+          {{ tr('Add') }}
+        </button>
+      </form>
+      @if (!sidebar.phone()) {
+        <fauve-side-panel-resize />
+      }
+    </nav>
+  }
+  @if (!staged && !sidebar.phone()) {
+    <fauve-side-panel-toggle controls="fauve-side-panel" />
+  }
+
+  <main class="board">
+    <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
+    @if (tagged() === null && facade.error(); as problem) {
+      <p class="error" role="alert">
+        {{ problem }}
+        <button type="button" (click)="facade.dismissError()">{{ tr('Dismiss') }}</button>
+      </p>
+    }
+    @if (facade.board(); as board) {
+      <header class="head">
+        @if (staged) {
+          <a class="to-shelf" routerLink="/boards" [attr.aria-label]="tr('All boards')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+          </a>
+        }
+        <div class="title">
+          <h2>{{ board.name }}</h2>
+          @if (board.description) {
+            <p>{{ board.description }}</p>
+          }
+        </div>
+        <div class="acts">
+          <button
+            #addCard
+            type="button"
+            class="add-card"
+            aria-haspopup="dialog"
+            (click)="openNewCard()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            {{ tr('Add a card') }}
+          </button>
+          <button type="button" class="primary" (click)="facade.runReady()">
+            {{ tr('Run ready cards') }}
+          </button>
+        </div>
+        <div class="bar">
+          <div class="views" role="group" [attr.aria-label]="tr('Board view')">
+            <button
+              type="button"
+              [class.active]="view() === 'board'"
+              [attr.aria-pressed]="view() === 'board'"
+              (click)="showView('board')"
+            >
+              {{ tr('Board') }}
+            </button>
+            <button
+              type="button"
+              [class.active]="view() === 'archive'"
+              [attr.aria-pressed]="view() === 'archive'"
+              (click)="showView('archive')"
+            >
+              {{ tr('Archive|title') }}
+            </button>
+            <button
+              type="button"
+              [class.active]="view() === 'journal'"
+              [attr.aria-pressed]="view() === 'journal'"
+              (click)="showView('journal')"
+            >
+              {{ tr('Journal') }}
+            </button>
+          </div>
+          @if (view() === 'board' && boardTags().length > 0) {
+            <fauve-tag-lights [tags]="boardTags()" [lit]="litTag()" (picked)="lightTag($event)" />
+          }
+          <div class="tools">
+            <label class="switch">
+              <input
+                type="checkbox"
+                role="switch"
+                [checked]="board.autoRun"
+                (change)="facade.saveBoard({ autoRun: !board.autoRun })"
+              />
+              {{ tr('Auto-run waves') }}
+            </label>
+            <button type="button" class="sketch" (click)="newSketch()">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16z" />
+                <path d="M14 6l4 4" />
+              </svg>
+              {{ tr('Sketch') }}
+            </button>
+            <button
+              type="button"
+              class="channel"
+              [title]="
+                board.golemIds.length === 0
+                  ? tr('Give a card a golem, or add one in Edit board, to open the project channel')
+                  : tr('Open the channel this project shares with its golems')
+              "
+              [disabled]="board.golemIds.length === 0 && board.channelId === null"
+              (click)="openProjectChannel(board.id)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 5h14v10H10l-4 4v-4H5z" />
+              </svg>
+              {{ tr('Channel') }}
+            </button>
+            <button
+              type="button"
+              class="edit"
+              [attr.aria-expanded]="editing()"
+              (click)="toggleEditing()"
+            >
+              {{ tr('Edit board') }}
+            </button>
+          </div>
+        </div>
+      </header>
+      @if (boardSketches().length > 0) {
+        <section
+          class="notes"
+          [attr.aria-label]="tr('Sketches on this board')"
+          (contextmenu)="notesMenu($event)"
+        >
+          <div class="notes-head">
+            <h3>{{ tr('Sketches on this board') }}</h3>
+            <button
+              type="button"
+              class="fold"
+              [attr.aria-expanded]="notesOpen()"
+              (click)="toggleNotes()"
+            >
+              {{ notesOpen() ? tr('Hide') : tr('Show') }}
+            </button>
+          </div>
+          @if (notesOpen()) {
+            <ul class="pages">
+              @for (sketch of boardSketches(); track sketch.id) {
+                <li class="page-tile" (contextmenu)="sketchMenu($event, sketch)">
+                  <button
+                    type="button"
+                    class="page-button"
+                    [attr.aria-label]="tr('Open {0}', sketch.title)"
+                    (click)="openSketch(sketch.id)"
+                  >
+                    @if (sketchPicture(sketch); as url) {
+                      <img [src]="url" alt="" />
+                    }
+                  </button>
+                  <span class="page-name">{{ sketch.title }}</span>
+                  <span class="page-where">
+                    {{ sketch.cardTitle ?? tr('On the board') }} · {{ sketchWhen(sketch) }}
+                  </span>
+                  @if (sketch.diagram.length > 0) {
+                    <button
+                      type="button"
+                      class="link diagram"
+                      aria-haspopup="dialog"
+                      [attr.aria-label]="tr('Diagram of {0}', sketch.title)"
+                      (click)="openDiagram(sketch.id)"
+                    >
+                      {{ tr('Diagram') }}
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+      @if (editing()) {
+        <fauve-board-settings-form
+          class="settings"
+          [board]="board"
+          [golems]="golems()"
+          (saved)="facade.saveBoard($event, closeSettings)"
+          (deleted)="deleteBoard()"
+        />
+      }
+      @if (sidebar.phone()) {
+        <div class="phone-board" [hidden]="view() !== 'board'">
+          <div
+            class="column-switch"
+            role="tablist"
+            [attr.aria-label]="tr('Columns')"
+            (keydown)="onSwitchKey($event)"
+          >
+            @for (column of phoneColumns(); track column.column) {
+              <button
+                type="button"
+                role="tab"
+                [id]="'column-tab-' + column.column"
+                [class]="'tab ' + column.column"
+                [attr.aria-selected]="phoneColumn() === column.column"
+                aria-controls="phone-column"
+                [tabindex]="phoneColumn() === column.column ? 0 : -1"
+                (click)="phoneColumn.set(column.column)"
+                (contextmenu)="columnMenu($event, column.column)"
+              >
+                {{ column.label }}
+                <span class="held">
+                  <span
+                    class="gem"
+                    [class.out]="column.cards.length === 0"
+                    aria-hidden="true"
+                  ></span>
+                  <span class="count">{{ column.cards.length }}</span>
+                </span>
+              </button>
+            }
+          </div>
+          @if (phoneView(); as column) {
+            <section
+              id="phone-column"
+              role="tabpanel"
+              [class]="'phone-column ' + column.column"
+              [class.tagging]="tagged() !== null"
+              [attr.aria-labelledby]="'column-tab-' + column.column"
+            >
+              @if (column.column === 'backlog' && readyCards().length > 0) {
+                <ng-container [ngTemplateOutlet]="sendReady" />
+              }
+              @for (card of column.cards; track card.id) {
+                <div class="phone-card">
+                  <button
+                    type="button"
+                    class="card"
+                    fauveBoardStone
+                    [card]="card"
+                    [golem]="golemOf(card)"
+                    [waits]="waits().get(card.id) ?? []"
+                    [wave]="waves().get(card.id) ?? null"
+                    [class.selected]="facade.selectedCard()?.id === card.id"
+                    (click)="facade.selectCard(card.id)"
+                    (contextmenu)="cardMenu($event, card)"
+                  ></button>
+                  @if (card.column !== 'running') {
+                    <div class="move-to" (keydown)="onMoveMenuKey($event, card)">
+                      <button
+                        type="button"
+                        class="tag-button"
+                        aria-haspopup="dialog"
+                        [attr.aria-label]="tr('Tags of {0}', card.title)"
+                        (click)="openTags(card)"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M12 4l7 8-7 8-7-8z" />
+                        </svg>
+                        {{ tr('Tags') }}
+                      </button>
+                      <button
+                        type="button"
+                        class="move-button"
+                        aria-haspopup="menu"
+                        [id]="'move-' + card.id"
+                        [attr.aria-expanded]="moveMenu() === card.id"
+                        [attr.aria-label]="tr('Move {0} to', card.title)"
+                        (click)="toggleMoveMenu(card.id)"
+                      >
+                        {{ tr('Move to') }}
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                      </button>
+                      @if (moveMenu() === card.id) {
+                        <div
+                          class="move-menu stone-menu"
+                          role="menu"
+                          [attr.aria-labelledby]="'move-' + card.id"
+                        >
+                          @for (target of moveTargets(card); track target) {
+                            <button type="button" role="menuitem" (click)="moveTo(card, target)">
+                              <span [class]="'gem ' + target" aria-hidden="true"></span>
+                              {{ columnLabel(target) }}
+                            </button>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              } @empty {
+                <p class="quiet empty-column">
+                  {{
+                    tr(
+                      '{0} in {1}.',
+                      litTag() === null ? tr('No card') : tr('No card with this tag'),
+                      column.label
+                    )
+                  }}
+                </p>
+              }
+            </section>
+          }
+        </div>
+      } @else {
+        <div class="columns" cdkDropListGroup cdkScrollable [hidden]="view() !== 'board'">
+          @for (track of tracks(); track track[0]?.column) {
+            <div class="track" cdkScrollable>
+              @for (lane of track; track lane.column) {
+                <section
+                  [class]="'column ' + lane.column"
+                  [attr.aria-label]="lane.label"
+                  cdkDropList
+                  [cdkDropListData]="lane.column"
+                  [cdkDropListDisabled]="!lane.droppable"
+                  [cdkDropListSortingDisabled]="!lane.droppable"
+                  (cdkDropListDropped)="drop($event)"
+                >
+                  <h3 tabindex="0" (contextmenu)="columnMenu($event, lane.column)">
+                    <span
+                      class="gem"
+                      [class.out]="lane.cards.length === 0"
+                      aria-hidden="true"
+                    ></span>
+                    {{ lane.label }} <span class="count">{{ lane.cards.length }}</span>
+                  </h3>
+                  @if (lane.column === 'backlog' && readyCards().length > 0) {
+                    <ng-container [ngTemplateOutlet]="sendReady" />
+                  }
+                  @for (card of lane.cards; track card.id) {
+                    <button
+                      type="button"
+                      class="card"
+                      fauveBoardStone
+                      [card]="card"
+                      [golem]="golemOf(card)"
+                      [waits]="waits().get(card.id) ?? []"
+                      [wave]="waves().get(card.id) ?? null"
+                      cdkDrag
+                      fauveLongPressDrag
+                      [cdkDragData]="card"
+                      [cdkDragDisabled]="card.column === 'running'"
+                      [class.selected]="facade.selectedCard()?.id === card.id"
+                      [class.unlit]="!inLight(card)"
+                      (click)="facade.selectCard(card.id)"
+                      (contextmenu)="cardMenu($event, card)"
+                    ></button>
+                  }
+                </section>
+              }
+            </div>
+          }
+        </div>
+      }
+      @if (view() === 'archive') {
+        <section class="panel" [attr.aria-label]="tr('Archived cards')">
+          <h3>{{ tr('Archive|title') }}</h3>
+          <p class="quiet">
+            {{ tr('Cards taken off the board keep their task, their report, and their history.') }}
+          </p>
+          @if (facade.archived().length === 0) {
+            <p class="quiet">{{ tr('No archived cards.') }}</p>
+          } @else {
+            <div class="archive-search">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="M16 16l4.5 4.5" />
+              </svg>
+              <input
+                type="search"
+                [attr.aria-label]="tr('Search archived cards')"
+                [placeholder]="tr('Search the archive')"
+                [value]="archiveQuery()"
+                (input)="onArchiveQuery($event)"
+                (keydown.escape)="clearArchiveQuery($event)"
+                autocomplete="off"
+                enterkeyhint="search"
+              />
+            </div>
+            <p class="quiet archive-count" role="status">{{ archiveCount() }}</p>
+            @if (shownArchive().length === 0) {
+              <p class="quiet">
+                {{ tr('No archived card matches “{0}”.', archiveQuery().trim()) }}
+              </p>
+            } @else {
+              <ul class="archive">
+                @for (card of shownArchive(); track card.id) {
+                  <li>
+                    <button
+                      type="button"
+                      class="archive-what"
+                      [attr.aria-label]="tr('Open {0}, read only', card.title)"
+                      (click)="openArchived(card)"
+                    >
+                      <strong>{{ card.title }}</strong>
+                      @if (card.tags.length > 0) {
+                        <span class="archive-tags">
+                          @for (tag of card.tags; track tag) {
+                            <fauve-tag-sigil [tag]="tag" />
+                          }
+                        </span>
+                      }
+                      <span class="quiet">
+                        {{
+                          tr(
+                            '{0} · {1} · {2} {3} · archived {4}',
+                            card.priority,
+                            archivedGolem(card),
+                            card.runCount,
+                            card.runCount === 1 ? tr('run') : tr('runs'),
+                            archivedTime(card)
+                          )
+                        }}
+                      </span>
+                      @if (card.lastRun?.result; as result) {
+                        <span class="archive-result">{{ result }}</span>
+                      }
+                    </button>
+                    <button type="button" (click)="restore(card)">{{ tr('Restore') }}</button>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        </section>
+      }
+      @if (view() === 'journal') {
+        <section class="panel" [attr.aria-label]="tr('Board journal')">
+          <div class="journal-bar">
+            <h3>{{ tr('Journal') }}</h3>
+            <label>
+              {{ tr('Day') }}
+              <input type="date" [value]="journalDay()" (change)="onJournalDay($event)" />
+            </label>
+            <span class="quiet">{{ tr('Every board, on your own clock.') }}</span>
+          </div>
+          @if (facade.journalLoading()) {
+            <p class="quiet" role="status">{{ tr('Loading the journal…') }}</p>
+          } @else if (facade.journal().length === 0) {
+            <p class="quiet">{{ tr('Nothing happened on this day.') }}</p>
+          } @else {
+            <ol class="journal">
+              @for (event of facade.journal(); track event.id) {
+                <li>
+                  <time>{{ activityTime(event) }}</time>
+                  <span [class]="'kind ' + event.kind">{{ activityLabel(event.kind) }}</span>
+                  <span class="journal-what">
+                    <strong>{{ event.cardTitle }}</strong> {{ tr('in {0}', event.boardName) }}
+                  </span>
+                  @if (event.detail) {
+                    <span class="detail">{{ event.detail }}</span>
+                  }
+                </li>
+              }
+            </ol>
+          }
+        </section>
+      }
+    } @else if (facade.loading()) {
+      <p class="quiet" role="status">{{ tr('Loading the board…') }}</p>
+    } @else if (staged && !facade.listed()) {
+      @if (facade.unlisted()) {
+        <p class="quiet" role="status">{{ tr('The boards could not be read.') }}</p>
+        <button type="button" (click)="facade.loadList()">{{ tr('Try again') }}</button>
+      } @else {
+        <p class="quiet" role="status">{{ tr('Loading the boards…') }}</p>
+      }
+    } @else if (staged && (!sky() || shownBoards().length === 0)) {
+      <fauve-board-shelf
+        [boards]="facade.boards()"
+        [shown]="shownBoards()"
+        [golems]="golems()"
+        [adding]="facade.creating()"
+        (created)="addBoard($event)"
+        (menu)="boardMenu($event.event, $event.board)"
+        (constellation)="sky.set(true)"
+      />
+    } @else if (shownBoards().length > 0 && (staged || !sidebar.phone())) {
+      <section class="constellation" aria-labelledby="constellation-title">
+        <header class="constellation-head">
+          @if (staged) {
+            <button type="button" class="to-list" (click)="sky.set(false)">
+              {{ tr('Back to the boards') }}
+            </button>
+          }
+          <h2 id="constellation-title">{{ tr('Constellation') }}</h2>
+          <p class="quiet">
+            {{
+              tr(
+                'Each star is a project, each dot a golem. A golem shared by projects links their stars.'
+              )
+            }}
+          </p>
+        </header>
+        <div class="constellation-body">
+          <fauve-constellation
+            [projects]="shownBoards()"
+            [golems]="golems()"
+            [selected]="peekId()"
+            (projectPicked)="peekProject($event)"
+            (golemPicked)="openGolem($event)"
+          />
+          @if (peekSummary(); as project) {
+            <fauve-project-panel
+              [project]="project"
+              [cards]="peekCards()"
+              (closed)="peekProject(null)"
+              (channelOpened)="openProjectChannel(project.id)"
+            />
+          }
+        </div>
+      </section>
+    } @else {
+      <section class="empty">
+        <h2>{{ tr('Plan work for your golems') }}</h2>
+        <p>
+          {{
+            tr(
+              'A board holds the cards of one project. Give each card a golem, link the cards that wait on others, and run them: each runs as a turn of its golem, and its report comes back to the card for your review.'
+            )
+          }}
+        </p>
+        @if (facade.boards().length === 0) {
+          <p>{{ tr('Add your first board in the list of boards.') }}</p>
+        } @else {
+          <p>{{ tr('Pick a board in the list of boards.') }}</p>
+        }
+      </section>
+    }
+  </main>
+
+  @if (facade.selectedCard(); as card) {
+    <fauve-board-card-dialog
+      [card]="card"
+      [board]="facade.board()"
+      [golems]="golems()"
+      [archivedCards]="facade.archived()"
+      [sketches]="cardSketches()"
+      [sendMessage]="messageCard"
+      [channel]="channels.cardChannel()"
+      (channelOpened)="openChannel($event)"
+      (channelStarted)="startChannel(card)"
+      (sketchOpened)="sketchFromCard(card, $event)"
+      (sketchAdded)="sketchFromCard(card, null)"
+      (closed)="facade.selectCard(null)"
+      (tagsChanged)="saveTags(card, $event)"
+      (saved)="facade.saveCard(card.id, $event.patch, $event)"
+      (removed)="facade.removeCard(card.id)"
+      (archived)="archive(card)"
+      (ran)="facade.runCard(card.id, $event)"
+      (stopped)="facade.stopCard(card.id)"
+      (approved)="facade.approve(card)"
+      (chat)="openChat($event)"
+      (moved)="move(card, $event)"
+    />
+  }
+
+  @if (archivedCard(); as card) {
+    <fauve-archived-card-dialog
+      [card]="card"
+      [golems]="golems()"
+      (closed)="archivedOpen.set(null)"
+    />
+  }
+
+  @if (tagged(); as card) {
+    <fauve-tag-picker
+      [card]="card"
+      [stone]="taggedStone()"
+      [onBoard]="usedTags()"
+      [problem]="facade.error()"
+      (changed)="saveTags(card, $event)"
+      (closed)="closeTags()"
+    />
+  }
+
+  @if (newCard(); as draft) {
+    <fauve-board-card-dialog
+      mode="create"
+      [card]="draft"
+      [board]="facade.board()"
+      [golems]="golems()"
+      (closed)="closeNewCard()"
+      (created)="createCard($event)"
+    />
+  }
+
+  @if (sketchPad(); as pad) {
+    <fauve-sketch-editor
+      [sketchId]="pad.id"
+      [view]="pad.view"
+      [boardId]="pad.boardId"
+      [cardId]="pad.cardId"
+      (done)="closeSketch($event)"
+    />
+  }
+
+  @if (facade.mergeStatus(); as status) {
+    <div class="merge-status" role="status">
+      <span>{{ status }}</span>
+    </div>
+  }
+  @if (facade.mergePrompt(); as prompt) {
+    <fauve-confirm-dialog
+      [heading]="tr('Move to Done anyway?')"
+      [body]="prompt.message"
+      [warning]="true"
+      [confirmLabel]="tr('Yes, force')"
+      [cancelLabel]="tr('Don\'t')"
+      [retryLabel]="tr('Try again')"
+      [alternativeLabel]="prompt.merge?.label"
+      (retried)="prompt.retry()"
+      (alternativeChosen)="prompt.merge?.start()"
+      (confirmed)="prompt.confirm()"
+      (cancelled)="facade.cancelMerge()"
+    >
+      <fauve-board-pull-requests
+        [references]="prompt.pullRequests"
+        [repository]="facade.board()?.pullRequestRepo"
+        [checkedOut]="prompt.checkedOut"
+      />
+    </fauve-confirm-dialog>
+  }
+
+  @if (pendingDelete(); as pending) {
+    <fauve-confirm-dialog
+      [heading]="pending.heading"
+      [body]="pending.body"
+      [confirmLabel]="pending.confirmLabel"
+      (confirmed)="confirmDelete(pending)"
+      (cancelled)="pendingDelete.set(null)"
+    />
+  }
+</div>
+
+<ng-template #sendReady>
+  <button
+    type="button"
+    class="send"
+    [title]="tr('Move every ready card of the backlog to the end of To do')"
+    [style.--lit]="readyLook.color"
+    (click)="sendReadyCards()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="readyLook.sigil" /></svg>
+    {{ tr('{0} ready for To do', readyCards().length) }}
+  </button>
+</ng-template>
+
+@if (pendingBoard(); as name) {
+  <fauve-board-coder-wizard
+    #wizard
+    [name]="name"
+    [golems]="golems()"
+    [saving]="facade.creating()"
+    [error]="facade.error()"
+    (closed)="pendingBoard.set('')"
+    (applied)="finishBoard($event, wizard.assignee(), wizard.autoRun())"
+  />
+}

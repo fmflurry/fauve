@@ -1,0 +1,256 @@
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+}
+
+.sheet {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  background: var(--bg-sidebar);
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.8rem;
+  padding: 0.55rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.62rem 0.52rem 0.6rem 0.54rem;
+  background: transparent;
+  color: var(--muted);
+}
+
+.close svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.tools {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.35rem 0.45rem;
+  transform: translateX(-50%);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tools::-webkit-scrollbar {
+  display: none;
+}
+
+.group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.divider {
+  flex: none;
+  width: 1px;
+  height: 1.5rem;
+  background: var(--line);
+}
+
+.gap {
+  flex: 1;
+}
+
+.ink {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.62rem 0.52rem 0.6rem 0.54rem;
+  background: transparent;
+}
+
+.ink:hover {
+  background: var(--stone-hover);
+}
+
+.ink.chosen,
+.tools .tool.chosen {
+  border-color: var(--tab-edge);
+  background: var(--stone-lit);
+  color: var(--text);
+}
+
+.swatch {
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: var(--round);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 45%, transparent);
+}
+
+.dot {
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.tool {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 0.62rem 0.52rem 0.6rem 0.54rem;
+  background: transparent;
+  color: inherit;
+  font-size: 0.82rem;
+}
+
+.views {
+  display: inline-flex;
+  gap: 0.15rem;
+  padding: 0.15rem;
+  border-radius: var(--pebble);
+  background: var(--groove);
+  box-shadow: var(--groove-edge);
+}
+
+.views .tool {
+  height: 1.85rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: var(--pebble);
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.close:hover,
+.views .tool:hover:not(.chosen) {
+  background: var(--stone-hover);
+  color: var(--text);
+}
+
+.views .tool.chosen {
+  background: var(--stone-lit);
+  color: var(--text);
+}
+
+.views .tool:focus-visible,
+.close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.views .tool .spinner {
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0;
+}
+
+.tool svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tools .tool:hover:not(:disabled) {
+  background: var(--stone-hover);
+}
+
+.tool:disabled {
+  opacity: 0.4;
+}
+
+.tools .tool.to-mermaid {
+  position: sticky;
+  right: 0;
+  margin-left: 0.2rem;
+  padding: 0 0.6rem;
+  border-color: color-mix(in srgb, var(--stone-light) 65%, black);
+  background: var(--stone-ember);
+  color: var(--on-accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tools .tool.to-mermaid:hover:not(:disabled) {
+  background: var(--stone-ember);
+  filter: brightness(1.08);
+}
+
+.tools .tool.to-mermaid:disabled {
+  border-color: var(--stone-edge);
+  background: var(--stone-fill);
+  color: var(--muted);
+  opacity: 1;
+}
+
+.tools .tool.to-mermaid.generating:disabled {
+  opacity: 0.85;
+  cursor: progress;
+}
+
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-right: 0.35rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.12rem;
+  animation: sketch-spin 0.8s linear infinite;
+}
+
+.spinner.large {
+  width: 1.8rem;
+  height: 1.8rem;
+  margin: 0;
+  border-width: 3px;
+  color: var(--accent);
+}
+
+@keyframes sketch-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}

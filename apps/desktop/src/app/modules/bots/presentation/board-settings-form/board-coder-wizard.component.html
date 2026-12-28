@@ -1,0 +1,282 @@
+<dialog
+  #dialog
+  aria-labelledby="coder-title"
+  (cancel)="$event.preventDefault(); !saving() && !settings()?.saving() && closed.emit()"
+>
+  <header>
+    <small>{{ initial() === undefined ? tr('New board') : tr('Edit board') }} · {{ name() }}</small>
+    <h2 id="coder-title">{{ tr('Coder sessions') }}</h2>
+    <p>
+      {{
+        tr(
+          'Set how Coder works on this board. A card can override these choices with /code or /ship.'
+        )
+      }}
+    </p>
+  </header>
+  <label class="toggle">
+    <input
+      type="checkbox"
+      [ngModel]="enabled()"
+      (ngModelChange)="enabled.set($event); assignee.set('')"
+      [disabled]="!!settings()?.saving()"
+    />
+    {{ tr('Use a default coding destination') }}
+  </label>
+  @if (enabled()) {
+    <fauve-coder-settings #editor [picker]="true" (added)="choose($event)" />
+    @if (data(); as state) {
+      @if (!editor.draft()) {
+        <section>
+          <label
+            >{{ tr('Project destination') }}
+            <span class="harness-select">
+              @if (destination()?.agent; as harness) {
+                <fauve-harness-logo [agent]="harness" />
+              }
+              <select [ngModel]="destination()?.id || ''" (ngModelChange)="choose($event)">
+                <option value="">{{ tr('Select a project, machine and ACP') }}</option>
+                @for (t of state.targets; track t.id) {
+                  <option [value]="t.id" [disabled]="!usable(t)">
+                    <fauve-harness-logo [agent]="t.agent" /> {{ t.project }} ·
+                    {{ machineFor(t)?.name }} · {{ t.agent }} [{{ t.id }}]{{
+                      usable(t) ? '' : tr(' · unavailable')
+                    }}
+                  </option>
+                }
+              </select>
+            </span>
+          </label>
+          @if (choice() && !destination()) {
+            <p role="alert">
+              {{
+                tr('{0} changed or was removed. Select the destination again.', choice()?.target)
+              }}
+            </p>
+          }
+          <button type="button" (click)="editor.start(); editor.name(name())">
+            {{ tr('+ Add destination') }}
+          </button>
+          @if (!state.targets.length) {
+            <p>
+              {{
+                tr(
+                  'Choose an installed ACP agent on the gateway or an online desktop. Open Fauve on the desktop to share its agents.'
+                )
+              }}
+            </p>
+          }
+        </section>
+        @if (destination(); as t) {
+          <section>
+            <strong
+              >{{ machine()?.name }} · {{ machine()?.location }} ·
+              <fauve-harness-logo [agent]="t.agent" /> {{ agent()?.label ?? t.agent }}</strong
+            >
+            <code>{{ t.directory }}</code>
+            @if (!usable(t)) {
+              <p role="alert">
+                {{
+                  tr(
+                    'Reconnect the computer and check its ACP agent. Update the desktop app to run cards.'
+                  )
+                }}
+              </p>
+            }
+            @if (machine()?.location === 'client') {
+              <p>
+                {{ tr('Confirm each run on this computer. If it disconnects, work stops here.') }}
+              </p>
+            }
+            <div class="grid">
+              <label
+                >{{ tr('Worker model') }}
+                @if (agent()?.models?.length) {
+                  <select
+                    [ngModel]="choice()?.model || ''"
+                    (ngModelChange)="patch({ model: $event || undefined, effort: undefined })"
+                  >
+                    <option value="">
+                      {{ tr('Destination · {0}', t.model || tr('Agent default')) }}
+                    </option>
+                    @for (model of agent()?.models; track model.id) {
+                      <option [value]="model.id">{{ model.label }}</option>
+                    }
+                  </select>
+                } @else {
+                  <input
+                    maxlength="100"
+                    [placeholder]="t.model || tr('Agent default')"
+                    [ngModel]="choice()?.model || ''"
+                    (ngModelChange)="patch({ model: $event.trim() || undefined })"
+                  />
+                }
+              </label>
+              <label
+                >{{ tr('Reasoning effort') }}
+                @if (levels().length) {
+                  <select
+                    [ngModel]="choice()?.effort || ''"
+                    (ngModelChange)="patch({ effort: $event || undefined })"
+                  >
+                    <option value="">
+                      {{ tr('Destination · {0}', t.effort || tr('Agent default')) }}
+                    </option>
+                    @for (level of levels(); track level) {
+                      <option [value]="level">{{ level }}</option>
+                    }
+                  </select>
+                } @else {
+                  <input
+                    [disabled]="loading()"
+                    maxlength="40"
+                    [placeholder]="
+                      loading() ? tr('Checking ACP…') : t.effort || tr('Agent default')
+                    "
+                    [ngModel]="choice()?.effort || ''"
+                    (ngModelChange)="patch({ effort: $event.trim() || undefined })"
+                  />
+                }
+              </label>
+              <label
+                >{{ tr('Session') }}
+                <select [ngModel]="choice()?.tmux" (ngModelChange)="patch({ tmux: $event })">
+                  <option [ngValue]="undefined">{{ tr('Fresh ACP · automatic') }}</option>
+                  <option [ngValue]="false">{{ tr('Fresh ACP · no tmux') }}</option>
+                  @if (machine()?.location === 'gateway') {
+                    <option [ngValue]="true">{{ tr('Fresh ACP · require tmux') }}</option>
+                  }
+                </select>
+              </label>
+              <label
+                >{{ tr('Instructions') }}
+                <select
+                  [ngModel]="choice()?.useHarness"
+                  (ngModelChange)="patch({ useHarness: $event })"
+                >
+                  <option [ngValue]="undefined">
+                    {{
+                      tr(
+                        'Gateway · {0}',
+                        state.useHarness && state.harness ? tr('Harness Manifesto') : tr('Standard')
+                      )
+                    }}
+                  </option>
+                  <option [ngValue]="false">{{ tr('Standard') }}</option>
+                  <option [ngValue]="true" [disabled]="!state.harness">
+                    {{
+                      tr('Harness Manifesto{0}', state.harness ? '' : tr(' · install in Settings'))
+                    }}
+                  </option>
+                </select>
+              </label>
+            </div>
+            @if (invalidEffort()) {
+              <p role="alert">{{ tr('Choose an effort available for this model.') }}</p>
+            }
+            <p>
+              @if (!levels().length && !loading()) {
+                {{ tr('Enter an effort ID if supported by this model.') }}
+              }
+              {{
+                tr(
+                  'ACP checks the settings before receiving the task. Each Git card keeps its own worktree.'
+                )
+              }}
+            </p>
+            <label class="check">
+              <input
+                type="checkbox"
+                aria-describedby="coder-ship"
+                [ngModel]="choice()?.ship === true"
+                (ngModelChange)="ship($event)"
+              />
+              {{ tr('Ship every card') }}
+            </label>
+            <p id="coder-ship">
+              {{
+                tr(
+                  'The worker opens the pull request, waits for its checks and reviews, and merges it once every condition is met. This selects Harness Manifesto if it is installed and Instructions is still set to Gateway. To keep one card out, say so in its text or add'
+                )
+              }}
+              <span class="command">{{ tr('--no-ship') }}</span
+              >{{
+                tr(
+                  '. The destination must be the root of a Git repository. Without Autonomous in Settings, golems still ask you to approve.'
+                )
+              }}
+              @if (choice()?.ship) {
+                {{
+                  tr(
+                    'Fauve confirms merges on GitHub only. For another host, turn off “Require all pull requests to merge before Done” in Edit board, or move the cards yourself.'
+                  )
+                }}
+              }
+            </p>
+            @if (initial() === undefined) {
+              @if (coders().length) {
+                <label
+                  >{{ tr('Assign new cards to') }}
+                  <select [ngModel]="assignee()" (ngModelChange)="assignee.set($event)">
+                    <option value="">{{ tr('No default golem') }}</option>
+                    @for (golem of coders(); track golem.id) {
+                      <option [value]="golem.id">{{ golem.name }}</option>
+                    }
+                  </select>
+                </label>
+              } @else {
+                <p>{{ tr('Install Coder from Marketplace before running coding cards.') }}</p>
+              }
+            }
+            <code
+              >/code [{{ t.id }}]{{ choice()?.model ? ' --model ' + choice()?.model : ''
+              }}{{ choice()?.effort ? ' --effort ' + choice()?.effort : ''
+              }}{{ choice()?.tmux === undefined ? '' : choice()?.tmux ? ' --tmux' : ' --no-tmux'
+              }}{{
+                choice()?.useHarness === undefined
+                  ? ''
+                  : choice()?.useHarness
+                    ? ' --harness'
+                    : ' --no-harness'
+              }}
+              run the tests</code
+            >
+          </section>
+        }
+      } @else {
+        <p>{{ tr('Saving a destination also makes it available in Projects and machines.') }}</p>
+      }
+    }
+  }
+  @if (initial() === undefined) {
+    <div class="run">
+      <label class="check">
+        <input
+          type="checkbox"
+          aria-describedby="coder-run"
+          [ngModel]="autoRun()"
+          (ngModelChange)="autoRun.set($event)"
+        />
+        {{ tr('Auto-run waves') }}
+      </label>
+      <p id="coder-run">
+        {{
+          tr(
+            'Each card that reaches Done starts the next ones that are ready. You start the first wave with Run ready cards.'
+          )
+        }}
+      </p>
+    </div>
+  }
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  <footer>
+    <button type="button" [disabled]="saving() || !!settings()?.saving()" (click)="closed.emit()">
+      {{ tr('Cancel') }}
+    </button>
+    <button class="primary" type="button" [disabled]="!valid() || saving()" (click)="submit()">
+      {{ initial() === undefined ? tr('Create board') : tr('Apply defaults') }}
+    </button>
+  </footer>
+</dialog>

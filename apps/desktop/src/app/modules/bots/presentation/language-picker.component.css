@@ -1,0 +1,9 @@
+:host {
+  display: block;
+  width: 12rem;
+  max-width: 100%;
+}
+p {
+  color: var(--red);
+  font-size: 0.85rem;
+}

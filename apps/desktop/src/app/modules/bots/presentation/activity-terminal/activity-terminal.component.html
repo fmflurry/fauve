@@ -1,0 +1,96 @@
+<div class="frame" [class.steering]="steering()" [class.focused]="steering() && focused()">
+  <div
+    #screen
+    class="screen"
+    tabindex="0"
+    role="log"
+    aria-live="off"
+    [attr.aria-readonly]="steering() ? null : 'true'"
+    [attr.aria-label]="
+      tr(
+        'Live view of tmux session {0}{1}',
+        name(),
+        steering() ? tr(', steering') : tr(', read-only')
+      )
+    "
+    data-activity-terminal
+    (scroll)="onScroll()"
+    (click)="focusInput()"
+  >
+    @if (text() === null && !ended() && failed() === null) {
+      <span class="hint">{{ tr('Connecting to the session…') }}</span>
+    }
+    @if (blank() && !ended()) {
+      <span class="hint" data-blank-pane>
+        {{
+          tr(
+            "This session's terminal prints nothing right now. Its work shows in the golem's chat."
+          )
+        }}
+      </span>
+    }
+    @for (line of lines(); track line.key) {
+      <span class="line">
+        @for (run of line.runs; track $index) {
+          <span [style]="run.css">{{ run.text }}</span>
+        }
+      </span>
+    }
+    @if (ended()) {
+      <span class="end">{{ tr('— Session ended —') }}</span>
+    }
+  </div>
+  @if (steering() && !ended()) {
+    <textarea
+      #steerInput
+      class="steer-input"
+      data-steer-input
+      rows="1"
+      autocapitalize="off"
+      autocomplete="off"
+      spellcheck="false"
+      [attr.aria-label]="
+        tr('Keys for tmux session {0}. Shift+Escape goes back to read-only', name())
+      "
+      (keydown)="onKey($event)"
+      (input)="onInput($event)"
+      (paste)="onPaste($event)"
+      (compositionstart)="onCompositionStart()"
+      (compositionend)="onCompositionEnd($event)"
+      (focus)="focused.set(true)"
+      (blur)="focused.set(false)"
+    ></textarea>
+  }
+  @if (!follow() && !ended()) {
+    <button type="button" class="jump" data-jump-live (click)="jump()">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v9M4 8l4 4 4-4" /></svg>
+      {{ tr('Jump to live') }}
+    </button>
+  }
+</div>
+<p class="foot" role="status">
+  @if (failed(); as message) {
+    <span class="error">{{ message }}</span>
+  } @else if (ended()) {
+    <span>{{ tr('The session ended. Its last screen stays above.') }}</span>
+  } @else if (steering()) {
+    <span class="steer-foot" data-steer-foot
+      ><span class="dot steer" aria-hidden="true"></span
+      >{{
+        focused()
+          ? tr('Steering · your keys go to {0} · Shift+Esc for read-only', name())
+          : tr('Steering · tap the pane to type')
+      }}
+      @if (steerError(); as problem) {
+        <span class="error"> · {{ problem }}</span>
+      }
+    </span>
+  } @else if (!follow()) {
+    <span><span class="dot paused" aria-hidden="true"></span>{{ tr('Paused · scrolled up') }}</span>
+  } @else {
+    <span
+      ><span class="dot" aria-hidden="true"></span
+      >{{ tr('Live · read-only{0}', truncated() ? tr(' · end of the pane') : '') }}</span
+    >
+  }
+</p>

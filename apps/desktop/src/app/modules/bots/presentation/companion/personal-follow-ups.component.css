@@ -1,0 +1,119 @@
+:host {
+  display: block;
+  width: min(100%, 34rem);
+  margin: auto;
+  min-width: 0;
+}
+:host:empty {
+  display: none;
+}
+.overview,
+.scroll,
+article,
+form,
+label {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.overview {
+  width: 100%;
+  text-align: left;
+  padding: 0.65rem 0.9rem;
+  background: color-mix(in srgb, var(--bg-raised) 90%, transparent);
+  border-radius: var(--slab);
+}
+.head,
+.actions,
+.inline,
+.line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.head,
+.line {
+  justify-content: space-between;
+}
+.head strong {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.overview .head span,
+small,
+p,
+summary {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.line {
+  flex-wrap: nowrap;
+  min-width: 0;
+  font-size: 0.88rem;
+}
+.line span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+b,
+button[aria-pressed='true'] {
+  color: var(--accent);
+  font-size: 0.84rem;
+}
+b {
+  flex-shrink: 0;
+}
+.scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+article {
+  padding: 0.9rem;
+  background: var(--bg);
+  border-radius: var(--slab);
+}
+summary {
+  cursor: pointer;
+  padding: 0.3rem 0;
+}
+blockquote {
+  border-left: 2px solid var(--accent);
+  padding-left: 0.6rem;
+  margin: 0.5rem 0;
+}
+p {
+  margin: 0;
+}
+input,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+input[type='checkbox'] {
+  width: auto;
+}
+form {
+  padding: 0.6rem 0;
+  font-size: 0.9rem;
+}
+button {
+  min-height: 2.5rem;
+}
+@media (max-width: 700px) {
+  button {
+    min-height: 44px;
+  }
+  .actions {
+    gap: 0.35rem;
+  }
+  input,
+  textarea {
+    font-size: 1rem;
+  }
+}

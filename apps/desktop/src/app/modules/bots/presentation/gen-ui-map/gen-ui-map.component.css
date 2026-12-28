@@ -1,0 +1,77 @@
+:host {
+  display: block;
+}
+.ui-map {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+}
+.map-host {
+  height: 18rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-input);
+  overflow: hidden;
+  z-index: 0;
+}
+.map-host.hidden {
+  display: none;
+}
+.map-host.tiles-failed ::ng-deep .leaflet-tile-pane {
+  display: none;
+}
+.map-host ::ng-deep .leaflet-control-attribution {
+  font-size: 0.7rem;
+}
+.map-host ::ng-deep .fauve-map-popup p {
+  margin: 0.25rem 0 0;
+  max-width: 16rem;
+}
+.map-host ::ng-deep .fauve-map-popup .fauve-map-link {
+  display: inline-block;
+  margin-top: 0.35rem;
+}
+.map-link {
+  margin-left: 0.4rem;
+  white-space: nowrap;
+}
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  font-size: 0.85em;
+}
+.legend-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  border: 1.5px solid #fff;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.map-places {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.map-places li + li {
+  margin-top: 0.2rem;
+}
+.map-list summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+.muted {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+@container (max-width: 26rem) {
+  .map-host {
+    height: 14rem;
+  }
+}

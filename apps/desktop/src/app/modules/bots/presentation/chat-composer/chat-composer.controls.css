@@ -1,0 +1,223 @@
+.reply-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 1.5rem 0.4rem;
+  padding: 0.35rem 0.5rem 0.35rem 0.9rem;
+  border-radius: 0.95rem 0.8rem 0.9rem 0.85rem;
+  background:
+    var(--grain),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent), transparent 9rem),
+    var(--bg-raised);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%);
+  font-size: 0.85rem;
+}
+
+.reply-label {
+  color: var(--muted);
+}
+
+.reply-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reply-bar button {
+  padding: 0.1rem 0.6rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.reply-bar button:hover {
+  background: var(--stone-hover);
+  color: var(--text);
+}
+
+.tags {
+  position: absolute;
+  /* A tall draft can leave less than two choices above the field. */
+  --room: calc(var(--visual-height, 100dvh) - 6rem);
+  bottom: min(100% + 0.35rem, var(--room) - 6rem);
+  max-height: max(6rem, var(--room) - 100%);
+  overflow-y: auto;
+  left: 0.5rem;
+  z-index: 5;
+  min-width: 12rem;
+  max-width: 20rem;
+  margin: 0;
+  list-style: none;
+}
+
+.tags li {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.photo {
+  position: relative;
+  align-self: flex-end;
+}
+
+.photo-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border-radius: var(--round);
+  box-shadow: var(--stone-cut);
+  color: color-mix(in srgb, var(--stone-light) 45%, var(--text));
+}
+
+.photo-button[aria-expanded='true'] {
+  background: var(--stone-lit);
+}
+
+.photo-button svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  transition: transform 0.2s;
+}
+
+.photo-button[aria-expanded='true'] svg {
+  transform: rotate(45deg);
+}
+
+.photo-menu {
+  position: absolute;
+  bottom: calc(100% + 1rem);
+  left: -0.45rem;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 13.5rem;
+}
+
+.stop-box {
+  position: relative;
+  display: flex;
+  align-self: flex-end;
+}
+
+.stop {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border-radius: var(--round);
+  box-shadow: var(--stone-cut);
+  color: color-mix(in srgb, var(--stone-light) 80%, white);
+}
+
+.stop[aria-expanded='true'] {
+  background: var(--stone-lit);
+}
+
+.stop:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.stop svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.stop-menu {
+  position: absolute;
+  right: -2.6rem;
+  bottom: calc(100% + 1rem);
+  z-index: 6;
+  width: min(22rem, calc(100vw - 3rem));
+}
+
+.composer:has(.call) .stop-menu {
+  right: -4.8rem;
+}
+
+.stop-menu-title {
+  margin: 0.3rem 0.55rem 0.4rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.stop-menu button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.55rem;
+}
+
+.stop-menu button:disabled {
+  cursor: progress;
+}
+
+.turn-kind {
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.turn-label {
+  overflow-wrap: anywhere;
+}
+
+.turn-state {
+  color: var(--muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .composer {
+    width: calc(100% - 1.25rem);
+    margin-right: auto;
+    margin-left: auto;
+    margin-bottom: calc(var(--composer-inset, env(safe-area-inset-bottom)) + 0.6rem);
+  }
+
+  :host:has(.editor:focus) .composer {
+    margin-bottom: 0.5rem;
+  }
+}
+
+@media (max-width: 700px), (pointer: coarse) {
+  .composer {
+    --frame: var(--visual-height, 100dvh);
+    min-height: calc(44px + 0.9rem + 2px);
+    /* Keep more of the thread visible when the keyboard takes up most of the screen. */
+    max-height: max(var(--frame) * 0.26, var(--frame) * 0.4 - 4rem);
+  }
+
+  .composer.resized {
+    max-height: calc(var(--frame) * 0.55);
+  }
+}
+
+@media (pointer: coarse) {
+  .call,
+  .send,
+  .photo-button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-button svg {
+    transition: none;
+  }
+}

@@ -1,0 +1,27 @@
+import type { MascotAppearance } from '@fauve/shared';
+
+export const portraitKey = 'fauve.companionPortrait';
+
+/** The picture that the stage took of this very look, if it did. */
+export function readPortrait(look: MascotAppearance): string | null {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(portraitKey) ?? 'null');
+    if (typeof kept !== 'object' || kept === null) return null;
+    const { look: of, picture } = kept as Record<string, unknown>;
+    return of === JSON.stringify(look) &&
+      typeof picture === 'string' &&
+      picture.startsWith('data:image/')
+      ? picture
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function keepPortrait(look: MascotAppearance, picture: string): void {
+  try {
+    localStorage.setItem(portraitKey, JSON.stringify({ look: JSON.stringify(look), picture }));
+  } catch {
+    // The flat drawing stays.
+  }
+}

@@ -1,0 +1,144 @@
+@if (look().species; as cat) {
+  <img [src]="'fauves/' + cat + '.webp'" alt="" />
+} @else {
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <ellipse
+      class="fauve"
+      cx="32"
+      cy="38"
+      rx="29"
+      ry="10"
+      fill="none"
+      [attr.stroke]="look().eyes"
+      stroke-width="1.1"
+      transform="rotate(-14 32 38)"
+    />
+    <g
+      class="limbs"
+      [attr.fill]="look().color"
+      [attr.stroke]="look().face"
+      stroke-linejoin="round"
+      stroke-width="1.5"
+    >
+      <path [attr.d]="parts.chassis" [attr.fill]="look().face" />
+      <path [attr.d]="parts.boots" />
+      <path [attr.d]="parts.plate" />
+      <path [attr.d]="parts.shade" fill="black" opacity=".22" stroke="none" />
+      <path [attr.d]="parts.vents" [attr.fill]="look().face" stroke="none" />
+      @if (pose() === 'approval') {
+        <path class="elbow" d="M47 44L57 38" stroke-width="6.5" stroke-linecap="round" />
+      }
+      @for (side of ['left', 'right']; track side) {
+        <g [attr.class]="'arm-' + side">
+          <g [attr.transform]="side === 'right' ? 'translate(64 0) scale(-1 1)' : null">
+            <path [attr.d]="parts.arm" />
+            <path [attr.d]="parts.bevel" fill="white" opacity=".3" stroke="none" />
+            <path [attr.d]="parts.cuff" [attr.fill]="look().face" stroke="none" />
+            <circle cx="9.5" cy="43" r="2" [attr.fill]="look().eyes" />
+          </g>
+        </g>
+      }
+    </g>
+    <path
+      class="mark"
+      [attr.d]="parts.mark"
+      [attr.fill]="look().eyes"
+      [attr.stroke]="look().face"
+      stroke-width="1.5"
+    />
+    <g class="head">
+      <g stroke-linejoin="round">
+        <polygon
+          class="body"
+          [attr.points]="body().path"
+          [attr.fill]="look().color"
+          [attr.stroke]="look().face"
+          stroke-width="2"
+        />
+        <polygon
+          [attr.points]="body().path"
+          fill="none"
+          stroke="white"
+          opacity="0.35"
+          transform="translate(1.6 1.4) scale(.95 .93)"
+        />
+      </g>
+      <g class="moss" [attr.fill]="look().moss" [attr.transform]="sproutShift()">
+        <ellipse [attr.cx]="tuft.cx" [attr.cy]="tuft.cy" [attr.rx]="tuft.rx" [attr.ry]="tuft.ry" />
+        <g class="sprout">
+          @for (part of sprout(); track $index) {
+            @switch (part.kind) {
+              @case ('stem') {
+                <path
+                  [attr.d]="part.d"
+                  fill="none"
+                  [attr.stroke]="look().moss"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                />
+              }
+              @case ('path') {
+                <path [attr.d]="part.d" [attr.fill]="part.fill" />
+              }
+              @case ('circle') {
+                <circle
+                  [attr.cx]="part.cx"
+                  [attr.cy]="part.cy"
+                  [attr.r]="part.r"
+                  [attr.fill]="part.fill"
+                />
+              }
+              @case ('ellipse') {
+                <ellipse
+                  [attr.cx]="part.cx"
+                  [attr.cy]="part.cy"
+                  [attr.rx]="part.rx"
+                  [attr.ry]="part.ry"
+                  [attr.fill]="part.fill"
+                  [attr.transform]="'rotate(' + part.rotate + ' ' + part.cx + ' ' + part.cy + ')'"
+                />
+              }
+              @case ('rect') {
+                <rect
+                  [attr.x]="part.x"
+                  [attr.y]="part.y"
+                  [attr.width]="part.width"
+                  [attr.height]="part.height"
+                  [attr.rx]="part.rx"
+                  [attr.fill]="part.fill"
+                />
+              }
+              @case ('polygon') {
+                <polygon
+                  [attr.points]="part.points"
+                  [attr.fill]="part.fill"
+                  [attr.opacity]="part.opacity"
+                />
+              }
+              @default {}
+            }
+          }
+        </g>
+      </g>
+      <path class="face" [attr.d]="parts.face" [attr.fill]="look().face" />
+      <path [attr.d]="parts.glass" fill="white" opacity="0.12" />
+      <g
+        class="eyes"
+        fill="none"
+        [attr.stroke]="look().eyes"
+        stroke-width="5"
+        stroke-linecap="round"
+      >
+        @if (pose() === 'done') {
+          <path d="M21 29Q25 22 29 29M35 29Q39 22 43 29" stroke-width="3" />
+        } @else if (pose() === 'error') {
+          <path d="M26 27L24 30M38 27L40 30" />
+        } @else {
+          @for (eye of parts.eyes; track eye) {
+            <path [attr.d]="eye" />
+          }
+        }
+      </g>
+    </g>
+  </svg>
+}

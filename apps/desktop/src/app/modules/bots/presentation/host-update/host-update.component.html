@@ -1,0 +1,171 @@
+@if (host.supported()) {
+  @if (compact()) {
+    @if (!hidden()) {
+      <div class="banner glow">
+        <a routerLink="/settings" [queryParams]="{ section: 'server' }" fragment="gateway-update">
+          <ng-container [ngTemplateOutlet]="icon" />
+          <span>
+            <strong>{{
+              host.busy()
+                ? tr('Updating server')
+                : host.error()
+                  ? tr('Review server update')
+                  : tr('Server update')
+            }}</strong>
+            <small>{{ update.latest() }} → {{ update.appVersion }}</small>
+          </span>
+        </a>
+        <button
+          type="button"
+          class="later"
+          [attr.aria-label]="tr('Dismiss server update for this session')"
+          [title]="tr('Remind me next session')"
+          (click)="later()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg>
+        </button>
+      </div>
+    }
+  } @else {
+    <section
+      #card
+      id="gateway-update"
+      tabindex="-1"
+      [attr.aria-label]="tr('Server update')"
+      [class.glow]="update.serverBehind() && !host.error()"
+      [class.failed]="host.error()"
+    >
+      @if (host.busy()) {
+        <fauve-vignette scene="repair" />
+      } @else if (host.notice() && !host.error()) {
+        <fauve-vignette scene="repaired" />
+      }
+      <div class="heading">
+        <ng-container [ngTemplateOutlet]="icon" />
+        <div class="text">
+          <strong>{{
+            host.error()
+              ? tr('Server update needs attention')
+              : host.busy()
+                ? tr('Updating server')
+                : host.notice()
+                  ? tr('Server updated')
+                  : update.serverBehind()
+                    ? tr('Server update available')
+                    : tr('Update server')
+          }}</strong>
+          <p>
+            {{ serverName() }}
+            @if (update.latest(); as version) {
+              {{ tr('· Fauve {0}', version) }}
+            }
+          </p>
+          <p role="status">
+            @if (host.busy()) {
+              {{ host.step() }}
+            } @else if (host.error()) {
+              {{ host.step()?.replace('…', '') || tr('Update & restart') }}
+            } @else if (host.notice()) {
+              {{ host.notice() }}
+            } @else {
+              {{
+                tr(
+                  'Updating the gateway and web app saves local changes separately and briefly disconnects everyone.'
+                )
+              }}
+            }
+          </p>
+        </div>
+        <button
+          type="button"
+          data-host-update
+          [disabled]="host.busy()"
+          (click)="host.startUpdate()"
+        >
+          {{
+            host.busy() ? tr('Updating…') : host.error() ? tr('Try again') : tr('Update & restart')
+          }}
+        </button>
+      </div>
+      @if (host.stashSha(); as stash) {
+        <p>
+          {{ tr('Fauve saved local changes in Git stash') }} <code>{{ stash.slice(0, 12) }}</code>
+          {{ tr('on the server. The update won’t include those changes.') }}
+        </p>
+      }
+      @if (host.error(); as error) {
+        <div class="problem">
+          <p role="alert">{{ error }}</p>
+          <p>{{ host.recovery() }}</p>
+          <details>
+            <summary>{{ tr('Update details and manual steps') }}</summary>
+            @if (host.status(); as status) {
+              @if (status.detail || status.error) {
+                <code>{{ status.detail || status.error }}</code>
+              }
+              @if (status.toSha) {
+                <p>
+                  {{ tr('Target build') }} <code>{{ status.toSha.slice(0, 10) }}</code>
+                </p>
+              }
+            }
+            <p>
+              {{
+                tr(
+                  'On the computer running the server, open Terminal in the Fauve folder. Save any local changes. Stop if a command fails and share its first error with the server owner.'
+                )
+              }}
+            </p>
+            <ol>
+              <li>
+                {{ tr('On the master branch, run') }} <code>git pull --ff-only origin master</code>.
+              </li>
+              <li>
+                {{ tr('Run') }} <code>pnpm install --frozen-lockfile --prod=false</code
+                >{{ tr(', then') }} <code>pnpm --filter &#64;fauve/desktop build</code>
+                {{ tr('and') }} <code>pnpm --filter &#64;fauve/gateway build</code>.
+              </li>
+              <li>
+                {{ tr('Restart the gateway using the method you used to install it.') }}
+                <ul>
+                  <li>
+                    {{ tr('Mac wizard ·') }}
+                    <code>launchctl kickstart -k gui/$(id -u)/com.fauve.gateway</code>
+                  </li>
+                  <li>
+                    {{ tr('Linux wizard ·') }}
+                    <code>systemctl --user restart fauve-gateway.service</code>
+                  </li>
+                  <li>
+                    {{ tr('Original Mac services ·') }}
+                    <code>bash scripts/restart-gateway.sh --no-build --foreground --delay 0</code>
+                  </li>
+                </ul>
+              </li>
+              <li>{{ tr('Check the running version in Settings › This server.') }}</li>
+            </ol>
+          </details>
+        </div>
+      }
+    </section>
+  }
+} @else if (!compact() && host.status() && update.serverBehind()) {
+  <section [attr.aria-label]="tr('Server update')">
+    <strong>{{ tr('Automatic updates are unavailable on this server') }}</strong>
+    <p>{{ tr('{0} · Fauve {1}', serverName(), update.latest()) }}</p>
+    <p>
+      {{
+        tr(
+          'On the computer running the gateway, update Fauve with its original installer. Reopen Fauve and check the server version here.'
+        )
+      }}
+    </p>
+  </section>
+}
+<ng-template #icon>
+  <span class="orb" aria-hidden="true">
+    <svg viewBox="0 0 24 24">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+    </svg>
+  </span>
+</ng-template>

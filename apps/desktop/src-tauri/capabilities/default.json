@@ -1,0 +1,72 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Fauve desktop window",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "clipboard-manager:allow-read-text",
+    "clipboard-manager:allow-write-text",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "https://*"
+        },
+        {
+          "url": "http://*"
+        },
+        {
+          "url": "mailto:*"
+        },
+        {
+          "url": "tel:*"
+        },
+        {
+          "url": "message:*"
+        },
+        {
+          "url": "ms-outlook:*"
+        }
+      ]
+    },
+    "allow-desktop-update-settings",
+    "allow-desktop-update-check",
+    "allow-desktop-update-restart-check",
+    "allow-desktop-update-restart",
+    "allow-coder-connect",
+    "allow-coder-profile",
+    "allow-gateway-candidates",
+    "allow-phone-address",
+    "allow-phone-certificate",
+    "allow-connection-defaults",
+    "allow-gateway-supervisor-status",
+    "allow-host-setup-state",
+    "allow-host-setup-data-dir",
+    "allow-host-setup-finish",
+    "allow-host-setup-hide",
+    "allow-host-setup-open-log",
+    "allow-host-setup-start-server",
+    "allow-host-setup-codex-login",
+    "dialog:allow-open",
+    "allow-keychain-set",
+    "allow-keychain-get",
+    "allow-keychain-delete",
+    "allow-oauth-loopback-start",
+    "allow-oauth-loopback-wait",
+    "allow-oauth-loopback-capture",
+    "allow-oauth-loopback-cancel",
+    "core:window:allow-is-focused",
+    "core:window:allow-set-fullscreen",
+    "allow-region-select",
+    "allow-region-shortcut",
+    "allow-notch-show",
+    "allow-notch-hide",
+    "allow-computer-status",
+    "allow-computer-request-permission",
+    "allow-computer-perform",
+    "allow-clipboard-copy-file",
+    "allow-attachment-open",
+    "allow-mail-open"
+  ]
+}

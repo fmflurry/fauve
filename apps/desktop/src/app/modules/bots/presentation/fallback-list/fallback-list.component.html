@@ -1,0 +1,95 @@
+@if (rows().length === 0) {
+  <p class="quiet empty">{{ tr('Off: a failed agent ends the message with its error.') }}</p>
+} @else {
+  <ol class="entries" [attr.aria-label]="tr('Fallback agents, tried in order')">
+    @for (row of rows(); track row.index) {
+      <li class="entry" [attr.data-agent]="row.entry.agent">
+        <span class="order" aria-hidden="true">{{ row.index + 1 }}</span>
+        <div class="fields">
+          <span class="harness-select">
+            @if (row.entry.agent; as harness) {
+              <fauve-harness-logo [agent]="harness" />
+            }
+            <select
+              class="agent"
+              [attr.aria-label]="tr('Agent of fallback {0}', row.index + 1)"
+              [disabled]="disabled()"
+              (change)="onAgent(row.index, $event)"
+            >
+              @for (agent of row.agents; track agent.id) {
+                <option [value]="agent.id" [selected]="agent.id === row.entry.agent">
+                  <fauve-harness-logo [agent]="agent.id" /> {{ agent.label }}
+                </option>
+              }
+            </select>
+          </span>
+          <select
+            class="model"
+            [attr.aria-label]="tr('Model of fallback {0}', row.index + 1)"
+            [disabled]="disabled()"
+            (change)="onModel(row.index, $event)"
+          >
+            <option value="" [selected]="row.entry.model === null">
+              {{ tr('Its default model') }}
+            </option>
+            @for (model of row.models; track model.id) {
+              <option [value]="model.id" [selected]="model.id === row.entry.model">
+                {{ model.label }}
+              </option>
+            }
+          </select>
+          <select
+            class="effort"
+            [attr.aria-label]="tr('Reasoning effort of fallback {0}', row.index + 1)"
+            [disabled]="disabled() || (row.efforts.length === 0 && row.entry.effort === null)"
+            (change)="onEffort(row.index, $event)"
+          >
+            <option value="" [selected]="row.entry.effort === null">
+              {{ tr('Default effort') }}
+            </option>
+            @for (effort of row.efforts; track effort.id) {
+              <option [value]="effort.id" [selected]="effort.id === row.entry.effort">
+                {{ effort.label }}
+              </option>
+            }
+          </select>
+          @if (row.note; as note) {
+            <p class="quiet note">{{ note }}</p>
+          }
+        </div>
+        <div class="tools">
+          <button
+            type="button"
+            class="icon"
+            [attr.aria-label]="tr('Move fallback {0} up', row.index + 1)"
+            [disabled]="disabled() || row.index === 0"
+            (click)="move(row.index, -1)"
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            class="icon"
+            [attr.aria-label]="tr('Move fallback {0} down', row.index + 1)"
+            [disabled]="disabled() || row.index === rows().length - 1"
+            (click)="move(row.index, 1)"
+          >
+            ↓
+          </button>
+          <button
+            type="button"
+            class="icon"
+            [attr.aria-label]="tr('Remove fallback {0}', row.index + 1)"
+            [disabled]="disabled()"
+            (click)="remove(row.index)"
+          >
+            ✕
+          </button>
+        </div>
+      </li>
+    }
+  </ol>
+}
+<button type="button" class="add" [disabled]="!canAdd()" (click)="add()">
+  {{ tr('Add a fallback') }}
+</button>

@@ -1,0 +1,917 @@
+<main [class.team-wide]="step() === 'golem'" class="wizard" aria-labelledby="first-run-title">
+  <header>
+    <img class="logo" src="icon-192.png" alt="" width="34" height="34" />
+    <h1 id="first-run-title">Fauve</h1>
+    <span class="quiet">{{
+      tr(
+        '{0} setup',
+        mode() === 'client' ? 'Client' : mode() === 'server' ? 'Gateway' : 'Gateway + client'
+      )
+    }}</span>
+  </header>
+  <fauve-setup-progress [labels]="stepLabels()" [current]="stepIndex()" [complete]="sealed()" />
+  @if (waking()) {
+    <fauve-awakening
+      [preferredName]="mode() === 'client' ? '' : preferredName().trim()"
+      (enter)="openWorkspace()"
+    />
+  } @else if (sealed()) {
+    <fauve-completion-seal />
+  }
+  <section
+    class="card"
+    [attr.inert]="sealed() ? '' : null"
+    [class.certificate]="step() === 'summary'"
+    [class.team-step]="step() === 'golem'"
+  >
+    @switch (step()) {
+      @case ('mode') {
+        <h2 tabindex="-1">{{ tr('Welcome to Fauve') }}</h2>
+        <p class="quiet">
+          {{
+            tr(
+              'What should this computer do? The gateway runs your golems. The client lets you talk to them.'
+            )
+          }}
+        </p>
+        <fauve-language-picker />
+        <fauve-installation-choice [(mode)]="mode" [gateways]="matches()" />
+        @if (setupError(); as problem) {
+          <p role="alert" class="error">{{ problem }}</p>
+          <div class="actions start">
+            <button type="button" (click)="loadState()">{{ tr('Try again') }}</button>
+          </div>
+        }
+        <div class="actions">
+          @if (mode() === 'both' && matches().length) {
+            <button type="button" class="link" (click)="mode.set('client'); step.set('pair')">
+              {{ tr('Join an existing gateway') }}
+            </button>
+          }
+          <button
+            type="button"
+            class="primary"
+            [disabled]="!loaded()"
+            (click)="step.set(mode() === 'client' ? 'pair' : 'folder')"
+          >
+            {{ tr('Continue') }}
+          </button>
+        </div>
+      }
+      @case ('pair') {
+        <h2 tabindex="-1">{{ tr('Connect to your gateway') }}</h2>
+        <p class="quiet">
+          {{ tr('Your golems and files stay on the gateway. This computer connects as a client.') }}
+        </p>
+        <form (submit)="$event.preventDefault(); pair()" (paste)="paste($event)">
+          <fauve-gateway-finder
+            [result]="discovery()"
+            [linked]="linked()"
+            [selected]="manual() ? 'manual' : address()"
+            [disabled]="saving()"
+            (choose)="chooseAddress($event)"
+            (retry)="retryDiscovery()"
+          />
+          @if (showAddress()) {
+            <label class="field"
+              >{{ tr('Gateway address') }}
+              <input
+                #url
+                type="url"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="https://mini.example.com"
+                [value]="address()"
+                [disabled]="saving()"
+                (input)="enterAddress(url.value)"
+              />
+            </label>
+            @if (address() && !origin()) {
+              <p class="error">
+                {{ tr('Enter the HTTPS address only, without a path or credentials.') }}
+              </p>
+            }
+          }
+          <div class="row pin-row">
+            <label class="field"
+              >{{ tr('One-time code') }}
+              <input
+                #pin
+                type="text"
+                spellcheck="false"
+                autocomplete="one-time-code"
+                [placeholder]="tr('8 letters or digits')"
+                [value]="code()"
+                [disabled]="saving()"
+                (input)="
+                  linked.set(false);
+                  code.set(pin.value.replaceAll(' ', '').replaceAll('-', '').toUpperCase());
+                  pairError.set('')
+                "
+              />
+            </label>
+            <button type="button" [disabled]="saving()" (click)="pasteLink()">
+              {{ tr('Paste pairing link') }}
+            </button>
+          </div>
+          @if (code() && !validCode()) {
+            <p class="quiet">{{ tr('Use eight letters or digits from 2 to 9.') }}</p>
+          }
+          <details [open]="discovery() !== null && !matches().length && !origin()">
+            <summary>{{ tr('Where do I find my gateway and code?') }}</summary>
+            <p>
+              {{ tr('1. On the computer running Fauve, open') }}
+              <strong>{{ tr('Settings › This server › Pair a device') }}</strong
+              >{{ tr('. If the window is closed, use the menu bar or system tray.') }}
+            </p>
+            <p>
+              {{ tr('2. Check the') }} <strong>{{ tr('Gateway HTTPS address') }}</strong
+              >{{
+                tr(
+                  '. If it’s empty, enable Tailscale Serve there or use the private HTTPS address from your administrator.'
+                )
+              }}
+            </p>
+            <p>
+              {{ tr('3. Open') }} <strong>{{ tr('Use a code or pair a computer') }}</strong
+              >{{ tr(', select Mac or PC, then choose') }}
+              <strong>{{ tr('Pair a computer') }}</strong
+              >{{ tr('. Copy the link or enter the address and code here.') }}
+            </p>
+            <p>
+              {{
+                tr(
+                  'Joining someone else’s gateway? Ask the owner for its HTTPS address and your own code from Settings › Members.'
+                )
+              }}
+            </p>
+          </details>
+          @if (pairError()) {
+            <p role="alert" class="error">{{ pairError() }}</p>
+          }
+
+          <div class="actions">
+            <button
+              type="button"
+              [disabled]="saving()"
+              (click)="step.set('mode'); linked.set(false); code.set(''); pairError.set('')"
+            >
+              {{ tr('Back') }}
+            </button>
+            <button
+              class="primary"
+              type="submit"
+              [disabled]="!origin() || !validCode() || saving()"
+            >
+              {{ saving() ? tr('Connecting…') : tr('Connect') }}
+            </button>
+          </div>
+        </form>
+      }
+      @case ('folder') {
+        <h2 tabindex="-1">{{ tr('Where should Fauve keep its data?') }}</h2>
+
+        <p class="quiet">
+          {{
+            tr(
+              'Keep chats, memory, files and secrets together on this computer. Starting the gateway saves this location.'
+            )
+          }}
+        </p>
+
+        <div class="station vault">
+          <div class="locations">
+            <button
+              type="button"
+              class="location"
+              [attr.aria-pressed]="folder() === defaultFolder()"
+              (click)="suggestFolder()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 19V10L12 3 21 10V19Q21 21 19 21H5Q3 21 3 19Z M9 21V14H15V21" />
+              </svg>
+              <span
+                ><b>{{ tr('Use the suggested folder') }}</b
+                ><small>{{ tr('Inside your user account') }}</small></span
+              >
+              <span class="indicator" aria-hidden="true"></span>
+            </button>
+            <div class="location" [class.custom]="folder() !== defaultFolder()">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 7V5Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z M2 10H22" />
+              </svg>
+              <span
+                ><b>{{ tr('Another location') }}</b
+                ><small>{{ tr('Pick a folder or edit the path below') }}</small></span
+              >
+              <button type="button" (click)="pickFolder()">{{ tr('Choose…') }}</button>
+            </div>
+            <label class="field">
+              <span>{{ tr('Data folder') }}</span>
+              <input
+                type="text"
+                spellcheck="false"
+                autocomplete="off"
+                [value]="folder()"
+                (input)="setFolder($event)"
+                (change)="folderRevision.set(folderRevision() + 1)"
+                aria-describedby="folder-error"
+              />
+            </label>
+          </div>
+          <fauve-workshop scene="vault" [revision]="folderRevision()" />
+        </div>
+        @if (folderError(); as problem) {
+          <p id="folder-error" class="error" role="alert">{{ problem }}</p>
+        }
+        <div class="actions">
+          <button type="button" [disabled]="saving()" (click)="step.set('mode')">
+            {{ tr('Back') }}
+          </button>
+          <button
+            type="button"
+            class="primary"
+            [disabled]="saving() || folder().trim() === ''"
+            (click)="saveFolder()"
+          >
+            {{ saving() ? tr('Saving…') : tr('Start the server here') }}
+          </button>
+        </div>
+      }
+      @case ('starting') {
+        <h2 tabindex="-1">
+          {{ serverStalled() ? tr('The server is not running') : tr('Starting the server…') }}
+        </h2>
+        <p class="quiet status" role="status">
+          @if (!serverStalled()) {
+            <span class="spinner" aria-hidden="true"></span>
+          }
+          {{
+            phase() === 'restarting'
+              ? tr('The server stopped and is starting again.')
+              : serverStalled()
+                ? tr(
+                    'The server stopped before it became ready. Start it again or inspect its log.'
+                  )
+                : tr('Fauve is opening your data folder.')
+          }}
+        </p>
+        <div class="station vault">
+          <div>
+            <p class="quiet">{{ tr('Data folder') }}</p>
+            <code>{{ folder() }}</code>
+            @if (folderError()) {
+              <p role="alert" class="error">{{ folderError() }}</p>
+              @if (phase() === 'running') {
+                <button type="button" (click)="useThisServer()">{{ tr('Try again') }}</button>
+              }
+            }
+            @if (startError(); as problem) {
+              <p role="alert" class="error">{{ problem }}</p>
+            }
+          </div>
+          <fauve-workshop scene="locking" />
+        </div>
+        @if (slowStart()) {
+          <p class="error" role="alert">
+            {{ tr('The server has not answered yet. Its log may say why:') }}
+            <code>{{ logFile() ?? 'the server log' }}</code>
+            {{ tr('(also under Open server log in the menu bar).') }}
+          </p>
+        }
+        @if (serverStalled() || slowStart() || folderError() || startError()) {
+          <div class="actions start">
+            @if (serverStalled() || slowStart()) {
+              <button type="button" [disabled]="saving()" (click)="restartServer()">
+                {{ serverStalled() ? tr('Start server') : tr('Restart server') }}
+              </button>
+            }
+            @if (logFile()) {
+              <button type="button" (click)="openLog()">{{ tr('Open server log') }}</button>
+            }
+          </div>
+        }
+      }
+      @case ('providers') {
+        <h2 tabindex="-1">{{ tr('Connect your providers') }}</h2>
+        <p class="quiet">
+          {{
+            tr(
+              'Sign in to at least one provider on this gateway. You can connect more now and choose which one your golems use by default.'
+            )
+          }}
+        </p>
+        @let busy = providers.busy() || saving() || providers.switched();
+        @let selected = providers.chosen();
+        @let session = providers.login.signIn();
+        <div class="station engine">
+          <fauve-workshop
+            scene="core"
+            [color]="crystal()"
+            [powered]="!!selected"
+            [charging]="!!installing() || providers.checking()"
+          />
+          <ul class="agents" [attr.aria-label]="tr('Gateway providers')">
+            @for (row of providers.rows(); track row.id) {
+              @let chosen = selected?.id === row.id;
+              <li [class.chosen]="chosen">
+                <div class="agent">
+                  <fauve-harness-logo [agent]="row.id" />
+                  <span>
+                    <strong class="name">{{ row.label }}</strong>
+                    <small [class.ok]="row.connected" class="quiet">
+                      @if (row.state === 'missing') {
+                        {{ tr('Not installed') }}
+                      } @else if (providers.checking()) {
+                        {{ tr('Checking…') }}
+                      } @else if (row.connected) {
+                        {{ tr('✓ Connected') }}
+                      } @else if (row.account?.state === 'signed-out') {
+                        {{ tr('Signed out') }}
+                      } @else {
+                        {{ tr('Connection unconfirmed') }}
+                      }
+                    </small>
+                  </span>
+                </div>
+                @if (row.state === 'missing') {
+                  @if (row.installable) {
+                    <button
+                      type="button"
+                      [disabled]="busy"
+                      [attr.aria-label]="tr('Install {0}', row.label)"
+                      (click)="install(row.id)"
+                    >
+                      {{ installing() === row.id ? tr('Installing…') : tr('Install') }}
+                    </button>
+                  } @else {
+                    <p class="quiet detail">
+                      {{ tr('Install manually with') }} <code>{{ row.hint }}</code>
+                    </p>
+                  }
+                } @else if (row.connected) {
+                  @if (chosen) {
+                    <strong class="default">{{ tr('Default') }}</strong>
+                  } @else {
+                    <button
+                      type="button"
+                      [disabled]="busy"
+                      [attr.aria-label]="tr('Make {0} the default', row.label)"
+                      (click)="providers.choose(row.id)"
+                    >
+                      {{ tr('Make default') }}
+                    </button>
+                  }
+                } @else if (session?.agent === row.id) {
+                  @if (session && !session.url) {
+                    <button type="button" (click)="providers.login.cancel()">
+                      {{ tr('Cancel') }}
+                    </button>
+                  }
+                  <fauve-host-sign-in class="detail" [agent]="row.id" />
+                } @else if (!providers.checking()) {
+                  @if (row.account?.canSignIn) {
+                    <button
+                      type="button"
+                      [disabled]="busy"
+                      [attr.aria-label]="tr('Sign in to {0}', row.label)"
+                      (click)="providers.login.start(row.id)"
+                    >
+                      {{ tr('Sign in') }}
+                    </button>
+                  } @else if (row.id === 'codex') {
+                    <button
+                      type="button"
+                      [attr.aria-label]="tr('Sign in to Codex')"
+                      [disabled]="busy || codexPending()"
+                      (click)="signInCodex()"
+                    >
+                      {{ codexPending() ? tr('Signing in…') : tr('Sign in') }}
+                    </button>
+                    @if (codexPending()) {
+                      <p class="quiet detail" role="status">
+                        {{ tr('Sign in with ChatGPT in your browser, then come back here.') }}
+                      </p>
+                    }
+                    @if (codexManual() || codexPending()) {
+                      <p class="quiet detail">
+                        {{ tr('If the browser didn’t open, run') }}
+                        <code>npx &#64;openai/codex login</code>
+                        {{ tr('in Terminal on this computer, then select Check again.') }}
+                      </p>
+                    }
+                  } @else if (row.id === 'opencode') {
+                    <form
+                      class="detail"
+                      (submit)="$event.preventDefault(); providers.submitKey(key)"
+                    >
+                      <div class="row">
+                        <input
+                          type="password"
+                          #key
+                          required
+                          minlength="8"
+                          maxlength="512"
+                          autocomplete="off"
+                          spellcheck="false"
+                          [attr.aria-label]="tr('OpenCode Go API key')"
+                          [placeholder]="tr('OpenCode Go API key')"
+                          [disabled]="busy"
+                        />
+                        <button
+                          type="submit"
+                          [disabled]="busy"
+                          [attr.aria-label]="tr('Sign in to OpenCode Go')"
+                        >
+                          {{ providers.savingKey() ? tr('Signing in…') : tr('Sign in') }}
+                        </button>
+                      </div>
+                      <a href="https://opencode.ai/go" (click)="openKeyPage($event)">{{
+                        tr('Get an OpenCode Go key')
+                      }}</a>
+                    </form>
+                  }
+                  @if (
+                    row.account?.message &&
+                    (row.account?.state === 'unavailable' || row.id === 'opencode')
+                  ) {
+                    <p class="quiet detail">{{ row.account?.message }}</p>
+                  }
+                }
+                @if (installing() === row.id) {
+                  <p class="quiet progress" role="status">
+                    <span class="spinner" aria-hidden="true"></span>{{ progressFor(row) }}
+                  </p>
+                } @else if (installResult(); as result) {
+                  @if (result.id === row.id && !result.ok) {
+                    <p class="error" role="alert">
+                      {{ tr('Install failed: {0}', result.message) }}
+                    </p>
+                  }
+                }
+              </li>
+            } @empty {
+              <li class="quiet">
+                {{
+                  providers.checking()
+                    ? tr('Reading the gateway’s providers…')
+                    : tr('No providers found. Check the gateway and try again.')
+                }}
+              </li>
+            }
+          </ul>
+        </div>
+        @if (providers.switched()) {
+          <p class="error" role="alert">
+            {{ tr('The active gateway changed. Reconnect to this computer to continue.') }}
+          </p>
+          <button type="button" (click)="useThisServer()">
+            {{ tr('Reconnect to this gateway') }}
+          </button>
+        } @else if (providers.error() || agentsError(); as problem) {
+          <p class="error" role="alert">{{ problem }}</p>
+        }
+        <div class="actions">
+          <span class="quiet count" role="status">
+            @if (providers.checking()) {
+              {{ tr('Checking accounts…') }}
+            } @else {
+              {{ tr('{0} connected', providers.connected().length) }}
+            }
+          </span>
+          <button type="button" [disabled]="busy" (click)="providers.retry()">
+            {{ tr('Check again') }}
+          </button>
+          <button
+            type="button"
+            class="primary"
+            [disabled]="!providers.ready() || saving()"
+            (click)="toTools()"
+          >
+            {{ saving() ? tr('Saving…') : tr('Continue') }}
+          </button>
+        </div>
+      }
+      @case ('tools') {
+        <h2 tabindex="-1">{{ tr('Connect your tools') }}</h2>
+        <p class="quiet">
+          {{
+            tr(
+              'Optional MCP connectors let golems use other apps. Switches apply immediately to this gateway. You can change them later in Settings.'
+            )
+          }}
+        </p>
+        <fauve-connectors-card [workshop]="true" />
+        <strong>{{ tr('Shared MCP servers') }}</strong>
+        <p class="quiet">
+          {{
+            tr(
+              'Install a connection for this gateway, then sign in. These servers ask before each tool use. Manage them in Marketplace.'
+            )
+          }}
+        </p>
+        <ul class="agents presets">
+          @for (preset of presets(); track preset.name) {
+            <li>
+              <fauve-patch-socket
+                [state]="
+                  preset.error
+                    ? 'error'
+                    : installingTool() === preset.name
+                      ? 'working'
+                      : !preset.installed
+                        ? 'off'
+                        : preset.matches && preset.signedIn
+                          ? 'on'
+                          : 'waiting'
+                "
+              />
+              <span class="agent"
+                ><strong>{{ preset.title }}</strong
+                ><span class="quiet">{{ preset.needs }}</span></span
+              >
+              @if (!preset.installed) {
+                <button
+                  type="button"
+                  [disabled]="!edits.mcpLoaded() || toolsBusy()"
+                  (click)="installTool(preset)"
+                >
+                  {{
+                    installingTool() === preset.name
+                      ? tr('Installing…')
+                      : tr('Install {0}', preset.title)
+                  }}
+                </button>
+              } @else if (!preset.matches) {
+                <span>{{ tr('Already configured · Review in Marketplace') }}</span>
+              } @else if (preset.signedIn) {
+                <span class="ok">{{ tr('✓ Signed in') }}</span>
+              } @else {
+                <button
+                  type="button"
+                  [disabled]="!!edits.signIn()"
+                  (click)="signInTool(preset.name)"
+                >
+                  {{ tr('Sign in to {0}', preset.title) }}
+                </button>
+                @if (preset.error) {
+                  <p class="error" role="alert">{{ preset.error }}</p>
+                }
+              }
+            </li>
+          }
+        </ul>
+        @if (edits.signIn(); as pending) {
+          <p role="status">
+            {{ tr('Waiting for {0}.', pending.name) }}
+            @if (pending.start.mode === 'device') {
+              {{ tr('Enter {0} on the sign-in page.', pending.start.userCode) }}
+            }
+            <button type="button" (click)="openTool(pending.start)">
+              {{ tr('Open sign-in page') }}
+            </button>
+            <button type="button" (click)="edits.stopSignIn()">{{ tr('Cancel') }}</button>
+          </p>
+        }
+        @if (edits.error()) {
+          <p role="alert" class="error">{{ edits.error() }}</p>
+        }
+        @if (toolsError(); as problem) {
+          <p class="error" role="alert">{{ problem }}</p>
+        }
+
+        <div class="actions">
+          <button
+            type="button"
+            class="link"
+            [disabled]="toolsBusy() || saving()"
+            (click)="step.set('summary')"
+          >
+            {{ tr('Skip optional steps') }}
+          </button>
+          <button
+            type="button"
+            [disabled]="toolsBusy() || saving()"
+            (click)="step.set('providers'); providers.check()"
+          >
+            {{ tr('Back') }}
+          </button>
+          <button
+            type="button"
+            class="primary"
+            [disabled]="toolsBusy() || saving()"
+            (click)="step.set('golem')"
+          >
+            {{ tr('Continue') }}
+          </button>
+        </div>
+      }
+      @case ('golem') {
+        <div class="team-layout" [class.editing]="editingTeam()">
+          <button type="button" class="switch-pane" (click)="editingTeam.set(!editingTeam())">
+            {{
+              editingTeam() ? tr('← Choose golems') : tr('Team options ({0}) →', chosen().length)
+            }}
+          </button>
+          <fauve-team-slate
+            [medicName]="medicName()"
+            [items]="menu()"
+            [busy]="creating()"
+            (pick)="choose($event)"
+          />
+          <aside [attr.aria-label]="tr('Team options')">
+            <h3>{{ tr('Team options') }}</h3>
+            <div class="member">
+              {{ medicName() }} <small>{{ tr('Required') }}</small>
+            </div>
+            @for (entry of created(); track entry.template.id) {
+              <div class="member">
+                {{ entry.name }} <small>{{ tr('Added') }}</small>
+              </div>
+            }
+            @for (entry of chosen(); track entry.id) {
+              @if (choices().get(entry.id); as choice) {
+                <div class="customize">
+                  <div class="member">{{ entry.name }}</div>
+                  <label class="field">
+                    {{ tr('Display name') }}
+                    <input
+                      [disabled]="creating()"
+                      [attr.aria-label]="tr('{0} display name', entry.name)"
+                      #name
+                      [value]="choice.name"
+                      [maxLength]="nameMax"
+                      (input)="adjust(entry.id, name.value, choice.routine)"
+                    />
+                  </label>
+                  @if (requirement(entry); as note) {
+                    <p class="quiet">
+                      {{ entry.id === 'coder' ? tr('Needs a project and a coding agent.') : note }}
+                    </p>
+                  }
+                  @if (entry.id === 'coder') {
+                    <fauve-harness-guide>
+                      <label class="row"
+                        ><input
+                          type="checkbox"
+                          name="harness"
+                          [disabled]="creating()"
+                          [checked]="installHarness()"
+                          (change)="installHarness.set(!installHarness())"
+                        />
+                        {{ tr('Install for Coder on this gateway') }}</label
+                      >
+                    </fauve-harness-guide>
+                  }
+                  @if (entry.routine; as routineSpec) {
+                    <label class="row"
+                      ><input
+                        [disabled]="creating()"
+                        #routine
+                        type="checkbox"
+                        [checked]="choice.routine"
+                        (change)="adjust(entry.id, choice.name, routine.checked)"
+                      />
+                      {{ routineOption(routineSpec) }}</label
+                    >
+                  }
+                </div>
+              }
+            } @empty {
+              <p class="quiet">{{ tr('Select a golem to personalize its name and options.') }}</p>
+            }
+          </aside>
+        </div>
+        @if (invalid()) {
+          <p role="alert" class="error">{{ tr('Give each golem a different, non-empty name.') }}</p>
+        }
+        @if (createError(); as problem) {
+          <p class="error" role="alert">{{ problem }}</p>
+        }
+
+        <div class="actions">
+          <button
+            type="button"
+            [disabled]="creating()"
+            (click)="createError.set(null); step.set('tools')"
+          >
+            {{ tr('Back') }}
+          </button>
+          @if (chosen().length) {
+            <button type="button" [disabled]="creating()" (click)="step.set('phone')">
+              {{ tr('Skip selected') }}
+            </button>
+          }
+          <button
+            type="button"
+            class="primary"
+            [disabled]="creating() || invalid()"
+            (click)="create()"
+          >
+            {{
+              creating()
+                ? tr('Creating…')
+                : chosen().length === 1
+                  ? tr('Create {0}', choices().values().next().value?.name?.trim())
+                  : chosen().length
+                    ? tr('Create selected')
+                    : tr('Continue')
+            }}
+          </button>
+        </div>
+      }
+      @case ('phone') {
+        <h2 tabindex="-1">{{ tr('Pair your devices') }}</h2>
+        <p class="quiet">
+          @if (device.connected()) {
+            {{ tr('Your gateway is ready. You can pair more devices in Settings › This server.') }}
+          } @else {
+            {{
+              tr(
+                'Scan once to connect your phone. You can also do this later in Settings › This server.'
+              )
+            }}
+          }
+        </p>
+        <fauve-phone-setup
+          #device
+          (paired)="pairedDevice.set($event)"
+          [(address)]="deviceAddress"
+        />
+        <div class="actions">
+          <button
+            type="button"
+            [disabled]="device.configuring() || device.restarting() || pairingBusy()"
+            (click)="step.set('golem')"
+          >
+            {{ tr('Back') }}
+          </button>
+          <button
+            type="button"
+            class="primary"
+            [disabled]="
+              device.configuring() ||
+              device.restarting() ||
+              pairingBusy() ||
+              (!!deviceAddress() && !deviceOrigin())
+            "
+            (click)="step.set('summary')"
+          >
+            {{ tr('Review setup') }}
+          </button>
+        </div>
+      }
+      @case ('summary') {
+        <div class="plate" aria-hidden="true">
+          <i></i>{{ tr('Fauve · Installation record') }}<i></i>
+        </div>
+        @if (mode() === 'client') {
+          <h2 tabindex="-1">{{ tr('Gateway connected') }}</h2>
+          <fauve-telegraph [connected]="true" />
+          <p>
+            {{ tr('Paired with') }} <strong>{{ origin() }}</strong
+            >{{ tr('. No gateway runs on this computer.') }}
+          </p>
+        } @else {
+          <h2 tabindex="-1">{{ tr('Review your setup') }}</h2>
+          <p>
+            {{
+              mode() === 'server'
+                ? tr(
+                    'Gateway only. The window will close. Open Fauve from the menu bar or system tray to manage it.'
+                  )
+                : tr('Gateway and client. Your workspace will open on this computer.')
+            }}
+          </p>
+          <label class="field">
+            <strong>{{ tr('What should your golems call you?') }}</strong>
+            <input
+              #nickname
+              autocomplete="nickname"
+              spellcheck="false"
+              [placeholder]="tr('First name or nickname (optional)')"
+              [value]="preferredName()"
+              [maxLength]="nameMax"
+              [disabled]="saving()"
+              (input)="nameDraft.set(nickname.value)"
+              aria-describedby="name-hint"
+            />
+            <small id="name-hint" class="quiet">{{
+              tr('You can change this later in Settings › This server.')
+            }}</small>
+          </label>
+          <div class="summary">
+            <strong>Gateway</strong
+            ><span
+              >{{
+                phase() === 'running'
+                  ? 'Running'
+                  : tr('Waiting for the server. Check the menu bar or system tray.')
+              }}
+              · {{ folder() }}</span
+            >
+            <strong>{{ tr('Device access') }}</strong
+            ><span
+              >{{ deviceOrigin() || tr('No HTTPS address selected here') }}
+              @if (deviceOrigin() && !pairedDevice()) {
+                {{ tr('· Verify from the other device.') }}
+              }
+            </span>
+            <strong>{{ tr('Providers') }}</strong>
+            <span>
+              @for (provider of providers.connected(); track provider.id) {
+                <fauve-harness-logo [agent]="provider.id" /> {{ provider.label
+                }}{{ provider.id === providers.chosen()?.id ? tr(' · Default') : '' }}
+                <br />
+              }
+            </span>
+            <strong>{{ tr('MCP tools') }}</strong
+            ><span>
+              @for (c of enabled(); track c.id) {
+                {{ c.name }}
+                @if (c.signIn && c.signIn.state !== 'signed-in') {
+                  {{ tr('· Sign-in needed in Settings.') }}
+                }
+                @if (c.id === 'apple-apps') {
+                  {{ tr('· Check macOS permissions.') }}
+                }
+                <br />
+              }
+              @for (tool of installedTools(); track tool.name) {
+                {{ tool.title }}
+                @if (!tool.matches || !tool.signedIn) {
+                  {{ tr('· Review access in Marketplace.') }}
+                }
+                <br />
+              }
+              @if (!edits.mcpLoaded() || edits.connectorsError()) {
+                {{ tr('Check available tools in Settings.') }}
+              } @else if (!enabled().length && !installedTools().length) {
+                {{ tr('None enabled') }}
+              }
+            </span>
+            <strong>{{ tr('Gateway health') }}</strong>
+            <span
+              >{{ tr('{0} · Required. Send', medicName()) }} <code>/health</code>
+              {{ tr('in its chat for a checkup.') }}</span
+            >
+            <strong>{{ tr('Extra golems') }}</strong>
+            <span>
+              @for (item of created(); track item.template.id) {
+                {{ item.name }}
+                @if (item.routine && item.template.routine) {
+                  · {{ routineSchedule(item.template.routine.schedule) }}
+                }
+                @if (requirement(item.template); as need) {
+                  · {{ need }}
+                }
+                <br />
+              } @empty {
+                {{ tr('None added') }}
+              }
+            </span>
+          </div>
+          @if (pairedDevice()) {
+            <p class="ok">{{ tr('{0} connected to your gateway.', pairedDevice()) }}</p>
+          }
+          @for (warning of warnings(); track warning) {
+            <p role="alert">{{ warning }}</p>
+          }
+          @if (mode() === 'server') {
+            <p class="quiet">
+              {{
+                tr(
+                  'Other devices need a reachable HTTPS address and their own pairing code. You can configure access from the menu bar later.'
+                )
+              }}
+            </p>
+          }
+        }
+        @if (finishError()) {
+          <p role="alert" class="error">{{ finishError() }}</p>
+        }
+        <div class="actions">
+          @if (mode() !== 'client') {
+            <button type="button" [disabled]="saving()" (click)="step.set('phone')">
+              {{ tr('Back') }}
+            </button>
+          }
+          <button
+            type="button"
+            class="primary"
+            [disabled]="saving() || (mode() !== 'client' && phase() !== 'running')"
+            (click)="finish()"
+          >
+            {{
+              providers.checking()
+                ? tr('Checking providers…')
+                : saving()
+                  ? tr('Saving…')
+                  : tr('Finish setup')
+            }}
+          </button>
+        </div>
+      }
+    }
+  </section>
+</main>

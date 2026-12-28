@@ -1,0 +1,460 @@
+<dialog
+  #dialog
+  class="sheet"
+  [class.narrow]="!wide() || full()"
+  aria-labelledby="activity-title"
+  data-activity-dialog
+  (cancel)="onCancel($event)"
+  (close)="onClose()"
+  (click)="backdrop($event)"
+>
+  <header class="top">
+    @if (!wide() && selected()) {
+      <button
+        type="button"
+        class="icon"
+        [attr.aria-label]="tr('Back to the list')"
+        (click)="back()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      </button>
+    }
+    <h2 id="activity-title">{{ title() }}</h2>
+    @if (scope() !== null && (wide() || !selected())) {
+      <div class="scope" role="group" [attr.aria-label]="tr('Show')">
+        <button
+          type="button"
+          [attr.aria-pressed]="!showAll()"
+          (click)="showAll.set(false)"
+          data-scope="golem"
+        >
+          {{ tr('This golem') }}
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="showAll()"
+          (click)="showAll.set(true)"
+          data-scope="all"
+        >
+          {{ tr('Every golem') }}
+        </button>
+      </div>
+    }
+    @if (wide()) {
+      <button type="button" class="copy" (click)="full.set(!full())">
+        {{ full() ? tr('Restore size') : tr('Full screen') }}
+      </button>
+    }
+    <button type="button" class="icon close" [attr.aria-label]="tr('Close')" (click)="close()">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+    </button>
+  </header>
+
+  <div class="body" [class.split]="wide()">
+    @if (showList()) {
+      <section class="list" [attr.aria-label]="tr('Background work')">
+        @if (error(); as message) {
+          <p class="error" role="alert">{{ message }}</p>
+        }
+        @if (loaded() && multiGolem() && filters().length > 0) {
+          <fauve-activity-filter [entries]="filters()" />
+        }
+        @if (!loaded()) {
+          <ul
+            class="skeleton"
+            aria-busy="true"
+            [attr.aria-label]="tr('Reading the background work')"
+          >
+            @for (row of [1, 2, 3]; track row) {
+              <li><span class="bone icon-bone"></span><span class="bone line-bone"></span></li>
+            }
+          </ul>
+        } @else if (allHidden()) {
+          <div class="empty" data-activity-filtered>
+            <p class="empty-title">{{ tr('Every golem here is hidden') }}</p>
+            <p class="empty-hint">{{ tr('Tap a golem above to show its work again.') }}</p>
+            <button type="button" class="copy" (click)="showAllGolems()">
+              {{ tr('Show every golem') }}
+            </button>
+          </div>
+        } @else if (order().length === 0) {
+          <div class="empty" data-activity-empty>
+            <fauve-vignette scene="sleep" />
+            <p class="empty-title">{{ tr('Nothing runs in the background') }}</p>
+            <p class="empty-hint">
+              {{
+                tr(
+                  'Jobs a golem leaves running, queued runs, PR watches{0} show up here, live.',
+                  hasTmux() ? tr(' and the tmux sessions golems drive') : ''
+                )
+              }}
+            </p>
+            @if (!hasTmux()) {
+              <p class="empty-hint">
+                {{ tr('tmux is not installed on the host, so no session can show.') }}
+              </p>
+            }
+          </div>
+        } @else {
+          <div
+            #listbox
+            class="rows"
+            role="listbox"
+            tabindex="0"
+            [attr.aria-label]="tr('Background work items')"
+            [attr.aria-activedescendant]="focusedId() ? rowId(focusedId()!) : null"
+            (keydown)="onListKey($event)"
+          >
+            @for (group of groups(); track group.key) {
+              <div role="group" [attr.aria-label]="group.title">
+                @if (multiGolem()) {
+                  <p class="group-title" aria-hidden="true">{{ group.title }}</p>
+                }
+                @for (item of group.items; track item.id) {
+                  <div
+                    class="row"
+                    role="option"
+                    [id]="rowId(item.id)"
+                    [attr.data-activity-row]="item.id"
+                    [attr.data-state]="item.state"
+                    [attr.aria-selected]="item.id === selectedId()"
+                    [attr.aria-label]="rowLabel(item)"
+                    [class.focused]="item.id === focusedId()"
+                    (click)="select(item)"
+                  >
+                    <span class="kind" [attr.data-kind]="item.kind" aria-hidden="true">
+                      @switch (item.kind) {
+                        @case ('tmux') {
+                          <svg viewBox="0 0 24 24">
+                            <rect x="3" y="5" width="18" height="14" rx="3" />
+                            <path d="M7 10l3 2-3 2M12 15h5" />
+                          </svg>
+                        }
+                        @case ('job') {
+                          <svg viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="8" />
+                            <path d="M10 9l5 3-5 3z" />
+                          </svg>
+                        }
+                        @case ('queued') {
+                          <svg viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="8" />
+                            <path d="M12 8v4l3 2" />
+                          </svg>
+                        }
+                        @case ('cloud') {
+                          <svg viewBox="0 0 24 24">
+                            <path
+                              d="M7.5 18h9.5a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 9.2 4.4 4.4 0 0 0 7.5 18z"
+                            />
+                          </svg>
+                        }
+                        @case ('pr') {
+                          <svg viewBox="0 0 24 24">
+                            <circle cx="7" cy="6" r="2" />
+                            <circle cx="7" cy="18" r="2" />
+                            <circle cx="17" cy="18" r="2" />
+                            <path d="M7 8v8M17 16V10a3 3 0 0 0-3-3h-3M13 5l-2 2 2 2" />
+                          </svg>
+                        }
+                      }
+                    </span>
+                    <span class="row-main" aria-hidden="true">
+                      <span class="row-top">
+                        <span class="label">{{ item.label }}</span>
+                        <span class="state" [attr.data-state]="item.state">
+                          <span class="dot"></span>{{ stateWords[item.state] }}
+                        </span>
+                      </span>
+                      <span class="row-meta">
+                        {{ kindWords[item.kind] }}
+                        @if (multiGolem()) {
+                          · {{ golem(item) }}
+                        }
+                        · {{ timing(item) }}
+                      </span>
+                      @if (item.lastLine) {
+                        <span class="last">{{ item.lastLine }}</span>
+                      }
+                    </span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @if (showDetail()) {
+      <section
+        class="detail"
+        aria-live="polite"
+        [attr.aria-label]="selected() ? selected()!.label : tr('Details')"
+      >
+        @if (selected(); as item) {
+          <header class="detail-head">
+            <div class="detail-title">
+              <h3>{{ item.label }}</h3>
+              <p class="detail-meta">
+                <span class="state" [attr.data-state]="item.state"
+                  ><span class="dot"></span>{{ stateWords[item.state] }}</span
+                >
+                · {{ kindWords[item.kind] }} · {{ golem(item) }} · {{ timing(item) }}
+              </p>
+            </div>
+            @if (item.kind === 'tmux' && item.state !== 'ended') {
+              @if (item.tmux?.turnId) {
+                <span class="hint">{{ tr('Read-only activity') }}</span>
+              } @else {
+                <div
+                  class="scope steer-mode"
+                  role="group"
+                  [attr.aria-label]="tr('Session input')"
+                  [attr.title]="
+                    steerable() ? null : tr('Steering opens once the session has written something')
+                  "
+                >
+                  <button
+                    type="button"
+                    data-steer-mode="read-only"
+                    [attr.aria-pressed]="!steering()"
+                    (click)="setSteering(false)"
+                  >
+                    {{ tr('Read-only') }}
+                  </button>
+                  <button
+                    type="button"
+                    data-steer-mode="steering"
+                    [attr.aria-pressed]="steering()"
+                    [disabled]="!steerable()"
+                    (click)="setSteering(true)"
+                  >
+                    {{ tr('Steering') }}
+                  </button>
+                </div>
+              }
+              @if (canOpen(item)) {
+                <button type="button" class="copy" (click)="openTerminal(item)">
+                  {{ tr('Open in Terminal') }}
+                </button>
+                @if (launchError()) {
+                  <span role="alert">{{
+                    tr('Could not launch the terminal. Copy the command instead.')
+                  }}</span>
+                }
+              }
+              <button type="button" class="copy" data-copy-attach (click)="copyAttach(item)">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="8" y="8" width="12" height="12" rx="2" />
+                  <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+                </svg>
+                {{ copied() === item.id + ':attach' ? tr('Copied') : tr('Copy attach command') }}
+              </button>
+            }
+            @if (item.cloud; as cloud) {
+              <div class="actions">
+                <a
+                  class="copy"
+                  data-open-cloud
+                  [href]="cloudPage(cloud.sessionId)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"
+                    />
+                  </svg>
+                  {{ tr('Open in claude.ai') }}
+                </a>
+                <button type="button" class="copy" data-copy-teleport (click)="copyTeleport(item)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="8" y="8" width="12" height="12" rx="2" />
+                    <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+                  </svg>
+                  {{
+                    copied() === item.id + ':teleport' ? tr('Copied') : tr('Copy teleport command')
+                  }}
+                </button>
+              </div>
+            }
+          </header>
+
+          @switch (item.kind) {
+            @case ('agent') {
+              <p class="hint">
+                {{ tr('No live terminal is available yet. Replies appear in the chat.') }}
+              </p>
+              <p class="tail-title">{{ tr('Current activity') }}</p>
+              <pre class="tail">{{
+                item.lastLine || 'Waiting for the first status from the provider.'
+              }}</pre>
+            }
+            @case ('tmux') {
+              @if (item.state !== 'ended') {
+                <fauve-activity-terminal
+                  [itemId]="item.id"
+                  [name]="item.tmux?.name ?? item.label"
+                  [follow]="follow()"
+                  [steering]="steering()"
+                  [steerError]="steerError()"
+                  (keys)="steer(item, $event)"
+                  (release)="releaseSteering()"
+                  (scrolledUp)="step({ type: 'scrolledUp' })"
+                  (atBottom)="step({ type: 'atBottom' })"
+                  (jumpLive)="step({ type: 'jumpLive' })"
+                />
+              } @else {
+                <p class="ended-note">
+                  {{
+                    tr(
+                      'The session ended{0}. It leaves this list ten minutes after it ended.',
+                      item.exitCode !== null ? tr(' with exit code {0}', item.exitCode) : ''
+                    )
+                  }}
+                </p>
+              }
+              <dl class="facts">
+                <dt>{{ tr('Attach') }}</dt>
+                <dd>
+                  <code>{{ attach(item) }}</code>
+                </dd>
+                <dt>Windows</dt>
+                <dd>
+                  {{ item.tmux?.windows ?? 1
+                  }}{{ item.tmux?.attached ? tr(' · a terminal is attached') : '' }}
+                </dd>
+                <dt>{{ tr('Linked by') }}</dt>
+                <dd>
+                  @switch (item.tmux?.mappedBy) {
+                    @case ('tool-call') {
+                      {{ tr("the golem's command that created it") }}
+                    }
+                    @case ('turn-diff') {
+                      {{
+                        item.tmux?.turnId
+                          ? tr('the gateway for this task')
+                          : tr("it appeared during the golem's turn")
+                      }}
+                    }
+                    @default {
+                      {{ tr('no golem was seen starting it') }}
+                    }
+                  }
+                </dd>
+              </dl>
+            }
+            @case ('job') {
+              <dl class="facts">
+                <dt>{{ tr('Command') }}</dt>
+                <dd>
+                  <code class="wrap">{{ item.job?.command }}</code>
+                </dd>
+                <dt>PID</dt>
+                <dd>{{ item.job?.pid }}</dd>
+                <dt>{{ item.state === 'ended' ? tr('Ended') : tr('Running for') }}</dt>
+                <dd>
+                  {{ timing(item) }}
+                </dd>
+              </dl>
+              <p class="tail-title">{{ tr('Output tail') }}</p>
+              <pre class="tail" tabindex="0" [attr.aria-label]="tr('Output tail')">{{
+                item.job?.outputTail ?? 'The gateway sees no output file for this job.'
+              }}</pre>
+            }
+            @case ('queued') {
+              <dl class="facts">
+                <dt>{{ tr('Waits') }}</dt>
+                <dd>{{ item.queued?.reason }}</dd>
+                <dt>{{ tr('Kind') }}</dt>
+                <dd>
+                  {{
+                    item.queued?.run === 'watch'
+                      ? tr('PR watcher event')
+                      : item.queued?.run === 'handoff'
+                        ? tr('Handoff from another golem')
+                        : tr('Routine run')
+                  }}
+                </dd>
+                <dt>{{ tr('Queued') }}</dt>
+                <dd>{{ timing(item) }}</dd>
+              </dl>
+              <p class="hint">
+                {{
+                  tr(
+                    'A queued run starts once its golem is free. Nothing running is stopped for it.'
+                  )
+                }}
+              </p>
+            }
+            @case ('cloud') {
+              @if (item.cloud; as cloud) {
+                <p class="hint" data-cloud-status>
+                  @if (cloud.status === 'finished') {
+                    {{ tr('Finished: its pull request was {0}.', cloud.pr?.state ?? tr('closed')) }}
+                  } @else {
+                    {{ tr('Status unknown: open it on claude.ai to see.') }}
+                  }
+                </p>
+                <dl class="facts">
+                  <dt>{{ tr('Teleport') }}</dt>
+                  <dd>
+                    <code class="wrap">{{ teleport(item) }}</code>
+                  </dd>
+                  @if (cloud.repo) {
+                    <dt>{{ tr('Repository') }}</dt>
+                    <dd>
+                      <code>{{ cloud.repo }}</code>
+                    </dd>
+                  }
+                  @if (cloud.pr; as pr) {
+                    <dt>{{ tr('Pull request') }}</dt>
+                    <dd data-cloud-pr>
+                      <a [href]="pr.url" target="_blank" rel="noopener noreferrer"
+                        >#{{ pr.number }}</a
+                      >
+                      {{ pr.title }} · {{ pr.state }}
+                    </dd>
+                  }
+                </dl>
+              }
+            }
+            @case ('pr') {
+              @if (item.pr; as pr) {
+                <dl class="facts">
+                  @if (pr.number !== null) {
+                    <dt>{{ tr('Pull request') }}</dt>
+                    <dd>
+                      @if (pr.url) {
+                        <a [href]="pr.url" target="_blank" rel="noopener noreferrer"
+                          >#{{ pr.number }}</a
+                        >
+                      } @else {
+                        #{{ pr.number }}
+                      }
+                    </dd>
+                  }
+                  @if (pr.branch) {
+                    <dt>{{ tr('Branch') }}</dt>
+                    <dd>
+                      <code>{{ pr.branch }}</code>
+                    </dd>
+                  }
+                  <dt>{{ tr('Waits') }}</dt>
+                  <dd>{{ pr.reason }}</dd>
+                  @if (pr.note) {
+                    <dt>{{ tr('Note') }}</dt>
+                    <dd>{{ pr.note }}</dd>
+                  }
+                </dl>
+              }
+            }
+          }
+        } @else if (loaded() && order().length > 0) {
+          <p class="pick">{{ tr('Pick an item to see it here.') }}</p>
+        }
+      </section>
+    }
+  </div>
+</dialog>

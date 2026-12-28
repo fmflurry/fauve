@@ -1,0 +1,70 @@
+@if (card().tags.length > 0) {
+  <span class="sigils">
+    @for (tag of card().tags; track tag) {
+      <fauve-tag-sigil [tag]="tag" />
+    }
+  </span>
+}
+<span class="card-title">{{ card().title }}</span>
+@if (problem(); as text) {
+  <span class="state failed" [title]="text">{{ text }}</span>
+}
+@if (notice(); as text) {
+  <span class="notice">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.01" /></svg>
+    {{ text }}
+  </span>
+}
+@if (waits().length > 0) {
+  <span class="waits" [title]="tr('Waits for {0}', waits().join(', '))">
+    {{ tr('Waits for {0}', waits().join(', ')) }}
+  </span>
+}
+@if (files(); as held) {
+  <span class="tile-files">
+    @if (held.images.length > 0) {
+      <span class="thumbs" aria-hidden="true">
+        @for (image of held.images; track image.id) {
+          <img [src]="thumb(image)" alt="" loading="lazy" />
+        }
+      </span>
+    }
+    <span class="clip">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M21 11.5l-8.6 8.6a5 5 0 0 1-7-7l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l8-8"
+        />
+      </svg>
+      <span aria-hidden="true">{{ card().attachments.length }}</span>
+      <span class="sr-only">{{ held.label }}</span>
+    </span>
+  </span>
+}
+<span class="foot">
+  @if (golem(); as maker) {
+    <fauve-golem-portrait
+      [botId]="maker.id"
+      [appearance]="maker.appearance"
+      [busy]="card().column === 'running'"
+    />
+  }
+  @if (golemName() !== null || state() !== null) {
+    <span class="who">
+      @if (golemName(); as name) {
+        <span class="golem">{{ name }}</span>
+      }
+      @if (state(); as text) {
+        <span class="state" [title]="card().lastRun?.waitingFor ?? ''">{{ text }}</span>
+      }
+    </span>
+  }
+  @if (link(); as item) {
+    <span class="work-item" [title]="item.url">{{ item.label }}</span>
+  }
+  @if (waits().length > 0 && wave() !== null) {
+    <span class="wave">{{ wave() }}</span>
+  }
+  @if (priority(); as level) {
+    <span [class]="'priority ' + level">{{ level }}</span>
+  }
+</span>

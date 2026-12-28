@@ -1,0 +1,82 @@
+@let view = details();
+<section class="approval" [attr.aria-label]="tr('Approval: {0}', view.label)">
+  <div class="approval-head">
+    @if (showActor()) {
+      <fauve-work-actor [botId]="approval().botId" [appearance]="appearance()" pose="approval" />
+    } @else {
+      <span class="approval-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M9 12l2 2 4-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </span>
+    }
+    <div>
+      <h2>
+        {{ view.title }}
+        @if (view.what) {
+          <code class="approval-what">{{ view.what }}</code>
+        }
+      </h2>
+      <p class="approval-hint">{{ view.hint ?? tr('Your golem is waiting for your go-ahead.') }}</p>
+    </div>
+  </div>
+  @if (view.folded) {
+    <details class="approval-more">
+      <summary>{{ tr('Show details') }}</summary>
+      <p class="approval-args">{{ view.details }}</p>
+    </details>
+  } @else {
+    <p class="approval-args">{{ view.details }}</p>
+  }
+  <div class="decisions">
+    <button
+      type="button"
+      class="primary"
+      [attr.aria-label]="tr('Approve once: {0}', view.label)"
+      [disabled]="held()"
+      (click)="decide('approve_once')"
+    >
+      {{ tr('Approve once') }}
+    </button>
+    <button
+      type="button"
+      [attr.aria-label]="tr('Deny: {0}', view.label)"
+      [disabled]="held()"
+      (click)="decide('deny')"
+    >
+      {{ tr('Deny') }}
+    </button>
+    @if (
+      approval().action !== 'bot_delete' &&
+      approval().action !== 'channel_delete' &&
+      approval().action !== 'medic_admin' &&
+      approval().action !== 'agenda_invite' &&
+      approval().action !== 'plugin_proposal' &&
+      approval().action !== 'app_settings' &&
+      approval().action !== 'board_coder'
+    ) {
+      <button
+        type="button"
+        [attr.aria-label]="tr('Always allow: {0}', view.label)"
+        [disabled]="held()"
+        (click)="decide('always_allow')"
+      >
+        {{ tr('Always allow') }}
+      </button>
+    }
+  </div>
+</section>

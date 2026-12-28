@@ -1,0 +1,178 @@
+<header class="top">
+  <h1>{{ tr('In hand') }}</h1>
+  <button
+    type="button"
+    class="icon"
+    [attr.aria-label]="tr('Close what is in hand')"
+    (click)="closed.emit()"
+  >
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+  </button>
+</header>
+
+@for (approval of apart(); track approval.id) {
+  <p class="asker">{{ tr('{0} asks', nameOf(approval.botId)) }}</p>
+  <fauve-approval-card class="apart" [approval]="approval" [showActor]="false" />
+}
+@if (companion.jobs().length === 0) {
+  <p class="none">{{ tr('Nothing right now. Hand something over, and it shows here.') }}</p>
+}
+<ul class="jobs" [attr.aria-label]="tr('In hand')">
+  @for (job of companion.jobs(); track job.id) {
+    @let shown = open() === job.id;
+    @let own = job.botId === companion.id();
+    <li [style.--tint]="job.color" [class.waiting]="job.waiting" [class.shown]="shown">
+      <div class="head">
+        <button
+          type="button"
+          class="job"
+          [attr.aria-expanded]="shown"
+          [attr.aria-controls]="shown ? 'work-' + job.id : null"
+          (click)="toggle(job.id, job.botId)"
+        >
+          <fauve-golem-portrait
+            aria-hidden="true"
+            [stone]="true"
+            [botId]="job.botId"
+            [appearance]="lookOf(job.botId)"
+            [busy]="!job.waiting"
+          />
+          <span class="what">
+            <strong>{{ job.label }}</strong>
+            <span class="step">{{
+              job.waiting ? tr('Waiting for your OK') : (job.status ?? tr('At work'))
+            }}</span>
+            <small>
+              @if (!job.askedBy) {
+                {{ job.golem }}
+              }
+              @if (job.startedAt; as at) {
+                {{ job.askedBy ? '' : '· ' }}{{ since(at) }}
+              }
+            </small>
+          </span>
+        </button>
+        @if (job.turnId; as turn) {
+          <button
+            type="button"
+            class="stop"
+            [attr.aria-label]="tr('Stop: {0}', job.label)"
+            [disabled]="companion.stopping().has(turn)"
+            (click)="companion.stop(job)"
+          >
+            {{ companion.stopping().has(turn) ? tr('Stopping…') : tr('Stop') }}
+          </button>
+        }
+      </div>
+      <span class="track" aria-hidden="true"></span>
+      @for (approval of asksOf(job); track approval.id) {
+        <fauve-approval-card [approval]="approval" [showActor]="false" />
+      }
+      @if (shown) {
+        <div class="more" [id]="'work-' + job.id">
+          @if (work.steps().get(job.id); as steps) {
+            @if (steps.length > 0) {
+              <ol [attr.aria-label]="tr('Steps so far')">
+                @for (step of steps; track $index) {
+                  <li>
+                    <time>{{ clock(step.at) }}</time> {{ step.text }}
+                  </li>
+                }
+              </ol>
+            }
+          }
+          @if (job.writing; as words) {
+            <p class="writing">
+              <span class="label">{{ tr('Writing now') }}</span
+              >{{ words }}
+            </p>
+          }
+          @if (own) {
+            <button type="button" class="quiet" (click)="talk.emit()">
+              {{ tr('Open the conversation') }}
+            </button>
+          } @else {
+            <ng-container [ngTemplateOutlet]="last" />
+            <button type="button" class="quiet" (click)="ask.emit(askAbout(job))">
+              {{ tr('Ask {0} about it', name()) }}
+            </button>
+          }
+        </div>
+      }
+    </li>
+  }
+</ul>
+
+@if (lately().length > 0) {
+  <h2>{{ tr('Lately') }}</h2>
+  <ul class="jobs" [attr.aria-label]="tr('Lately')">
+    @for (bot of lately(); track bot.id) {
+      @let shown = open() === bot.id;
+      <li class="past" [style.--tint]="tintOf(bot)" [class.shown]="shown">
+        <button
+          type="button"
+          class="job"
+          [attr.aria-expanded]="shown"
+          [attr.aria-controls]="shown ? 'work-' + bot.id : null"
+          (click)="toggle(bot.id, bot.id)"
+        >
+          <fauve-golem-portrait
+            aria-hidden="true"
+            [stone]="true"
+            [botId]="bot.id"
+            [appearance]="bot.appearance ?? null"
+          />
+          <span class="what">
+            <strong>{{ bot.name }}</strong>
+            <span class="step">{{ bot.lastMessage ?? tr('Nothing said yet') }}</span>
+          </span>
+          @if (bot.lastMessageAt; as at) {
+            <small>{{ when(at) }}</small>
+          }
+        </button>
+        @if (shown) {
+          <div class="more" [id]="'work-' + bot.id">
+            <ng-container [ngTemplateOutlet]="last" />
+          </div>
+        }
+      </li>
+    }
+  </ul>
+}
+
+<ng-template #last>
+  @if (told(); as said) {
+    @if (request(); as asked) {
+      @if (asked.sender) {
+        <details class="asked">
+          <summary>{{ asked.sender }}</summary>
+          <p>{{ asked.text }}</p>
+        </details>
+      } @else {
+        <p class="asked">
+          <span class="label">{{ tr('Asked') }}</span
+          >{{ asked.text }}
+        </p>
+      }
+    }
+    @if (said.answer; as answer) {
+      <span class="label">{{ tr('Answered {0}', when(answer.createdAt)) }}</span>
+      <div
+        class="rich"
+        [innerHTML]="words(answer.content) | markdown"
+        (click)="follow($event)"
+        (keydown.enter)="follow($event)"
+      ></div>
+      @if (beyondWords(answer)) {
+        <button type="button" class="quiet" (click)="ask.emit(askToShow(answer))">
+          {{ tr('There is more to see. Ask {0} to show it', name()) }}
+        </button>
+      }
+    } @else if (said.state === 'reading') {
+      <p class="label" role="status">{{ tr('Reading what it says…') }}</p>
+    }
+    @if (said.state === 'failed') {
+      <p class="label" role="status">{{ tr('What it says could not be read.') }}</p>
+    }
+  }
+</ng-template>

@@ -1,0 +1,389 @@
+# Fauve reference
+
+The detailed setup and configuration guide. For the overview and the quick start, see the [README](../README.md). Environment variables keep their historical `FAUVE_` prefix.
+
+The desktop app runs in two modes. Host mode is the computer, where the gateway and its SQLite database live. Client mode is another computer, such as a laptop. It opens the same Angular UI and points it at the host over a home network, a VPN, or Tailscale. Settings stay in the host database. The laptop stores the gateway URL and, when the gateway is not on loopback, a shared token.
+
+## Architecture
+
+The monorepo is a pnpm workspace.
+
+- `apps/desktop` is the Tauri 2 shell around an Angular UI. The proven chat path is the Angular app in a browser. The native window is `apps/desktop/src-tauri` and checks with Rust 1.90 or newer.
+- `apps/gateway` is the TypeScript process that stores golems, messages, and approvals, and calls the model provider.
+- `apps/cli` is `fauve`, the command that starts a golem run from a script through the gateway's loopback API.
+- `apps/mobile` is the Expo / React Native client. It can list golems, redeem a pairing code, approve an action, and claim local commands.
+- `packages/shared` is the protocol: bot, message, and approval shapes, and the server-sent event codec.
+- `crates/supervisor` is the Rust state machine that spawns, health-checks, and stops the gateway. It has no WebKit dependency.
+
+A chat turn is HTTP plus server-sent events, typed by `packages/shared/src/protocol.ts:3`. The desktop facade is `apps/desktop/src/app/modules/bots/application/facades/bots.facade.ts:14`. The gateway turn is `apps/gateway/src/chat-turn.ts`.
+
+The model sits behind `ModelProvider` (`apps/gateway/src/echo-provider.ts:16`). With `FAUVE_PROVIDER` unset, the gateway answers with the Claude Code CLI when `claude` is on its `PATH`, and otherwise echoes the latest user message in short slices, so the app still runs with no API key and no paid service. Set `FAUVE_PROVIDER=echo` to keep the echo. While a golem works, the chat shows what it is doing (`Thinking`, or an agent's tool title) and then streams its reply. Set `FAUVE_PROVIDER=ollama` to call a local Ollama server at `http://127.0.0.1:11434` with no API key. Set `FAUVE_PROVIDER=claude` to answer with the Claude Code CLI already signed in on the host. It runs `claude -p` with tools, MCP servers, user hooks, and skills turned off, so it can only talk. Actions still go through `/do` and the approval gate. `FAUVE_CLAUDE_MODEL` defaults to `sonnet`, and `FAUVE_CLAUDE_EFFORT` is optional. Set `FAUVE_PROVIDER=acp` and `FAUVE_ACP_COMMAND` to drive a coding agent over the Agent Client Protocol, such as `claude-agent-acp`. The agent works in a private folder per golem under `FAUVE_ACP_ROOT` (default outside the home folder, so Claude Code never reads the owner's `~/.claude/CLAUDE.md`), outside any git work tree, and each tool permission it asks for goes through the approval gate. Each golem can also pick an ACP agent installed on the host in its Golem settings, whatever `FAUVE_PROVIDER` says. The catalog holds Claude Code through `claude-agent-acp` (`npm install -g @agentclientprotocol/claude-agent-acp`) and Codex through `codex-acp` (`npm install -g @agentclientprotocol/codex-acp`). Codex uses a ChatGPT subscription: run `npx @openai/codex login` once on the host, and no API key is stored in Fauve. Mistral Vibe runs through its own ACP server, `vibe-acp` (`uv tool install --python 3.14 mistral-vibe`). Settings › This server › Agents installs any of them on the host with one click: npm packages with `npm install -g`, uv tools with `uv tool install`, and uv itself first when the host has none (Homebrew, else Astral's installer); the gateway also looks for agents in `~/.local/bin` and uv's tool folder, which a launchd PATH leaves out. For Vibe, sign it in from the Providers popover (a Mistral page, no code), from Sign in under a golem's model list when it says Vibe is not signed in, or with `vibe --setup` on the host, and its key stays in Vibe's own store. The gateway finds them on its own `PATH` and lists them at `GET /v1/agents`. Each starts in its ask-before-acting mode, so edits, commands, and fetches reach the approval gate. Set `FAUVE_PROVIDER=openai` and supply `OPENAI_BASE_URL` plus `OPENAI_API_KEY` when you want an OpenAI-compatible endpoint. Those values come from the environment only.
+
+If a Claude model is missing, choose **Update** next to Claude Code in Settings on the connected gateway. This updates both the adapter and a private copy of Claude Code under `~/.fauve/claude-code`. Your shell’s `claude` installation stays separate. If the gateway sets `CLAUDE_CODE_EXECUTABLE`, update that binary directly. The picker lists only models offered by the signed-in account.
+
+A golem can also be asked to write a workspace file, a shared file, memory, or a skill, to call a host MCP tool, to drive a browser, or to post `send_message` into its own chat. Each of those pauses for approval. Host MCP is a list. `FAUVE_MCP_COMMAND` and `FAUVE_MCP_ARGS` still start the one local stdio server (its name defaults to `local`). `FAUVE_MCP_SERVERS` adds more, including Streamable HTTP on the tailnet, for example `http://pi.tailnet.ts.net:8080/mcp`, or on a network listed in `FAUVE_PRIVATE_NETWORKS`, for example `http://192.168.1.50:8080/mcp`. Off the tailnet, a server that takes a token needs an `https` address, so the token never crosses the network in clear text. A token, when a server needs one, is the value of an `FAUVE_MCP_TOKEN_*` variable in the gateway's environment. It is never stored. Settings › This server can add an HTTP server without a restart. A stdio command stays in the environment. Tools are named `server.tool`, and a bare name still works when only one server is configured. The sidebar shows a status dot for each server. The browser goes through one driver interface. The local driver is Playwright, with one Chromium profile per golem. Set `FAUVE_BROWSER_DRIVER=fake` to record the actions without launching Chromium. The user can take the browser over and release it. Taking over opens it full screen, with back, forward, reload, and an address bar, as in a browser of his own.
+
+The desktop can create a cron routine or a local webhook. The gateway runs due cron rows every 15 seconds while Settings has Run scheduled routines on. `FAUVE_SCHEDULER=off` only turns it off by default. A webhook is `POST /v1/hooks/<routine id>` on this gateway. A quiet routine asks the model to reply `NO_REPLY` and then drops that turn.
+
+A user message records the device that sent it. `in local ` queues the rest on that device. A risky `/do` inside that prefix still waits for approval, and the node writes its own sandbox.
+
+## Requirements
+
+- Node.js 22.22.3+ (22.x), 24.15+ (24.x) or 26+ for Angular. Run `nvm install` and `nvm use` in the checkout to use the 22.x LTS line.
+- pnpm 10.33.4 (`packageManager` in the root `package.json`)
+- Rust stable 1.90 or newer, only for the Tauri shell
+
+On Linux, the Tauri shell also needs `libwebkit2gtk-4.1-dev`, GTK 3, and the usual Tauri system packages. macOS uses the system web view.
+
+## Install
+
+The install wizard does every step below and sets the gateway up as a background service:
+
+```bash
+pnpm wizard                         # from a local checkout
+sh scripts/install.sh --help        # in a checkout: every option (also pnpm wizard)
+pnpm pair                           # a QR code of the phone address and a new pairing code
+```
+
+To clone from another location, set `FAUVE_REPO_URL` first. The wizard clones into `~/fauve` (`--dir` or `FAUVE_DIR` to change), runs `pnpm install` and `pnpm build` (and `pnpm --filter @fauve/desktop tauri build` with `--with-client`), then writes the launchd agent `~/Library/LaunchAgents/com.fauve.gateway.plist` (logs in `~/Library/Logs/Fauve/gateway.log`) or the systemd user unit `~/.config/systemd/user/fauve-gateway.service`. The service runs `node --experimental-sqlite dist/index.js` in `apps/gateway` on `127.0.0.1:4937` (`--port`), with your `PATH` and no token. Restart it with `launchctl kickstart -k gui/$(id -u)/com.fauve.gateway` or `systemctl --user restart fauve-gateway.service`; after a `git pull`, run the wizard again. On Linux, `loginctl enable-linger` keeps it running after you log out. For an agent: `--gateway-only` or `--with-client`, `--yes`, and `--dry-run` to print the plan first.
+
+The pairing step reads the phone address from `--phone-url`, from `tailscale serve status`, or from `FAUVE_TLS_CERT` with `FAUVE_HOSTNAMES`, and asks the gateway for a code with the same `POST /v1/pairing` as Settings › This server › Pair a phone, on loopback. With `FAUVE_TRUST_LOOPBACK=false`, set `FAUVE_GATEWAY_TOKEN` in the shell that runs it.
+
+By hand:
+
+```bash
+pnpm install
+```
+
+Copy `.env.example` to `.env` on the host when you want to override the defaults. The sample file has empty secret fields on purpose.
+
+## Run the host
+
+On the host:
+
+```bash
+FAUVE_PROVIDER=echo pnpm dev:host
+```
+
+That builds the web app the gateway serves to phones, then starts the gateway on `http://127.0.0.1:4937` and the Angular app on `http://127.0.0.1:4200`. Connect, then the sidebar names that server and shows a connected dot. Create a golem, select it, and send a message. The reply is `Echo: ` plus your text, and a reload shows the same transcript.
+
+A sandbox write is a chat command:
+
+```text
+/do write_file notes/hello.txt hello from fauve
+```
+
+The gateway pauses and the desktop shows an approval card. Approve once writes the file under `FAUVE_DATA_DIR/sandbox/<bot id>/`. Deny leaves the file unwritten. Always allow remembers that golem and `write_file`, so the next write skips the card. The wait defaults to 60 seconds (`FAUVE_APPROVAL_TIMEOUT_MS`) and then the approval expires. Paths must stay inside that golem's sandbox. The path is a single token, so spaces in the path are not supported.
+
+The gateway writes `data/fauve.sqlite`. Change the directory with `FAUVE_DATA_DIR`. The gateway scripts set `NODE_OPTIONS=--experimental-sqlite` because Node 22 still marks `node:sqlite` experimental.
+
+The gateway backs up `fauve.sqlite` once a day into `FAUVE_DATA_DIR/backups` and keeps the last seven daily copies. Set `FAUVE_BACKUP_DIR` to a folder on another disk to survive the loss of this one, or `FAUVE_BACKUPS=off` to stop the daily copy. Settings › Backups makes one on demand, deletes one and prepares a restore, which runs at the next gateway start. If the gateway cannot start, write the file name of a backup in `FAUVE_DATA_DIR/restore.json` as `{"id":"fauve-….sqlite"}`, then start it. A backup holds the vault in plain text, like the database. It does not hold attachments, workspaces or browser profiles.
+
+To open the native window instead of the browser tab, build the gateway once and let Tauri supervise it. Do not also run `pnpm dev:gateway`, or two processes will want the same port.
+
+```bash
+pnpm --filter @fauve/gateway build
+FAUVE_GATEWAY_SCRIPT="$PWD/apps/gateway/dist/index.js" pnpm --filter @fauve/desktop tauri dev
+```
+
+The shell spawns `node --experimental-sqlite` on that script when the saved URL is loopback. It health-checks `GET /health`, restarts with backoff, and kills the child on quit. The status line reads Gateway running, Gateway starting, Gateway restarting, Gateway stopped, or Gateway unavailable. Set `FAUVE_MODE=client` when this window should attach to a gateway that is already running, even on loopback. `FAUVE_NODE` overrides the Node binary. Inside the shell, `connection_defaults` reads `FAUVE_MODE` and `FAUVE_GATEWAY_URL` when the laptop has not saved a URL yet.
+
+### Source updates
+
+Local builds work without a remote. The update commands that fetch a newer branch require an upstream. When working offline, rebuild the checked-out sources with `pnpm build` and restart the local gateway.
+
+### Automatic recovery on macOS
+
+The wizard installs a watchdog alongside the macOS background service. On an existing installation, run this once from the updated host checkout while the gateway job is loaded. It works even when the gateway process has crashed.
+
+```bash
+node scripts/install.mjs --watchdog-only
+```
+
+The installer detects `com.fauve.fauve-gateway` or `com.fauve.gateway`. For a custom HTTP port, add `--port 4800` with the actual port. Keep the checkout and Node installation in place. Rerun the command if either moves.
+
+While the user is logged in, launchd checks `http://127.0.0.1:4937/health` every 15 seconds. After three failures over at least 30 seconds the watchdog restarts the gateway job and checks that it answers. It waits at least five minutes between attempts. A network outage between client and host cannot trigger recovery. Use `launchctl bootout` on the gateway for intentional downtime. The watchdog leaves unloaded services alone.
+
+Check the monitor and its recovery log with the following commands. The log appears on the first recovery attempt.
+
+```bash
+launchctl print "gui/$(id -u)/com.fauve.gateway-watchdog"
+tail -n 20 ~/.local/share/fauve/logs/watchdog.log
+```
+
+To remove monitoring while leaving the gateway running, unload the watchdog and move its plist out of LaunchAgents.
+
+```bash
+launchctl bootout "gui/$(id -u)/com.fauve.gateway-watchdog"
+mv ~/Library/LaunchAgents/com.fauve.gateway-watchdog.plist ~/Library/
+```
+
+If the log reports `Cannot read coder_targets`, the gateway stays available with operator-defined Coder destinations. Saved Coder settings are read-only and automatic Harness updates pause to preserve the original row. To inspect its storage type and length without exposing the settings, run the following against the host database.
+
+```bash
+sqlite3 -readonly /path/to/fauve.sqlite 'SELECT typeof(value), length(value) FROM coder_targets WHERE id=1;'
+```
+
+A BLOB can hold valid UTF-8 JSON. The gateway accepts this form without converting the row.
+
+### Restart the installed gateway
+
+On the original two-job Mac installation, one command builds, restarts and checks the gateway. Do not run a build or `launchctl` by hand first.
+
+```bash
+bash ~/fauve/scripts/restart-gateway.sh
+```
+
+It builds `@fauve/gateway` and `@fauve/shared` from HEAD. If `apps/gateway/dist/build-info.json` still does not name HEAD, it refuses and exits 1. Otherwise it detaches and waits 20 seconds (`--delay`) so the caller's turn can finish. Then it kickstarts the node job and the gateway job once, and polls `GET /health` until the new process reports HEAD's `sha`. An HTML page never counts as healthy.
+
+Each result is appended to `~/.local/share/fauve/logs/restart.log` as a line such as `sha=<HEAD> event=health result=up`. The other results are `result=down` (the gateway never came up) and `result=stale` (it is up but runs another sha, or the dist was older than HEAD), each with a `reason=`. In the next turn, check the result:
+
+```bash
+bash ~/fauve/scripts/restart-gateway.sh --status
+```
+
+`--status` exits 0 when the gateway is up on HEAD, 3 while the restart is still pending, and 1 otherwise. `--foreground` waits for the result instead of detaching. `--no-build` only checks the dist. `--dry-run` prints the plan and does not build or call launchctl. Do not hand the script to `launchctl submit`: launchd keeps that job alive and runs a failing script again.
+
+## Run the client
+
+The client is the same desktop app with a different gateway URL.
+
+1. On the host, bind an address the laptop can reach. The default `127.0.0.1` is only visible on the host.
+
+   ```bash
+   FAUVE_HOST=0.0.0.0 pnpm dev:gateway
+   ```
+
+   Set a shared token before binding a non-loopback address. Loopback does not require it. If the token is empty, a non-loopback peer is rejected.
+
+   ```bash
+   FAUVE_HOST=0.0.0.0 FAUVE_GATEWAY_TOKEN='replace-me' pnpm dev:gateway
+   ```
+
+   Keep the gateway off the public internet. It closes a connection from an address that is not on a private network before reading it, and it warns at start when a plain HTTP address is bound off loopback, because a token sent there is not encrypted. There are two ways to an encrypted address:
+
+   - Tailscale. Install it yourself, log in, and run `tailscale serve --bg 4937` on the host. The gateway does not log in and does not read an auth key. `FAUVE_TAILSCALE=mock` is what tests use. `FAUVE_TAILSCALE=serve` only reports that command and `FAUVE_TAILSCALE_HOSTNAME` when you set it.
+   - No Tailscale. The gateway serves HTTPS itself with your own certificate. See [Run without Tailscale](#run-without-tailscale).
+
+   The shared token is still the host. A phone uses the device token from pairing.
+
+2. On the laptop:
+
+   ```bash
+   pnpm dev:client
+   ```
+
+3. In the app, set Gateway URL to the host, for example `http://100.x.y.z:4937`, a Tailscale HTTPS name, or `https://mini.home.arpa:4938` when the gateway serves HTTPS itself. Put the same value in Gateway token. Press Save connection. The badge reads Client, and the status line reads Remote gateway. The shell does not spawn a second process. Golems, messages, and approvals still come from the host's database.
+
+Loopback hostnames (`localhost`, `127.0.0.1`, `::1`) are host mode. Every other address is client mode (`apps/desktop/src/app/core/rules/desktop-mode.rule.ts:3`).
+
+### Browser stays blank or has no live view
+
+`FAUVE_BROWSER_DRIVER=fake` simulates navigation: it keeps `about:blank` and has no live view. The gateway warns about this at startup, and the Browser panel shows the host-side remedy instead of retrying forever.
+
+On the **gateway host** (the host for a remote client), unset `FAUVE_BROWSER_DRIVER` or set it to `playwright` in the environment of the service that starts the gateway, then restart that service. Changing a client's environment does not change the host browser. Install Chromium on the host if it is missing:
+
+```bash
+pnpm --filter @fauve/gateway exec patchright install chromium
+```
+
+Reopen the Browser panel and open a public page to check both its live image and its content. A running status alone does not prove that a page loaded. If the host already selects Playwright but still reports no live view, check that the service runs the current gateway entry point and that the app connects to that gateway.
+
+### A website refuses the bot browser
+
+The bot browser uses the host's installed Google Chrome when there is one, because it is the browser websites expect. Without Chrome it uses the bundled Chromium, which tells a website it is Chromium, not Chrome. With neither, it uses the headless shell, which websites detect; the gateway then writes a warning to its log each time a bot browser opens. If a site refuses the bot, install Google Chrome on the gateway host, then close and reopen the bot's browser. The browser hides the usual signs of automation, but a site can still refuse it from its address, its behaviour, or a captcha.
+
+Google refuses to sign in from a headless Chrome ("This browser or app may not be secure"), so the gateway starts the bot's Chrome as a real window and keeps it minimized: you will see it in the Dock of the host, and it can flash up when a tab opens or changes. A page in that browser can write to the host's clipboard (and, through Universal Clipboard, your other Apple devices), so do not paste blindly after using it. This needs the gateway to run in the logged-in user session on the host. Without a screen it falls back to headless and says so in its log. Set `FAUVE_BROWSER_WINDOW=headless` to keep it headless on purpose.
+
+## Open the host from a phone or any browser
+
+The gateway serves this host's own web app at its address, as an installable web app (PWA). Build it once, then start the gateway:
+
+```bash
+pnpm build
+FAUVE_HOST=0.0.0.0 pnpm --filter @fauve/gateway start
+```
+
+The gateway's `start` (and `pnpm dev:host` or `pnpm dev:gateway`) builds the web app first, so after a `git pull` a restart serves the matching app. A phone's app reloads itself once when its host is newer; Settings › General › About shows both versions, and says to run `pnpm --filter @fauve/desktop build` on the host if the phone is still behind. The gateway serves `apps/desktop/dist/desktop/browser` at `/` with no token, like the pairing route. Every `/v1` call the app makes still needs a token. Set `FAUVE_WEB_ROOT` to serve another build. The desktop's `build` writes into a staging folder next to `dist/desktop` and renames the new `browser` into place only once it built, so the old build is served for the whole build and a failed build leaves it in place. If there is no `index.html` there, a page load (a `GET` outside `/v1` and `/health`) gets a 503 page, "Fauve is updating, try again in a moment", that reloads itself every 5 seconds; the API keeps its 401.
+
+1. On the host, open Settings › This server and press Pair a phone. The code works once, for 10 minutes.
+2. On the phone, open the host's HTTPS address: the `tailscale serve` name, or `https://<host>:4938` when the gateway serves HTTPS itself. HTTPS is what makes Install offered on Android, and what the microphone and notifications need. Add it to the home screen.
+3. The app already points at that host. Enter the code under Pairing code and press Connect. The phone gets its own device token, kept on the phone, and the host can revoke it. A token typed instead of a code is kept only until the page closes.
+
+A desktop browser can open the same address. It takes a pairing code or the shared token. On a narrow screen, the golem sidebar and the golem panel cover the chat, and picking a golem closes the sidebar.
+
+## Run without Tailscale
+
+Tailscale is one way to reach the host, not a requirement. On a home network, WireGuard, or any other VPN, the gateway serves HTTPS itself, and no third party sees the traffic, the host's name, or an account.
+
+1. Make a certificate for the name or address your devices will use. [`mkcert`](https://github.com/FiloSottile/mkcert) creates a private certificate authority on the host and signs with it. Nothing is published.
+
+   ```bash
+   mkcert -cert-file ~/.fauve/tls/cert.pem -key-file ~/.fauve/tls/key.pem mini.home.arpa 192.168.1.10
+   chmod 600 ~/.fauve/tls/key.pem
+   ```
+
+   `mkcert -CAROOT` prints the folder that holds the authority: `rootCA.pem` and `rootCA-key.pem`. Golems run commands as you on the host, and whoever holds `rootCA-key.pem` can sign a certificate for any site your devices then trust. Once the certificate is made, move `rootCA-key.pem` off the host, to a disk you keep offline; you need it again only to make the next certificate. Making the authority on another machine works too.
+
+2. Start the gateway with it. The plain listener stays on `127.0.0.1` for the host's own app and its agents. HTTPS listens on `0.0.0.0:4938` unless `FAUVE_TLS_HOST` and `FAUVE_TLS_PORT` say otherwise.
+
+   ```bash
+   FAUVE_TLS_CERT=~/.fauve/tls/cert.pem FAUVE_TLS_KEY=~/.fauve/tls/key.pem pnpm --filter @fauve/gateway start
+   ```
+
+3. Trust the certificate authority on each device. Send `rootCA.pem` to the device, never `rootCA-key.pem`. On a Mac, add it to the keychain and mark it trusted. On an iPhone, install the profile, then turn it on under Settings › General › About › Certificate Trust Settings.
+
+4. Open `https://mini.home.arpa:4938` on the device and pair it with a code, as above.
+
+Who can connect: loopback, the private IPv4 ranges, `100.64.0.0/10` (the tailnet's range), link-local, `fc00::/7`, the host's own addresses, and its IPv6 network. Any other peer is closed before a byte is read. The first 50 refused addresses are logged once each. `FAUVE_PRIVATE_NETWORKS` adds networks of yours, for example `FAUVE_PRIVATE_NETWORKS=203.0.113.0/24`. A host MCP server over HTTP may then sit on a listed network too, never on loopback. `FAUVE_PEERS=any` accepts every peer; set it only when something else keeps the internet out.
+
+The check sees the address a connection comes from, nothing more. A proxy on the host, or a router or container that rewrites the source address, hides the real peer, and the token is then the only check. The same holds for neighbours on a provider that puts customers in `100.64.0.0/10` or in one shared IPv6 `/64`.
+
+If the HTTPS port cannot be opened, the gateway says so in its log and keeps serving the plain listener.
+
+Behind a proxy on the host that is not Tailscale (Caddy, nginx), set `FAUVE_HOSTNAMES` to the name the proxy serves and `FAUVE_TRUST_LOOPBACK=false`, since the proxy connects from `127.0.0.1`.
+
+## Local CLI and loopback API
+
+`fauve` starts a golem from outside the app: a git hook, CI on the host, or a keyboard shortcut. It talks to a second listener of the gateway, on `127.0.0.1:4939` only, whatever `FAUVE_HOST` says.
+
+Install it on the host, once:
+
+```bash
+pnpm install
+pnpm build
+cd apps/cli && pnpm link --global          # puts fauve on your PATH (run `pnpm setup` first if pnpm asks)
+```
+
+The gateway writes the token when it starts, to `~/.config/fauve/local-api-token`, 32 random bytes as hex, with mode `0600` in a `0700` folder. It puts the mode back to `0600` if it changed. Only your user can read it, and the CLI sends it as a `Bearer` header, never in the address. `FAUVE_LOCAL_API_TOKEN_FILE` moves the file for both, and `FAUVE_LOCAL_API_PORT` moves the port. The HTTPS front ([Run without Tailscale](#run-without-tailscale)) defaults to 4938 and the local API to 4939, so both run together. `FAUVE_TLS_PORT` and `FAUVE_LOCAL_API_PORT` still move them (point the CLI with `FAUVE_LOCAL_API_URL` or `--url`); if they land on the same port, the gateway starts without the local API and says so in its log.
+
+```bash
+fauve golems                                   # names and ids
+fauve run "Nimbus" "Review the last commit"    # prints the run id and a follow command
+fauve run "Nimbus" "Review the last commit" --wait          # prints the report
+fauve run "Nimbus" "Review the last commit" --wait --json   # one JSON object
+fauve follow <run-id>                          # wait for a run started earlier
+```
+
+`--wait` exits 0 when the run is done, 1 when it failed, 2 on a refusal (unknown or sealed golem, rate limit, bad token), and 3 when the gateway does not answer or `--timeout` (default 1800 s) passes. Ctrl-C stops following, exits 130, and leaves the run going. `--url` and `--token-file` override the defaults.
+
+Three uses:
+
+- Git hook, `.git/hooks/post-commit`, which returns at once:
+
+  ```sh
+  #!/bin/sh
+  fauve run "Nimbus" "Review commit $(git rev-parse --short HEAD) in $(pwd) and note anything risky" >/dev/null
+  ```
+
+- CI on the host, which fails the job when the golem's run fails:
+
+  ```sh
+  fauve run "Nimbus" "Run the release checklist for $GITHUB_SHA" --wait --timeout 900
+  ```
+
+- Keyboard shortcut (macOS Shortcuts › Run Shell Script, or Raycast):
+
+  ```sh
+  /opt/homebrew/bin/fauve run "Scribe" "$(pbpaste)" --wait | pbcopy
+  ```
+
+The API answers `POST /v1/run`, `GET /v1/run/<id>`, `GET /v1/golems`, and `GET /health`, and nothing else. It refuses any request with an `Origin`, an `http(s)` `Referer`, or a `Sec-Fetch-Mode` header, sends no CORS header, and takes only a `127.0.0.1` or `localhost` `Host`, so a web page cannot call it. Each golem takes at most 30 runs an hour on a sliding window; the 31st is `429 golem_rate_limited` with `Retry-After`. A refused run does not count.
+
+The token has no owner rights. A run is an unattended turn of the golem, like a board card: it works with the golem's own workspace, skills, memory, MCP servers, and model. Through this API it cannot approve or answer an approval, change a setting, delete a golem, read the gateway token, or read any route of the main gateway. A golem shared with a member is refused.
+
+## Desktop installers
+
+The `desktop-bundle` workflow first runs `node scripts/stage-gateway.mjs`, then `tauri build --config src-tauri/tauri.bundle.conf.json`, on `macos-latest` (Apple silicon), `macos-15-intel` (Intel) and `windows-latest`. macOS gets one `.dmg` per CPU, since the bundled Node is per CPU. Windows gets an `.msi` and an NSIS `.exe`.
+
+The workflow only runs when you ask for it, because a bundle takes a while.
+
+- Run it by hand from the Actions tab to get the installers as run artifacts for 14 days.
+- Dispatch it on a `v*` tag to attach the installers to a draft release when the tag has no release yet. The `version` workflow makes the tag for each version but does not start this build: `gh workflow run desktop-bundle.yml --ref v0.2.0` does. Publish the draft yourself. The build jobs only get a read token. The release job alone can write.
+
+To build one on your own machine:
+
+```bash
+node scripts/stage-gateway.mjs            # Node + the gateway + the web app, for this OS and CPU
+pnpm --filter @fauve/desktop tauri build --config src-tauri/tauri.bundle.conf.json
+```
+
+It writes the bundles for that platform under `apps/desktop/src-tauri/target/release/bundle/`. Windows installers have to be built on Windows. Without the stage step and the extra config you get the client-only app of earlier versions.
+
+The installers are unsigned. On macOS, open the app once with Control-click and Open, or run `xattr -dr com.apple.quarantine /Applications/Fauve.app`. On Windows, SmartScreen asks you to confirm with More info and Run anyway. The Windows installer downloads WebView2 when the machine does not have it.
+
+### Updates
+
+This checkout has no default release repository, update signing key or installer feed. Source updates require an explicitly configured Git remote. Desktop releases need their own signing and update configuration before distribution.
+
+### What the installed app does
+
+The installer carries Node and the gateway (`resources/gateway`). On first launch the app asks where to keep its data (default: `~/Library/Application Support/app.fauve.desktop/data` on macOS, `%APPDATA%\app.fauve.desktop\data` on Windows), starts the gateway there, and remembers the folder in `setup.json` in its config folder.
+
+In **Providers**, install and sign in to at least one of Claude Code, OpenCode, Codex, Antigravity and Mistral Vibe. The gateway recognizes accounts already signed in on this computer. OpenCode uses an OpenCode Go key. Codex launches its official CLI to sign in with ChatGPT. If you installed Codex separately, you can run `npx @openai/codex login` on this computer and select **Check again**. Connect more accounts on the same screen and use **Make default** to choose which one powers new golems. Setup verifies the selected account again when you finish. Pairing a client with an existing gateway skips provider setup.
+
+The menu bar item (notification area on Windows) shows the server's status and has Start, Stop, Restart, Open server log, Launch at login, the version, Check for updates and Quit. Stop, Restart and Quit ask first when a golem has a running turn or background job (`GET /v1/host/activity`). Closing the window keeps the server running; Quit stops it.
+
+- The log is `~/Library/Logs/app.fauve.desktop/gateway.log` on macOS (moved to `gateway.log.1` past 10 MB).
+- Agents the app installs go to `<app data>/npm-global`, so an app update keeps them.
+- If a gateway already answers on `127.0.0.1:4937` at the first launch (launchd, `pnpm dev:host`), the app uses it and starts none of its own. `FAUVE_GATEWAY_SCRIPT` still points the app at a development gateway, as in [Run the host](#run-the-host).
+
+## Mobile (Expo)
+
+The web app above is the phone client for now. The Expo app stays in the repository for a dedicated app later.
+
+```bash
+pnpm --filter @fauve/mobile start
+```
+
+The screen loads `GET /v1/bots` from the gateway URL (`apps/mobile/src/load-bots.ts`). Paste a pairing code and press Redeem pairing. The device token is shown in the field. Approve once, Deny, and Always allow post the pending approval. Claim local commands finishes the phone's queued commands. Open the project in Expo Go or a simulator. This repo does not sign an iOS build.
+
+```bash
+pnpm --filter @fauve/mobile typecheck
+pnpm --filter @fauve/mobile bundle:ios
+```
+
+`bundle:ios` writes a Metro bundle. It does not need Xcode. Publishing to the stores is later.
+
+## Versions
+
+Fauve has one version. It is the same in every `package.json`, in `app.json`, in `tauri.conf.json`, in both `Cargo.toml` files and their lock files, and in `fauveVersion`, which the gateway reports at `/health`.
+
+Each pull request moves it by one step, and the title says which:
+
+| Title starts with | Step                      | Example            |
+| ----------------- | ------------------------- | ------------------ |
+| `feat`            | minor +1, patch back to 0 | `0.1.3` to `0.2.0` |
+| `fix` or `perf`   | patch +1                  | `0.1.3` to `0.1.4` |
+| anything else     | none                      | `0.1.3` stays      |
+
+```bash
+pnpm version:bump minor   # a feature
+pnpm version:bump patch   # a fix
+pnpm version:check        # every file agrees
+```
+
+Run the bump in the branch, after bringing it up to date with `master`, and commit the files it changes. The `version` workflow fails a pull request whose step does not match its title, and checks again when you edit the title. After the merge it tags `master` as `v<version>`, once per version.
+
+A revert of a feature or a fix is neither, so it keeps the version it finds: run `pnpm version:set <version on master>` in the revert's branch.
+
+The rule never changes the major. 1.0.0 is a release cut by hand: a pull request titled `chore(release): 1.0.0` that runs `pnpm version:set 1.0.0`.
+
+## Checks
+
+```bash
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm build
+pnpm test
+pnpm test:e2e
+```
+
+Lint and production builds fail on warnings. Angular limits the initial bundle to 500 kB and each component stylesheet to 4 kB. A failed web build keeps the last working version in place.
+
+`pnpm test` runs the version script tests, the shared protocol tests, the gateway tests (80% coverage), the Angular unit tests, and the mobile tests. `pnpm test:e2e` starts from the connect prompt, resizes and searches the golem sidebar, creates a golem in the browser, checks the echo, approves a sandbox write, denies one, creates a routine, approves `send_message`, shows a device screenshot, checks the client badge, and adds, switches, and removes a server in Settings without writing the token to `localStorage`. GitHub Actions runs the same checks, plus `cargo test` for `crates/supervisor` and the `version` workflow. The `ci` workflow does not compile the Tauri shell. `desktop-bundle` does, on macOS and Windows, but only when you dispatch it manually. The end-to-end gateway sets `FAUVE_SCHEDULER=off`. Tailscale is mocked. The computer driver is the in-memory one. There is no Apple signing step.
+
+## Licence
+
+MIT. See [LICENSE](../LICENSE).

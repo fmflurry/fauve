@@ -1,0 +1,152 @@
+@media (max-width: 700px) {
+  /* In the companion layout the home already owns the visible frame. */
+  :host(:not(.staged)) .page.reading {
+    container: channel-frame / size;
+  }
+
+  @container channel-frame (height < 80dvh) {
+    /* A working golem already has an indicator in the participant strip. */
+    .in-participants {
+      display: none;
+    }
+  }
+
+  .thread-view .thread-head {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    padding: 0.3rem 0.5rem;
+  }
+
+  .thread-head .thread-back {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font-size: 1.2rem;
+    background: transparent;
+    color: var(--text);
+  }
+
+  .title-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .title-tab svg,
+  .spacer {
+    display: none;
+  }
+
+  .chip.state {
+    font-size: 0.75rem;
+    padding: 0;
+    border: 0;
+  }
+
+  .actions {
+    flex: none;
+    gap: 0;
+  }
+
+  .thread-head .actions > button {
+    min-width: 44px;
+    min-height: 44px;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .actions svg {
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  .tools .card-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .thread-view .people {
+    padding: 0 0.75rem 0.45rem;
+  }
+
+  .participants {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .participants li {
+    position: relative;
+    flex: none;
+    white-space: nowrap;
+    color: var(--text);
+  }
+
+  .participants :is(strong, span) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .participants .working::after {
+    content: '';
+    position: absolute;
+    left: 1.15rem;
+    bottom: 0.1rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: 2px solid var(--bg-raised);
+    border-radius: 50%;
+    background: var(--green);
+  }
+
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .side {
+    max-height: 40dvh;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: calc(env(safe-area-inset-top) + 0.6rem) 1rem 0.8rem;
+  }
+
+  .content:not(.threaded) {
+    padding: 0.9rem;
+  }
+
+  .transcript {
+    gap: 0.75rem;
+    padding: 0.75rem;
+    overflow-x: hidden;
+  }
+
+  .author {
+    overflow-wrap: anywhere;
+  }
+
+  .author .role {
+    white-space: normal;
+  }
+
+  .page:not(.listing) .side {
+    display: none;
+  }
+  .page:not(.listing) {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .side fauve-workbench {
+    margin: 1rem auto 0;
+  }
+  .side .quiet {
+    text-align: center;
+  }
+}

@@ -1,0 +1,232 @@
+.routine-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.runs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+label,
+.label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+label.toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text);
+}
+
+textarea {
+  resize: vertical;
+}
+
+textarea.file {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+}
+
+.files > li {
+  flex-direction: row;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+}
+
+.files > li.picked {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.file-pick {
+  flex: none;
+  margin: 0 0 0 0.8rem;
+  accent-color: var(--accent);
+}
+
+.file-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2rem;
+}
+
+.file-tools input {
+  accent-color: var(--accent);
+}
+
+.file-tools button {
+  margin-left: auto;
+}
+
+.file-row {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.6rem 0.8rem 0.6rem 0.6rem;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.error {
+  color: var(--red);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 0.8rem;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+dt {
+  color: var(--muted);
+}
+
+dd {
+  margin: 0;
+}
+
+button.link {
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.cards li.focused {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.skill-form {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.skill-list {
+  gap: 0;
+}
+
+.skill-list > li.skill-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.skill-list > li.skill-row:last-child {
+  border-bottom: 0;
+}
+
+.skill-open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.15rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.skill-open:hover strong,
+.skill-open:focus-visible strong {
+  color: var(--accent);
+}
+
+.skill-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.skill-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: min(42rem, calc(100vh - 3rem));
+  overflow: auto;
+  padding: 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: var(--bg-raised);
+  transform: translate(-50%, -50%);
+}
+
+.skill-dialog h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.skill-body {
+  margin: 0;
+  padding: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--bg-soft);
+  color: var(--text);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.skill-dialog .row {
+  align-items: center;
+}
+
+.library {
+  margin-top: 0.8rem;
+}
+
+.library > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding: 0.3rem 0;
+}
+
+.library > .cards {
+  margin-top: 0.5rem;
+}

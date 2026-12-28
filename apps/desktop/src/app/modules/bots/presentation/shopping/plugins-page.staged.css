@@ -1,0 +1,103 @@
+:host(.staged) {
+  height: 100%;
+  min-height: 0;
+  background: transparent;
+}
+
+:host(.staged) main {
+  scroll-padding-bottom: 4rem;
+  padding: var(--place-padding);
+}
+
+:host(.staged) #shopping {
+  padding: 0;
+}
+
+:host(.staged) #shopping:has(fauve-plugin-appearance) {
+  font-family: var(--voice);
+}
+
+:host(.staged) fauve-plugin-appearance {
+  padding: 1.3rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 15%, var(--glass-edge));
+  border-radius: 1.4rem;
+  background:
+    radial-gradient(
+      32rem 14rem at top right,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent
+    ),
+    var(--glass);
+  box-shadow: var(--bevel);
+}
+
+.to-shelf {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.4rem;
+  margin-bottom: 0.7rem;
+  padding: 0.35rem 0.9rem 0.35rem 0.5rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  background: var(--glass);
+  color: var(--muted);
+  font-family: var(--voice);
+}
+
+.to-shelf:hover {
+  color: var(--text);
+}
+
+.to-shelf svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 700px) {
+  :host(.staged) {
+    padding-top: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  :host(.staged) main {
+    padding: 0 0.9rem;
+  }
+
+  /* Share the first row with the display settings, outside the plugin itself. */
+  :host(.staged) #shopping:has(fauve-plugin-appearance:not(.editing)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.45rem;
+    align-items: center;
+  }
+
+  :host(.staged) fauve-plugin-appearance:not(.editing) {
+    display: contents;
+  }
+
+  :host(.staged) fauve-plugin-appearance.editing {
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+
+  #shopping > [role='alert'] {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .to-shelf {
+    min-height: 44px;
+    margin: 0;
+    padding-left: 0;
+    border: 0;
+    background: none;
+  }
+}

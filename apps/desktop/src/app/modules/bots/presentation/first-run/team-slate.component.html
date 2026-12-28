@@ -1,0 +1,133 @@
+<div class="presenter" aria-hidden="true">
+  <fauve-assembly-guide pose="head" />
+  <svg
+    class="glints"
+    viewBox="0 0 310 114"
+    fill="none"
+    stroke="#ffba69"
+    stroke-linecap="round"
+    stroke-width="2.4"
+  >
+    <path d="M37 67l15 5 M53 42l11 12 M257 51l14-10 M266 68l17-4" />
+    <path
+      d="M82 17l2 8 7 2-7 2-2 8-2-8-7-2 7-2z M240 75l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"
+      stroke="none"
+      fill="#ffc776"
+    />
+  </svg>
+</div>
+
+<section class="slate" aria-labelledby="team-title">
+  @for (side of ['left', 'right']; track side) {
+    <svg
+      aria-hidden="true"
+      class="grip"
+      [class.right]="side === 'right'"
+      viewBox="0 0 90 152"
+      stroke="#16161c"
+      stroke-width="4"
+      stroke-linejoin="round"
+      stroke-linecap="round"
+      fill="none"
+    >
+      @if (side === 'left') {
+        <defs>
+          <linearGradient id="grip-metal" x2="0.35" y2="1">
+            <stop stop-color="#bdbfba" />
+            <stop offset=".34" stop-color="#717784" />
+            <stop offset=".68" stop-color="#535764" />
+            <stop offset="1" stop-color="#32313b" />
+          </linearGradient>
+          <linearGradient id="grip-brass" x2=".2" y2="1">
+            <stop stop-color="#ffe4ab" />
+            <stop offset=".3" stop-color="#ffab51" />
+            <stop offset=".74" stop-color="#c2672f" />
+            <stop offset="1" stop-color="#72371f" />
+          </linearGradient>
+          <g id="knuckle">
+            <path d="M31 2H10Q0 3 0 14T9 27H30Q40 26 40 14T31 2Z" fill="url(#grip-metal)" />
+            <rect x="17" y="1" width="31" height="27" rx="9" fill="url(#grip-brass)" />
+            <path d="M24 7H39" stroke="#ffe0a2" stroke-width="2.5" />
+          </g>
+          <g id="clasp">
+            <path d="M57 12 23 34 21 78" stroke-width="28" />
+            <path d="M57 12 23 34 21 78" stroke="#7c4c34" stroke-width="19" />
+            <path d="M55 8 26 27" stroke="#ffb766" stroke-width="6" />
+            <path d="M10 56 12 22 37 10 54 31 39 61Z" fill="url(#grip-metal)" />
+            <path d="M16 43 40 51" stroke="#ffae51" stroke-width="5" />
+            <path d="M3 79 15 56 47 53 60 79 52 126 27 139 8 121Z" fill="url(#grip-metal)" />
+            <path d="M8 80 19 61 38 59" stroke="#b6b9b8" stroke-width="3" />
+            <circle cx="23" cy="99" r="15" fill="url(#grip-brass)" />
+            <circle cx="23" cy="99" r="8" fill="#3b3e4b" />
+            <path d="M20 102l6-6" stroke="#acafad" stroke-width="2" />
+            <use href="#knuckle" transform="translate(34 57) rotate(-6)" />
+            <use href="#knuckle" transform="translate(39 86)" />
+            <use href="#knuckle" transform="translate(34 113) rotate(6)" />
+          </g>
+        </defs>
+      }
+      <use href="#clasp" />
+    </svg>
+  }
+  <h2 tabindex="-1" id="team-title">
+    <svg viewBox="0 0 90 24" aria-hidden="true"><use href="#flourish" /></svg>
+    {{ tr('Build your team') }}
+    <svg viewBox="0 0 90 24" aria-hidden="true">
+      <path
+        id="flourish"
+        d="M3 13Q18 14 29 11M39 3Q40 11 46 12Q40 14 39 21Q37 14 31 12Q37 11 39 3 M49 11Q70 9 88 11 M54 15L74 14"
+      />
+    </svg>
+  </h2>
+  <p class="intro">{{ tr('Choose extra golems. You can add more later in Marketplace.') }}</p>
+  <ul>
+    <li class="selected required">
+      <label>
+        <input type="checkbox" checked disabled name="medic" />
+        <svg class="box" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M5 5Q17 4 26 6L25 27Q16 26 5 27Q4 14 6 5 M7 7L22 6" />
+          <path class="check" d="M8 16 15 23Q21 12 30 3" />
+        </svg>
+        <span>
+          <b>{{ medicName() }}</b
+          ><small> {{ tr('· Required') }}</small>
+          <span class="description">{{
+            tr('Checks gateway health and disk usage, creates golems and keeps them running.')
+          }}</span>
+        </span>
+      </label>
+    </li>
+    @for (item of items(); track item.template.id) {
+      <li [class.selected]="item.selected || item.added">
+        <label>
+          <input
+            type="checkbox"
+            name="template"
+            [disabled]="busy() || item.added"
+            [checked]="item.selected || item.added"
+            (change)="pick.emit(item.template)"
+          />
+          <svg class="box" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M5 5Q17 4 26 6L25 27Q16 26 5 27Q4 14 6 5 M7 7L22 6" />
+            <path class="check" d="M8 16 15 23Q21 12 30 3" />
+          </svg>
+          <span>
+            <b>{{ item.template.name }}</b>
+            @if (item.added) {
+              <small> {{ tr('· Added') }}</small>
+            }
+            <span class="description">{{ item.template.description }}</span>
+          </span>
+        </label>
+      </li>
+    }
+    <li class="tally" aria-live="polite">
+      <span>{{ tr('Extras · {0} selected', count()) }}</span>
+      <svg viewBox="0 0 124 12" aria-hidden="true">
+        <path d="M2 7Q63 0 122 6M22 10Q66 5 96 9" />
+      </svg>
+    </li>
+  </ul>
+  <div class="tray" aria-hidden="true"></div>
+</section>
+<p class="included">{{ tr('Chef des Golems coordinates work on new gateways.') }}</p>
