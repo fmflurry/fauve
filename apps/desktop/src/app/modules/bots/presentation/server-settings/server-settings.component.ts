@@ -37,6 +37,7 @@ import { VoiceSettings } from '@/modules/bots/presentation/voice-settings/voice-
 import { FallbackListEditor } from '@/modules/bots/presentation/fallback-list/fallback-list.component';
 import { groupModels } from '@/modules/bots/presentation/model-groups';
 import { GatewayConnection, isTauriRuntime } from '@/connection/gateway-connection';
+import { pairingOrigin } from '@/connection/pairing-address';
 import { ServerSettingsFacade } from '@/modules/bots/application/facades/server-settings.facade';
 import {
   ContextDetail,
@@ -81,6 +82,7 @@ export class ServerSettingsSection {
   private readonly connection = inject(GatewayConnection);
   private readonly images = inject(ServerIconImagePort);
 
+  readonly pairingAddress = linkedSignal(() => pairingOrigin(this.connection.url()) ?? '');
   readonly sessionLimits = Array.from({ length: sessionsOpenMax }, (_, i) => i + 1);
   readonly nameMax = botNameMaxLength;
   readonly minSeconds = approvalTimeoutMinMs / 1000;
