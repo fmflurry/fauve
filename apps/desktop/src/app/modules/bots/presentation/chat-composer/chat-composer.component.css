@@ -8,7 +8,7 @@
 .composer {
   position: relative;
   flex-direction: row;
-  align-items: flex-end;
+  align-items: center;
   /* One line, both sets of padding and the border. */
   min-height: calc(1.5em + 1.8rem + 2px);
   max-height: 50dvh;
