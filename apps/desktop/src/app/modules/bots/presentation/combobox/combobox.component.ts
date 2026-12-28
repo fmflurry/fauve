@@ -1,5 +1,6 @@
 import { translate } from '@/core/i18n';
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -38,6 +39,10 @@ export class Combobox {
   readonly value = input<string | null>(null);
   readonly name = input.required<string>();
   readonly searchable = input(false);
+  readonly menuBoundary = input<HTMLElement>();
+  protected readonly above = signal(false);
+  protected readonly room = signal<number | null>(null);
+  private readonly menu = viewChild<ElementRef<HTMLUListElement>>('menu');
   readonly placeholder = input('');
   readonly disabled = input(false);
   readonly picked = output<string | null>();
@@ -50,6 +55,17 @@ export class Combobox {
   private readonly field = viewChild<ElementRef<HTMLInputElement | HTMLButtonElement>>('field');
 
   constructor() {
+    afterRenderEffect(() => {
+      const menu = this.menu()?.nativeElement;
+      if (!menu || !this.menuBoundary()) return;
+      const option = menu.querySelector<HTMLElement>('#' + this.optionId(this.active()));
+      if (!option) return;
+      // Only scroll the options, keeping the editor and its live preview in place.
+      if (option.offsetTop < menu.scrollTop) menu.scrollTop = option.offsetTop;
+      else if (option.offsetTop + option.offsetHeight > menu.scrollTop + menu.clientHeight) {
+        menu.scrollTop = option.offsetTop + option.offsetHeight - menu.clientHeight;
+      }
+    });
     effect(() => {
       if (this.disabled()) {
         untracked(() => this.close());
@@ -73,6 +89,7 @@ export class Combobox {
     ).sort(
       (left, right) => sections.indexOf(left.section ?? '') - sections.indexOf(right.section ?? ''),
     );
+    if (!this.searchable()) return { shown: all, more: 0 };
     return { shown: all.slice(0, maxShown), more: Math.max(0, all.length - maxShown) };
   });
 
@@ -90,6 +107,14 @@ export class Combobox {
     if (!this.open() && !this.disabled()) {
       const at = this.matches().shown.findIndex((option) => option.id === this.value());
       this.active.set(Math.max(0, at));
+      const panel = this.menuBoundary()?.getBoundingClientRect();
+      const field = this.field()?.nativeElement.getBoundingClientRect();
+      if (panel && field) {
+        const top = field.top - panel.top;
+        const bottom = panel.bottom - field.bottom;
+        this.above.set(top > bottom);
+        this.room.set(Math.max(top, bottom));
+      }
       this.opened.set(true);
     }
   }

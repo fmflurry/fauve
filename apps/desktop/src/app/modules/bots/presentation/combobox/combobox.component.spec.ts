@@ -162,12 +162,27 @@ describe('Combobox', () => {
     expect(picks).toEqual(['low']);
   });
 
+  it('keeps every choice keyboard-accessible when there is no search field', () => {
+    const { fixture, host, options, picks } = render({ options: many, value: 'm0' });
+    const button = host.querySelector<HTMLButtonElement>('button[role="combobox"]')!;
+    button.click();
+    fixture.detectChanges();
+    expect(options()).toHaveLength(many.length);
+    expect(host.querySelector('.note')).toBeNull();
+    key(button, 'ArrowUp');
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-activedescendant')).toBe(options().at(-1)?.id);
+    key(button, 'Enter');
+    fixture.detectChanges();
+    expect(picks).toEqual(['m11']);
+  });
+
   it('when disabled, cannot be used and hides a list that was open', () => {
     const { fixture, host, options } = render({ options: many, value: 'm0' });
     const button = host.querySelector<HTMLButtonElement>('button[role="combobox"]')!;
     button.click();
     fixture.detectChanges();
-    expect(options()).toHaveLength(8);
+    expect(options()).toHaveLength(many.length);
 
     fixture.componentRef.setInput('disabled', true);
     fixture.detectChanges();

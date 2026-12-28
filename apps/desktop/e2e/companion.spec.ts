@@ -61,8 +61,18 @@ test('the owner shapes a golem, wakes it and hands it a first task', async ({ pa
     'true',
   );
   await page.getByRole('button', { name: 'Chunky' }).click();
-  await page.getByRole('combobox', { name: 'Ears' }).selectOption('tufted');
-  await page.getByRole('combobox', { name: 'Tail' }).selectOption('bushy');
+  await page.getByRole('combobox', { name: 'Ears' }).click();
+  await page.getByRole('option', { name: 'Lynx tufts' }).click();
+  await page.getByRole('combobox', { name: 'Tail' }).click();
+  await page.getByRole('option', { name: 'Bushy' }).click();
+  const coat = page.getByRole('combobox', { name: 'Coat pattern' });
+  await coat.click();
+  await expect(page.getByRole('option')).toHaveCount(9);
+  await page.getByRole('option', { name: 'Mask', exact: true }).click();
+  await expect(coat).toHaveText('Mask');
+  await coat.press('ArrowDown');
+  await coat.press('Escape');
+  await expect(coat).toHaveAttribute('aria-expanded', 'false');
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Basalt' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
@@ -85,7 +95,7 @@ test('the owner shapes a golem, wakes it and hands it a first task', async ({ pa
   expect(list.bots.find((item) => item.name === 'Onyx')?.appearance).toMatchObject({
     species: 'panthere',
     shape: 'chunky',
-    traits: { ears: 'tufted', tail: 'bushy' },
+    traits: { ears: 'tufted', tail: 'bushy', coat: 'mask' },
   });
   await field.fill('Which boat should I rent?');
   await field.press('Enter');
