@@ -2,11 +2,11 @@
   "feature": {
     "repo": "fmflurry/fauve",
     "branch": "fix/gateway-fresh-agent-defaults",
-    "pr": null
+    "pr": 21
   },
-  "prs": [],
-  "wall_ms": 31000,
-  "active_ms": 31000,
+  "prs": [21],
+  "wall_ms": 373000,
+  "active_ms": 373000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": null,
@@ -24,12 +24,12 @@
   "guard_blocks": 0,
   "guards": {},
   "review_rounds": 0,
-  "fix_rounds": 0,
+  "fix_rounds": 1,
   "tokens": null,
   "tokens_known": 0,
-  "events": 4,
+  "events": 9,
   "first_ts": "2026-12-28T23:29:43Z",
-  "last_ts": "2026-12-28T23:30:14Z",
+  "last_ts": "2026-12-28T23:35:56Z",
   "partial": true,
   "coverage": {
     "collected": false,

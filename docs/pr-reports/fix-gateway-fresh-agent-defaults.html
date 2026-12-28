@@ -164,20 +164,22 @@
         </figure>
       </div>
       <footer>
-        <strong>Vérification locale réussie</strong> · 180 tests de la gateway, 57 tests de
-        l’application et 2 scénarios Chromium. Deux tâches du même agent ont progressé
-        simultanément. La commande <code>/health</code> de Medic reste locale.
+        <strong>Vérification locale réussie</strong> · 180 tests de la gateway, 237 tests de
+        l’application, 23 tests mobiles et 6 scénarios Chromium ciblés. Deux tâches du même agent
+        ont progressé simultanément. La commande <code>/health</code> de Medic reste locale.
       </footer>
       <aside>
         Initialisation dans <code>doctor-golem.ts</code> · Commandes locales dans
-        <code>chat-turn.ts</code>, <code>server.ts</code> et <code>session-dispatch.ts</code> ·
-        Tests dans <code>session-http.test.ts</code> et <code>sessions.spec.ts</code>
+        <code>chat-turn.ts</code>, <code>server.ts</code> et <code>session-dispatch.ts</code> · Le
+        panneau de l’agent sélectionné actualise la mémoire à la fin de chaque session dans
+        <code>bots.facade.ts</code>. L’audit de production passe après la mise à jour de
+        <code>node-forge</code> vers 1.5.0.
       </aside>
 
       <section id="kpi-metrics" style="margin-top: 28px">
         <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
         <p style="margin: 0 0 10px; color: #57534e">
-          fmflurry/fauve fix/gateway-fresh-agent-defaults pr n/a. Status: partial. Coverage: no
+          fmflurry/fauve fix/gateway-fresh-agent-defaults pr 21. Status: partial. Coverage: no
           session events for branch.
         </p>
         <table
@@ -192,14 +194,14 @@
             <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
               Wall
             </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">31s</td>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">6m13s</td>
           </tr>
           <tr>
             <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
               Active
             </th>
             <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              31s (gaps over 5m excluded)
+              6m13s (gaps over 5m excluded)
             </td>
           </tr>
           <tr>
@@ -236,7 +238,7 @@
             <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
               Fix rounds
             </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">1</td>
           </tr>
         </table>
         <p style="margin: 10px 0 0">Tools: N/A</p>
