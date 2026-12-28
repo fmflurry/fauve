@@ -144,9 +144,16 @@ The shell spawns `node --experimental-sqlite` on that script when the saved URL 
 
 ### Parallel sessions
 
-In **Settings → This server → Behaviour & approvals**, turn on **Golems work in several sessions**. Set **Parallel sessions per golem** to a number from 1 to 12. The default is 3. Raising the limit starts waiting work immediately. Lowering it lets active sessions finish before new ones start.
+In **Settings → This server → Behaviour & approvals**, turn on **Agents work in several sessions**. Set **Parallel sessions per agent** to a number from 1 to 12. The default is 3. Raising the limit starts waiting work immediately. Lowering it lets active sessions finish before new ones start.
 
-For example, while a golem is waiting for you to choose a meeting time, you can ask it to draft release notes in a separate session. Reply directly to the original question to pick the time. If a message has to wait, the chat tells you whether all slots are in use or the same session is still busy.
+While your agent checks a build, you can keep talking to it.
+
+- “What failed so far?” gets a short answer using the current progress and recent messages.
+- “Actually, check the release branch instead” redirects the running task. Vibe cancels the current prompt and continues in the same session. If the agent cannot safely accept a change yet, the correction waits.
+- “Also draft the release notes” starts a separate task when a slot is free. Use `/new` to explicitly start a separate task.
+- “Once the build passes, publish the notes” waits for the build task to finish. The agent still needs to check the result before publishing.
+
+Choose **Quick Ask** on a queued message to ask about it without losing your draft or moving the task. You can also type `/btw What is this waiting for?` in chat, even when all slots are busy. Quick Ask uses the available context without running tools, so it cannot independently verify a live result. Each agent can answer one Quick Ask at a time.
 
 ### Source updates
 

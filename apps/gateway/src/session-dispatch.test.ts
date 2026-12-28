@@ -638,19 +638,19 @@ describe('routing an orchestrating golem', () => {
     await until(() => !s.turns.has(botId));
   });
 
-  it('continues a clear recent follow-up without asking the model or interrupting work', async () => {
+  it('sends a clear correction into the current turn without waiting for the router', async () => {
     const s = await setup();
     const id = routed(await s.send('fix CI hold:ci'))?.sessionId;
     await until(() => s.model.holding('ci'));
     expect(routed(await s.send('Corrige ça !'))).toMatchObject({
       sessionId: id,
       by: 'rule',
-      mode: 'queued',
+      mode: 'steered',
     });
     expect(s.asked).toEqual([]);
-    expect(s.model.heard).toEqual([]);
+    expect(s.model.heard).toEqual(['Corrige ça !']);
     s.model.release('ci');
-    await until(() => s.model.turns.length === 2 && idle(s, 'fix CI hold:ci'));
+    await until(() => s.model.turns.length === 1 && idle(s, 'fix CI hold:ci'));
     expect(s.rows(id)).toContain('user: Corrige ça !');
   });
 
@@ -970,7 +970,7 @@ describe('routing an orchestrating golem', () => {
     );
   });
 
-  it('never steers on a match of subject: a working session queues, an idle one resumes', async () => {
+  it('respects explicit deferral while a session is busy and resumes it when idle', async () => {
     const s = await setup();
     await s.send('fix CI hold:ci');
     await until(() => s.model.holding('ci'));
@@ -997,6 +997,126 @@ describe('routing an orchestrating golem', () => {
       ack: 'Adding that.',
     });
     await until(() => s.model.turns.length === 3 && idle(s, 'fix CI hold:ci'));
+  });
+
+  it('answers a side question from live status at capacity and still accepts a correction', async () => {
+    const s = await setup({ maxRunning: 1 });
+    await s.send('Check the build hold:build');
+    await until(() => s.model.holding('build'));
+    const sessionId = s.session('Check the build hold:build').id;
+    const topic = (): RouterAnswer => ({
+      kind: 'session',
+      sessionId,
+      evidence: 'topic',
+      entity: null,
+      ack: '',
+    });
+    try {
+      s.routes.push(topic);
+      const answer = await s.send('Can you access the build now?');
+      expect(routed(answer)).toMatchObject({ mode: 'answered', sessionId: null });
+      const turn = s.model.turns.at(-1)!;
+      expect(turn.trigger).toBe('router');
+      expect(turn.agentSession).toBeUndefined();
+      expect(turn.messages.at(-1)?.content).toContain('Can you access');
+      expect(turn.context).toContain('Working on');
+      expect(s.dispatcher.working(botId)).toBe(1);
+      expect(s.dispatcher.list(botId).queued).toBeUndefined();
+      expect(s.model.holding('build')).toBe(true);
+      const again = await s.send('Can you access the build now?', { requestId: 'req-2' });
+      expect(again.at(-1)).toEqual(answer.at(-1));
+      expect(s.model.turns).toHaveLength(2);
+      s.routes.push(topic);
+      expect(routed(await s.send('Actually, use pnpm instead'))).toMatchObject({
+        mode: 'steered',
+        sessionId,
+      });
+      expect(s.model.heard[0]).toContain('use pnpm');
+    } finally {
+      s.model.release('build');
+      await until(() => idle(s, 'Check the build hold:build'));
+    }
+  });
+
+  it('keeps independent work separate even when it names the same issue', async () => {
+    const s = await setup();
+    await s.send('Review #229 hold:review');
+    await until(() => s.model.holding('review'));
+    try {
+      const other = await s.send('Also draft release notes for #229 hold:notes');
+      expect(routed(other)?.mode).toBe('new');
+      await until(() => s.model.holding('notes'));
+      expect(s.dispatcher.working(botId)).toBe(2);
+      expect(s.model.heard).toEqual([]);
+    } finally {
+      s.model.release('notes');
+      s.model.release('review');
+      await until(() => s.dispatcher.working(botId) === 0);
+    }
+  });
+
+  it('runs independent work on the same topic separately and preserves a real dependency', async () => {
+    const s = await setup();
+    await s.send('Check CI hold:build');
+    await until(() => s.model.holding('build'));
+    const sessionId = s.session('Check CI hold:build').id;
+    const topic = (): RouterAnswer => ({
+      kind: 'session',
+      sessionId,
+      evidence: 'topic',
+      entity: null,
+      ack: '',
+    });
+    try {
+      s.routes.push(topic);
+      const next = await s.send('Also draft release notes hold:notes');
+      expect(routed(next)?.mode).toBe('new');
+      expect(routed(next)?.sessionId).not.toBe(sessionId);
+      await until(() => s.model.holding('notes'));
+      s.routes.push(topic);
+      const later = await s.send('Once you finish, deploy it');
+      expect(routed(later)).toMatchObject({ mode: 'queued', sessionId });
+      expect(s.model.heard).toEqual([]);
+      expect(s.dispatcher.working(botId)).toBe(2);
+    } finally {
+      s.model.release('notes');
+      s.model.release('build');
+      await until(() => s.dispatcher.working(botId) === 0);
+    }
+    expect(s.model.turns.at(-1)?.messages.at(-1)?.content).toContain('deploy it');
+  });
+
+  it('does not hold the dispatch lock while answering /btw or duplicate an in-flight question', async () => {
+    const s = await setup();
+    await s.send('Run tests hold:ci');
+    await until(() => s.model.holding('ci'));
+    const question = s.send('/btw explain hold:aside');
+    await until(() => s.model.holding('aside'));
+    try {
+      const duplicate = s.send('/btw explain hold:aside', { requestId: 'req-2' });
+      const change = s.send('En fait, utilise pnpm');
+      await until(() => s.model.heard.length === 1);
+      expect(routed(await change)?.mode).toBe('steered');
+      expect(s.model.turns).toHaveLength(2);
+      s.model.release('aside');
+      expect(routed(await question)?.mode).toBe('answered');
+      expect(await duplicate).toEqual(await question);
+      expect(s.dispatcher.list(botId).queued).toBeUndefined();
+    } finally {
+      s.model.release('aside');
+      s.model.release('ci');
+      await until(() => s.dispatcher.working(botId) === 0);
+    }
+  });
+
+  it('keeps a quick question tool-free on failure instead of retrying it as a task', async () => {
+    const s = await setup();
+    const events = await s.send('/btw fail');
+    expect(routed(events)?.mode).toBe('answered');
+    expect(s.model.turns[0]?.trigger).toBe('router');
+    expect(s.model.turns[0]?.mcpServers).toBeUndefined();
+    expect(s.rows().at(-1)).toContain('Quick Ask');
+    expect(s.store.listOpenSessions(botId)).toHaveLength(0);
   });
 
   it('answers a question about its own work itself, with no session', async () => {
