@@ -1,3 +1,13 @@
+:host-context(fauve-root:has(fauve-update-prompt)):not(.placed, .talking) .room {
+  margin-top: min(calc(9.5rem + env(safe-area-inset-top)), 24dvh);
+}
+
+@media (max-width: 650px) {
+  :host-context(fauve-root:has(fauve-update-prompt)):not(.placed, .talking) .room {
+    margin-top: min(calc(14rem + env(safe-area-inset-top)), 34dvh);
+  }
+}
+
 .scene > .bar {
   position: absolute;
   z-index: 3;

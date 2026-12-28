@@ -1,5 +1,5 @@
-@if (home()) {
-  @if (!desktop.ready() && !update.deferred()) {
+@if (!desktop.ready() && !update.deferred()) {
+  @if (home()) {
     @if (update.serverBehind()) {
       <fauve-host-update [home]="true" />
     } @else if (available() && update.freshness() !== 'current') {
@@ -18,16 +18,16 @@
         (later)="update.later()"
       />
     }
+  } @else if (available()) {
+    <button
+      type="button"
+      class="update-glow"
+      [attr.aria-label]="tr('Fauve {0} is available', latest())"
+      [attr.title]="tr('Fauve {0} is available', latest())"
+      (click)="open()"
+    >
+      <span class="dot" aria-hidden="true"></span>
+      {{ tr('Update {0}', latest()) }}
+    </button>
   }
-} @else if (available() && !desktop.ready()) {
-  <button
-    type="button"
-    class="update-glow"
-    [attr.aria-label]="tr('Fauve {0} is available', latest())"
-    [attr.title]="tr('Fauve {0} is available', latest())"
-    (click)="open()"
-  >
-    <span class="dot" aria-hidden="true"></span>
-    {{ tr('Update {0}', latest()) }}
-  </button>
 }
