@@ -14,16 +14,16 @@ export class ComposerDraftsFacade {
   }
 
   readonly pending = computed(() =>
-    Object.values(this.store.get('DRAFTS')().data?.entities ?? {}).some(
-      (draft) =>
-        draft &&
-        (draft.attachments.length > 0 ||
-          draft.pieces.some((piece) => typeof piece !== 'string' || !!piece.trim())),
+    Object.values(this.store.get('DRAFTS')().data ?? {}).some(
+      (entry) =>
+        entry?.data &&
+        (entry.data.attachments.length > 0 ||
+          entry.data.pieces.some((piece) => typeof piece !== 'string' || !!piece.trim())),
     ),
   );
 
   read(key: string): ComposerDraft | undefined {
-    return this.store.get('DRAFTS')().data?.entities[key];
+    return this.store.get('DRAFTS')().data?.[key]?.data;
   }
 
   @Untracked()

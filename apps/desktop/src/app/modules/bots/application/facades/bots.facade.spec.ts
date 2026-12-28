@@ -895,8 +895,8 @@ describe('BotsFacade', () => {
     expect(rows[0]).toBe(held);
     expect(Object.isFrozen(rows)).toBe(true);
     expect(Object.isFrozen(rows[1])).toBe(true);
-    expect(facade.store.get('MESSAGES')().data?.entities[nimbus.id]).toBe(rows);
-    expect(writes()).toBe(1);
+    expect(facade.store.get('MESSAGES').for(nimbus.id)().data).toBe(rows);
+    expect(writes()).toBe(2);
     expect(facade.store.getHistory()).toHaveLength(1);
   });
 
@@ -974,7 +974,7 @@ describe('BotsFacade', () => {
     const facade = TestBed.inject(BotsFacade);
     facade.loadBots();
     lists.hold = true;
-    facade.invalidateBotsCache();
+    TestBed.inject(BotsStore).invalidateCacheFor('BOTS');
     facade.loadBots();
     updates.reply = of({
       ...nimbus,
@@ -1020,7 +1020,7 @@ describe('BotsFacade', () => {
       lastMessageAt: '2026-11-13T11:00:00.000Z',
     };
     lists.bots = [newest];
-    facade.invalidateBotsCache();
+    TestBed.inject(BotsStore).invalidateCacheFor('BOTS');
     facade.loadBots();
     reply.next(nimbus);
     reply.complete();
@@ -1046,7 +1046,7 @@ describe('BotsFacade', () => {
     const facade = TestBed.inject(BotsFacade);
     facade.loadBots();
     lists.hold = true;
-    facade.invalidateBotsCache();
+    TestBed.inject(BotsStore).invalidateCacheFor('BOTS');
     facade.loadBots();
     const saved = {
       ...nimbus,
@@ -1067,7 +1067,7 @@ describe('BotsFacade', () => {
     const facade = TestBed.inject(BotsFacade);
     facade.loadBots();
     lists.hold = true;
-    facade.invalidateBotsCache();
+    TestBed.inject(BotsStore).invalidateCacheFor('BOTS');
     facade.loadBots();
     updates.reply = of(nimbus);
     facade.updateBot(nimbus.id, { read: true });
@@ -1105,7 +1105,7 @@ describe('BotsFacade', () => {
     facade.loadBots();
     signIns.pending = new Subject();
     facade.loadSignIns('claude');
-    facade.invalidateBotsCache();
+    TestBed.inject(BotsStore).invalidateCacheFor('BOTS');
     facade.loadBots();
     facade.loadSignIns('claude');
     expect(signIns.reads).toEqual(['claude']);
@@ -1157,7 +1157,7 @@ describe('BotsFacade', () => {
     facade.signIn('opencode', 'opencode-go', 'sk-live-12345678');
     expect(signIns.calls).toEqual([['opencode', 'opencode-go', 'sk-live-12345678']]);
     expect(facade.signingIn()).toBe('opencode-go');
-    facade.invalidateBotsCache();
+    TestBed.inject(BotsStore).invalidateCacheFor('BOTS');
     facade.loadBots();
     signIns.reply.next([{ ...go, signedIn: true }]);
     signIns.pending.next([go]);
@@ -2316,7 +2316,7 @@ describe('BotsFacade', () => {
       send.turns.next({ messages: [hello, echo], pendingApproval: null });
       send.turns.complete();
 
-      expect(facade.store.get('MESSAGES')().data?.entities[nimbus.id]).toEqual([hello, echo]);
+      expect(facade.store.get('MESSAGES').for(nimbus.id)().data).toEqual([hello, echo]);
       expect(facade.messages()).toEqual([hello, echo]);
       expect(writes()).toBeLessThanOrEqual(2);
     });
@@ -3626,7 +3626,7 @@ describe('BotsFacade', () => {
     lists.hold = true;
     loads.hold = true;
     facade.selectBot(nimbus.id);
-    facade.invalidateBotsCache();
+    TestBed.inject(BotsStore).invalidateCacheFor('BOTS');
     facade.loadBots();
 
     facade.resetConnection();
