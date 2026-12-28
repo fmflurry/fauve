@@ -27,7 +27,7 @@ test('the morning brief plays and opens under the companion, alongside other res
     const response = await route.fetch();
     const settings = await response.json();
     await route.fulfill({
-      json: { ...settings, companionId: companion.id, preferredName: 'Camille' },
+      json: { ...settings, companionId: companion.id, preferredName: 'Alexandria Cameron' },
     });
   });
   const sound = {
