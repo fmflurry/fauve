@@ -23,6 +23,13 @@ sh scripts/install.sh
 
 If Fauve repeats your messages, go to **Settings → This server → Agents** to install an AI agent.
 
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/home.en.mobile.jpg">
+  <img src="assets/brand/tour/home.en.jpg" alt="Fauve’s home screen with Le Fat Chaton and a question about the Atlas and Studio demo ready to send.">
+</picture>
+
+_Fauve’s home screen with Le Fat Chaton. All screenshots use sample data._
+
 ## Features
 
 Spend a Friday with **Le Fat Chaton**, Fauve’s mascot. You have two projects to juggle, a demo at 3 and a train to catch at 5:30.
@@ -45,12 +52,12 @@ Spend a Friday with **Le Fat Chaton**, Fauve’s mascot. You have two projects t
 - **Keep conversations moving.** Ask for a demo outline while Pixel waits to hear which phone to test. Reply to the original question to pick up that thread. With [parallel sessions](docs/reference.md#parallel-sessions) enabled, each agent can run up to 12 at once.
 - **Share decisions.** Keep “The beta is invite-only” in shared memory so the agents writing the FAQ and launch email use the same rule.
 
-<details>
-<summary>See the Atlas board in Fauve</summary>
+#### The Atlas board
 
-![The Atlas board with cards assigned to Le Fat Chaton, Pixel and Plume. The sidebar also shows Studio’s progress.](assets/brand/tour/board.en.jpg)
-
-</details>
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/board.en.mobile.jpg">
+  <img src="assets/brand/tour/board.en.jpg" alt="The Atlas board assigns mobile checkout testing to Pixel and demo prep to Le Fat Chaton.">
+</picture>
 
 ### Off the clock
 
@@ -68,14 +75,14 @@ Spend a Friday with **Le Fat Chaton**, Fauve’s mascot. You have two projects t
 - **Build a collection without code.** Describe a [ride journal](docs/examples/bike-trips.plugin.json), recipe box or reading list. Preview the plugin, adjust its fields and choose which agents can add entries.
 - **Pack a picnic.** Add picnic supplies in chat, open Shopping List on your phone and check items off in store mode.
 
-<details>
-<summary>See the ride journal and try it in Fauve</summary>
+#### The Bike trips journal
 
-![Fauve’s Bike trips plugin shows three routes with distances, terrain, train stations and completion status.](assets/brand/tour/rides.en.jpg)
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/rides.en.mobile.jpg">
+  <img src="assets/brand/tour/rides.en.jpg" alt="The Bike trips plugin lists the 42 km lakeside trail, the terrain and the nearest train station.">
+</picture>
 
 Copy the [Bike trips template](docs/examples/bike-trips.plugin.json). Open **Plugins → Create a plugin → Manual → Import or paste JSON** and paste it. Select **Create preview**, then **Install plugin**. Your journal starts empty, ready for your own routes.
-
-</details>
 
 ### One calendar for both
 
@@ -93,14 +100,14 @@ Copy the [Bike trips template](docs/examples/bike-trips.plugin.json). Open **Plu
 - **Automate the recurring work.** Schedule a weekday briefing or run a quiet check that only posts when something needs you. Reply to a report in the companion chat to follow up.
 - **Continue on the move.** [Pair your phone](docs/reference.md#open-the-host-from-a-phone-or-any-browser), open the report on the train or call your agent and follow the live transcript.
 
-<details>
-<summary>See the demo and train in Fauve Calendar</summary>
+#### Friday in Fauve Calendar
 
-![Fauve Calendar showing the Friday demo, the train and its reminder set for 60 minutes before departure.](assets/brand/tour/agenda.en.jpg)
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/agenda.en.mobile.jpg">
+  <img src="assets/brand/tour/agenda.en.jpg" alt="Fauve Calendar shows the 3 pm demo, the 5:30 pm train and a reminder one hour before departure.">
+</picture>
 
 Enable scheduling on the host and notifications on the receiving device. To let a compatible agent read or edit events in a private chat, [grant it calendar access](docs/plugins.md#activer-agenda-fauve).
-
-</details>
 
 ## Make Fauve yours
 

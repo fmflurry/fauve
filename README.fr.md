@@ -23,6 +23,13 @@ sh scripts/install.sh
 
 Si Fauve répète tes messages, ouvre **Paramètres → Ce serveur → Agents** pour installer un agent IA.
 
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/home.fr.mobile.jpg">
+  <img src="assets/brand/tour/home.fr.jpg" alt="Accueil de Fauve avec Le Fat Chaton et une question sur la démo des projets Atlas et Studio prête à envoyer.">
+</picture>
+
+_L’accueil de Fauve avec Le Fat Chaton. Les captures d’écran utilisent des données de démonstration._
+
 ## Fonctionnalités
 
 Passe un vendredi avec **Le Fat Chaton**, la mascotte de Fauve. Au programme, deux projets à suivre, une démo à 15 h et un train à prendre à 17 h 30.
@@ -45,12 +52,12 @@ Passe un vendredi avec **Le Fat Chaton**, la mascotte de Fauve. Au programme, de
 - **Avance sur plusieurs sujets.** Demande un plan de démo pendant que Pixel attend de savoir quel téléphone tester. Réponds au message d’origine pour reprendre le bon fil. Tu peux activer jusqu’à 12 [sessions parallèles](docs/reference.md#parallel-sessions) par agent.
 - **Partage les décisions.** Enregistre « La bêta est sur invitation » dans la mémoire partagée. Les agents qui rédigent la FAQ et le mail de lancement suivent la même règle.
 
-<details>
-<summary>Voir le tableau Atlas dans Fauve</summary>
+#### Le tableau Atlas
 
-![Le tableau Atlas avec les cartes du Fat Chaton, de Pixel et de Plume. La barre latérale montre aussi la progression de Studio.](assets/brand/tour/board.fr.jpg)
-
-</details>
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/board.fr.mobile.jpg">
+  <img src="assets/brand/tour/board.fr.jpg" alt="Le tableau Atlas avec le test du paiement mobile confié à Pixel et la préparation de la démo au Fat Chaton.">
+</picture>
 
 ### Côté perso
 
@@ -68,14 +75,14 @@ Passe un vendredi avec **Le Fat Chaton**, la mascotte de Fauve. Au programme, de
 - **Crée tes propres collections sans coder.** Décris un [carnet de balades](docs/examples/bike-trips.fr.plugin.json), un livre de recettes ou une liste de lectures. Essaie le plugin, adapte ses champs et choisis les agents qui pourront le remplir.
 - **Prépare le pique-nique.** Ajoute les ingrédients dans le chat. Ouvre Shopping List sur ton téléphone et coche les articles au fil des rayons en mode magasin.
 
-<details>
-<summary>Voir le carnet de balades et l’essayer dans Fauve</summary>
+#### Le carnet Sorties à vélo
 
-![Le plugin Sorties à vélo présente trois parcours avec la distance, le relief, la gare et les sorties déjà réalisées.](assets/brand/tour/rides.fr.jpg)
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/rides.fr.mobile.jpg">
+  <img src="assets/brand/tour/rides.fr.jpg" alt="Dans Sorties à vélo, la fiche du tour des lacs indique une boucle de 42 km avec peu de relief et une gare à proximité.">
+</picture>
 
 Copie le [modèle Sorties à vélo](docs/examples/bike-trips.fr.plugin.json). Ouvre **Plugins → Créer un plugin → Manuel → Importer ou coller du JSON** et colle le contenu. Choisis **Créer un aperçu**, puis **Installer le plugin**. Ton carnet démarre vide, prêt à recevoir tes propres parcours.
-
-</details>
 
 ### Un agenda pour les deux
 
@@ -93,14 +100,14 @@ Copie le [modèle Sorties à vélo](docs/examples/bike-trips.fr.plugin.json). Ou
 - **Programme des routines.** Programme un point chaque matin de semaine ou une veille discrète qui t’écrit seulement si tu dois intervenir. Réponds au bilan dans la conversation du compagnon pour creuser un sujet.
 - **Garde le fil en déplacement.** [Associe ton téléphone](docs/reference.md#open-the-host-from-a-phone-or-any-browser) pour retrouver le bilan dans le train. Tu peux aussi appeler ton agent et suivre la transcription en direct.
 
-<details>
-<summary>Voir la démo et le train dans Agenda Fauve</summary>
+#### Le vendredi dans Agenda Fauve
 
-![Agenda Fauve affiche la démo du vendredi, le train et le rappel programmé une heure avant le départ.](assets/brand/tour/agenda.fr.jpg)
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/agenda.fr.mobile.jpg">
+  <img src="assets/brand/tour/agenda.fr.jpg" alt="Agenda Fauve affiche la démo de 15 h, le train de 17 h 30 et le rappel programmé une heure avant le départ.">
+</picture>
 
 Active le planificateur sur l’hôte et les notifications sur l’appareil qui doit les recevoir. Pour qu’un agent compatible puisse consulter ou modifier tes événements en conversation privée, [autorise son accès à l’agenda](docs/plugins.md#activer-agenda-fauve).
-
-</details>
 
 ## À toi de jouer
 
