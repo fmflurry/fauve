@@ -1,7 +1,9 @@
 import { createServer, type Server } from 'node:http';
+import { existsSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { chromium } from 'patchright';
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import {
@@ -61,17 +63,24 @@ describe('the plain Chrome of a sign-in', () => {
 
   it("hands the cookie it got to the golem's driven browser", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'fauve-plain-chrome-'));
+    // Reopen the temporary profile with the same browser build, even on runners with system Chrome.
+    const bundled = chromium.executablePath();
+    const hasBundledBrowser = existsSync(bundled);
     const site = await cookieSite();
     try {
       const plain = await launchPlainChrome(dir, `${site.url}login`, {
         allowPrivate: true,
+        executables: hasBundledBrowser ? [bundled] : plainChromeCandidates(),
         // Chromium does not start as root, as in a container, while its sandbox is on.
         extraArgs: ['--headless=new', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])],
       });
       await expect.poll(() => site.logins, { timeout: 15_000 }).toBe(1);
       await plain.close();
 
-      const driven = await launchChromiumPage(dir, { allowPrivate: true });
+      const driven = await launchChromiumPage(dir, {
+        allowPrivate: true,
+        channels: hasBundledBrowser ? ['chromium'] : ['chrome'],
+      });
       try {
         await driven.goto(`${site.url}whoami`);
         expect(await driven.text()).toContain('session=signed-in');
