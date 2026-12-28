@@ -15,8 +15,8 @@ describe('golemSpot', () => {
     const belowPrompt = { ...room, top: 0.34, bottom: 0.68 };
     for (const phone of [false, true]) {
       const spot = golemSpot({ ...at, phone, room: belowPrompt });
-      expect(spot.y - spot.tall / 2).toBeGreaterThanOrEqual(belowPrompt.top);
-      expect(spot.y + spot.tall / 2).toBeLessThanOrEqual(belowPrompt.bottom);
+      expect(spot.y - spot.tall / 2).toBeCloseTo(belowPrompt.top, 12);
+      expect(spot.y + spot.tall / 2).toBeCloseTo(belowPrompt.bottom, 12);
     }
   });
 
