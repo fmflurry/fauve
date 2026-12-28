@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { sharedMcpScope, type McpServer, type SecretView } from '@fauve/shared';
 import { afterEach, describe, expect, it } from 'vitest';
+import { acpMcpServers } from './acp-provider.js';
+import { botIntro } from './echo-provider.js';
 import { botMcpServers, runChatTurn, withSecrets } from './chat-turn.js';
 import type { ApprovalWaitResult, DecisionGate } from './decision-gate.js';
 import type { ModelProvider, ModelTurn } from './echo-provider.js';
@@ -117,6 +119,63 @@ describe('the secrets vault store', () => {
     expect(store.deleteSecret('MINE')).toBe(false);
     expect(store.secretValuesFor(nimbus.id)).toEqual(new Map());
   });
+});
+
+const search = {
+  name: 'brave-search',
+  command: 'npx',
+  args: ['-y', '@brave/brave-search-mcp-server'],
+  env: [{ name: 'BRAVE_API_KEY', value: '{{secrets.SEARCH_KEY}}' }],
+};
+
+it('delivers only granted stdio secrets to ACP and picks up rotation and revocation', async () => {
+  const store = await freshStore();
+  store.saveMcpServer(sharedMcpScope, search);
+  store.saveSecret('SEARCH_KEY', { value: 'vault-value-1', botIds: [nimbus.id] }, at);
+  const logs: string[] = [];
+  const log = (line: string) => logs.push(line);
+  const run = async (botId: string) => {
+    const turns: ModelTurn[] = [];
+    const provider: ModelProvider = {
+      id: 'acp',
+      async *complete(turn) {
+        turns.push(turn);
+        yield 'ok';
+      },
+    };
+    for await (const event of runChatTurn(
+      {
+        store,
+        provider,
+        ids: () => crypto.randomUUID(),
+        clock: () => new Date(at),
+        gate: neverGate,
+        log,
+      },
+      { botId, content: 'search', requestId: crypto.randomUUID() },
+    )) {
+      expect(JSON.stringify(event)).not.toContain('vault-value');
+    }
+    const turn = turns[0]!;
+    expect(botIntro(turn)).not.toContain('vault-value');
+    expect(JSON.stringify(turn.messages)).not.toContain('vault-value');
+    return acpMcpServers(turn.mcpServers ?? [], undefined, log);
+  };
+  expect(await run(nimbus.id)).toEqual([
+    {
+      ...search,
+      name: 'fauve-brave-search',
+      env: [{ name: 'BRAVE_API_KEY', value: 'vault-value-1' }],
+    },
+  ]);
+  expect(await run(ledger.id)).toEqual([]);
+  store.saveSecret('SEARCH_KEY', { value: 'vault-value-2' }, at);
+  expect(await run(nimbus.id)).toMatchObject([{ env: [{ value: 'vault-value-2' }] }]);
+  store.saveSecret('SEARCH_KEY', { botIds: [] }, at);
+  expect(await run(nimbus.id)).toEqual([]);
+  expect(logs.join(' ')).toContain('not granted: SEARCH_KEY');
+  expect(logs.join(' ')).not.toContain('vault-value');
+  expect(store.listMcpServers(sharedMcpScope)).toEqual([search]);
 });
 
 describe('secrets in MCP headers', () => {
@@ -298,6 +357,27 @@ describe('the secrets routes', () => {
     expect(missing.status).toBe(404);
   });
 
+  it('returns references only to an opted-in owner and clears them on replacement', async () => {
+    const { baseUrl, store } = await start();
+    const path = `/v1/bots/${nimbus.id}/mcp-servers`;
+    const route = path + '/brave-search';
+    const { env, ...plain } = search;
+    store.saveSecret('SEARCH_KEY', { value: 'vault-value', botIds: [nimbus.id] }, at);
+    expect(
+      (await call(baseUrl, 'PUT', route, { ...plain, env: [{ name: 'KEY', value: 'literal' }] }))
+        .status,
+    ).toBe(400);
+    expect((await call(baseUrl, 'PUT', route, search)).status).toBe(200);
+    expect(await (await call(baseUrl, 'GET', path)).json()).toEqual({ servers: [plain] });
+    expect(await (await call(baseUrl, 'GET', path + '?includeEnv=1')).json()).toEqual({
+      servers: [search],
+    });
+    expect((await call(baseUrl, 'PUT', route, { askEachTool: true })).status).toBe(200);
+    expect(store.listMcpServers(nimbus.id)).toEqual([{ ...plain, env, askEachTool: true }]);
+    expect((await call(baseUrl, 'PUT', route, plain)).status).toBe(200);
+    expect(store.listMcpServers(nimbus.id)).toEqual([{ ...plain, askEachTool: true }]);
+  });
+
   it("refuses a member's header naming a secret, and keeps the routes the owner's", async () => {
     const { baseUrl, store } = await start();
     store.saveSecret('KEY', { value: 'k', botIds: [nimbus.id] }, at);
@@ -325,6 +405,19 @@ describe('the secrets routes', () => {
     const { name: _name, ...body } = remote('Bearer {{secrets.KEY}}') as McpServer & {
       headers: unknown;
     };
+    expect((await call(baseUrl, 'PUT', route, search, token)).status).toBe(403);
+    const list = `/v1/bots/${nimbus.id}/mcp-servers`;
+    store.saveMcpServer(nimbus.id, search);
+    expect(
+      await (await call(baseUrl, 'GET', list + '?includeEnv=1', undefined, token)).text(),
+    ).not.toContain('SEARCH_KEY');
+    expect(
+      (await call(baseUrl, 'PUT', list + '/brave-search', { command: 'other' }, token)).status,
+    ).toBe(403);
+    expect((await call(baseUrl, 'DELETE', list + '/brave-search', undefined, token)).status).toBe(
+      403,
+    );
+    store.deleteMcpServer(nimbus.id, search.name);
     const refused = await call(baseUrl, 'PUT', route, body, token);
     expect(refused.status).toBe(403);
     expect(await refused.json()).toMatchObject({ error: { code: 'secrets_owner_only' } });

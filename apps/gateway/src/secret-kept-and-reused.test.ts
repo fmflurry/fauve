@@ -221,6 +221,23 @@ describe('a secret input reuses a name already granted to its golem', () => {
     expect(store.formSecretsFor(ledger.id).has('TASKBOARD_PASSWORD')).toBe(true);
   });
 
+  it('keeps a stdio credential out of agent-controlled secret inputs', async () => {
+    const { baseUrl, store } = await start();
+    store.saveSecret('KEY', { value: 'original', botIds: [nimbus.id], hosts: taskboard }, at);
+    store.saveMcpServer(nimbus.id, {
+      name: 'search',
+      command: 'npx',
+      args: [],
+      env: [{ name: 'API_KEY', value: '{{secrets.KEY}}' }],
+    });
+    const result = await call(baseUrl, 'PUT', golemSecret(nimbus.id, 'KEY'), {
+      value: 'swapped',
+      hosts: taskboard,
+    });
+    expect(result.status).toBe(409);
+    expect(store.secretValuesFor(nimbus.id).get('KEY')).toBe('original');
+  });
+
   it('refuses a granted secret that a server-wide MCP header names, even a form one', async () => {
     const { baseUrl, store } = await start();
     store.saveSecret(
