@@ -357,6 +357,7 @@
             (chosen)="choose($event)"
             [list]="models()"
             [loading]="!modelsLoaded()"
+            [loadingEfforts]="loadingEfforts()"
             [value]="selectedModel()"
             (picked)="setModel($event)"
             [effort]="selectedEffort()"
@@ -428,7 +429,6 @@
           #transcript
           class="transcript"
           [attr.aria-busy]="loadingMessages()"
-          (scroll)="onTranscriptScroll()"
           [style.--bot-bubble]="botColors()?.bubble"
           [style.--bot-edge]="botColors()?.edge"
         >

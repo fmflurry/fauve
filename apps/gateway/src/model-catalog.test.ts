@@ -11,6 +11,7 @@ import { agentCatalog, knownAgents } from './agent-catalog.js';
 import { ClaudeCodeModelProvider } from './claude-provider.js';
 import { EchoModelProvider, type ModelChunk, type ModelProvider } from './echo-provider.js';
 import {
+  effortsFor,
   modelCatalog,
   modelTarget,
   sessionModels,
@@ -108,6 +109,23 @@ describe('model catalog', () => {
     clock = 300_000;
     await catalog.list();
     expect(count()).toBe(3);
+  });
+
+  it('uses the single session list for agents without per-model effort discovery', async () => {
+    const { catalog, count } = await fakeCatalog({ FAKE_ACP_SET_MODEL: '1' });
+    const list = await catalog.list();
+    expect(list).not.toBeNull();
+    expect((await effortsFor(catalog, list!, 'haiku')).efforts).toEqual(fakeEfforts);
+    expect((await effortsFor(catalog, list!, 'removed')).efforts).toEqual([]);
+    expect(catalog.knownEfforts('haiku')).toEqual(['low', 'high', 'max']);
+    expect(catalog.knownEfforts('removed')).toBeNull();
+    expect(await catalog.list(false, 'haiku')).toBe(list);
+    expect(count()).toBe(1);
+    const refreshed = await catalog.list(true);
+    expect((await effortsFor(catalog, refreshed!, 'haiku', true)).efforts).toEqual(fakeEfforts);
+    expect(count()).toBe(2);
+    catalog.invalidate?.();
+    expect(catalog.knownEfforts('haiku')).toBeNull();
   });
 
   it('drops old models and effort reads when an agent is updated', async () => {

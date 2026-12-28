@@ -1,10 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { mascotAppearance } from '@fauve/shared';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { GolemStage } from '@/modules/bots/presentation/golem-stage/golem-stage.component';
 
 // The test browser has no WebGL, which is the case this covers.
 describe('GolemStage without a graphics card', () => {
+  beforeAll(async () => {
+    // Keep the first compilation of the lazy 3D engine out of the fallback render check.
+    await import('./engine/golem-scene');
+  });
+
   async function raise(rubble: boolean) {
     const fixture = TestBed.createComponent(GolemStage);
     let woke = 0;
@@ -83,6 +88,58 @@ class HandledScene {
 }
 
 describe('GolemStage in the hands of the owner', () => {
+  it('samples the latest pointer once per frame and leaves the scene resting over menus', () => {
+    const fixture = TestBed.createComponent(GolemStage);
+    fixture.componentRef.setInput('look', mascotAppearance('moss', null));
+    fixture.detectChanges();
+    const scene = {
+      awake: true,
+      setFrame: vi.fn(),
+      setVoice: vi.fn(),
+      setPointer: vi.fn(),
+      render: vi.fn(),
+      resize: vi.fn(),
+    };
+    let draw: FrameRequestCallback;
+    vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => {
+      // The first draw also schedules Angular's own update for the lit canvas.
+      draw ??= frame;
+      return 1;
+    });
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const start = performance.now();
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(start);
+    try {
+      fixture.componentInstance['watch'](scene as never);
+      clock.mockReturnValue(start + 5000);
+      for (const x of [10, 20, 30]) {
+        window.dispatchEvent(new PointerEvent('pointermove', { clientX: x }));
+      }
+      expect(scene.setPointer).not.toHaveBeenCalled();
+      draw!(start + 5000);
+      expect(scene.setPointer).toHaveBeenCalledTimes(1);
+      expect(scene.setPointer.mock.calls[0][0]).toBeCloseTo(Math.tanh(30 / 260));
+      expect(scene.render).toHaveBeenLastCalledWith(expect.any(Number), true);
+
+      fixture.nativeElement
+        .querySelector('canvas')
+        .dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+      draw!(start + 5016);
+      expect(scene.setPointer).toHaveBeenCalledTimes(2);
+      expect(scene.render).toHaveBeenLastCalledWith(expect.any(Number), false);
+    } finally {
+      fixture.destroy();
+      clock.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   function hold(type = 'mouse') {
     const fixture = TestBed.createComponent(GolemStage);
     const scene = new HandledScene();

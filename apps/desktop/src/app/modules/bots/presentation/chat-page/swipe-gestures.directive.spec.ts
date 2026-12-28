@@ -95,6 +95,22 @@ describe('SwipeGestures', () => {
     expect(host.replied()).toBeNull();
   });
 
+  it('cancels a swipe when leaving phone layout and listens again on return', () => {
+    const row = el('li[data-message-id="m1"]');
+    pointer(row, 'pointerdown', 120);
+    pointer(row, 'pointermove', 200);
+    host.on.set(false);
+    fixture.detectChanges();
+    expect(row.style.transform).toBe('');
+    expect(row.classList.contains('swipe-ready')).toBe(false);
+    host.on.set(true);
+    fixture.detectChanges();
+    pointer(row, 'pointerup', 200);
+    expect(host.replied()).toBeNull();
+    drag(row, 4, 160);
+    expect(host.backs()).toBe(1);
+  });
+
   it('leaves code that scrolls sideways, a draft, and the message field alone', () => {
     drag(el('pre'), 120, 220);
     drag(el('.draft'), 120, 220);
