@@ -265,7 +265,7 @@ export async function connectLive(
           : verdict;
       trace(
         {
-          work: 'Missed request · sending to Golem',
+          work: 'Missed request · sending to Agent',
           status: 'Progress update · no new work',
           conversation: 'Conversation · no work needed',
           answered: 'Already answered · no work needed',

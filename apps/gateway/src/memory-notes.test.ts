@@ -84,7 +84,7 @@ describe('memory notes', () => {
       store,
       "Noted.\nREMEMBER SHARED: The owner's wife is Sophie.",
     );
-    expect(cards).toEqual(["memory_note:\n[all golems] The owner's wife is Sophie."]);
+    expect(cards).toEqual(["memory_note:\n[all agents] The owner's wife is Sophie."]);
     expect(content).toBe('Noted.\n\nSaved memory.');
     expect(store.readSharedMemory().text).toBe("The owner's wife is Sophie.");
   });
@@ -112,7 +112,7 @@ describe('memory notes', () => {
         attachmentsRoot: path.join(dir, 'attachments'),
       },
     );
-    expect(cards).toEqual(['memory_note:\n[all golems] The owner likes tea.']);
+    expect(cards).toEqual(['memory_note:\n[all agents] The owner likes tea.']);
     expect(content).toBe('Noted.\n\nSaved memory.');
     expect(store.readSharedMemory().text).toBe('The owner likes tea.');
     expect(store.listMessages(bot.id)?.at(-1)?.attachments).toHaveLength(1);
@@ -179,7 +179,7 @@ describe('memory notes', () => {
         'REMEMBER: Has a cat named Miso',
       ].join('\n'),
     );
-    expect(cards).toEqual(['memory_note:\n[all golems] Has a cat named Miso.']);
+    expect(cards).toEqual(['memory_note:\n[all agents] Has a cat named Miso.']);
     expect(content).toBe('Noted.\n\nSaved memory.');
     expect(store.readSharedMemory().text).toBe('Lives in Lyon.\nHas a cat named Miso.');
     expect(store.readMemory(bot.id)?.text ?? '').toBe('');
@@ -189,7 +189,7 @@ describe('memory notes', () => {
     const store = await freshStore();
     store.writeMemory(bot.id, 'Lives in Lyon.', clock().toISOString());
     const { cards } = await say(store, 'Noted.\nREMEMBER SHARED: Lives in Lyon.');
-    expect(cards).toEqual(['memory_note:\n[all golems] Lives in Lyon.']);
+    expect(cards).toEqual(['memory_note:\n[all agents] Lives in Lyon.']);
     expect(store.readSharedMemory().text).toBe('Lives in Lyon.');
   });
 

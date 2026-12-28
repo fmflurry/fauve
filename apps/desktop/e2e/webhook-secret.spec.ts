@@ -24,14 +24,14 @@ test('shows a new webhook secret once, signs with it, and renews it', async ({
   await connect(page);
   await page
     .getByRole('navigation', { name: 'Views' })
-    .getByRole('link', { name: 'Golems' })
+    .getByRole('link', { name: 'Agents' })
     .click();
   const name = `Hooks ${testInfo.retry}`;
-  await page.getByRole('button', { name: 'Add golem' }).click();
-  await page.getByLabel('Golem name').fill(name);
-  await page.getByRole('button', { name: 'Create golem' }).click();
+  await page.getByRole('button', { name: 'Add agent' }).click();
+  await page.getByLabel('Agent name').fill(name);
+  await page.getByRole('button', { name: 'Create agent' }).click();
   await page.locator('aside').getByRole('button', { name, exact: true }).last().click();
-  await page.getByRole('button', { name: 'Show golem panel' }).click();
+  await page.getByRole('button', { name: 'Show agent panel' }).click();
   const panel = page.locator('fauve-bot-panel');
   await panel.getByRole('button', { name: /^Routines/ }).click();
 
@@ -102,7 +102,7 @@ async function botId(page: Page, name: string): Promise<string> {
   };
   const bot = bots.bots.find((entry) => entry.name === name);
   if (bot === undefined) {
-    throw new Error(`no golem named ${name}`);
+    throw new Error(`no agent named ${name}`);
   }
   return bot.id;
 }

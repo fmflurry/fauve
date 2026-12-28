@@ -140,7 +140,7 @@ describe('the built-in servers of a golem', () => {
     expect(names(seen)).toEqual([]);
     expect(seen.prompt).not.toContain('ask_bot');
     expect(seen.prompt).not.toMatch(/fauve-(bots|browser|tab|computer|board)/);
-    expect(seen.prompt).toContain('tag that golem');
+    expect(seen.prompt).toContain('tag that agent');
   });
 
   it('adds a server one turn was granted, such as the board for a sketch', async () => {

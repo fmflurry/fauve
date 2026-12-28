@@ -274,7 +274,7 @@ export class ChannelsFacade {
       (id) => this.useCase.stop(id, golemId),
       golemId === undefined
         ? translate('The channel did not stop')
-        : translate('The golem did not stop'),
+        : translate('The agent did not stop'),
     );
   }
 

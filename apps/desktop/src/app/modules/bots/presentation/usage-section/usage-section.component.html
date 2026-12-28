@@ -58,7 +58,7 @@
         <p class="quiet">
           {{
             tr(
-              'No turn of {0} finished {1}. Pick other golems, another type or a longer period.',
+              'No turn of {0} finished {1}. Pick other agents, another type or a longer period.',
               filterSummary(),
               period() === 'all' ? tr('at any time') : tr('in the last {0}', periodLabel())
             )
@@ -75,7 +75,7 @@
         (all)="allGolems()"
       />
     } @else if (sum.turns === 0) {
-      <p class="quiet full">{{ tr('No golem turn finished in this period.') }}</p>
+      <p class="quiet full">{{ tr('No agent turn finished in this period.') }}</p>
     } @else {
       <fauve-usage-timeline
         class="panel timeline"

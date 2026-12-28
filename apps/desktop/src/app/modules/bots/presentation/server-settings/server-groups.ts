@@ -33,7 +33,7 @@ const groups = [
       return translate('Models & defaults');
     },
     get hint() {
-      return translate('Agent, effort, routines and fallback');
+      return translate('Provider, effort, routines and fallback');
     },
     keywords: 'provider reasoning default model',
     icon: 'M4 6h6m4 0h6M4 12h10m4 0h2M4 18h2m4 0h10M10 4v4m4 2v4m-8 2v4',
@@ -47,7 +47,7 @@ const groups = [
       return translate('Autonomy, routines, sessions and browser');
     },
     keywords:
-      'behavior autonomous approval timeout scheduled scheduler routing model chrome golem sessions parallel parallelism limit limite parallèle',
+      'behavior autonomous approval timeout scheduled scheduler routing model chrome agent sessions parallel parallelism limit limite parallèle',
     icon: 'M12 3 4 6v5c0 5 4 8 8 10 4-2 8-5 8-10V6zM9 12l2 2 4-4',
   },
   {
@@ -64,7 +64,7 @@ const groups = [
   {
     id: 'shared',
     get title() {
-      return translate('Shared by every golem');
+      return translate('Shared by every agent');
     },
     get hint() {
       return translate('Memory, files, skills and MCP servers');

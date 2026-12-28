@@ -37,10 +37,10 @@ const ownerProtected: ApiError = {
   error: { code: 'owner_protected', message: "The owner's rights cannot change" },
 };
 const unknownGolem: ApiError = {
-  error: { code: 'unknown_golem', message: 'A shared golem does not exist' },
+  error: { code: 'unknown_golem', message: 'A shared agent does not exist' },
 };
 const unshareableGolem: ApiError = {
-  error: { code: 'unshareable_golem', message: 'Medic and your companion golem cannot be shared' },
+  error: { code: 'unshareable_golem', message: 'Medic and your companion agent cannot be shared' },
 };
 const hostAccessUnacknowledged: ApiError = {
   error: {

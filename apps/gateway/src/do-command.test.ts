@@ -72,7 +72,7 @@ describe('do command', () => {
   it('rejects paths, URLs, and MCP arguments that are not safe', () => {
     expect(parseDoCommand('/do workspace_write ../secret.txt hi')).toMatchObject({
       kind: 'invalid',
-      message: 'Path must stay inside the golem workspace',
+      message: 'Path must stay inside the agent workspace',
     });
     expect(parseDoCommand('/do shared_write /tmp/x hi')).toMatchObject({
       kind: 'invalid',

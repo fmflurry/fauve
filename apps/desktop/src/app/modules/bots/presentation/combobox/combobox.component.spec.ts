@@ -53,7 +53,7 @@ describe('Combobox', () => {
 
   it('finds a word anywhere in the label, in any order and any accent, the best first', () => {
     const golems: ComboOption[] = [
-      { id: null, label: 'No golem' },
+      { id: null, label: 'No agent' },
       { id: 'g1', label: 'Fauve Dev' },
       { id: 'g2', label: 'Camille Durand' },
       { id: 'g3', label: 'Développeur' },

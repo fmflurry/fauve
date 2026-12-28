@@ -128,7 +128,7 @@ async function chooseMode(options, interactive) {
   let mode = options.mode;
   if (mode === null && interactive) {
     say(
-      `1) ${bold('Gateway only')}         runs your golems; phones and browsers open its web app`,
+      `1) ${bold('Gateway only')}         runs your agents; phones and browsers open its web app`,
     );
     say(`2) ${bold('Gateway + desktop app')} also builds the native app for this computer (Rust)`);
     say(`3) ${bold('Client only')}          joins a gateway on another computer (Rust)`);

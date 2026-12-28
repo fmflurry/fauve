@@ -59,10 +59,10 @@ export function taggedChoices(
 
 export function tagListLabel(boards: number, sketches: number): string {
   if (boards > 0 && sketches > 0) {
-    return translate('Golems, boards, and sketches to tag');
+    return translate('Agents, boards, and sketches to tag');
   }
   if (boards > 0) {
-    return translate('Golems and boards to tag');
+    return translate('Agents and boards to tag');
   }
-  return sketches > 0 ? translate('Golems and sketches to tag') : translate('Golems to tag');
+  return sketches > 0 ? translate('Agents and sketches to tag') : translate('Agents to tag');
 }

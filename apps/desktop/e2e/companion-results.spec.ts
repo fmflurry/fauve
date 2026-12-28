@@ -10,7 +10,7 @@ async function createBot(request: APIRequestContext, name: string): Promise<stri
   const response = await request.post(`${gatewayUrl}/v1/bots`, { data: { name } });
   await expect(response).toBeOK();
   const id: unknown = (await response.json()).id;
-  if (typeof id !== 'string' || !id) throw new Error('Missing golem ID');
+  if (typeof id !== 'string' || !id) throw new Error('Missing agent ID');
   return id;
 }
 
@@ -107,7 +107,7 @@ test('the morning brief keeps its playback and scroll position across readers', 
       .poll(async () => {
         const golem = await flat.boundingBox();
         const words = await page
-          .getByRole('region', { name: 'What your golem says' })
+          .getByRole('region', { name: 'What your agent says' })
           .boundingBox();
         return golem && words && golem.y + golem.height <= words.y;
       })
@@ -141,7 +141,7 @@ test('the morning brief keeps its playback and scroll position across readers', 
   expect(await elapsed()).toBeGreaterThan(0.2);
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeInViewport();
   expect(await card.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
-  await expect(page.getByRole('region', { name: 'What your golem says' })).toBeHidden();
+  await expect(page.getByRole('region', { name: 'What your agent says' })).toBeHidden();
   await expect(card.getByRole('button', { name: /Morning brief.*Less/ })).toBeInViewport({
     ratio: 1,
   });
@@ -166,7 +166,7 @@ test('the morning brief keeps its playback and scroll position across readers', 
   else await hide.click();
   await expect(card).toBeHidden();
   await expect(show).toBeFocused();
-  await expect(page.getByRole('region', { name: 'What your golem says' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'What your agent says' })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('folded.png'), scale: 'css' });
   await show.click();
   await expect(report).toBeVisible();

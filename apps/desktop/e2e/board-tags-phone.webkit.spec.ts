@@ -80,6 +80,6 @@ test('the phone dock leaves room for board sheets and returns after dismissal', 
   await page.getByRole('button', { name: /memory, routines and model/ }).tap();
   await expect(page.locator('fauve-bot-panel')).toBeVisible();
   await expect(dock).toBeHidden();
-  await page.getByRole('button', { name: 'Close golem panel' }).tap();
+  await page.getByRole('button', { name: 'Close agent panel' }).tap();
   await expect(dock).toBeVisible();
 });

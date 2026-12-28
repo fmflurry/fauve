@@ -415,7 +415,7 @@ describe('fauve-board', () => {
     ]);
     const text = answer.result?.content[0]?.text ?? '';
     expect(text).toContain(
-      `Note: "Unknown": no golem is named "Nobody", so it went to the board's default golem`,
+      `Note: "Unknown": no agent is named "Nobody", so it went to the board's default agent`,
     );
     expect(text).not.toContain('"Picked":');
   });
@@ -432,7 +432,7 @@ describe('fauve-board', () => {
     expect(answer.result?.isError).toBe(false);
     expect(store.getBoard(boardId)?.cards.map((card) => card.golemId)).toEqual([builder]);
     expect(answer.result?.content[0]?.text).toContain(
-      `Note: "Sealed": Tester is shared with a member, so it went to the board's default golem`,
+      `Note: "Sealed": Tester is shared with a member, so it went to the board's default agent`,
     );
   });
 

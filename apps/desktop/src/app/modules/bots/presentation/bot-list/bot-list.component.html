@@ -171,7 +171,7 @@
               @if (describingId() === bot.id) {
                 <form class="group-form" (submit)="saveDescription($event)">
                   <label>
-                    {{ tr('Golem description') }}
+                    {{ tr('Agent description') }}
                     <input
                       [value]="descriptionDraft()"
                       (input)="onDescriptionDraft($event)"
@@ -185,13 +185,15 @@
             </li>
           }
           @if (list.bots.length === 0 && golemsOnly()) {
-            <li class="drop-hint" role="status">{{ tr('No matching golems') }}</li>
+            <li class="drop-hint" role="status">{{ tr('No matching agents') }}</li>
           } @else if (list.bots.length === 0 && list.key === 'generalists') {
-            <li class="drop-hint">{{ tr('No generalist golem') }}</li>
+            <li class="drop-hint">{{ tr('No generalist agent') }}</li>
           } @else if (list.bots.length === 0 && !focus.narrowed()) {
             <li class="drop-hint" aria-hidden="true">
               {{
-                list.key === 'pinned' ? tr('Drop a golem here to pin it') : tr('Drop a golem here')
+                list.key === 'pinned'
+                  ? tr('Drop an agent here to pin it')
+                  : tr('Drop an agent here')
               }}
             </li>
           }

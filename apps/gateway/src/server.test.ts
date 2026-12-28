@@ -350,7 +350,7 @@ describe('gateway http', () => {
     });
     expect(blank.status).toBe(400);
     expect(await blank.json()).toEqual({
-      error: { code: 'invalid_bot', message: 'Golem name is invalid' },
+      error: { code: 'invalid_bot', message: 'Agent name is invalid' },
     });
   });
 
@@ -1087,7 +1087,7 @@ describe('gateway http', () => {
     });
     expect(blank.status).toBe(400);
     expect(await blank.json()).toEqual({
-      error: { code: 'invalid_bot', message: 'Golem update is invalid' },
+      error: { code: 'invalid_bot', message: 'Agent update is invalid' },
     });
     const missing = await fetch(`${baseUrl}/v1/bots/${pebbleId}`, {
       method: 'PATCH',
@@ -1221,7 +1221,7 @@ describe('gateway http', () => {
     const missing = await fetch(`${baseUrl}/v1/bots/${nimbusId}`);
     expect(missing.status).toBe(404);
     expect(await missing.json()).toEqual({
-      error: { code: 'bot_not_found', message: 'Golem not found' },
+      error: { code: 'bot_not_found', message: 'Agent not found' },
     });
     const missingChat = await fetch(`${baseUrl}/v1/bots/${nimbusId}/messages`, {
       method: 'POST',

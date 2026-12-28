@@ -124,7 +124,7 @@ test('keeps routing in channel settings and stops one golem or all with confirma
   await settings.getByRole('button', { name: 'Cancel' }).click();
   await expect(settings).toBeHidden();
   await stop.click();
-  const list = page.getByRole('group', { name: 'Stop which golem' });
+  const list = page.getByRole('group', { name: 'Stop which agent' });
   await expect(list.getByRole('button')).toHaveText([
     `Atlas${tag} Bearer`,
     `Nova${tag} Delegate`,
@@ -178,7 +178,7 @@ test('keeps routing in channel settings and stops one golem or all with confirma
   await expect(list).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('phone-stop-list.png') });
   await list.getByRole('button', { name: 'Stop all' }).click();
-  await expect(dialog).toContainText('Stop every golem?');
+  await expect(dialog).toContainText('Stop every agent?');
   await page.screenshot({ path: testInfo.outputPath('phone-stop-confirm-all.png') });
   await dialog.getByRole('button', { name: 'Stop all' }).click();
   await expect(dialog).toBeHidden();

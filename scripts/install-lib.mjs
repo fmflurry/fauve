@@ -584,7 +584,7 @@ export async function setupPreferredName({ fetch, port, token, ask }) {
   const current = await settings().catch(() => null);
   if (current?.preferredName !== null) return;
   const preferredName = (
-    await ask('What should your golems call you? (first name or nickname, optional)', '')
+    await ask('What should your agents call you? (first name or nickname, optional)', '')
   ).trim();
   if (!preferredName) return;
   const saved = await settings({ preferredName }).catch(() => null);

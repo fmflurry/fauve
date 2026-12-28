@@ -3,7 +3,7 @@
   "version": "0.235.0",
   "private": true,
   "type": "module",
-  "description": "fauve: start a golem run from a script, a git hook, CI, or a keyboard shortcut",
+  "description": "fauve: start an agent run from a script, a git hook, CI, or a keyboard shortcut",
   "bin": {
     "fauve": "dist/bin.js"
   },

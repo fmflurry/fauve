@@ -44,9 +44,9 @@ describe('splitLearnedSkills', () => {
   });
 
   it('takes the saved memory line out of the reply', () => {
-    const content = 'Noted, Leo turns 6 in June.\n\nSaved memory.\n\nCreated golem Ledger.';
+    const content = 'Noted, Leo turns 6 in June.\n\nSaved memory.\n\nCreated agent Ledger.';
     expect(splitLearnedSkills(content)).toEqual({
-      markdown: 'Noted, Leo turns 6 in June.\n\n\nCreated golem Ledger.',
+      markdown: 'Noted, Leo turns 6 in June.\n\n\nCreated agent Ledger.',
       skills: [],
       memorySaved: true,
     });

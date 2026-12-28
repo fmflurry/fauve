@@ -75,7 +75,7 @@ describe('the side panel talks only to Tab Pilot', () => {
 
     expect(container.querySelector('select')).toBeNull();
     expect(container.querySelector('.golem-list')).toBeNull();
-    expect(container.textContent).not.toContain('Choose a golem');
+    expect(container.textContent).not.toContain('Choose an agent');
     expect(container.textContent).not.toContain('Scout');
     expect(container.querySelector('.picker-title')?.textContent).toBe('Tab Pilot');
     expect(read).toEqual([tabPilotId]);

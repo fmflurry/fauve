@@ -226,12 +226,12 @@
             [checked]="realtime()"
             (change)="realtime.set(live.checked)"
           />
-          {{ tr('Real-time golem calls · Mistral Voice Agents') }}</label
+          {{ tr('Real-time agent calls · Mistral Voice Agents') }}</label
         >
         <p class="quiet">
           {{
             tr(
-              'Saving call settings ends active real-time calls. Direct and channel calls stream your microphone to Mistral. Mistral also receives the golem profile, recent messages, vocabulary and work results. Mistral Small checks replies for missed requests. The app forwards missed tasks through the usual chat or channel. In a channel you talk to its bearer while tasks run in the thread. Dictation keeps the standard setup.'
+              'Saving call settings ends active real-time calls. Direct and channel calls stream your microphone to Mistral. Mistral also receives the agent profile, recent messages, vocabulary and work results. Mistral Small checks replies for missed requests. The app forwards missed tasks through the usual chat or channel. In a channel you talk to its bearer while tasks run in the thread. Dictation keeps the standard setup.'
             )
           }}
         </p>
@@ -266,7 +266,7 @@
           <p class="quiet">
             {{
               tr(
-                'Send the called golem’s saved memory and shared memory to Mistral at the start of direct calls and during reply checks so it can recognize details like your home city. Golems shared with members only use their own memory. Channel calls use the channel history without these memories.'
+                'Send the called agent’s saved memory and shared memory to Mistral at the start of direct calls and during reply checks so it can recognize details like your home city. Agents shared with members only use their own memory. Channel calls use the channel history without these memories.'
               )
             }}
           </p>

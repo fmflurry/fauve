@@ -15,11 +15,11 @@ describe('sandbox write', () => {
     expect(await readFile(file, 'utf8')).toBe('hello fauve');
     expect(writeSandboxFile(root, botId, '../hello.txt', 'nope')).toEqual({
       ok: false,
-      message: 'Path must stay inside the golem sandbox',
+      message: 'Path must stay inside the agent sandbox',
     });
     expect(writeSandboxFile(root, '../not-a-bot', 'hello.txt', 'nope')).toEqual({
       ok: false,
-      message: 'Path must stay inside the golem sandbox',
+      message: 'Path must stay inside the agent sandbox',
     });
     await rm(root, { recursive: true, force: true });
   });

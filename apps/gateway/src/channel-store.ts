@@ -667,8 +667,8 @@ export function createChannelStore(db: DatabaseSync): ChannelStore {
   function nameOf(botId: string): string {
     const row = selectBotName.get(botId);
     return row === undefined
-      ? 'a deleted golem'
-      : oneLine(str(row, 'name')).slice(0, 80) || 'Golem';
+      ? 'a deleted agent'
+      : oneLine(str(row, 'name')).slice(0, 80) || 'Agent';
   }
 
   function writeParticipants(channelId: string, bearerId: string, others: readonly string[]) {
@@ -1072,7 +1072,7 @@ export function createChannelStore(db: DatabaseSync): ChannelStore {
             id: bearerRowId,
             authorKind: 'golem',
             botId: bearerId,
-            authorName: name === undefined ? 'Golem' : str(name, 'name'),
+            authorName: name === undefined ? 'Agent' : str(name, 'name'),
             role: 'bearer',
             text: '',
             status: 'running',

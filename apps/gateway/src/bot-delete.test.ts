@@ -549,7 +549,7 @@ describe('Medic deletes golems in private chat', () => {
     expect(events.at(-1)).toMatchObject({
       type: 'chat.done',
       assistantMessage: {
-        content: 'Please confirm.\n\nDeleted golem Nimbus.\nDenied bot_delete for Cirrus.',
+        content: 'Please confirm.\n\nDeleted agent Nimbus.\nDenied bot_delete for Cirrus.',
       },
     });
     expect(store.findAllowRule(doctorGolemId, 'bot_delete')).toBeNull();

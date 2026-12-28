@@ -31,7 +31,7 @@ The [prebuilt client](docs/reference.md#install) supports Windows x64, macOS on 
 **For a new gateway**
 
 1. Run the [gateway command](docs/reference.md#install-a-gateway) on the computer that will host your agents. Keep the terminal open on Windows or Linux without systemd.
-2. [Open Fauve](http://127.0.0.1:4937), click **Connect**, then choose **Shape my golem**.
+2. [Open Fauve](http://127.0.0.1:4937), click **Connect**, then choose **Create my agent**.
 3. At **Connect your agents**, add the agents you want and choose a default. To start without an agent, select **Later**.
 
 Connecting agents to Fauve is free. Your provider may charge for model usage.

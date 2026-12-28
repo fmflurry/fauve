@@ -408,7 +408,7 @@ describe('ActivityDialog golem filter (ADR 0267)', () => {
     fixture.detectChanges();
     expect(host.querySelectorAll('[role="option"]')).toHaveLength(0);
     expect(host.querySelector('[data-activity-filtered]')?.textContent).toContain(
-      'Every golem here is hidden',
+      'Every agent here is hidden',
     );
     expect(host.querySelectorAll('[data-golem-filter]')).toHaveLength(2);
   });

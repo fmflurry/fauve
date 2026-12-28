@@ -257,7 +257,7 @@ it('sends an implicit correction to the channel bearer even when the voice only 
     { action: 'work', workerId: botId, segmentId: '1', text },
     { action: 'record', role: 'assistant', segmentId: '2', text: answer },
   ]);
-  expect(trace).toHaveBeenCalledWith(1, 'Missed request · sending to Golem');
+  expect(trace).toHaveBeenCalledWith(1, 'Missed request · sending to Agent');
   expect(trace).toHaveBeenCalledWith(1, 'Reused previous submission');
   expect(send).not.toHaveBeenCalled();
   controller.abort();
@@ -278,7 +278,7 @@ it.each([false, true])(
     s.phrase('c', text);
     s.phrase('d', announcement, 'assistant');
     await vi.waitFor(() =>
-      expect(s.trace).toHaveBeenCalledWith(2, 'Missed request · sending to Golem'),
+      expect(s.trace).toHaveBeenCalledWith(2, 'Missed request · sending to Agent'),
     );
     expect(await s.tools['submit_work']({})).toMatchObject({ accepted: true });
     expect(s.post.mock.calls.filter(([c]) => c.action === 'work')).toEqual([
@@ -638,7 +638,7 @@ it('recovers a new lookup after checking status without repeating the previous t
     reply: 'Je vérifie.',
     checkedStatus: true,
   });
-  expect(trace).toHaveBeenCalledWith(2, 'Missed request · sending to Golem');
+  expect(trace).toHaveBeenCalledWith(2, 'Missed request · sending to Agent');
   expect(await tools['submit_work']({})).toMatchObject({ accepted: true });
   expect(send).toHaveBeenCalledTimes(2);
   controller.abort();
@@ -656,9 +656,9 @@ it('distinguishes worker milestones without logging request content or duplicate
   for (const delta of ['private', ' text']) call.worker({ type: 'chat.delta', requestId, delta });
   call.worker({ type: 'chat.message', requestId, message });
   expect(trace.mock.calls).toEqual([
-    [1, 'Golem shared a plan'],
-    [1, 'Golem thinking'],
-    [1, 'Golem using a tool'],
+    [1, 'Agent shared a plan'],
+    [1, 'Agent thinking'],
+    [1, 'Agent using a tool'],
     [1, 'Writing in chat'],
     [1, 'Message posted in chat'],
   ]);
@@ -876,7 +876,7 @@ it('shares a pending check with a late real tool and never retries a refused han
   expect(post.mock.calls.filter(([c]) => c.action === 'work')).toHaveLength(1);
   expect(trace).toHaveBeenCalledWith(1, 'Received submit_work');
   expect(trace).toHaveBeenCalledWith(1, 'Submission failed');
-  expect(trace).not.toHaveBeenCalledWith(1, 'Missed request · sending to Golem');
+  expect(trace).not.toHaveBeenCalledWith(1, 'Missed request · sending to Agent');
   controller.abort();
 });
 

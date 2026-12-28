@@ -1145,7 +1145,7 @@ describe('ACP session between turns', () => {
     const first = await say(store, 'SHOW one');
     const wire = [{ ...fetch, name: 'fauve-fetch', env: [] }];
     expect((first.shown as { mcpServers: unknown }).mcpServers).toEqual(wire);
-    expect(first.shown.prompt).toContain('a golem in Fauve');
+    expect(first.shown.prompt).toContain('an agent in Fauve');
     expect(first.shown.prompt).toContain('Your MCP servers now: fetch uvx mcp-server-fetch;');
     const second = await say(store, 'SHOW two');
     expect(second.shown.loaded).toBe(first.shown.sessionId);
