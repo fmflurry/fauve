@@ -90,6 +90,18 @@ for await (const line of createInterface({ input: process.stdin })) {
       id: message.id,
       result: { authenticated: signedIn(), authState: signedIn() ? 'os_keyring' : 'signed_out' },
     });
+  } else if (message.method === '_account/read' && params.sessionId === sessionId) {
+    send({
+      id: message.id,
+      result: {
+        api_key: 'private',
+        budget: {
+          usage_percentage: 28.5,
+          reset_at: '2027-01-01T00:00:00Z',
+          windows: [{ name: 'week', usage_percentage: 0, resets_at: null }],
+        },
+      },
+    });
   } else if (message.method === 'authenticate') {
     if (process.env.FAKE_VIBE_AUTH_LOG !== undefined) {
       appendFileSync(process.env.FAKE_VIBE_AUTH_LOG, `${JSON.stringify(params)}\n`);

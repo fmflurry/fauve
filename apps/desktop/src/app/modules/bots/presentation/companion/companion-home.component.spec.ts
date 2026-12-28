@@ -313,6 +313,13 @@ describe('CompanionHome', () => {
   const words = (): string =>
     host().querySelector('.words')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
+  it('links straight to Usage from the companion menu', () => {
+    const menu = open().querySelector('#fauve-backstage');
+    expect(menu?.querySelector('a[href="/settings?section=usage"]')?.textContent?.trim()).toBe(
+      'Usage',
+    );
+  });
+
   it('shows only observed steps, counts from send and resets even on back-to-back requests', () => {
     vi.useFakeTimers();
     const page = open();

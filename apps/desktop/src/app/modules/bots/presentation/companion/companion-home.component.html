@@ -230,6 +230,9 @@
               <fauve-rune name="golems" />{{ tr('All golems') }}
             </button>
             <hr />
+            <a routerLink="/settings" [queryParams]="{ section: 'usage' }">
+              <fauve-rune name="usage" />{{ tr('Usage') }}
+            </a>
             <a routerLink="/settings"><fauve-rune name="settings" />{{ tr('Settings') }}</a>
           </nav>
         </div>
