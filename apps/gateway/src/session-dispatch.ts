@@ -626,7 +626,8 @@ export class SessionDispatcher {
       );
     }
     const plain =
-      !speech && callSession === undefined &&
+      !speech &&
+      callSession === undefined &&
       !message.screenshotId &&
       !message.attachments?.length &&
       !message.content.trimStart().startsWith('/');
@@ -650,7 +651,12 @@ export class SessionDispatcher {
       sessions: open,
       now,
     });
-    if (rule?.to === 'session' && this.running.has(rule.session.id) && cue === 'question' && !(selected && this.options.deps().stage?.seen(message.id))) {
+    if (
+      rule?.to === 'session' &&
+      this.running.has(rule.session.id) &&
+      cue === 'question' &&
+      !(selected && this.options.deps().stage?.seen(message.id))
+    ) {
       return this.ask(bot, message, requestId, rule.session);
     }
     if (rule !== null) {
@@ -660,7 +666,7 @@ export class SessionDispatcher {
           : {
               kind: rule.session.state === 'closed' ? 'reopen' : 'session',
               sessionId: rule.session.id,
-              evidence: cue === 'dependency' ? 'dependency' : rule.evidence,
+              evidence: cue === 'dependency' || cue === 'correction' ? cue : rule.evidence,
             };
       return this.apply(bot, message, requestId, outcome, 'rule', '', speech);
     }
@@ -932,7 +938,7 @@ export class SessionDispatcher {
       requestId,
       opened,
       ack,
-      queueOnly,
+      queueOnly ? 'wait' : outcome.evidence === 'correction' ? 'correct' : 'steer',
       speech,
       outcome.kind === 'new' ? outcome.classification : undefined,
     );
@@ -992,7 +998,7 @@ export class SessionDispatcher {
     requestId: string,
     opened: boolean,
     ack: string,
-    queueOnly: boolean,
+    delivery: 'wait' | 'correct' | 'steer',
     speech?: CallDelivery,
     classification?: QuestionClass,
   ): Promise<RouteMode> {
@@ -1012,7 +1018,9 @@ export class SessionDispatcher {
     const running = this.running.get(session.id);
     if (
       running !== undefined &&
-      (queueOnly || message.screenshotId !== null || (message.attachments?.length ?? 0) > 0)
+      (delivery === 'wait' ||
+        message.screenshotId !== null ||
+        (message.attachments?.length ?? 0) > 0)
     ) {
       running.queue.push(queued);
       return 'queued';
@@ -1024,6 +1032,7 @@ export class SessionDispatcher {
         requestId,
         sourceDeviceId: message.sourceDeviceId,
         stored: tagged,
+        correction: delivery === 'correct',
       });
       if (taken) {
         running.steered.push({ message: tagged, requestId });

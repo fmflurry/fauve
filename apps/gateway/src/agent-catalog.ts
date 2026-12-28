@@ -398,6 +398,7 @@ export function agentCatalog(
           ...(entry.id === 'vibe'
             ? {
                 briefQuestions: true,
+                redirectCorrections: true,
                 routerEnv: {
                   VIBE_EXPERIMENTAL_MINIMAL_HARNESS_PROMPT: 'true',
                   VIBE_INCLUDE_PROJECT_CONTEXT: 'false',

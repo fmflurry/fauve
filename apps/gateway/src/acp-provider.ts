@@ -104,6 +104,7 @@ export type AcpOptions = {
   readonly reuseConfig?: boolean;
   readonly prewarm?: boolean;
   readonly briefQuestions?: boolean;
+  readonly redirectCorrections?: boolean;
   readonly definitionMeta?: Readonly<Record<string, unknown>>;
   readonly routerEnv?: Readonly<Record<string, string>>;
   readonly sessionMeta?: Readonly<Record<string, unknown>>;
@@ -1865,6 +1866,7 @@ export class AcpModelProvider implements ModelProvider {
         activeSessionId = sessionId;
         confirmedOptions = isRecord(options) ? options['configOptions'] : undefined;
         const steerSession = sessionId;
+        const corrections: string[] = [];
         if (steerable && turn.steering !== undefined) {
           turn.steering.send = async (steerText) => {
             const reply = await request('_session/steering', {
@@ -1873,6 +1875,16 @@ export class AcpModelProvider implements ModelProvider {
               _meta: { steering: { idleBehavior: 'promptRequired' } },
             });
             return isRecord(reply) && reply['outcome'] === 'injected';
+          };
+        } else if (turn.steering && this.options.redirectCorrections && !question && !definition) {
+          // Vibe can cancel one prompt without discarding the ACP session.
+          // Wait for that prompt to settle before starting its replacement.
+          turn.steering.correct = async (change) => {
+            if (!running || limitHit !== null || approvalsOpen || signal?.aborted) return false;
+            if (!corrections.length)
+              send({ method: 'session/cancel', params: { sessionId: steerSession } });
+            corrections.push(change);
+            return true;
           };
         }
         try {
@@ -1883,6 +1895,7 @@ export class AcpModelProvider implements ModelProvider {
         } finally {
           if (turn.steering !== undefined) {
             turn.steering.send = null;
+            delete turn.steering.correct;
           }
         }
         const used = promptUsage(
@@ -1899,6 +1912,21 @@ export class AcpModelProvider implements ModelProvider {
           }
         }
         const stopReason = isRecord(result) ? result['stopReason'] : undefined;
+        if (
+          corrections.length &&
+          running &&
+          !signal?.aborted &&
+          limitHit === null &&
+          (stopReason === 'cancelled' || stopReason === 'end_turn')
+        ) {
+          text = joined([
+            'Continue the interrupted task with the following corrections. Check what already happened before retrying anything. Do not repeat completed actions.',
+            ...corrections,
+          ]);
+          promptImages = [];
+          turnCost = null;
+          continue;
+        }
         if (typeof stopReason !== 'string' || !finishedTurn.includes(stopReason)) {
           throw new Error(`ACP agent stopped: ${String(stopReason)}`);
         }

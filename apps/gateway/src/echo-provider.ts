@@ -113,6 +113,7 @@ export type TurnUsage = {
 };
 
 export type TurnSteering = {
+  correct?: (text: string) => Promise<boolean>;
   send: ((text: string) => Promise<boolean>) | null;
 };
 
