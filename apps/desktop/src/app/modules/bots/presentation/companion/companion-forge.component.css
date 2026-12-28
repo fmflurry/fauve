@@ -130,6 +130,19 @@ nav button[aria-current]::after {
   scrollbar-width: none;
 }
 
+.choices.customizing {
+  mask-image: none;
+  scroll-padding-block: 0.65rem;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 20%, transparent) transparent;
+}
+
+@media (min-width: 701px) and (min-height: 761px) {
+  .choices.customizing {
+    height: clamp(27.5rem, 100svh - 19rem, 38rem);
+  }
+}
+
 .error {
   margin: 0;
   color: #ffb4a8;

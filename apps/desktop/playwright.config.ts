@@ -6,7 +6,8 @@ const gatewayUrl = new URL(process.env['FAUVE_E2E_GATEWAY_URL'] ?? 'http://127.0
 export default defineConfig({
   testDir: './e2e',
   timeout: 30_000,
-  workers: 2,
+  // The suites share one gateway. Parallel software rendering on CI also stalls typing and taps.
+  workers: process.env['CI'] ? 1 : 2,
   use: {
     baseURL: 'http://127.0.0.1:4200',
     // Behind the companion, the golem list is the workshop. Only companion.spec.ts comes in front.

@@ -586,7 +586,7 @@
   </ng-template>
   <ng-template #devicesPanel>
     <h4>{{ tr('Pair a device') }}</h4>
-    <fauve-phone-setup />
+    <fauve-phone-setup [(address)]="pairingAddress" />
     @if (!desktopApp) {
       <h4>{{ tr('Notifications') }}</h4>
       @switch (notifications()) {
