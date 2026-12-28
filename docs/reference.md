@@ -111,6 +111,27 @@ pnpm install
 
 Copy `.env.example` to `.env` on the host when you want to override the defaults. The sample file has empty secret fields on purpose.
 
+### Agent tooling
+
+Fauve uses the Monolith variant of [Harness Manifesto](https://github.com/fmflurry/harness-manifesto). With Bash, Git, Node.js, npm, jq and rsync available, run this once per checkout from the repository root.
+
+```bash
+pnpm harness:install
+```
+
+The [installer](../scripts/install-harness.sh) fetches a pinned commit and builds the project files locally. It leaves user profiles alone. If a target file already has different contents, the installer lists the conflicts and stops before copying anything. The generated files stay out of Git.
+
+Open a new session in Fauve and review the project hooks before enabling them. In Codex, use `/hooks`. The clients use these locations.
+
+| Client       | Project files                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Claude Code  | `.claude/` holds the rules, agents, commands and hooks. Your model and permission approvals stay under your control.    |
+| Codex        | `.agents/skills/` holds the shared skills. `.codex/hooks.json` calls the adapter in `.codex/harness-manifesto/plugin/`. |
+| Mistral Vibe | `.vibe/` holds the agents, prompts, skills and project configuration. Vibe follows the hook rules through instructions. |
+| Antigravity  | `.agents/plugins/fmflurry-harness/` holds the workspace plugin, including rules, skills and hooks.                      |
+
+Vibe and Antigravity include the upstream CodeMemory MCP configuration. It uses `uvx` to launch the server when enabled.
+
 ## Run the host
 
 If the wizard started the gateway, [open Fauve](http://127.0.0.1:4937). The following command is for development with a separate Angular server.

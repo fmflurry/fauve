@@ -17,6 +17,7 @@
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "harness:install": "bash scripts/install-harness.sh",
     "typecheck": "node scripts/run-with-shared.mjs pnpm -r --if-present typecheck",
     "test": "node --test \"scripts/*.test.mjs\" && node scripts/run-with-shared.mjs pnpm -r --if-present test",
     "version:check": "node scripts/version.mjs check",

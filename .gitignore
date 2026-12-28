@@ -35,6 +35,9 @@ apps/desktop/src-tauri/gateway-bundle/
 .codex/
 .claude/
 .harness-local/
+/.agents/skills/
+/.agents/plugins/fmflurry-harness/
+/.vibe/
 *.p12
 *.p8
 *.key
