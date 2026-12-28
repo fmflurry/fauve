@@ -1,6 +1,6 @@
 import { standIn, type Spot } from '@/modules/bots/presentation/golem-stage/stage-frame';
 
-export type Act = 'waiting' | 'rubble' | 'forge' | 'waking' | 'home';
+export type Act = 'waiting' | 'rubble' | 'agents' | 'forge' | 'waking' | 'home';
 
 /** What is beside the golem at home: nothing, its conversation, what it has in hand, or a place. */
 export type Side = 'none' | 'talk' | 'work' | 'place';
@@ -33,6 +33,9 @@ export function golemSpot(at: {
       return phone
         ? { x: 0.5, y: 0.34, tall: 0.46, wide: 0.95 }
         : { x: 0.5, y: 0.36, tall: 0.54, wide: 0.8 };
+    case 'agents':
+      if (phone) return { x: 0.5, y: 0.105, tall: 0.19, wide: 0.7 };
+      return { x: 0.28, y: 0.5, tall: 0.72, wide: 0.5 };
     case 'forge':
       if (at.near === true) {
         return phone

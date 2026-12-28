@@ -1,9 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { chooseLanguage } from '@/core/i18n';
 import {
-  meterLabel,
-  percentLabel,
+  meterLabels,
   resetLabel,
-  valueLabel,
   windowLabel,
 } from '@/modules/bots/core/rules/provider-usage-view';
 
@@ -11,6 +10,10 @@ const now = Date.UTC(2026, 10, 13, 12, 0, 0);
 const inHours = (hours: number): string => new Date(now + hours * 3_600_000).toISOString();
 
 describe('provider usage labels', () => {
+  afterEach(async () => {
+    await chooseLanguage('en');
+  });
+
   it('names the three windows', () => {
     expect([windowLabel('5h'), windowLabel('week'), windowLabel('month')]).toEqual([
       '5h',
@@ -19,18 +22,31 @@ describe('provider usage labels', () => {
     ]);
   });
 
-  it('rounds a percentage and writes a short reset time', () => {
-    expect(percentLabel({ id: 'week', usedPercent: 97.4, resetsAt: null })).toBe('97%');
-    expect(resetLabel({ id: '5h', usedPercent: 1, resetsAt: null }, now)).toBe('');
-    expect(resetLabel({ id: '5h', usedPercent: 1, resetsAt: inHours(-1) }, now)).toBe('resetting');
-    expect(resetLabel({ id: '5h', usedPercent: 1, resetsAt: inHours(0.5) }, now)).toBe('in 30m');
-    expect(resetLabel({ id: 'week', usedPercent: 1, resetsAt: inHours(5) }, now)).toBe('in 5h');
-    expect(resetLabel({ id: 'week', usedPercent: 1, resetsAt: inHours(50) }, now)).toBe('in 3d');
+  it('shows only reported reset times, with the appropriate unit', () => {
+    const reset = (resetsAt: string | null) =>
+      resetLabel({ id: '5h', usedPercent: 1, resetsAt }, now);
+    expect(reset(null)).toBe('');
+    expect(reset('invalid')).toBe('');
+    expect(reset(inHours(-1))).toBe('Resetting…');
+    expect(reset(inHours(0.5))).toMatch(/^Resets in 30 min/);
+    expect(reset(inHours(5))).toMatch(/^Resets in 5 h/);
+    expect(reset(inHours(50))).toBe('Resets in 2 days');
   });
 
-  it('reads a meter as its value, and as a named sentence for a screen reader', () => {
-    const week = { id: 'week' as const, usedPercent: 1, resetsAt: inHours(5) };
-    expect(valueLabel(week, now)).toBe('1% used, in 5h');
-    expect(meterLabel('Claude Code', week, now)).toBe('Claude Code Week: 1% used, in 5h');
+  it('keeps the last fraction, including at the endpoints', () => {
+    const value = (usedPercent: number) =>
+      meterLabels({ id: 'week', usedPercent, resetsAt: null }, now).valueText;
+    expect(value(0)).toBe('0% used, 100% left');
+    expect(value(99.6)).toBe('99.6% used, 0.4% left');
+    expect(value(100)).toBe('100% used, 0% left');
+  });
+
+  it('localizes the percentage, remainder and reset together', async () => {
+    await chooseLanguage('fr');
+    const labels = meterLabels({ id: 'week', usedPercent: 97.4, resetsAt: inHours(5) }, now);
+    expect(labels.valueText.replace(/\s/g, ' ')).toBe(
+      '97,4 % consommés, 2,6 % restants, Réinitialisation dans 5 h',
+    );
+    expect(labels.resetAt).toBeTruthy();
   });
 });

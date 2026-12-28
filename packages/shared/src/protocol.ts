@@ -1273,11 +1273,17 @@ const providerUsageWindowSchema = z.object({
   resetsAt: z.iso.datetime().nullable().default(null),
 });
 
+const providerUsageWindows = z.array(providerUsageWindowSchema).max(providerUsageWindowIds.length);
 const providerUsageSchema = z.object({
   id: agentIdSchema,
   label: z.string().min(1).max(80),
   state: z.enum(['ok', 'signed-out', 'unavailable']),
-  windows: z.array(providerUsageWindowSchema).max(providerUsageWindowIds.length),
+  windows: providerUsageWindows,
+  // Some plans have separate allowances for each family of models.
+  groups: z
+    .array(z.object({ label: z.string().min(1).max(80), windows: providerUsageWindows }))
+    .max(16)
+    .optional(),
   message: z.string().min(1).max(160).nullable().default(null),
   canSignIn: z.boolean().default(false),
   signedIn: z.boolean().optional(),
