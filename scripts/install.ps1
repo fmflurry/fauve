@@ -21,7 +21,8 @@
         return
     }
 
-    if (!(Test-Path -LiteralPath $wizard -PathType Leaf)) {
+    if (!(Test-Path -LiteralPath $wizard -PathType Leaf) -or
+        !(Test-Path -LiteralPath "$dir/scripts/install-lib.mjs" -PathType Leaf)) {
         if ((Test-Path -LiteralPath $dir) -and
             (!(Test-Path -LiteralPath $dir -PathType Container) -or (Get-ChildItem -LiteralPath $dir -Force))) {
             throw "$dir exists and is not a Fauve checkout. Set FAUVE_DIR to an empty folder."
@@ -51,6 +52,9 @@
         if (Get-Command node -ErrorAction Ignore) {
             node -e "try { process.exit(require('./scripts/install-lib.mjs').supportsBuildNode(process.version) ? 0 : 1) } catch { process.exit(1) }"
             if (!$LASTEXITCODE) { return }
+        }
+        if (!(Test-Path -LiteralPath 'scripts/node-shasums.txt' -PathType Leaf)) {
+            throw 'This folder predates the one-line installer. Update your checkout or set FAUVE_DIR to an empty folder.'
         }
         $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
         $entry = Get-Content scripts/node-shasums.txt | Where-Object { $_ -like "*-win-$arch.zip" }

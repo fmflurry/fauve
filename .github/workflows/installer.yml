@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/installer.yml'
+      - 'scripts/command.mjs'
       - 'scripts/install*'
       - 'scripts/node-shasums.txt'
 

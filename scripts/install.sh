@@ -42,6 +42,9 @@ use_node() {
   if command -v node >/dev/null 2>&1 && node -e "process.exit(require('./scripts/install-lib.mjs').supportsBuildNode(process.version) ? 0 : 1)" 2>/dev/null; then
     return
   fi
+  if [ ! -f scripts/node-shasums.txt ]; then
+    fail "This folder predates the one-line installer." "Update your checkout or set FAUVE_DIR to an empty folder."
+  fi
   case "$(uname -s)" in
     Darwin) platform=darwin ;;
     Linux) platform=linux ;;
@@ -52,7 +55,8 @@ use_node() {
     arm64 | aarch64) arch=arm64 ;;
     *) fail "Install a supported Node.js LTS from https://nodejs.org and try again." ;;
   esac
-  entry="$(grep -- "-$platform-$arch.tar.gz$" scripts/node-shasums.txt)"
+  entry="$(grep -- "-$platform-$arch\.tar\.gz$" scripts/node-shasums.txt)" ||
+    fail "No verified Node.js download for $platform-$arch. Install Node.js from https://nodejs.org."
   archive="${entry##* }"
   version="${archive#node-}"
   bin="$tools/${archive%.tar.gz}/bin"
@@ -125,7 +129,7 @@ main() {
     fi
     xcode-select -p >/dev/null 2>&1 || fail "Run xcode-select --install, then try again."
   fi
-  if [ ! -f "$dir/scripts/install.mjs" ]; then get_source; fi
+  if [ ! -f "$dir/scripts/install.mjs" ] || [ ! -f "$dir/scripts/install-lib.mjs" ]; then get_source; fi
   cd "$dir"
   if [ "$help" = 0 ]; then use_node; fi
   exec node scripts/install.mjs "$@"

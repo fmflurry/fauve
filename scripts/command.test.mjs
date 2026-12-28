@@ -92,8 +92,8 @@ describe('binCommand', () => {
 
   it('goes through cmd.exe with each argument quoted on win32', () => {
     assert.deepEqual(binCommand('pnpm', args, { platform: 'win32' }), {
-      command: 'pnpm',
-      args: ['--filter', '@fauve/gateway', 'deploy', '--prod', '"C:\\a b\\app"'],
+      command: 'pnpm --filter @fauve/gateway deploy --prod "C:\\a b\\app"',
+      args: [],
       shell: true,
     });
   });
