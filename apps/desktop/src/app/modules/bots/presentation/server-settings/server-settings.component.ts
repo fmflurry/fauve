@@ -1,3 +1,4 @@
+import { AgentConnections } from '../first-run/agent-connections.component';
 import { HarnessLogo } from '../harness-logo.directive';
 import { translate } from '@/core/i18n';
 import { serverGroups, voicePanel, type ServerGroupId } from './server-groups';
@@ -54,6 +55,7 @@ import { HostUpdateCard } from '@/modules/bots/presentation/host-update/host-upd
 @Component({
   selector: 'fauve-server-settings',
   imports: [
+    AgentConnections,
     HarnessLogo,
     NgTemplateOutlet,
     HostUpdateCard,
@@ -191,6 +193,7 @@ export class ServerSettingsSection {
     },
   ];
   readonly detail = signal<ContextKind | null>(null);
+  readonly connectingAgents = signal(false);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly injector = inject(Injector);
   private readonly voiceCard = viewChild('voice', { read: ElementRef<HTMLElement> });
@@ -228,6 +231,11 @@ export class ServerSettingsSection {
     });
   }
 
+  closeAgents(): void {
+    this.connectingAgents.set(false);
+    focusRow(this.host, this.injector, 'agents');
+  }
+
   closeDetail(): void {
     const kind = this.detail();
     this.detail.set(null);
@@ -246,6 +254,7 @@ export class ServerSettingsSection {
       this.connection.url();
       this.connection.token();
       this.detail.set(null);
+      this.connectingAgents.set(false);
       this.facade.load();
     });
     effect(() => {

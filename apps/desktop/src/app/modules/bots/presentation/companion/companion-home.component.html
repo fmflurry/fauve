@@ -49,12 +49,17 @@
         }}
       </p>
       <div class="row">
-        <button type="button" class="primary" (click)="begin()">{{ tr('Shape my golem') }}</button>
-        <button type="button" class="quiet" (click)="keepClassic()">
+        <button type="button" class="primary" (click)="begin('companion')">
+          {{ tr('Shape my golem') }}
+        </button>
+        <button type="button" class="quiet" (click)="begin('workshop')">
           {{ tr('Keep the golem list') }}
         </button>
       </div>
     </section>
+  }
+  @case ('agents') {
+    <fauve-agent-connections mode="companion" (closed)="enter()" />
   }
   @case ('forge') {
     <fauve-companion-forge

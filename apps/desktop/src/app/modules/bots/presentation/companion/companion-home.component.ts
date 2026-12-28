@@ -46,7 +46,9 @@ import {
   seenUpTo,
   type Seen,
 } from '@/modules/bots/core/rules/companion-exchange';
-import { HomeViewState, type TalkPartner } from '@/modules/bots/core/rules/home-view';
+import { GatewayConnection } from '@/connection/gateway-connection';
+import { AgentConnections } from '../first-run/agent-connections.component';
+import { HomeViewState, type Entry, type TalkPartner } from '@/modules/bots/core/rules/home-view';
 import { MessageTarget } from '@/modules/bots/core/rules/message-target';
 import {
   PlaceStage,
@@ -108,6 +110,7 @@ type Said = {
 @Component({
   selector: 'fauve-companion-home',
   imports: [
+    AgentConnections,
     ApprovalCard,
     AwayRecap,
     ChatPage,
@@ -182,6 +185,11 @@ export class CompanionHome {
   protected readonly search = inject(SearchFacade, { optional: true });
   protected readonly sidebar = inject(SidebarState);
   private readonly home = inject(HomeViewState);
+  private readonly connection = inject(GatewayConnection);
+  private readonly pendingEntry = linkedSignal<Entry | null>(() => {
+    this.companion.server();
+    return null;
+  });
   private readonly open = inject(PlaceRoute);
   private readonly stage = inject(PlaceStage);
   private readonly target = inject(MessageTarget);
@@ -257,6 +265,7 @@ export class CompanionHome {
     }
     if (this.companion.face() !== null) return 'home';
     if (this.companion.stage() !== 'none') return 'waiting';
+    if (this.pendingEntry()) return 'agents';
     return this.begun() ? 'forge' : 'rubble';
   });
   protected readonly side = computed<Side>(() =>
@@ -848,12 +857,17 @@ export class CompanionHome {
     this.sidebar.openPanel('golem');
   }
 
-  protected begin(): void {
-    this.begun.set(true);
+  protected begin(entry: Entry): void {
+    this.pendingEntry.set(entry);
+    const gateway = this.connection.activeId();
+    if (gateway && this.home.agentsReviewedOn() === gateway) this.enter();
   }
 
-  protected keepClassic(): void {
-    this.home.enterBy('workshop');
+  protected enter(): void {
+    const entry = this.pendingEntry();
+    this.pendingEntry.set(null);
+    if (entry === 'workshop') this.home.enterBy(entry);
+    else if (entry === 'companion') this.begun.set(true);
   }
 
   protected edit(): void {
