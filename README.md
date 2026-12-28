@@ -49,6 +49,8 @@ _Fauve’s home screen with Le Fat Chaton. All screenshots use sample data._
 
 Spend a Friday with **Le Fat Chaton**, Fauve’s mascot. You have two projects to juggle, a demo at 3 and a train to catch at 5:30.
 
+Your agent can tailor **interactive replies** to your question. In Fauve, you can filter tasks, explore a map and adjust a departure time right in the chat.
+
 [At work](#at-work) · [Off the clock](#off-the-clock) · [One calendar for both](#one-calendar-for-both)
 
 ### At work
@@ -58,9 +60,14 @@ Spend a Friday with **Le Fat Chaton**, Fauve’s mascot. You have two projects t
   <img src="assets/brand/tour/projects.en.jpg" alt="Le Fat Chaton at his laptop. The morning briefing shows one checkout test left on Atlas and the new Studio homepage live.">
 </picture>
 
-> **You** · “Are we ready for the demo? Give me the short version across both projects.”
->
-> **Le Fat Chaton** · “Studio’s homepage is live. Atlas still needs a mobile checkout test. Pixel has that one. Plume’s launch email is ready for you to review.”
+> **You** · “Are Atlas and Studio ready for the demo at 3?”
+
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/briefing.en.mobile.jpg">
+  <img src="assets/brand/tour/briefing.en.jpg" alt="Le Fat Chaton’s task table shows Studio’s homepage live, Pixel’s mobile checkout test pending and Plume’s launch email ready for review.">
+</picture>
+
+Choose **Still to do** to hide finished work. Tap **Show me the launch email** to ask Le Fat Chaton for Plume’s draft.
 
 - **Organize each project.** Give Atlas and Studio their own boards. Filter by tag, open the project channel or turn a sketch of the checkout flow into a Mermaid diagram.
 - **Delegate a sequence of tasks.** Assign the test to Pixel and make the launch card depend on it. Run the ready cards together and review each agent’s report on its card.
@@ -81,9 +88,16 @@ Spend a Friday with **Le Fat Chaton**, Fauve’s mascot. You have two projects t
   <img src="assets/brand/tour/weekend.en.jpg" alt="Le Fat Chaton with a trail map. The lakeside ride is 42 km with little climbing. The mountain pass is 68 km with steep climbs.">
 </picture>
 
-> **You** · “Compare these two rides. I want to go by train and leave time for a swim.”
->
-> **Le Fat Chaton** · “I vote for the lakes. The 42 km trail starts at the station and passes the pier. Skip the extra 26 km and two climbs on the mountain route and we’ve got time for a swim. And a nap.”
+> **You** · “I’m taking the train. Which ride leaves time for a swim? Show me the stops on a map.”
+
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/map.en.mobile.jpg">
+  <img src="assets/brand/tour/map.en.jpg" alt="Le Fat Chaton recommends the 42 km lakeside ride. The map marks the station, picnic spot and swimming pier. The open pin shows 4 km left to ride back to the train.">
+</picture>
+
+Switch between **Lakeside** and **Pass** to compare stops. Tap a pin for details or expand the list below the map. The blue pin marks the swimming pier, just 4 km from the station.
+
+_Sample rides and stops. Map © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)._
 
 - **Research a trip.** Send route pages to Tab Pilot from the [Chrome or Firefox sidebar](apps/browser-extension/README.md). Ask it to compare distances, terrain and rail access, with links back to the sources.
 - **Pick up where you left off.** Save the comparison and start a thread from that message to investigate bike reservations. Keep the original route shortlist intact.
@@ -106,9 +120,14 @@ Copy the [Bike trips template](docs/examples/bike-trips.plugin.json). Open **Plu
   <img src="assets/brand/tour/calendar.en.jpg" alt="Le Fat Chaton plans Friday afternoon with an Atlas demo at 3, a wrap-up and reminder at 4:30, and a train at 5:30.">
 </picture>
 
-> **You** · “My train leaves at 5:30. What do I need to finish before I leave?”
->
-> **Le Fat Chaton** · “The demo ends at 4. You’ve got half an hour for follow-ups. At 4:30, I’ll pull together Monday’s priorities and remind you to head to the station.”
+> **You** · “My train leaves at 5:30. How much time do I have after the demo?”
+
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/departure.en.mobile.jpg">
+  <img src="assets/brand/tour/departure.en.jpg" alt="The demo ends at 4 pm. Allowing 60 minutes to catch the train leaves 30 minutes for follow-ups. The button offers a reminder at 4:30 pm.">
+</picture>
+
+Need ten extra minutes to catch the train? Move the slider to **70 minutes** and the reminder button updates to **4:20 pm**. Choose whether to include Monday’s priorities, then tap the button to request the reminder.
 
 - **See the whole day.** Enable **Fauve Calendar** to put the demo and train side by side. Add local events or, on a Mac host, select work and personal calendars from Apple Calendar.
 - **Turn an event into a workflow.** On the train event, open **Reminder and actions**. Choose one hour before departure, send a notification and run a private agent’s wrap-up routine. You can also trigger a plugin action.
