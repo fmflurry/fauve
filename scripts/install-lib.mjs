@@ -13,6 +13,7 @@ export const pairingRequest = Object.freeze({ name: 'Phone', platform: 'ios' });
 const pairingCodePattern = /^[A-Z2-9]{8}$/;
 
 export const usage = `Usage: install.sh [options]
+       install.ps1 [options]
        pnpm wizard [options]
 
 Installs Fauve on this computer: the gateway alone, or the gateway and the desktop app.
@@ -26,14 +27,14 @@ With no option it asks. With --yes it asks nothing and takes the defaults.
   --dir <path>        Where Fauve is cloned (default: this checkout, or ~/fauve)
   --port <port>       The gateway port (default ${defaultPort}, env FAUVE_PORT)
   --phone-url <url>   The gateway address your phone opens (default: found from tailscale serve)
-  --no-service        Do not set up the background service
+  --no-service        Install without starting the gateway
   --no-pair           Skip the phone pairing step
   --dry-run           Print what would be done, change nothing
   --help, -h          Show this help
 
 From your Fauve checkout
-  sh scripts/install.sh
-  sh scripts/install.sh --gateway-only --yes`;
+  node scripts/install.mjs
+  node scripts/install.mjs --gateway-only --yes`;
 
 const valueFlags = new Set(['--dir', '--port', '--phone-url']);
 
@@ -176,7 +177,7 @@ export function atLeast(found, minimum) {
 }
 
 // The gateway also builds the Angular web client.
-function supportsBuildNode(version) {
+export function supportsBuildNode(version) {
   const major = parseVersion(version)?.[0];
   return (
     (major === 22 && atLeast(version, '22.22.3')) ||
@@ -185,20 +186,24 @@ function supportsBuildNode(version) {
   );
 }
 
-export function checkPrerequisites({ platform, mode, versions }) {
+export function checkPrerequisites({ platform, mode, versions, checkout = true }) {
   const results = [];
   const macHint = (brew) => (platform === 'darwin' ? ` (or: brew install ${brew})` : '');
   results.push(
-    versions.git === null
-      ? {
-          name: 'git',
-          ok: false,
-          fix:
-            platform === 'darwin'
-              ? 'Install git: xcode-select --install'
-              : 'Install git with your package manager, e.g. sudo apt install git',
-        }
-      : { name: 'git', ok: true, found: parseVersion(versions.git)?.join('.') ?? versions.git },
+    versions.git === null && !checkout
+      ? { name: 'git', ok: true, skipped: true, found: 'source archive, no Git updates' }
+      : versions.git === null
+        ? {
+            name: 'git',
+            ok: false,
+            fix:
+              platform === 'darwin'
+                ? 'Install git: xcode-select --install'
+                : platform === 'win32'
+                  ? 'Install Git for Windows from https://git-scm.com/download/win'
+                  : 'Install git with your package manager, e.g. sudo apt install git',
+          }
+        : { name: 'git', ok: true, found: parseVersion(versions.git)?.join('.') ?? versions.git },
   );
   results.push(
     versions.node === null
@@ -219,7 +224,7 @@ export function checkPrerequisites({ platform, mode, versions }) {
   const pnpm = parseVersion(versions.pnpm);
   results.push(
     pnpm === null
-      ? { name: 'pnpm', ok: false, fix: 'Run: corepack enable  (it comes with Node.js)' }
+      ? { name: 'pnpm', ok: false, fix: 'Install npm or run: corepack enable' }
       : pnpm[0] === pnpmMajor
         ? { name: 'pnpm', ok: true, found: pnpm.join('.') }
         : {
