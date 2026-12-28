@@ -8,12 +8,14 @@
 .composer {
   position: relative;
   flex-direction: row;
+  --action-size: 1.95rem;
+  --field-padding: 0.45rem;
   align-items: center;
   /* One line, both sets of padding and the border. */
   min-height: calc(1.5em + 1.8rem + 2px);
   max-height: 50dvh;
   gap: 0.3rem;
-  margin: 0 1.5rem 1rem;
+  margin: 0 1.5rem var(--composer-bottom, 1rem);
   padding: 0.45rem;
   border: 1px solid var(--stone-edge);
   border-radius: 1.45rem 1.25rem 1.4rem 1.3rem / 1.3rem 1.4rem 1.25rem 1.45rem;
@@ -36,10 +38,13 @@
 }
 
 .editor {
+  position: relative;
   flex: 1;
   min-width: 0;
   align-self: stretch;
-  padding: 0.45rem 0.35rem;
+  padding: var(--field-padding) 0.35rem;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 26%, transparent) transparent;
   overflow-y: auto;
   outline: none;
   line-height: 1.5;
@@ -57,27 +62,59 @@
   caret-color: transparent;
 }
 
-.vim-mode {
-  align-self: center;
-  padding: 0.15rem 0.4rem;
-  border-radius: 0.5rem 0.42rem 0.48rem 0.44rem;
-  color: var(--muted);
-  font:
-    600 0.7rem/1.2 ui-monospace,
-    monospace;
+.composer:has(.vim-mode) {
+  margin-bottom: calc(var(--composer-bottom, 1rem) + 1rem);
 }
 
-.vim-mode:hover {
+.vim-mode {
+  position: absolute;
+  top: calc(100% - 0.4rem);
+  left: calc(var(--action-size) + 0.75rem);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.55rem;
+  height: 1.5rem;
+  border-radius: 2rem;
+  background: var(--bg-raised);
+  box-shadow: var(--bevel);
+  color: var(--muted);
+  font:
+    600 0.65rem/1 ui-monospace,
+    monospace;
+  letter-spacing: 0.06em;
+}
+
+.vim-mode::before {
+  content: '';
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 50%;
+  background: var(--stone-light);
+  box-shadow: 0 0 0.4rem color-mix(in srgb, var(--stone-light) 55%, transparent);
+}
+
+.vim-mode:hover,
+.vim-mode:focus-visible {
   color: var(--text);
+  border-color: var(--stone-light);
 }
 
 .vim-mode.normal {
-  border-color: var(--accent);
-  color: var(--accent);
+  background: var(--stone-ember);
+  color: var(--on-accent);
 }
 
+.vim-mode.normal::before {
+  background: currentColor;
+  box-shadow: none;
+}
+
+/* A generated block adds a line above WebKit's empty contenteditable caret. */
 .editor[data-empty]::before {
-  display: block;
+  position: absolute;
+  top: var(--field-padding);
+  inset-inline: 0.35rem;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -91,8 +128,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 2.1rem;
-  height: 2.1rem;
+  width: var(--action-size);
+  height: var(--action-size);
   padding: 0;
   border-radius: var(--round);
   transition:

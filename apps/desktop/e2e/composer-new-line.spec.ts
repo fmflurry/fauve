@@ -264,3 +264,42 @@ test('one Shift+Enter in a channel shows the new line at once', async ({ page, r
   await field.pressSequentially('second');
   expect(await sentText(page, () => field.press('Enter'))).toBe('first\nsecond');
 });
+
+test('Vim stays below the writing area and actions stay centered as the draft grows', async ({
+  page,
+}) => {
+  const field = await openGolem(page, { 'fauve.vimKeys': 'true' });
+  const composer = page.locator('fauve-chat-composer form');
+  const mode = composer.getByRole('button', { name: /Vim .* mode/ });
+  await expect(mode).toHaveText('INSERT');
+  const checkLayout = async () => {
+    // Read one frame, including while the conversation is sliding into place.
+    const bounds = await field.evaluate((editor) => {
+      const form = editor.closest('form')!;
+      const { top, bottom, height, width } = editor.getBoundingClientRect();
+      const badgeTop = form.querySelector('.vim-mode')!.getBoundingClientRect().top;
+      const actions = form.querySelectorAll('.photo-button, .call, .send, .stop');
+      const offsets = Array.from(actions, (action) => {
+        const rect = action.getBoundingClientRect();
+        return Math.abs(rect.top + rect.height / 2 - (top + height / 2));
+      });
+      return { bottom, height, width, badgeTop, offsets };
+    });
+    expect(bounds.badgeTop).toBeGreaterThanOrEqual(bounds.bottom - 1);
+    expect(bounds.offsets.length).toBeGreaterThanOrEqual(2);
+    for (const offset of bounds.offsets) expect(offset).toBeLessThan(1);
+    return bounds;
+  };
+  const blank = await checkLayout();
+  await field.pressSequentially('A draft');
+  expect((await checkLayout()).height).toBe(blank.height);
+  for (let i = 0; i < 6; i++) await field.press('Shift+Enter');
+  const expanded = await checkLayout();
+  expect(expanded.height).toBeGreaterThan(blank.height + 100);
+  await mode.click();
+  await expect(mode).toHaveText('NORMAL');
+  await expect(field).toBeFocused();
+  expect((await checkLayout()).width).toBe(blank.width);
+  await composer.getByRole('button', { name: 'Resize message field' }).press('ArrowUp');
+  await expect.poll(async () => (await checkLayout()).height).toBeGreaterThan(expanded.height);
+});

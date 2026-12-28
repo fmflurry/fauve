@@ -70,9 +70,50 @@ input.field {
   left: 0;
   right: 0;
   margin: 0;
-  max-height: min(18rem, 50vh);
+  max-height: min(18rem, 50vh, calc(var(--room, 100vh) - 0.8rem));
+  overscroll-behavior: contain;
   overflow-y: auto;
   list-style: none;
+}
+
+.list.above {
+  top: auto;
+  bottom: calc(100% + 0.3rem);
+}
+
+.fitted .field {
+  min-height: 2.6rem;
+  font-size: 0.94rem;
+  font-weight: 550;
+  border-radius: var(--pebble);
+  background: var(--stone-fill);
+  border-color: var(--stone-edge);
+  box-shadow: var(--bevel);
+}
+.fitted .field:is(:hover, :focus-visible, [aria-expanded='true']) {
+  background: var(--stone-lit);
+  border-color: color-mix(in srgb, var(--stone-light) 60%, transparent);
+}
+.fitted .caret {
+  width: 1.05rem;
+  height: 1.05rem;
+  right: 0.75rem;
+}
+.fitted [aria-expanded='true'] + .caret {
+  transform: translateY(-50%) rotate(180deg);
+  stroke: var(--light);
+}
+.fitted [role='option'][aria-selected='true'] {
+  color: var(--stone-light);
+}
+.fitted .label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  .fitted :is(.field, [role='option']) {
+    min-height: 44px;
+  }
 }
 
 [role='option'] {

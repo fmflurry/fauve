@@ -154,6 +154,7 @@ describe('ServerSettingsSection', () => {
   let facade: FakeFacade;
   let images: FakeImages;
   const activeId = signal('a');
+  const gatewayUrl = signal('x');
   let attached: HTMLElement[] = [];
   const attach = (host: HTMLElement): HTMLElement => {
     document.body.append(host);
@@ -166,6 +167,7 @@ describe('ServerSettingsSection', () => {
   });
 
   beforeEach(() => {
+    gatewayUrl.set('x');
     facade = new FakeFacade();
     images = new FakeImages();
     TestBed.configureTestingModule({
@@ -208,7 +210,7 @@ describe('ServerSettingsSection', () => {
             activeId,
             prepare: async () => undefined,
             current: () => '',
-            url: signal('x'),
+            url: gatewayUrl,
             token: () => '',
             connections: signal([{ id: 'a', name: 'Mac mini', url: 'x' }]),
           },
@@ -636,6 +638,38 @@ describe('ServerSettingsSection', () => {
     await fixture.whenStable();
     expect(host.querySelector('[data-agent="opencode"] .result')).not.toBeNull();
     expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it('suggests the connected HTTPS server for pairing and keeps edits until the server changes', () => {
+    gatewayUrl.set('https://one.example.com:4938/');
+    const fixture = TestBed.createComponent(ServerSettingsSection);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const field = host.querySelector<HTMLInputElement>('fauve-phone-setup input[type=url]')!;
+    const scan = host.querySelector<HTMLButtonElement>('fauve-phone-setup .primary')!;
+    expect(field.value).toBe('https://one.example.com:4938');
+    expect(scan.disabled).toBe(false);
+    expect(facade.pairing()).toBeNull();
+
+    field.value = 'https://other.example.com';
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(field.value).toBe('https://other.example.com');
+    expect(gatewayUrl()).toBe('https://one.example.com:4938/');
+
+    gatewayUrl.set('https://two.example.com');
+    fixture.detectChanges();
+    expect(field.value).toBe('https://two.example.com');
+    for (const url of [
+      'http://127.0.0.1:4937',
+      'https://localhost',
+      'https://two.example.com/#code',
+    ]) {
+      gatewayUrl.set(url);
+      fixture.detectChanges();
+      expect(field.value).toBe('');
+      expect(scan.disabled).toBe(true);
+    }
   });
 
   it('makes a one-time pairing code for a phone', () => {
