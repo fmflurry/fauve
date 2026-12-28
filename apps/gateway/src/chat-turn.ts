@@ -601,7 +601,8 @@ async function* answerRetry(
     return;
   }
   yield { type: 'chat.ack', requestId: input.requestId, userMessage: user };
-  if (!isPlainChat(user.content) && !liveRequests.has(key)) {
+  const plain = isPlainChat(user.content, user.botId);
+  if (!plain && !liveRequests.has(key)) {
     const open = deps.store.getChatRequest(input.botId, input.requestId);
     if (open !== null && !open.finished && open.replyId === null) {
       deps.store.finishChatRequest(input.botId, input.requestId, null);
@@ -613,11 +614,7 @@ async function* answerRetry(
       return;
     }
   }
-  if (
-    isPlainChat(user.content) &&
-    !liveRequests.has(key) &&
-    claimTurn(deps, input.botId, input.requestId)
-  ) {
+  if (plain && !liveRequests.has(key) && claimTurn(deps, input.botId, input.requestId)) {
     yield* chatEvents(deps, input, user);
     return;
   }
@@ -647,7 +644,10 @@ function claimTurn(deps: ChatTurnDeps, botId: string, requestId: string): boolea
   return true;
 }
 
-export function isPlainChat(content: string): boolean {
+const medicHealthCommand = '/health';
+
+export function isPlainChat(content: string, botId?: string): boolean {
+  if (botId === doctorGolemId && content.trim() === medicHealthCommand) return false;
   return parseInLocal(content) === null && parseDoCommand(content).kind === 'plain';
 }
 
@@ -697,7 +697,7 @@ export async function resumeUnfinishedTurns(
     const newest = deps.store
       .listMessages(request.botId)
       ?.findLast((message) => message.role === 'user' && message.origin !== 'routine');
-    if (user === null || !isPlainChat(user.content)) {
+    if (user === null || !isPlainChat(user.content, user.botId)) {
       liveRequests.delete(key);
       deps.store.finishChatRequest(request.botId, request.requestId, null);
       return 0;
@@ -982,7 +982,7 @@ async function* runTurn(
   const privateMedic =
     bot.id === doctorGolemId && ownerTurn(input) && !deps.store.golemShared(bot.id);
   const localReport =
-    privateMedic && input.content.trim() === '/health' ? deps.medicReport : undefined;
+    privateMedic && input.content.trim() === medicHealthCommand ? deps.medicReport : undefined;
   const budget = localReport
     ? null
     : deps.store.autonomy.budgetError(bot.id, deps.now?.() ?? new Date(), input.usage?.routineId);
