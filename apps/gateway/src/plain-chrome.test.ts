@@ -3,7 +3,6 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { chromium } from 'patchright';
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import {
@@ -65,10 +64,7 @@ describe('the plain Chrome of a sign-in', () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'fauve-plain-chrome-'));
     const site = await cookieSite();
     try {
-      // Reopen the test profile with the same browser build, independent of
-      // the Chrome version preinstalled on a hosted runner.
       const plain = await launchPlainChrome(dir, `${site.url}login`, {
-        executables: [chromium.executablePath()],
         allowPrivate: true,
         // Chromium does not start as root, as in a container, while its sandbox is on.
         extraArgs: ['--headless=new', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])],
@@ -82,7 +78,7 @@ describe('the plain Chrome of a sign-in', () => {
         await plain.close();
       }
 
-      const driven = await launchChromiumPage(dir, { allowPrivate: true, channels: ['chromium'] });
+      const driven = await launchChromiumPage(dir, { allowPrivate: true });
       try {
         await driven.goto(`${site.url}whoami`);
         expect(await driven.text()).toContain('session=signed-in');
