@@ -790,6 +790,41 @@
                           )
                     }}</span>
                   </div>
+                  @if (quickFor() !== message.id) {
+                    <button class="quick-ask" type="button" (click)="openQuickAsk(message.id)">
+                      <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="M12 3 10 10 3 12l7 2 2 7 2-7 7-2-7-2z" />
+                      </svg>
+                      {{ tr('Quick Ask') }}
+                    </button>
+                  }
+                }
+                @if (quickFor() === message.id) {
+                  <form
+                    class="quick-question"
+                    (submit)="askNow($event, message, quickField.value)"
+                    (keydown.escape)="quickFor.set(null); $event.stopPropagation()"
+                  >
+                    <input
+                      #quickField
+                      type="text"
+                      required
+                      [maxLength]="quickLength"
+                      autocomplete="off"
+                      [attr.aria-label]="tr('Quick Ask')"
+                      [placeholder]="tr('Ask without changing the queue…')"
+                    />
+                    <button type="submit">{{ tr('Ask') }}</button>
+                    <button
+                      type="button"
+                      [attr.aria-label]="tr('Cancel')"
+                      (click)="quickFor.set(null)"
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="m6 6 12 12M18 6 6 18" />
+                      </svg>
+                    </button>
+                  </form>
                 }
                 @if (!folded && preferences.showTimes() && !isDraft(message)) {
                   <time class="message-time" [attr.datetime]="message.createdAt">{{
