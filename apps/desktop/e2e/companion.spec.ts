@@ -107,6 +107,7 @@ test('the forge fits the built-in selectors between the tabs and actions', async
     [2560, 1385],
     [960, 720],
     [800, 600],
+    [701, 720],
     [390, 844],
     [375, 667],
   ] as const) {

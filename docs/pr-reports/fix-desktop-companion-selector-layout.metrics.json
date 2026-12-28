@@ -5,8 +5,8 @@
     "pr": 5
   },
   "prs": [5],
-  "wall_ms": 1271000,
-  "active_ms": 428000,
+  "wall_ms": 2321000,
+  "active_ms": 637000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": null,
@@ -27,9 +27,9 @@
   "fix_rounds": 1,
   "tokens": null,
   "tokens_known": 0,
-  "events": 19,
+  "events": 23,
   "first_ts": "2026-12-28T15:41:24Z",
-  "last_ts": "2026-12-28T16:02:35Z",
+  "last_ts": "2026-12-28T16:20:05Z",
   "partial": true,
   "coverage": {
     "collected": false,

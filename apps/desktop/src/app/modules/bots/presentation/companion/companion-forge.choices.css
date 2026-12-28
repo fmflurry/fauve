@@ -36,7 +36,7 @@
 
 .shapes {
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  --preview-size: clamp(2.5rem, 10svh - 1.25rem, 5.25rem);
+  --preview-size: clamp(2.5rem, 10svh - 1.25rem, min(8vw, 5.25rem));
 }
 
 .shapes button {

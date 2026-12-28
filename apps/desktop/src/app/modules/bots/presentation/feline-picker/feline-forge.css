@@ -3,7 +3,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 :host(.forge) .cats img {
-  width: clamp(2rem, 14svh - 3.25rem, 6.25rem);
+  width: min(100%, clamp(2rem, 13svh - 3rem, 6.25rem));
   height: auto;
   aspect-ratio: 1;
 }
