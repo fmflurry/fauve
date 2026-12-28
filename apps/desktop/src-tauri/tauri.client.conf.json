@@ -1,0 +1,8 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Fauve Client",
+  "identifier": "app.fauve.client",
+  "build": {
+    "features": ["client-only"]
+  }
+}

@@ -59,7 +59,24 @@ Invoke-RestMethod https://raw.githubusercontent.com/fmflurry/fauve/master/script
 curl -fsSL https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/install.sh | sh
 ```
 
-Press **Enter** for **Gateway only** to use [Fauve in a browser](http://127.0.0.1:4937). Choose **Gateway + desktop app** to build the native app too. On macOS and Linux with a systemd user session, the gateway starts at login. On Windows and Linux without a systemd user session, the wizard starts the gateway in your terminal. Keep it open and press **Ctrl+C** to stop Fauve.
+On a desktop the installer opens Fauve’s setup screen in your browser. Keep the terminal open during installation. A temporary page on this computer lets you choose a role. It closes its local listener when installation finishes. Use `--cli` for terminal prompts, which are also the default on headless systems.
+
+- **Client only** builds the desktop app without building, starting or configuring a local gateway. It installs Fauve Client in `~/Applications` on macOS, in the Start menu on Windows, or in your applications menu and `~/.local/bin` on Linux. On the host, open **Settings → This server → Pair a device → Pair a computer**. Paste the pairing link into the new client, or enter the gateway’s HTTPS address and one-time code.
+- **Gateway only** hosts your golems and [the web app](http://127.0.0.1:4937). **Gateway + client** also builds the desktop app. On macOS and Linux with a systemd user session, the gateway starts at login. On Windows and Linux without a systemd user session, the installer starts the gateway in your terminal. Keep it open and press **Ctrl+C** to stop Fauve.
+
+To skip role selection and go straight to the **client only** build, use one of these commands. They use a separate checkout so an older `~/fauve` can stay in place. Both require the [desktop build tools](#requirements).
+
+**Windows · PowerShell**
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/install.ps1))) --dir "$HOME\fauve-client" --client-only
+```
+
+**macOS or Linux · Terminal**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/install.sh | sh -s -- --dir "$HOME/fauve-client" --client-only
+```
 
 The installer clones the public repository into `~/fauve` (`$HOME\fauve` on Windows). Without Git, it downloads and extracts the source automatically. Git-based updates require a clone. Keep the folder in place. Running the command again reuses it without pulling changes or overwriting local edits. Set `FAUVE_DIR` to choose another folder or `FAUVE_REPO_URL` to clone a different repository with Git.
 
@@ -67,9 +84,9 @@ From an existing checkout, run `sh scripts/install.sh` or `.\scripts\install.ps1
 
 ### Service and pairing details
 
-The wizard runs `pnpm install` and `pnpm build` (and `pnpm --filter @fauve/desktop tauri build` with `--with-client`), then writes the launchd agent `~/Library/LaunchAgents/com.fauve.gateway.plist` (logs in `~/Library/Logs/Fauve/gateway.log`) or the systemd user unit `~/.config/systemd/user/fauve-gateway.service`. The service runs `node --experimental-sqlite dist/index.js` in `apps/gateway` on `127.0.0.1:4937` (`--port`), with your `PATH` and no token. Restart it with `launchctl kickstart -k gui/$(id -u)/com.fauve.gateway` or `systemctl --user restart fauve-gateway.service`; after a `git pull`, run the wizard again. On Linux, `loginctl enable-linger` keeps it running after you log out. For an agent: `--gateway-only` or `--with-client`, `--yes`, and `--dry-run` to print the plan first.
+For a gateway installation the wizard runs `pnpm install` and `pnpm build` (and `pnpm --filter @fauve/desktop tauri build` with `--with-client`), then writes the launchd agent `~/Library/LaunchAgents/com.fauve.gateway.plist` (logs in `~/Library/Logs/Fauve/gateway.log`) or the systemd user unit `~/.config/systemd/user/fauve-gateway.service`. The service runs `node --experimental-sqlite dist/index.js` in `apps/gateway` on `127.0.0.1:4937` (`--port`), with your `PATH` and no token. Restart it with `launchctl kickstart -k gui/$(id -u)/com.fauve.gateway` or `systemctl --user restart fauve-gateway.service`; after a `git pull`, run the wizard again. On Linux, `loginctl enable-linger` keeps it running after you log out. For unattended installation use `--gateway-only`, `--with-client` or `--client-only` with `--yes`. Add `--dry-run` to print the plan first. Unattended installs leave the desktop app closed.
 
-The pairing step reads the phone address from `--phone-url`, from `tailscale serve status`, or from `FAUVE_TLS_CERT` with `FAUVE_HOSTNAMES`, and asks the gateway for a code with the same `POST /v1/pairing` as Settings › This server › Pair a phone, on loopback. With `FAUVE_TRUST_LOOPBACK=false`, set `FAUVE_GATEWAY_TOKEN` in the shell that runs it.
+The terminal wizard’s phone pairing step reads the phone address from `--phone-url`, from `tailscale serve status`, or from `FAUVE_TLS_CERT` with `FAUVE_HOSTNAMES`, and asks the gateway for a code with the same `POST /v1/pairing` as Settings › This server › Pair a phone, on loopback. With `FAUVE_TRUST_LOOPBACK=false`, set `FAUVE_GATEWAY_TOKEN` in the shell that runs it.
 
 ### Manual installation for development
 
