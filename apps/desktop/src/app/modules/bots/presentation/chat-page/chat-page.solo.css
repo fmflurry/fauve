@@ -22,12 +22,13 @@
   display: none;
 }
 
-.solo.folded .transcript-frame {
-  display: none;
+/* Once folded, size the chat from the composer instead of the full-height grid row. */
+.shell.solo.folded {
+  display: block;
 }
 
-.solo.folded main {
-  justify-content: flex-end;
+.solo.folded .transcript-frame {
+  display: none;
 }
 
 /* At home the chat is only as tall as its composer. Leave room for the greeting and ideas. */

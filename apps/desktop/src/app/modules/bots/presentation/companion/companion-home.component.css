@@ -139,12 +139,6 @@
   display: none;
 }
 
-@media (max-height: 680px) {
-  .scene.delivered .ideas {
-    display: none;
-  }
-}
-
 :host(.phone) .recap {
   margin-inline: 0.8rem;
 }
@@ -206,7 +200,17 @@
 :host(.phone) .scene {
   gap: 0.7rem;
   padding-inline: 0;
-  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (max-height: 680px) {
+  .scene.delivered .ideas {
+    display: none;
+  }
+
+  /* Even the empty rows reserve gaps. Leave the audio controls their full height. */
+  :host(.phone) .scene.delivered {
+    row-gap: 0.35rem;
+  }
 }
 
 :host(.phone) .asks {
