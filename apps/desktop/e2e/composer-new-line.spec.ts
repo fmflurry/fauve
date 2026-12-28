@@ -264,3 +264,42 @@ test('one Shift+Enter in a channel shows the new line at once', async ({ page, r
   await field.pressSequentially('second');
   expect(await sentText(page, () => field.press('Enter'))).toBe('first\nsecond');
 });
+
+test('Vim stays below the writing area and actions stay centered as the draft grows', async ({
+  page,
+}) => {
+  const field = await openGolem(page, { 'fauve.vimKeys': 'true' });
+  const composer = page.locator('fauve-chat-composer form');
+  const mode = composer.getByRole('button', { name: /Vim .* mode/ });
+  await expect(mode).toHaveText('INSERT');
+  const checkLayout = async () => {
+    const bounds = await field.evaluate((editor) => {
+      const { top, bottom, height, width } = editor.getBoundingClientRect();
+      return { top, bottom, height, width };
+    });
+    const badgeTop = await mode.evaluate((button) => button.getBoundingClientRect().top);
+    expect(badgeTop).toBeGreaterThanOrEqual(bounds.bottom - 1);
+    const actions = composer.locator('.photo-button, .call, .send, .stop');
+    expect(await actions.count()).toBeGreaterThanOrEqual(2);
+    for (const action of await actions.all()) {
+      const center = await action.evaluate((button) => {
+        const rect = button.getBoundingClientRect();
+        return rect.top + rect.height / 2;
+      });
+      expect(Math.abs(center - bounds.top - bounds.height / 2)).toBeLessThan(1);
+    }
+    return bounds;
+  };
+  const blank = await checkLayout();
+  await field.pressSequentially('A draft');
+  expect((await checkLayout()).height).toBe(blank.height);
+  for (let i = 0; i < 6; i++) await field.press('Shift+Enter');
+  const expanded = await checkLayout();
+  expect(expanded.height).toBeGreaterThan(blank.height + 100);
+  await mode.click();
+  await expect(mode).toHaveText('NORMAL');
+  await expect(field).toBeFocused();
+  expect((await checkLayout()).width).toBe(blank.width);
+  await composer.getByRole('button', { name: 'Resize message field' }).press('ArrowUp');
+  expect((await checkLayout()).height).toBeGreaterThan(expanded.height);
+});
