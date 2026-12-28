@@ -638,19 +638,19 @@ describe('routing an orchestrating golem', () => {
     await until(() => !s.turns.has(botId));
   });
 
-  it('continues a clear recent follow-up without asking the model or interrupting work', async () => {
+  it('sends a clear correction into the current turn without waiting for the router', async () => {
     const s = await setup();
     const id = routed(await s.send('fix CI hold:ci'))?.sessionId;
     await until(() => s.model.holding('ci'));
     expect(routed(await s.send('Corrige ça !'))).toMatchObject({
       sessionId: id,
       by: 'rule',
-      mode: 'queued',
+      mode: 'steered',
     });
     expect(s.asked).toEqual([]);
-    expect(s.model.heard).toEqual([]);
+    expect(s.model.heard).toEqual(['Corrige ça !']);
     s.model.release('ci');
-    await until(() => s.model.turns.length === 2 && idle(s, 'fix CI hold:ci'));
+    await until(() => s.model.turns.length === 1 && idle(s, 'fix CI hold:ci'));
     expect(s.rows(id)).toContain('user: Corrige ça !');
   });
 
