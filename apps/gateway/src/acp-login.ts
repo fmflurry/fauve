@@ -119,7 +119,11 @@ type Running = {
   readonly loopback: LoopbackTarget | null;
 };
 
-export function acpLogins(options: AcpLoginOptions): AgentLogins {
+export type VibeAccount = { readonly signedIn: boolean | null; readonly budget?: unknown };
+
+export function acpLogins(options: AcpLoginOptions): AgentLogins & {
+  vibeAccount(): Promise<VibeAccount>;
+} {
   const running = new Map<string, Running>();
   const statuses = new LoginStatusCache();
   const checking = new Set<AcpRpc>();
@@ -301,40 +305,55 @@ export function acpLogins(options: AcpLoginOptions): AgentLogins {
       : outcome;
   };
 
-  const readStatus = async (agentId: string): Promise<boolean | null> => {
+  const probe = async (agentId: string, withBudget = false): Promise<VibeAccount> => {
     const found = locate(agentId);
+    let signedIn: boolean | null = null;
     if (found === null) {
-      return null;
+      return { signedIn };
     }
     const rpc = launch(found.entry, found.command);
     checking.add(rpc);
-    const timeout = new Promise<null>((resolve) => {
-      setTimeout(() => resolve(null), options.statusTimeoutMs ?? 15_000).unref();
+    const timeout = new Promise<VibeAccount>((resolve) => {
+      setTimeout(() => resolve({ signedIn }), options.statusTimeoutMs ?? 15_000).unref();
     });
     try {
       return await Promise.race([
         (async () => {
           await initialize(rpc, found.entry.acpLogin?.methodId ?? '');
           const reply = await rpc.request('_auth/status', {});
-          return isRecord(reply) && typeof reply['authenticated'] === 'boolean'
-            ? reply['authenticated']
-            : null;
+          signedIn =
+            isRecord(reply) && typeof reply['authenticated'] === 'boolean'
+              ? reply['authenticated']
+              : null;
+          if (!withBudget || !signedIn) return { signedIn };
+          // Vibe scopes account/read to a session. No prompt or tools are needed.
+          const session = await rpc.request('session/new', {
+            cwd: prepareGatewayFolder(options.root, '_models'),
+            mcpServers: [],
+          });
+          if (!isRecord(session) || typeof session['sessionId'] !== 'string') return { signedIn };
+          const account = await rpc.request('_account/read', { sessionId: session['sessionId'] });
+          return { signedIn, budget: isRecord(account) ? account['budget'] : undefined };
         })(),
         timeout,
       ]);
     } catch {
-      return null;
+      // Older Vibe releases can report authentication without supporting account/read.
+      return { signedIn };
     } finally {
       checking.delete(rpc);
       rpc.stop();
     }
   };
 
+  const readStatus = async (agentId: string) => (await probe(agentId)).signedIn;
+
   const status = (agentId: string, fresh = false): Promise<boolean | null> => {
     return statuses.get(agentId, fresh) ?? statuses.set(agentId, readStatus(agentId));
   };
 
   return {
+    vibeAccount: () => probe('vibe', true),
     supports: (agentId) => locate(agentId) !== null,
     start,
     finish: async (agentId, callbackUrl) => {
