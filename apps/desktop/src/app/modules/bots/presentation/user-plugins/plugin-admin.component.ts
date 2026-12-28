@@ -56,16 +56,16 @@ import { UserPluginsFacade } from '@/modules/bots/application/facades/user-plugi
       <button (click)="upgrading.set(true)">{{ tr('Edit fields and view') }}</button>
     }
     <section>
-      <h3>{{ tr('Golem access') }}</h3>
+      <h3>{{ tr('Agent access') }}</h3>
       <p>
         {{
-          tr('Choose which golems can read, add, edit and delete your records in private chats.')
+          tr('Choose which agents can read, add, edit and delete your records in private chats.')
         }}
       </p>
       @if (companion.golem(); as golem) {
         <label class="check"
           ><input type="checkbox" checked disabled />{{
-            tr('{0}, your golem, always has access', golem.name)
+            tr('{0}, your agent, always has access', golem.name)
           }}</label
         >
       }
@@ -79,10 +79,10 @@ import { UserPluginsFacade } from '@/modules/bots/application/facades/user-plugi
           />{{ bot.name }}</label
         >
       } @empty {
-        <p>{{ tr('No private golem available.') }}</p>
+        <p>{{ tr('No private agent available.') }}</p>
       }
       @if (p.enabled && (p.grants.length || companion.golem())) {
-        <p>{{ tr('Try it in a chat with an authorized golem using an MCP agent.') }}</p>
+        <p>{{ tr('Try it in a chat with an authorized agent that supports MCP.') }}</p>
         <strong>{{ tr('“What can I do with {0}?”', p.manifest.name) }}</strong>
       }
     </section>

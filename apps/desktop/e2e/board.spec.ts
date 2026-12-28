@@ -321,7 +321,7 @@ test("gives a new card the board's default golem, picked in Edit board", async (
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Create board', exact: true }).click();
   await page.getByRole('button', { name: 'Edit board', exact: true }).click();
-  const field = page.getByRole('combobox', { name: 'Default golem' });
+  const field = page.getByRole('combobox', { name: 'Default agent' });
   await field.click();
   await field.fill(golem);
   await page.getByRole('option', { name: golem }).click();
@@ -335,7 +335,7 @@ test("gives a new card the board's default golem, picked in Edit board", async (
   await newCard.getByRole('button', { name: 'Add card', exact: true }).click();
   await page.getByRole('button', { name: /Write the release notes/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Write the release notes' });
-  await expect(dialog.getByRole('combobox', { name: 'Golem' })).toHaveValue(golem);
+  await expect(dialog.getByRole('combobox', { name: 'Agent' })).toHaveValue(golem);
 });
 
 test('links a work item, edits the URL and clears it across reloads', async ({

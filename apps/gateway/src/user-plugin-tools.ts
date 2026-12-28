@@ -48,7 +48,7 @@ export const userTools = [
   ),
   tool(
     'plugin_catalog',
-    'List user plugins granted to this golem. Read a plugin before using it.',
+    'List user plugins granted to this agent. Read a plugin before using it.',
     {},
   ),
   tool(

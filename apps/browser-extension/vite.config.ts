@@ -13,7 +13,7 @@ export type BuildTarget = 'chrome' | 'firefox';
 export const manifest = {
   manifest_version: 3,
   name: 'Fauve',
-  description: 'Chat with a golem beside any page, and send it the page you are reading.',
+  description: 'Chat with an agent beside any page, and send it the page you are reading.',
   version,
   minimum_chrome_version: '116',
   action: { default_title: 'Open Fauve' },

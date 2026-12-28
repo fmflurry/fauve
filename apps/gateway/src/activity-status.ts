@@ -98,7 +98,7 @@ const toolPhrases: ReadonlyMap<string, string> = new Map(
     subagent: 'Handing off a task',
     skill: 'Loading a skill',
     question: 'Preparing a question',
-    askbot: 'Talking with another golem',
+    askbot: 'Talking with another agent',
     think: reasoningStatus,
   }),
 );
@@ -306,7 +306,7 @@ const frenchPhrases: ReadonlyMap<string, string> = new Map(
     'Loading a skill': "Chargement d'une compétence",
     'Preparing a question': "Préparation d'une question",
     'Switching mode': 'Changement de mode',
-    'Talking with another golem': 'Échange avec un autre golem',
+    'Talking with another agent': 'Échange avec un autre agent',
     'Running the tests': 'Lancement des tests',
     'Building the project': 'Compilation du projet',
     'Installing dependencies': 'Installation des dépendances',

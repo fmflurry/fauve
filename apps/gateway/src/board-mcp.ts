@@ -72,7 +72,7 @@ const creationTools = [
               golem: {
                 type: 'string',
                 description:
-                  "The name or id of the golem that should run it; left out, unknown or shared with a member, the board's default golem takes it",
+                  "The name or id of the agent that should run it; left out, unknown or shared with a member, the board's default agent takes it",
               },
             },
             required: ['title'],
@@ -123,7 +123,7 @@ function golemIdOf(store: BotStore, name: unknown): { golemId?: string; unused?:
   const bots = store.listBots();
   const found = bots.find((bot) => bot.id === name.trim() || bot.name.toLowerCase() === wanted);
   if (found === undefined) {
-    return { unused: `no golem is named "${name.trim()}"` };
+    return { unused: `no agent is named "${name.trim()}"` };
   }
   if (store.golemShared(found.id)) {
     return { unused: `${found.name} is shared with a member` };
@@ -228,7 +228,7 @@ function addCards(
       added.push(created);
       if (unused !== undefined) {
         fallbacks.push(
-          `"${card.title}": ${unused}, so it went to the board's default golem, if any`,
+          `"${card.title}": ${unused}, so it went to the board's default agent, if any`,
         );
       }
     } else if (typeof created === 'string') {

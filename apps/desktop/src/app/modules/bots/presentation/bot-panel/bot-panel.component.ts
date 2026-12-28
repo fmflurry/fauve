@@ -135,7 +135,7 @@ const fallbackOptions: readonly {
       return translate('As the server says');
     },
     get summary() {
-      return translate('Follows the list in Settings › Server; a shared golem stops');
+      return translate('Follows the list in Settings › Server; a shared agent stops');
     },
   },
   {
@@ -144,7 +144,7 @@ const fallbackOptions: readonly {
       return translate('Its own list');
     },
     get summary() {
-      return translate('The agents, models, and efforts below answer in order');
+      return translate('Try the providers, models and effort levels below in order');
     },
   },
   {
@@ -153,7 +153,7 @@ const fallbackOptions: readonly {
       return translate('Stop');
     },
     get summary() {
-      return translate('The message fails with its agent');
+      return translate('The message fails if the provider fails');
     },
   },
 ];
@@ -228,7 +228,7 @@ function fallbackChoice(bot: Bot): FallbackChoice {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'region',
-    'aria-label': 'Golem panel',
+    '[attr.aria-label]': "tr('Agent panel')",
     '(scroll)': 'closeChoices()',
     '(window:resize)': 'closeChoices()',
   },

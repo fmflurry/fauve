@@ -72,7 +72,7 @@ export async function targetTab(tabId: string | undefined, origin: string | null
     throw new CommandError('not-found', `Tab ${tabId} is closed.`);
   }
   if (!isWebUrl(tab.url)) {
-    throw new CommandError('failed', 'Golems can use only web pages (http and https).');
+    throw new CommandError('failed', 'Agents can use only web pages (http and https).');
   }
   if (webOrigin(tab.url) !== origin) {
     throw new CommandError('denied', tabChangedError);

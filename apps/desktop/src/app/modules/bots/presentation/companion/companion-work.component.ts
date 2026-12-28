@@ -79,7 +79,7 @@ export class CompanionWork {
     if (jobs.some((job) => job.id === chosen.card)) return chosen.card;
     return jobs.find((job) => job.botId === chosen.botId)?.id ?? chosen.botId;
   });
-  protected readonly name = computed(() => this.companion.golem()?.name ?? translate('your golem'));
+  protected readonly name = computed(() => this.companion.golem()?.name ?? translate('your agent'));
   protected readonly lately = computed<readonly Bot[]>(() => {
     const lately = this.work.lately();
     const golem = this.golem();
@@ -143,7 +143,7 @@ export class CompanionWork {
   }
 
   protected nameOf(botId: string): string {
-    return this.bots.bots().find((bot) => bot.id === botId)?.name ?? 'A golem';
+    return this.bots.bots().find((bot) => bot.id === botId)?.name ?? translate('An agent');
   }
 
   protected askAbout(job: Job): string {

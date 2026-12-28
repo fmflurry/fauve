@@ -20,7 +20,7 @@ const ordinaryWording = new Set([
   'Already configured · Review in Marketplace',
   'Done, I am signed in',
   'Installing adds a shared server. Review its access and finish signing in under Manage.',
-  'Open a golem’s Routines tab and choose a schedule. Review its runs and follow background work from the running badge.',
+  'Open an agent’s Routines tab and choose a schedule. Review its runs and follow background work from the running badge.',
   'Review each action in chat. Settings lets you adjust approvals, pair a phone and check token usage.',
   'Review potential savings',
   'Review routine',
@@ -137,6 +137,17 @@ describe('interface languages', () => {
         'Authorization',
         'Bearer …',
       ]);
+  });
+
+  it('uses the current terminology in English and every translation', () => {
+    const obsolete = /g[oó]lem/i;
+    expect(Object.keys(fr).filter((key) => obsolete.test(key))).toEqual([]);
+    for (const [language, catalog] of Object.entries(catalogs)) {
+      expect(
+        Object.values(catalog).filter((text) => obsolete.test(text)),
+        language,
+      ).toEqual([]);
+    }
   });
 
   it('exempts only existing messages from the board status rule', () => {

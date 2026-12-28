@@ -33,7 +33,7 @@ test('a shared secret takes a golem input in place, and keeps its sites when rep
   const card = page.locator('[data-secret="TEAM_SITE_PASSWORD"]');
   const row = card.locator('[data-secret-toggle]');
   await expect(card.locator('[data-secret-summary]')).toHaveText(
-    'All golems · app.taskboard.example',
+    'All agents · app.taskboard.example',
   );
   await expect(row).toHaveAttribute('aria-expanded', 'false');
   await row.click();

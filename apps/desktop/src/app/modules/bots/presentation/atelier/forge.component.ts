@@ -100,7 +100,7 @@ export class Forge {
           this.partial.set(!!created);
           this.error.set(
             created
-              ? translate('Golem created. Check its appearance, agent and tools in Settings. ') +
+              ? translate('Agent created. Check its appearance, provider and tools in Settings. ') +
                   error
               : error,
           );

@@ -1,7 +1,7 @@
 @if (managing()) {
   <fauve-context-detail [kind]="'mcp'" [botId]="null" (back)="managing.set(false)" />
 } @else {
-  <p>{{ tr('Choose a golem, install a plugin or connect a service to this server.') }}</p>
+  <p>{{ tr('Choose an agent, install a plugin or connect a service to this server.') }}</p>
   <div class="tools">
     <input
       #search
@@ -17,16 +17,16 @@
       [value]="category()"
       (change)="category.set(filter.value)"
     >
-      @for (key of ['All', 'Golems', 'Plugins', 'Connectors', 'MCP servers']; track key) {
-        <option>{{ key }}</option>
+      @for (key of ['All', 'Agents', 'Plugins', 'Connectors', 'MCP servers']; track key) {
+        <option [value]="key">{{ key === 'Agents' ? tr('Agents') : key }}</option>
       }
     </select>
   </div>
   @if (message()) {
     <p role="status">{{ message() }}</p>
   }
-  @if (show('Golems')) {
-    <h3>Golems</h3>
+  @if (show('Agents')) {
+    <h3>{{ tr('Agents') }}</h3>
     <div class="cards">
       @for (t of templates(); track t.id) {
         <article>
@@ -74,7 +74,7 @@
               <div class="tools">
                 <button type="button" (click)="editing.set(null)">{{ tr('Cancel') }}</button
                 ><button [disabled]="busy() || (t.id === 'tabs' && installed().has('tabs'))">
-                  {{ tr('Create golem') }}
+                  {{ tr('Create agent') }}
                 </button>
               </div>
             </form>
@@ -90,7 +90,7 @@
       } @empty {
         <div>
           <fauve-vignette scene="search" />
-          <p>{{ tr('No matching golems.') }}</p>
+          <p>{{ tr('No matching agents.') }}</p>
         </div>
       }
     </div>
@@ -103,8 +103,8 @@
           )
         }}
       </p>
-      <select [attr.aria-label]="tr('Golem to share')" #selected (change)="share(selected.value)">
-        <option value="">{{ tr('Choose a golem') }}</option>
+      <select [attr.aria-label]="tr('Agent to share')" #selected (change)="share(selected.value)">
+        <option value="">{{ tr('Choose an agent') }}</option>
         @for (bot of bots.bots(); track bot.id) {
           <option [value]="bot.id">{{ bot.name }}</option>
         }

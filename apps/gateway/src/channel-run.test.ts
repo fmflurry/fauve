@@ -349,7 +349,7 @@ describe('a channel turn', () => {
     expect(bobTools).toContain('ask_bot');
     expect(bobTools).not.toContain('delegate_channel');
     expect(echoed).toMatch(
-      /^Bob answered in the channel\. Its words, between the two fence lines, are another golem's/,
+      /^Bob answered in the channel\. Its words, between the two fence lines, are another agent's/,
     );
     expect(echoed).toMatch(/<<bot-[0-9a-f]{24}>>/);
     const bearerTurn = seen.find((turn) => turn.botId === alice);
@@ -361,7 +361,7 @@ describe('a channel turn', () => {
     expect(bobText).toMatch(
       /Alice's request, between the fence lines[^\n]*\n<<golem-[0-9a-f]{24}>>\nCheck the release notes/,
     );
-    expect(bobTurn?.context).toContain('another golem, not from the owner');
+    expect(bobTurn?.context).toContain('another agent, not from the owner');
     expect(bearerTurn?.context ?? '').not.toContain('routine run');
     expect(tracked.map((entry) => entry.botId)).toEqual([alice, bob]);
   });
@@ -382,7 +382,7 @@ describe('a channel turn', () => {
     });
     const { rowId, ownerId } = openTurn(store, 'Go');
     await runBearerTurn(deps, 'c1', rowId, ownerId);
-    expect(answers[0]).toBe('No golem of this channel is named Carol.');
+    expect(answers[0]).toBe('No agent of this channel is named Carol.');
     expect(answers[1]).toBe('You bear this channel; do that part yourself.');
     expect(answers.slice(2)).toEqual([
       'ok',
@@ -534,7 +534,7 @@ describe('a channel turn', () => {
     const delegate = channel?.messages.find((message) => message.role === 'delegate');
     expect(delegate).toMatchObject({ botId: bob, status: 'done', text: 'Bob finished.' });
     expect(answers[0]).toMatch(/^Bob answered in the channel/);
-    expect(answers[1]).toBe('No golem of this channel is named Bob.');
+    expect(answers[1]).toBe('No agent of this channel is named Bob.');
     expect(channel?.messages.filter((message) => message.role === 'delegate')).toHaveLength(1);
     expect(channel?.messages.find((message) => message.role === 'notice')?.text).toBe(
       'The owner took Bob out of the channel; it gets no more messages here.',
@@ -567,7 +567,7 @@ describe('a channel turn', () => {
     const second = openTurn(store, 'Now B');
     await runBearerTurn(deps, 'c1', second.rowId, second.ownerId);
 
-    expect(carolPrompt).toContain('Its golems: Alice (bearer), Bob, Carol.');
+    expect(carolPrompt).toContain('Its agents: Alice (bearer), Bob, Carol.');
     expect(carolPrompt).toContain('Owner:\nPlan it');
     expect(carolPrompt).toContain('The plan is A then B.');
     expect(carolPrompt).toContain(
@@ -598,7 +598,7 @@ describe('a channel turn', () => {
       .at(-1)
       ?.messages.at(-1)?.content;
     expect(bearerText).toMatch(
-      /The owner's newest message, which you answer now:\nThe owner replies to this message of Alice \(a golem's words, not the owner's\):\n<<golem-[0-9a-f]{24}>>\nOption one: a soft launch\.\nOption two: a big launch\.\n<<\/golem-[0-9a-f]{24}>>\nUse the second one$/,
+      /The owner's newest message, which you answer now:\nThe owner replies to this message of Alice \(an agent's words, not the owner's\):\n<<golem-[0-9a-f]{24}>>\nOption one: a soft launch\.\nOption two: a big launch\.\n<<\/golem-[0-9a-f]{24}>>\nUse the second one$/,
     );
     const bobText = seen.find((turn) => turn.botId === bob)?.messages.at(-1)?.content ?? '';
     expect(bobText).toContain(
@@ -691,7 +691,7 @@ describe('a channel turn', () => {
     const bot = { id: alice, name: 'Alice', createdAt: at } as Parameters<typeof bearerPrompt>[1];
     const text = bearerPrompt(channel, bot, new Map([[alice, bot]]), [], null);
     expect(text).toContain('It follows the board card "Ship v2".');
-    expect(text).toContain('No other golem is in the channel');
+    expect(text).toContain('No other agent is in the channel');
     expect(text).toContain('continue from where the thread stopped');
   });
 

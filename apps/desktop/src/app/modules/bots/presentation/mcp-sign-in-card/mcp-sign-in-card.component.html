@@ -1,6 +1,6 @@
 <section class="sign-in" [attr.aria-label]="tr('Sign in to {0}', name())">
   <h2>{{ tr('Sign in to {0}', name()) }}</h2>
-  <p class="quiet">{{ tr('Its tools stay unavailable to the golem until you sign in.') }}</p>
+  <p class="quiet">{{ tr('Its tools stay unavailable to the agent until you sign in.') }}</p>
   @if (signingIn(); as start) {
     <p class="quiet" role="status">
       @if (start.mode === 'device') {

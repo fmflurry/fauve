@@ -202,7 +202,7 @@
               <span class="command">{{ tr('--no-ship') }}</span
               >{{
                 tr(
-                  '. The destination must be the root of a Git repository. Without Autonomous in Settings, golems still ask you to approve.'
+                  '. The destination must be the root of a Git repository. Without Autonomous in Settings, agents still ask you to approve.'
                 )
               }}
               @if (choice()?.ship) {
@@ -218,7 +218,7 @@
                 <label
                   >{{ tr('Assign new cards to') }}
                   <select [ngModel]="assignee()" (ngModelChange)="assignee.set($event)">
-                    <option value="">{{ tr('No default golem') }}</option>
+                    <option value="">{{ tr('No default agent') }}</option>
                     @for (golem of coders(); track golem.id) {
                       <option [value]="golem.id">{{ golem.name }}</option>
                     }

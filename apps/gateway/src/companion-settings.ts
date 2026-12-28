@@ -133,7 +133,7 @@ export function propose(
     if (!parsed.success || exists()) return null;
     return {
       summary:
-        'Install Marketplace golem ' +
+        'Install Marketplace agent ' +
         entry.name +
         ' (' +
         entry.id +

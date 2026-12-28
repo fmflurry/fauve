@@ -133,7 +133,7 @@ export function createAgendaStore(db: DatabaseSync, transaction: (run: () => voi
     if (previous && sending.has(previous.id)) return { error: 'Envoi en cours.' };
     if (previous?.guests?.length && op.type === 'remove')
       return {
-        error: 'Demande au golem d’annuler les invitations avant de supprimer cet événement.',
+        error: 'Demande à l’agent d’annuler les invitations avant de supprimer cet événement.',
       };
     const priorRule = previous && ruleFor(previous);
     const minutes = details.reminderMinutes;

@@ -33,7 +33,7 @@ describe('a request relayed between golems', () => {
   it('is acted on like an owner task for the part that fits the role, answered to the relayer', () => {
     for (const text of variants) {
       expect(text).toContain(
-        'unless it relays a request of the owner (it quotes them or says the owner asked): then do the part that fits your role as an owner task, and answer that golem with what you did.',
+        'unless it relays a request of the owner (it quotes them or says the owner asked): then do the part that fits your role as an owner task, and answer that agent with what you did.',
       );
     }
   });

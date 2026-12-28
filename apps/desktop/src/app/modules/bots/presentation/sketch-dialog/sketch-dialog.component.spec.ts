@@ -719,13 +719,13 @@ describe('SketchDialog', () => {
   it('sends a saved page to a golem, and asks for action cards only on a board', () => {
     const { fixture, host, emitted } = render(null);
     draw(fixture);
-    button(host, 'Send to a golem').click();
+    button(host, 'Send to an agent').click();
     fixture.detectChanges();
 
     const cards = [...host.querySelectorAll<HTMLButtonElement>('.mode')][0];
     expect(cards?.disabled).toBe(true);
     expect(cards?.textContent).toContain('Put the sketch on a board first');
-    set(fixture, field(host, 'Golem'), 'g2');
+    set(fixture, field(host, 'Agent'), 'g2');
     set(fixture, field(host, 'Anything to add'), ' the risks ');
     button(host, 'Save and draw it cleanly').click();
     expect(emitted.sent.map((request) => request.send)).toEqual([

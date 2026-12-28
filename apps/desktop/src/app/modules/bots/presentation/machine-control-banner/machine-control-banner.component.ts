@@ -29,7 +29,7 @@ export class MachineControlBanner {
     const names = new Map(this.bots.bots().map((bot) => [bot.id, bot.name]));
     return this.facade
       .banners(this.botIds())
-      .map((banner) => ({ ...banner, golem: names.get(banner.botId) ?? translate('The golem') }));
+      .map((banner) => ({ ...banner, golem: names.get(banner.botId) ?? translate('The agent') }));
   });
 
   constructor() {

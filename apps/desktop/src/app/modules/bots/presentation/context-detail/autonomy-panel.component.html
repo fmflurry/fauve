@@ -12,7 +12,7 @@
     </div>
     @if (data(); as view) {
       <form (submit)="save($event)">
-        <strong>{{ tr('Golem · {0} tokens today', view.spending.tokens | number) }}</strong>
+        <strong>{{ tr('Agent · {0} tokens today', view.spending.tokens | number) }}</strong>
         <label
           >{{ tr('Daily tokens across all turns') }}
           <input
@@ -63,7 +63,7 @@
             }
           </details>
         }
-        <button class="primary" [disabled]="busy()">{{ tr('Save golem settings') }}</button>
+        <button class="primary" [disabled]="busy()">{{ tr('Save agent settings') }}</button>
       </form>
       @if (!items().length) {
         <small>{{ tr('Create a routine below to give it a goal.') }}</small>
@@ -110,7 +110,7 @@
                 />
                 <small>{{
                   tr(
-                    'Private golems only. Install in FAUVE_ROUTINE_CHECKS on the host. A missing or failed check runs the model.'
+                    'Private agents only. Install in FAUVE_ROUTINE_CHECKS on the host. A missing or failed check runs the model.'
                   )
                 }}</small>
               </label>
@@ -181,7 +181,7 @@
             }
             <small>{{
               tr(
-                'Clear the objective to remove the goal. The golem reports the metric and the gateway checks the target.'
+                'Clear the objective to remove the goal. The agent reports the metric and the gateway checks the target.'
               )
             }}</small>
             <button class="primary" [disabled]="busy()">{{ tr('Save routine settings') }}</button>

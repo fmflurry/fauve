@@ -50,7 +50,7 @@ async function ownedTab(botId: string): Promise<chrome.tabs.Tab & { id: number }
   const owned = (await readOwners())[botId];
   const tab = owned === undefined ? null : await liveTab(owned.tabId);
   if (tab === null || tab.id === undefined) {
-    throw new StepError('gone', 'The golem has no tab open in this Chrome.');
+    throw new StepError('gone', 'The agent has no tab open in this Chrome.');
   }
   return tab as chrome.tabs.Tab & { id: number };
 }
@@ -65,7 +65,7 @@ async function openTab(botId: string, botName: string, url: string, previous: Ow
     tab = await chrome.tabs.create({ url, active: false, windowId: window.id });
   }
   if (tab?.id === undefined) {
-    throw new StepError('failed', 'Chrome did not open a tab for the golem.');
+    throw new StepError('failed', 'Chrome did not open a tab for the agent.');
   }
   await chrome.tabs.update(tab.id, { muted: true }).catch(() => undefined);
   let groupId: number | null = null;
@@ -76,7 +76,7 @@ async function openTab(botId: string, botName: string, url: string, previous: Ow
       .catch(() => chrome.tabs.group({ tabIds: [tab.id as number] }).catch(() => null));
     if (groupId !== null && chrome.tabGroups !== undefined) {
       await chrome.tabGroups
-        .update(groupId, { title: botName.slice(0, 40) || 'Golem', color: 'purple' })
+        .update(groupId, { title: botName.slice(0, 40) || 'Agent', color: 'purple' })
         .catch(() => undefined);
     }
   }
@@ -91,7 +91,7 @@ async function waitForLoad(tabId: number): Promise<chrome.tabs.Tab> {
   for (;;) {
     const tab = await liveTab(tabId);
     if (tab === null) {
-      throw new StepError('gone', 'The golem’s tab closed.');
+      throw new StepError('gone', 'The agent’s tab closed.');
     }
     if (tab.status !== 'loading' || Date.now() > deadline) {
       return tab;
@@ -144,7 +144,7 @@ async function inPage<I, O>(tabId: number, func: (input: I) => O, input: I, wait
 
 function keptHost(tab: chrome.tabs.Tab, host: string): void {
   if (URL.parse(tab.url ?? '')?.host !== host) {
-    throw new StepError('moved', 'The golem’s tab moved to another site.');
+    throw new StepError('moved', 'The agent’s tab moved to another site.');
   }
 }
 

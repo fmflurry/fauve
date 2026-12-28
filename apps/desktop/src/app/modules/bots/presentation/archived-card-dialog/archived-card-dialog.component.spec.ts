@@ -85,13 +85,13 @@ describe('ArchivedCardDialog', () => {
       'Move the checkout to Stripe.\nKeep the old flow behind a flag.',
     );
     expect(root(fixture).querySelector('.report strong')?.textContent).toBe('moved');
-    expect(fact(fixture, 'Golem')).toBe('Builder');
+    expect(fact(fixture, 'Agent')).toBe('Builder');
     expect(fact(fixture, 'Priority')).toBe('urgent');
     const labels = [...root(fixture).querySelectorAll('.facts dt')].map((entry) =>
       entry.textContent?.trim(),
     );
     expect(labels).toEqual([
-      'Golem',
+      'Agent',
       'Priority',
       'Created',
       'Last edited',
@@ -123,16 +123,16 @@ describe('ArchivedCardDialog', () => {
           startedAt: at,
           finishedAt: null,
           result: null,
-          error: 'The golem stopped',
+          error: 'The agent stopped',
           assistantMessageId: null,
           waitingFor: null,
         },
       }),
     );
     expect(words(fixture)).toContain('No task written.');
-    expect(words(fixture)).toContain('No report from a golem.');
-    expect(fact(fixture, 'Golem')).toBe('No golem');
-    expect(root(fixture).querySelector('.problem')?.textContent).toBe('The golem stopped');
+    expect(words(fixture)).toContain('No report from an agent.');
+    expect(fact(fixture, 'Agent')).toBe('No agent');
+    expect(root(fixture).querySelector('.problem')?.textContent).toBe('The agent stopped');
     const labels = [...root(fixture).querySelectorAll('.facts dt')].map((entry) =>
       entry.textContent?.trim(),
     );
@@ -141,7 +141,7 @@ describe('ArchivedCardDialog', () => {
 
   it('names a golem that is gone as deleted', () => {
     const { fixture } = render(card({ golemId: '00000000-0000-4000-8000-000000000000' }));
-    expect(fact(fixture, 'Golem')).toBe('Deleted golem');
+    expect(fact(fixture, 'Agent')).toBe('Deleted agent');
   });
 
   it('closes on its close button, its Close button, Escape, and a backdrop click', () => {

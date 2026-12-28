@@ -22,9 +22,9 @@
             <div class="card">
               <div class="row">
                 <label class="field">
-                  <span class="name">{{ tr('What should your golems call you?') }}</span>
+                  <span class="name">{{ tr('What should your agents call you?') }}</span>
                   <span class="hint">{{
-                    tr('Used in chats, calls and messages between golems.')
+                    tr('Used in chats, calls and messages between agents.')
                   }}</span>
                   <input
                     class="control"
@@ -107,7 +107,7 @@
           <div class="card">
             <div class="row">
               <label class="field">
-                <span class="name">{{ tr('Default agent') }}</span>
+                <span class="name">{{ tr('Default provider') }}</span>
                 <span class="harness-select control">
                   @if (current.defaultAgent; as harness) {
                     <fauve-harness-logo [agent]="harness" />
@@ -163,7 +163,7 @@
               </label>
               @if (models() === null) {
                 <p id="fauve-models-unavailable" class="hint">
-                  {{ tr("The default agent's model list is unavailable on this server.") }}
+                  {{ tr("The default provider's model list is unavailable on this server.") }}
                 </p>
               }
             </div>
@@ -241,7 +241,7 @@
                 <p id="fauve-provider-fallback-hint" class="hint">
                   {{
                     tr(
-                      "When a golem's agent fails before replying, another installed agent answers. Each golem can follow this or choose for itself in its settings. A shared golem falls back only when turned on in its own settings."
+                      "When an agent's provider fails before replying, another installed provider answers. Each agent can follow this or choose for itself in its settings. A shared agent falls back only when turned on in its own settings."
                     )
                   }}
                 </p>
@@ -256,7 +256,7 @@
               <p id="fauve-provider-fallback-hint" class="hint">
                 {{
                   tr(
-                    "When a golem's agent fails before replying, or is not signed in, these answer in order. Each golem can follow this list or keep its own; a shared golem falls back only when turned on in its own settings."
+                    "When an agent's provider fails before replying, or is not signed in, these answer in order. Each agent can follow this list or keep its own; a shared agent falls back only when turned on in its own settings."
                   )
                 }}
               </p>
@@ -303,12 +303,12 @@
                 />
               </label>
               <p id="fauve-autonomous-hint" class="hint">
-                {{ tr('Golems act without asking for approval.') }}
+                {{ tr('Agents act without asking for approval.') }}
               </p>
             </div>
             <div class="row toggle">
               <label class="field">
-                <span class="name">{{ tr('Golems work in several sessions') }}</span>
+                <span class="name">{{ tr('Agents work in several sessions') }}</span>
                 <input
                   class="control switch"
                   type="checkbox"
@@ -322,14 +322,14 @@
               <p id="fauve-orchestration-hint" class="hint">
                 {{
                   tr(
-                    'A golem then routes each message to the job it is about, answers at once with where it went, and runs jobs side by side. Each golem can follow this or choose for itself.'
+                    'An agent then routes each message to the job it is about, answers at once with where it went, and runs jobs side by side. Each agent can follow this or choose for itself.'
                   )
                 }}
               </p>
             </div>
             <div class="row sub">
               <label class="field">
-                <span class="name">{{ tr('Parallel sessions per golem') }}</span>
+                <span class="name">{{ tr('Parallel sessions per agent') }}</span>
                 <select
                   class="control"
                   data-field="sessionsRunningMax"
@@ -399,7 +399,7 @@
             </div>
             <div class="row">
               <label class="field">
-                <span class="name">{{ tr('Golem browser') }}</span>
+                <span class="name">{{ tr('Agent browser') }}</span>
                 <select
                   class="control"
                   data-field="browserBackend"
@@ -420,7 +420,7 @@
               <p id="fauve-browser-backend-hint" class="hint">
                 {{
                   tr(
-                    'In the host\'s Chrome, each golem browses in a tab of its own, signed in as you, so sites see a real browser: turn on "Golems browse in this Chrome" in the Fauve side panel there. Auto uses it while it is connected, else Fauve\'s own browser.'
+                    'In the host\'s Chrome, each agent browses in a tab of its own, signed in as you, so sites see a real browser: turn on "Agents browse in this Chrome" in the Fauve side panel there. Auto uses it while it is connected, else Fauve\'s own browser.'
                   )
                 }}
               </p>
@@ -603,7 +603,7 @@
           <p class="quiet" role="status">
             {{
               tr(
-                'On. This device is told when a routine has something for you, a golem asks for an approval, or a reply lands with no one watching.'
+                'On. This device is told when a routine has something for you, an agent asks for an approval, or a reply lands with no one watching.'
               )
             }}
           </p>
@@ -612,7 +612,7 @@
           <p class="quiet">
             {{
               tr(
-                'Get told on this device when a routine has something for you or a golem asks for an approval.'
+                'Get told on this device when a routine has something for you or an agent asks for an approval.'
               )
             }}
           </p>

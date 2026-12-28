@@ -273,7 +273,7 @@ describe('PrWatcher', () => {
     await watch.poll();
     await watch.poll();
     expect(watch.pending()).toEqual([]);
-    expect(lines.filter((line) => line.includes('no golem "Nobody"'))).toHaveLength(1);
+    expect(lines.filter((line) => line.includes('no agent "Nobody"'))).toHaveLength(1);
   });
 
   it('tells the golem that registered a branch, with its note, once a PR opens on it', async () => {

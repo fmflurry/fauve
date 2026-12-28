@@ -49,9 +49,9 @@ export class ArchivedCardDialog {
   protected readonly golem = computed(() => {
     const golemId = this.card().golemId;
     if (golemId === null) {
-      return translate('No golem');
+      return translate('No agent');
     }
-    return this.golems().find((golem) => golem.id === golemId)?.name ?? translate('Deleted golem');
+    return this.golems().find((golem) => golem.id === golemId)?.name ?? translate('Deleted agent');
   });
   protected readonly dates = computed(() => {
     const card = this.card();

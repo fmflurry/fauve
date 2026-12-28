@@ -85,7 +85,7 @@ function keyAndTitle(
     case 'asked':
       return {
         sessionKey: `asked:${turn.requestId}`,
-        title: `Asked by ${shortTitle(turn.askedBy ?? '') || 'another golem'}`,
+        title: `Asked by ${shortTitle(turn.askedBy ?? '') || 'another agent'}`,
       };
     case 'channel':
       return { sessionKey: `channel:${turn.requestId}`, title: 'Channel turn' };

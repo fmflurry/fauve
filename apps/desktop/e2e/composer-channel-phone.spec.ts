@@ -152,7 +152,7 @@ test('a phone keeps the speakers and latest replies in sight while writing in a 
     data: { content: 'Check the release notes.' },
   });
   expect(reply.ok()).toBe(true);
-  const words = page.getByRole('region', { name: 'What your golem says' });
+  const words = page.getByRole('region', { name: 'What your agent says' });
   await words.getByRole('button', { name: 'Hide' }).tap();
   const preview = words.getByRole('button', { name: /Show again/ });
   await expect(preview).toBeVisible();

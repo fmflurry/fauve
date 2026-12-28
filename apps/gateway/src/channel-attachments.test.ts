@@ -281,7 +281,7 @@ describe('files a golem attaches in a channel', () => {
     await runBearerTurn(deps, 'c1', rowId, ownerId);
     const row = store.getChannel('c1')?.messages.find((message) => message.id === rowId);
     expect(row?.text).toBe(
-      'The golem was shared with a member during the turn; its answer was not kept.',
+      'The agent was shared with a member during the turn; its answer was not kept.',
     );
     expect(row?.attachments).toBeUndefined();
     expect(stored()).toEqual([]);
