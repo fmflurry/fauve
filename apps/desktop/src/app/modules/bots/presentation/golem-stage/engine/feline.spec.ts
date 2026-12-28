@@ -80,8 +80,16 @@ describe('Le Fat Chaton', () => {
 });
 
 describe('the other felines', () => {
-  it('carves the lynx from the same stones as ever', () => {
-    const feline = sculpt(felineAppearance('lynx'));
+  const borrowed: BotAppearance = {
+    ...felineAppearance('panthere'),
+    shape: 'chunky',
+    traits: { ears: 'pointed', tail: 'ringed', coat: 'sunset' },
+  };
+  it.each([
+    ['a lynx', felineAppearance('lynx'), 52_684, 63_821.475],
+    ['a panther that borrows from Le Fat Chaton', borrowed, 46_873, 54_834.409],
+  ])('carves %s from the same stones as ever', (_, saved, stones, reach) => {
+    const feline = sculpt(saved);
     let points = 0;
     let spread = 0;
     feline.group.traverse((part) => {
@@ -91,7 +99,7 @@ describe('the other felines', () => {
       for (const value of array) spread += Math.abs(value);
     });
     feline.dispose();
-    expect(points).toBe(52_684);
-    expect(spread).toBeCloseTo(63_821.475, 1);
+    expect(points).toBe(stones);
+    expect(spread).toBeCloseTo(reach, 1);
   });
 });

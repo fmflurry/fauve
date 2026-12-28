@@ -889,6 +889,8 @@ export class GolemScene {
     }
     const rubble = mesh(plan.rubble, loose, 'rough');
     rubble.customDepthMaterial = undefined;
+    // The tail of the loaf lies on the ground, where a stone would run through it.
+    if (feline?.sink) rubble.scale.set(1.2, 1, 1.2);
     this.stand.add(rubble);
     return this.finish(
       {
