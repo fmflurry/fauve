@@ -18,6 +18,15 @@
   --combo-menu-left: auto;
 }
 @media (max-width: 900px) {
+  :host(.forge) .top strong {
+    font-size: 0.88rem;
+    line-height: 1.15;
+  }
+  :host(.forge) .classic {
+    min-height: 2.125rem;
+    padding: 0.1rem 0.5rem;
+    line-height: 1.1;
+  }
   :host(.forge) .fields {
     --combo-size: 0.8rem;
     --combo-padding: 0.35rem 1.4rem;
@@ -31,7 +40,9 @@
   }
   :host(.forge) .colors label {
     gap: 0.15rem;
-    padding-block: 0;
+    padding: 0;
+    text-align: center;
+    font-size: 0.77rem;
     line-height: 1.15;
   }
 }
