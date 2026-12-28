@@ -9,7 +9,7 @@ import { Telegraph } from '../atelier/telegraph.component';
 import { Awakening } from './awakening.component';
 import { PatchSocket } from '../connectors-card/patch-socket.component';
 import { SetupProgress } from './setup-progress.component';
-import { Workshop, capsuleColor } from './workshop.component';
+import { Workshop } from './workshop.component';
 import { CompletionSeal } from './completion-seal.component';
 import { HarnessGuide } from '../coder-settings/harness-guide.component';
 import { TeamSlate } from './team-slate.component';
@@ -49,9 +49,9 @@ import { GatewaySupervisor } from '@/connection/gateway-supervisor';
 import { openExternal, readClipboardText } from '@/context-menu/clipboard';
 import { BotsFacade } from '@/modules/bots/application/facades/bots.facade';
 import { SetupProviders } from './setup-providers';
-import { HostSignIn } from '../host-sign-in/host-sign-in.component';
+import { AgentSetup } from './agent-setup.component';
+import { HomeViewState } from '@/modules/bots/core/rules/home-view';
 import { ServerSettingsFacade } from '@/modules/bots/application/facades/server-settings.facade';
-import { installProgress, type AgentRow } from '@/modules/bots/core/rules/agent-rows';
 import { inputValue } from '@/modules/bots/presentation/input-value';
 
 export type FirstRunStep =
@@ -65,7 +65,7 @@ export const startWaitMs = 45_000;
   imports: [
     HarnessLogo,
     LanguagePicker,
-    HostSignIn,
+    AgentSetup,
     GatewayFinder,
     Telegraph,
     Awakening,
@@ -84,6 +84,7 @@ export const startWaitMs = 45_000;
   styleUrls: [
     './first-run.team.css',
     './first-run.component.css',
+    './setup-controls.css',
     './first-run.agents.css',
     './first-run.certificate.css',
   ],
@@ -93,6 +94,7 @@ export class FirstRun {
   protected readonly tr = translate;
 
   private readonly host = inject(HostSetup);
+  private readonly home = inject(HomeViewState);
   private readonly supervisor = inject(GatewaySupervisor);
   private readonly settings = inject(ServerSettingsFacade);
   readonly providers = inject(SetupProviders);
@@ -128,7 +130,7 @@ export class FirstRun {
       return translate('Data folder');
     },
     get providers() {
-      return translate('Providers');
+      return translate('Agents');
     },
     get tools() {
       return translate('Tools');
@@ -162,13 +164,6 @@ export class FirstRun {
   readonly folderRevision = signal(0);
   readonly routineOption = routineOptionLabel;
   readonly routineSchedule = routineScheduleLabel;
-  readonly crystal = computed(() =>
-    capsuleColor(
-      this.providers
-        .rows()
-        .findIndex((r) => r.id === (this.installing() ?? this.providers.chosen()?.id)),
-    ),
-  );
   private vaultClosed?: Promise<void>;
   private readonly destroy = inject(DestroyRef);
   readonly loaded = signal(false);
@@ -290,10 +285,6 @@ export class FirstRun {
       this.phase() === 'unavailable' ||
       (this.phase() === 'paused' && this.waitedMs() >= 3_000),
   );
-
-  readonly agentsError = this.settings.error;
-  readonly installing = this.settings.installing;
-  readonly installResult = this.settings.installResult;
 
   readonly medicName = computed(
     () => this.bots.bots().find((bot) => bot.id === doctorGolemId)?.name ?? 'Medic',
@@ -599,61 +590,15 @@ export class FirstRun {
     }
   }
 
-  install(id: string): void {
-    if (!this.providers.busy()) this.settings.installAgent(id);
-  }
+  private agentsDeferred = false;
 
-  progressFor(row: AgentRow): string {
-    return installProgress(row.label, row.method, 'install');
-  }
-
-  readonly codexPending = signal(false);
-  readonly codexManual = signal(false);
-
-  async signInCodex(): Promise<void> {
-    if (this.codexPending() || this.providers.busy()) return;
-    this.codexPending.set(true);
-    this.codexManual.set(false);
-    try {
-      await this.host.signInCodex();
-      if (!this.destroy.destroyed && this.step() === 'providers' && !this.providers.busy()) {
-        await this.providers.check();
-      }
-    } catch {
-      this.codexManual.set(true);
-    } finally {
-      this.codexPending.set(false);
-    }
-  }
-
-  openKeyPage(event: Event): void {
-    event.preventDefault();
-    void openExternal('https://opencode.ai/go').catch(() =>
-      this.providers.error.set(
-        translate('Open https://opencode.ai/go in your browser to get a key.'),
-      ),
-    );
-  }
-
-  toTools(): void {
-    const agent = this.providers.chosen()?.id;
-    if (!agent || !this.providers.ready() || this.saving()) return;
-    const proceed = () => {
-      this.saving.set(false);
-      this.toolsError.set(null);
-      this.edits.loadMcpServers(sharedMcpScope);
-      this.step.set('tools');
-    };
-    if (this.settings.settings()?.defaultAgent === agent) return proceed();
-    this.saving.set(true);
-    this.settings.update(
-      { defaultAgent: agent },
-      () => {
-        this.saving.set(false);
-        this.providers.error.set(translate('Could not save your default provider. Try again.'));
-      },
-      proceed,
-    );
+  toTools(later = false): void {
+    if (this.saving() || this.providers.switched() || this.providers.busy()) return;
+    if (!later && !this.providers.ready()) return;
+    this.agentsDeferred = later;
+    this.toolsError.set(null);
+    this.edits.loadMcpServers(sharedMcpScope);
+    this.step.set('tools');
   }
 
   private readonly api = inject(GatewayEndpoint);
@@ -683,7 +628,7 @@ export class FirstRun {
       this.step.set('phone');
       return;
     }
-    const agent = this.providers.chosen()?.id ?? null;
+    const agent = this.agentsDeferred ? null : (this.providers.chosen()?.id ?? null);
     this.creating.set(true);
     this.createError.set(null);
     if (template.id === 'coder' && this.installHarness()) {
@@ -772,7 +717,11 @@ export class FirstRun {
     this.saving.set(true);
     try {
       this.finishError.set('');
-      if (this.mode() !== 'client' && !this.completed && !(await this.providers.verifyDefault())) {
+      if (
+        this.mode() !== 'client' &&
+        !this.completed &&
+        (this.agentsDeferred ? this.providers.switched() : !(await this.providers.verifyDefault()))
+      ) {
         this.step.set('providers');
         return;
       }
@@ -796,6 +745,7 @@ export class FirstRun {
       }
       if (!this.completed) await this.saveMode();
       if (!this.completed || this.destroy.destroyed) return;
+      if (this.mode() === 'both') this.home.agentsReviewedOn.set(this.connection.activeId());
       this.sealed.set(true);
       const stamp = motionTime(1250);
       if (stamp) await stamp;

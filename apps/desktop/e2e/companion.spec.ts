@@ -30,10 +30,75 @@ test.afterAll(async ({ request }) => {
   await request.patch(`${gatewayUrl}/v1/settings`, { data: { companionId: null } });
 });
 
+test('offers more agents with a signed-in CLI and opens the same controls later in Settings', async ({
+  page,
+}) => {
+  const agents = [
+    { id: 'codex', label: 'Codex', installed: true, installHint: 'npm install codex' },
+    { id: 'claude', label: 'Claude Code', installed: true, installHint: 'npm install claude' },
+  ];
+  let signedIn = false;
+  await page.route('**/v1/agents', (route) => route.fulfill({ json: { agents } }));
+  await page.route('**/v1/providers/usage*', (route) =>
+    route.fulfill({
+      json: {
+        providers: [
+          { id: 'codex', label: 'Codex', state: 'ok', windows: [], canSignIn: false },
+          {
+            id: 'claude',
+            label: 'Claude Code',
+            state: signedIn ? 'ok' : 'signed-out',
+            windows: [],
+            canSignIn: true,
+          },
+        ],
+      },
+    }),
+  );
+  await page.route('**/v1/agents/claude/login', (route) =>
+    route.fulfill({ json: { url: 'https://example.org/sign-in' } }),
+  );
+  await page.route('**/v1/agents/claude/login/code', (route) => {
+    signedIn = true;
+    return route.fulfill({ json: { signedIn: true } });
+  });
+  const settings = await (await page.request.get(gatewayUrl + '/v1/settings')).json();
+  const updates: unknown[] = [];
+  await page.route('**/v1/settings', (route) => {
+    if (route.request().method() === 'PATCH') updates.push(route.request().postDataJSON());
+    return route.fulfill({ json: { ...settings, defaultAgent: 'codex' } });
+  });
+
+  await connect(page);
+  await page.getByRole('button', { name: 'Keep the golem list' }).click();
+  const panel = page.locator('fauve-agent-setup');
+  await expect(panel).toContainText('Settings › This server › Agents');
+  await expect(panel.locator('.chosen')).toContainText('Codex');
+  await panel.getByRole('button', { name: 'Sign in to Claude Code' }).click();
+  await panel.getByLabel('2. Paste the code the page shows.').fill('sample');
+  await panel.getByRole('button', { name: 'Finish' }).click();
+  await expect(panel.getByRole('button', { name: 'Make Claude Code the default' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Continue' }).click();
+  expect(updates).toEqual([]);
+
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'This server', exact: true }).click();
+  await page.getByRole('button', { name: 'Agents', exact: true }).click();
+  await page.getByRole('button', { name: 'Connect your agents' }).click();
+  await expect(panel.locator('.chosen')).toContainText('Codex');
+  await panel.getByRole('button', { name: 'Make Claude Code the default' }).click();
+  await panel.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(panel).toBeHidden();
+  expect(updates).toEqual([{ defaultAgent: 'claude' }]);
+});
+
 test('the owner shapes a golem, wakes it and hands it a first task', async ({ page }) => {
   await connect(page);
   await expect(page.getByRole('heading', { name: 'It starts with a few stones.' })).toBeVisible();
+  await page.route('**/v1/providers/usage*', (route) => route.fulfill({ json: { providers: [] } }));
   await page.getByRole('button', { name: 'Shape my golem' }).click();
+  await expect(page.getByRole('heading', { name: 'Connect your agents' })).toBeVisible();
+  await page.getByRole('button', { name: 'Later', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Lynx', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',

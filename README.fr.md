@@ -19,9 +19,12 @@ sh scripts/install.sh
 ```
 
 1. Pour la version web, appuie sur **Entrée** pour choisir **Gateway only**, puis laisse-toi guider.
-2. [Ouvre Fauve](http://127.0.0.1:4937), clique sur **Se connecter**, puis sur **Façonner mon golem** pour créer ton premier agent.
+2. [Ouvre Fauve](http://127.0.0.1:4937), clique sur **Se connecter**, puis sur **Façonner mon golem**.
+3. À l’étape **Connecte tes agents**, ajoute les agents de ton choix et choisis celui à utiliser par défaut. Si tu préfères commencer sans agent, clique sur **Plus tard**.
 
-Si Fauve répète tes messages, ouvre **Paramètres → Ce serveur → Agents** pour installer un agent IA.
+Lier tes agents à Fauve est gratuit. Ton fournisseur peut facturer l’utilisation de ses modèles.
+
+Si Fauve répète tes messages ou si tu veux ajouter d’autres agents, ouvre **Paramètres → Ce serveur → Agents → Connecte tes agents**.
 
 <picture>
   <source media="(max-width: 650px)" srcset="assets/brand/tour/home.fr.mobile.jpg">

@@ -54,6 +54,8 @@ export function answerRead(talk: OpenTalk | null): OpenTalk | null {
 
 @Injectable({ providedIn: 'root' })
 export class HomeViewState {
+  /** The bundled wizard already offered agents before opening this gateway's workspace. */
+  readonly agentsReviewedOn = signal<string | null>(null);
   readonly view = signal<HomeView>(readView());
   private readonly entryState = signal<Entry>(readEntry());
   readonly entry = this.entryState.asReadonly();
