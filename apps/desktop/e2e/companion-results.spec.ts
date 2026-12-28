@@ -20,7 +20,7 @@ async function openBrief(page: Page, request: APIRequestContext) {
     const response = await route.fetch();
     const settings = await response.json();
     await route.fulfill({
-      json: { ...settings, companionId, preferredName: 'Camille' },
+      json: { ...settings, companionId, preferredName: 'Alexandria Cameron' },
     });
   });
   const sound = {
@@ -174,13 +174,15 @@ test('the morning brief keeps its playback and scroll position across readers', 
   expect(await elapsed()).toBeGreaterThan(0.2);
 });
 
-test('the companion remembers folded updates and reopens read reports after reload', async ({
+test('the companion remembers folded updates after reload and fits a short phone', async ({
   page,
   request,
   isMobile,
 }, testInfo) => {
-  const { card, play, full, reader, report, hide, show, morning, other, read, updateResults } =
-    await openBrief(page, request);
+  const { card, play, report, hide, show, morning, other, updateResults } = await openBrief(
+    page,
+    request,
+  );
   await card.getByRole('button', { name: /Morning brief.*Read/ }).click();
   await expect(report).toBeVisible();
   await card.getByRole('button', { name: 'All 2 routine results' }).click();
@@ -223,6 +225,10 @@ test('the companion remembers folded updates and reopens read reports after relo
   }
   await updateResults([other, morning]);
   await expect(card.getByRole('button', { name: 'All 2 routine results' })).toBeVisible();
+});
+
+test('read reports reopen from history after reload', async ({ page, request }, testInfo) => {
+  const { card, play, full, reader, report, hide, other, read } = await openBrief(page, request);
   await full.click();
   await reader.getByRole('button', { name: 'Mark as read' }).click();
   await expect(reader).toBeHidden();
