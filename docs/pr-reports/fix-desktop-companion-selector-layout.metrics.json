@@ -1,0 +1,39 @@
+{
+  "feature": {
+    "repo": "fmflurry/fauve",
+    "branch": "fix/desktop-companion-selector-layout",
+    "pr": null
+  },
+  "prs": [],
+  "wall_ms": 973000,
+  "active_ms": 130000,
+  "idle_gap_min": 5,
+  "sessions": {
+    "cursor": null,
+    "claude": null,
+    "opencode": null,
+    "agy": null,
+    "codex": null
+  },
+  "tools": [],
+  "skills": [],
+  "agents": [],
+  "tool_failures": null,
+  "failure_tools": [],
+  "duration_ms": null,
+  "guard_blocks": 0,
+  "guards": {},
+  "review_rounds": 0,
+  "fix_rounds": 0,
+  "tokens": null,
+  "tokens_known": 0,
+  "events": 6,
+  "first_ts": "2026-12-28T15:41:24Z",
+  "last_ts": "2026-12-28T15:57:37Z",
+  "partial": true,
+  "coverage": {
+    "collected": false,
+    "reason": "no session events for branch",
+    "warnings": ["no session events for branch"]
+  }
+}
