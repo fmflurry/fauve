@@ -32,7 +32,8 @@
 
 /* At home the chat is only as tall as its composer. Leave room for the greeting and ideas. */
 .solo.folded fauve-chat-composer {
-  max-height: clamp(10rem, var(--visual-height, 100dvh) - 22rem, 60dvh);
+  --folded-height: clamp(10rem, var(--visual-height, 100dvh) - 22rem, 60dvh);
+  max-height: var(--folded-height);
 }
 
 .solo .transcript {
