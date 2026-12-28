@@ -1163,7 +1163,11 @@ export class AcpModelProvider implements ModelProvider {
       };
     }
     const uiSkill =
-      !definition && !turn.companion && this.options.uiSkill === true && writeUiSkill(cwd);
+      !definition &&
+      !turn.quickAsk &&
+      !turn.companion &&
+      this.options.uiSkill === true &&
+      writeUiSkill(cwd);
     const startedAt = performance.now();
     let promptAt: number | null = null;
     let firstWordAt: number | null = null;
@@ -1529,7 +1533,7 @@ export class AcpModelProvider implements ModelProvider {
           send({ id, error: { code: -32602, message: 'Invalid params' } });
           return;
         }
-        if (definition || question) {
+        if (definition || question || turn.quickAsk) {
           send({ id, result: { outcome: { outcome: 'cancelled' } } });
           return;
         }
@@ -1644,7 +1648,15 @@ export class AcpModelProvider implements ModelProvider {
         turn = { ...turn, ...turn.greetingContext };
         uiText = '';
       }
-      const sessionMeta = definition ? this.options.definitionMeta : this.options.sessionMeta;
+      const sessionMeta = turn.quickAsk
+        ? {
+            ...this.options.sessionMeta,
+            disableBuiltInTools: true,
+            claudeCode: { options: { tools: [], persistSession: false, settingSources: [] } },
+          }
+        : definition
+          ? this.options.definitionMeta
+          : this.options.sessionMeta;
       const meta = sessionMeta === undefined ? {} : { _meta: sessionMeta };
       let sessionId: string | null = warmed?.agent.sessionId ?? null;
       hold(sessionId);

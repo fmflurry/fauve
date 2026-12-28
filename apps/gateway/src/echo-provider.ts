@@ -30,6 +30,7 @@ export type ModelTurn = {
   /** The worker's assignment. The coordinator's report also uses the ask_bot trigger. */
   readonly delegated?: boolean;
   readonly prepareRouter?: boolean;
+  readonly quickAsk?: boolean;
   readonly voiceCall?: boolean;
   readonly companion?: 'prepare' | 'reply';
   readonly selectedModel?: (model: string) => void;
