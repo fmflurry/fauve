@@ -1627,7 +1627,7 @@ test('resizes the golem panel from its left edge across tabs and reloads', async
   await page.mouse.move(x - 180, y);
   await page.mouse.up();
   await expect(panel).toHaveCSS('width', '500px');
-  await panel.getByRole('button', { name: 'Agent settings' }).click();
+  await panel.getByRole('button', { name: 'Agent settings', exact: true }).click();
   await expect(handle).toHaveAttribute('aria-valuenow', '500');
   await page.reload();
   await expect(panel).toHaveCSS('width', '500px');

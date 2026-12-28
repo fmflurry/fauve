@@ -48,7 +48,7 @@ test('Shopping List stays in sync from chat to a phone and delegates the remaini
     expect(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await phone.screenshot({ path: testInfo.outputPath('shopping-phone.png') });
     await page.screenshot({ path: testInfo.outputPath('shopping-chat.png') });
-    await card.getByRole('button', { name: 'Confier au agent' }).click();
+    await card.getByRole('button', { name: 'Confier à l’agent' }).click();
     const review = page.getByRole('dialog', { name: 'Plugins' });
     await expect(review.getByRole('combobox').locator('option:checked')).toHaveText(name);
     await expect(review).not.toContainText('bananes');
@@ -98,7 +98,7 @@ test('Shopping List stays in sync from chat to a phone and delegates the remaini
     const agents = page.getByRole('switch', { name: 'Accès des agents' });
     await agents.click();
     await expect(agents).not.toBeChecked();
-    await expect(phone.getByRole('button', { name: 'Confier au agent' })).toHaveCount(0);
+    await expect(phone.getByRole('button', { name: 'Confier à l’agent' })).toHaveCount(0);
     await agents.click();
     await expect(agents).toBeChecked();
     await expect(agents).toBeEnabled();
