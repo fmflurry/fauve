@@ -121,11 +121,11 @@ label:has(input:focus-visible) {
   margin: 1.35rem 4% 0;
 }
 :host(:has(li:nth-child(odd) label:is(:hover, :focus-within))) {
-  --tilt: -2deg;
+  --tilt: -4deg;
   --look: -6px;
 }
 :host(:has(li:nth-child(even) label:is(:hover, :focus-within))) {
-  --tilt: 11deg;
+  --tilt: 4deg;
   --look: 6px;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -147,14 +147,6 @@ label:has(input:focus-visible) {
   }
   .presenter {
     width: 14rem;
-  }
-  .grip {
-    width: 13%;
-    left: -9%;
-    top: 3.3rem;
-  }
-  .grip.right {
-    right: -9%;
   }
   ul {
     grid-template-columns: 1fr;

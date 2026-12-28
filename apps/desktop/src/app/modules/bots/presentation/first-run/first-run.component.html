@@ -59,10 +59,17 @@
         </div>
       }
       @case ('pair') {
-        <h2 tabindex="-1">{{ tr('Connect to your gateway') }}</h2>
-        <p class="quiet">
-          {{ tr('Your golems and files stay on the gateway. This computer connects as a client.') }}
-        </p>
+        <div class="pair-guide">
+          <fauve-assembly-guide [pose]="linked() || origin() ? 'rest' : 'client'" />
+          <div>
+            <h2 tabindex="-1">{{ tr('Connect to your gateway') }}</h2>
+            <p class="quiet">
+              {{
+                tr('Your golems and files stay on the gateway. This computer connects as a client.')
+              }}
+            </p>
+          </div>
+        </div>
         @if (clientOnly()) {
           <fauve-language-picker />
         }

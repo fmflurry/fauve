@@ -66,19 +66,6 @@ fauve-assembly-guide {
   border: 1px solid #d5efdc50;
   border-radius: 0.32rem;
 }
-.grip {
-  position: absolute;
-  width: 10.4%;
-  top: 12%;
-  left: -7.9%;
-  filter: drop-shadow(2px 6px 3px #0005);
-  pointer-events: none;
-}
-.grip.right {
-  left: auto;
-  right: -7.9%;
-  transform: scaleX(-1);
-}
 h2 {
   margin: 0;
   display: flex;

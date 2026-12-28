@@ -1,5 +1,17 @@
-<div class="art">
+<div class="art" [style.--glow]="guide.glow">
   <fauve-assembly-guide [pose]="mode()" />
+  <div class="hint" role="status">
+    <strong>{{ tr(guide.name) }}</strong>
+    @for (role of roles; track role.id) {
+      <span [class.inactive]="role.id !== mode()">
+        {{
+          sourceInstall() && role.id === 'server'
+            ? tr('Open Fauve in your browser and connect other devices later.')
+            : role.help
+        }}
+      </span>
+    }
+  </div>
 </div>
 <fieldset>
   <legend class="sr-only">{{ tr('What should this computer do?') }}</legend>
@@ -41,16 +53,4 @@
       />
     </label>
   }
-  <div class="hint" role="status">
-    @for (role of roles; track role.id) {
-      @if (role.id === mode()) {
-        <span aria-hidden="true">i</span
-        >{{
-          sourceInstall() && role.id === 'server'
-            ? tr('Open Fauve in your browser and connect other devices later.')
-            : role.help
-        }}
-      }
-    }
-  </div>
 </fieldset>
