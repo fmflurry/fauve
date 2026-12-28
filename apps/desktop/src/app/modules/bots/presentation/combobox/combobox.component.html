@@ -1,4 +1,4 @@
-<div class="combo" (focusout)="onFocusOut($event)">
+<div class="combo" [class.fitted]="menuBoundary()" (focusout)="onFocusOut($event)">
   @if (searchable()) {
     <input
       #field
@@ -41,7 +41,15 @@
   }
   <svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
   @if (open()) {
-    <ul class="list stone-menu" role="listbox" [id]="uid + '-list'" [attr.aria-label]="name()">
+    <ul
+      #menu
+      class="list stone-menu"
+      [class.above]="above()"
+      [style.--room.px]="room()"
+      role="listbox"
+      [id]="uid + '-list'"
+      [attr.aria-label]="name()"
+    >
       @for (option of matches().shown; track option.id; let index = $index) {
         @if (heading(index); as section) {
           <li class="section" role="presentation">{{ section }}</li>

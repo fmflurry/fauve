@@ -62,15 +62,14 @@
 
 .photo {
   position: relative;
-  align-self: flex-end;
 }
 
 .photo-button {
   display: grid;
   flex: none;
   place-items: center;
-  width: 2.1rem;
-  height: 2.1rem;
+  width: var(--action-size);
+  height: var(--action-size);
   padding: 0;
   border-radius: var(--round);
   box-shadow: var(--stone-cut);
@@ -104,14 +103,13 @@
 .stop-box {
   position: relative;
   display: flex;
-  align-self: flex-end;
 }
 
 .stop {
   display: grid;
   place-items: center;
-  width: 2.1rem;
-  height: 2.1rem;
+  width: var(--action-size);
+  height: var(--action-size);
   padding: 0;
   border-radius: var(--round);
   box-shadow: var(--stone-cut);
@@ -186,17 +184,18 @@
     width: calc(100% - 1.25rem);
     margin-right: auto;
     margin-left: auto;
-    margin-bottom: calc(var(--composer-inset, env(safe-area-inset-bottom)) + 0.6rem);
+    --composer-bottom: calc(var(--composer-inset, env(safe-area-inset-bottom)) + 0.6rem);
   }
 
   :host:has(.editor:focus) .composer {
-    margin-bottom: 0.5rem;
+    --composer-bottom: 0.5rem;
   }
 }
 
 @media (max-width: 700px), (pointer: coarse) {
   .composer {
     --frame: var(--visual-height, 100dvh);
+    --field-padding: max(0.45rem, 22px - 0.75em);
     min-height: calc(44px + 0.9rem + 2px);
     /* Keep more of the thread visible when the keyboard takes up most of the screen. */
     max-height: max(var(--frame) * 0.26, var(--frame) * 0.4 - 4rem);
@@ -208,11 +207,8 @@
 }
 
 @media (pointer: coarse) {
-  .call,
-  .send,
-  .photo-button {
-    width: 2.75rem;
-    height: 2.75rem;
+  .composer {
+    --action-size: max(44px, 2.75rem);
   }
 }
 

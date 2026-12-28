@@ -252,7 +252,7 @@ test('a photo in a golem chat opens on a tap, pinches, drags, and closes', async
   await page.getByRole('button', { name: 'Fit', exact: true }).tap();
   await expect(page.locator('.zoom-level')).toHaveText(`${fitted}%`);
   await page.getByRole('button', { name: 'Zoom in', exact: true }).tap();
-  expect(await level(page)).toBeGreaterThan(fitted);
+  await expect.poll(() => level(page)).toBeGreaterThan(fitted);
   await page.getByRole('button', { name: 'Zoom out', exact: true }).tap();
   await expect(page.locator('.zoom-level')).toHaveText(`${fitted}%`);
 

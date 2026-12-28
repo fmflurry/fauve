@@ -22,14 +22,18 @@
     }
   </nav>
 
-  <div class="choices" #choices>
+  <div class="choices" #choices [class.customizing]="current() === 'body' && look().species">
     @switch (current()) {
       @case ('presets') {
         <fauve-feline-picker [look]="look()" [controls]="false" (edited)="look.update($event)" />
         <fauve-companion-presets [profile]="profile()" (picked)="preview($event)" />
       }
       @case ('body') {
-        <fauve-feline-picker [look]="look()" (edited)="look.update($event)" />
+        <fauve-feline-picker
+          [menuBoundary]="choices"
+          [look]="look()"
+          (edited)="look.update($event)"
+        />
         <fieldset>
           <legend>
             {{ tr('Shape') }} <b>{{ tr(shapeNames[look().shape]) }}</b>

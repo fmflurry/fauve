@@ -91,15 +91,19 @@ describe('CompanionForge', () => {
     });
     press('Tall');
     for (const [label, value] of [
-      ['Ears', 'tufted'],
-      ['Tail', 'bob'],
-      ['Cheeks', 'mane'],
-      ['Coat pattern', 'spots'],
-    ]) {
-      const select = host().querySelector<HTMLSelectElement>('select[aria-label="' + label + '"]')!;
-      select.value = value!;
-      select.dispatchEvent(new Event('change'));
+      ['Ears', 'Lynx tufts'],
+      ['Tail', 'Bobtail'],
+      ['Cheeks', 'Mane'],
+      ['Coat pattern', 'Spots'],
+    ] as const) {
+      press(label);
+      const options = [...host().querySelectorAll<HTMLElement>('[role="option"]')];
+      if (label === 'Coat pattern') expect(options).toHaveLength(9);
+      const choice = options.find((opt) => opt.textContent?.trim() === value);
+      expect(choice).toBeDefined();
+      choice!.click();
       fixture.detectChanges();
+      expect(button(label).textContent?.trim()).toBe(value);
     }
     const picker = host().querySelector<HTMLInputElement>('input[type=color]')!;
     picker.value = '#7f34b2';
