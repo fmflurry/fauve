@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
 const gatewayUrl = process.env['FAUVE_E2E_GATEWAY_URL'] ?? 'http://127.0.0.1:4937';
 
@@ -14,20 +14,13 @@ async function createBot(request: APIRequestContext, name: string): Promise<stri
   return id;
 }
 
-test('the morning brief plays and opens under the companion, alongside other results', async ({
-  page,
-  request,
-  isMobile,
-}, testInfo) => {
-  const created = await request.post(`${gatewayUrl}/v1/bots`, {
-    data: { name: `Jeff ${testInfo.project.name} ${testInfo.retry}` },
-  });
-  const companion = (await created.json()) as { id: string };
+async function openBrief(page: Page, request: APIRequestContext) {
+  const companionId = await createBot(request, `Jeff ${randomUUID().slice(0, 8)}`);
   await page.route('**/v1/settings', async (route) => {
     const response = await route.fetch();
     const settings = await response.json();
     await route.fulfill({
-      json: { ...settings, companionId: companion.id, preferredName: 'Camille' },
+      json: { ...settings, companionId, preferredName: 'Camille' },
     });
   });
   const sound = {
@@ -90,6 +83,24 @@ test('the morning brief plays and opens under the companion, alongside other res
   await expect(card.locator('.time')).toHaveText('0:00 / 1:18');
   const play = card.getByRole('button', { name: 'Play briefing.mp3' });
   await expect(play).toBeInViewport({ ratio: 1 });
+  const full = card.getByRole('button', { name: 'Read full screen' });
+  const reader = page.getByRole('dialog', { name: morning.name });
+  const report = card.getByRole('region', { name: 'Morning brief' });
+  const hide = card.getByRole('button', { name: 'Hide routine updates' });
+  const show = page.getByRole('button', { name: 'Show 2 routine updates' });
+  const updateResults = async (next: typeof results) => {
+    results = next;
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  };
+  return { card, play, full, reader, report, hide, show, morning, other, read, updateResults };
+}
+
+test('the morning brief keeps its playback and scroll position across readers', async ({
+  page,
+  request,
+  isMobile,
+}, testInfo) => {
+  const { card, play, full, reader, report, hide, show } = await openBrief(page, request);
   const flat = page.locator('fauve-golem-stage .flat');
   if (await flat.count()) {
     await expect
@@ -109,8 +120,6 @@ test('the morning brief plays and opens under the companion, alongside other res
   const elapsed = () =>
     card.locator('audio').evaluate((audio) => (audio as HTMLAudioElement).currentTime);
   await expect.poll(elapsed).toBeGreaterThan(0.2);
-  const full = card.getByRole('button', { name: 'Read full screen' });
-  const reader = page.getByRole('dialog', { name: morning.name });
   if (isMobile) await full.tap();
   else await full.click();
   await expect(reader).toBeVisible();
@@ -126,7 +135,6 @@ test('the morning brief plays and opens under the companion, alongside other res
   await expect(reader).toBeHidden();
   await expect(card.getByRole('button', { name: 'Pause briefing.mp3' })).toBeVisible();
   await card.getByRole('button', { name: /Morning brief.*Read/ }).click();
-  const report = card.getByRole('region', { name: 'Morning brief' });
   await expect(report.locator('strong')).toHaveText('10 am');
   await expect(report).toContainText('End of brief.');
   await expect(card.getByRole('button', { name: 'Pause briefing.mp3' })).toBeVisible();
@@ -154,8 +162,6 @@ test('the morning brief plays and opens under the companion, alongside other res
   await expect(reader).toBeHidden();
   await expect.poll(() => report.evaluate((element) => element.scrollTop)).toBe(100);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const hide = card.getByRole('button', { name: 'Hide routine updates' });
-  const show = page.getByRole('button', { name: 'Show 2 routine updates' });
   if (isMobile) await hide.tap();
   else await hide.click();
   await expect(card).toBeHidden();
@@ -166,6 +172,17 @@ test('the morning brief plays and opens under the companion, alongside other res
   await expect(report).toBeVisible();
   await expect(play).toBeVisible();
   expect(await elapsed()).toBeGreaterThan(0.2);
+});
+
+test('the companion remembers folded updates and reopens read reports after reload', async ({
+  page,
+  request,
+  isMobile,
+}, testInfo) => {
+  const { card, play, full, reader, report, hide, show, morning, other, read, updateResults } =
+    await openBrief(page, request);
+  await card.getByRole('button', { name: /Morning brief.*Read/ }).click();
+  await expect(report).toBeVisible();
   await card.getByRole('button', { name: 'All 2 routine results' }).click();
   await page
     .getByRole('dialog')
@@ -191,8 +208,7 @@ test('the morning brief plays and opens under the companion, alongside other res
   await expect(play).toBeVisible();
   if (isMobile) {
     await page.setViewportSize({ width: 320, height: 568 });
-    results = [morning];
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await updateResults([morning]);
     await expect(play).toBeInViewport({ ratio: 1 });
     await expect(card.locator('.all')).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('small.png'), scale: 'css' });
@@ -205,8 +221,7 @@ test('the morning brief plays and opens under the companion, alongside other res
     await expect(card.getByRole('button', { name: 'Mark as read' })).toBeInViewport({ ratio: 1 });
     await page.setViewportSize({ width: 390, height: 844 });
   }
-  results = [other, morning];
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await updateResults([other, morning]);
   await expect(card.getByRole('button', { name: 'All 2 routine results' })).toBeVisible();
   await full.click();
   await reader.getByRole('button', { name: 'Mark as read' }).click();
@@ -238,26 +253,19 @@ test('the morning brief plays and opens under the companion, alongside other res
   await expect(card).toHaveCount(0);
 });
 
-test('moves individual, selected and all listed reports in both directions', async ({
-  page,
-  request,
-  isMobile,
-}, testInfo) => {
-  const created = await request.post(`${gatewayUrl}/v1/bots`, {
-    data: { name: `Updates ${testInfo.project.name} ${testInfo.retry}` },
-  });
-  const companion = (await created.json()) as { id: string };
+async function openReports(page: Page, request: APIRequestContext) {
+  const companionId = await createBot(request, `Updates ${randomUUID().slice(0, 8)}`);
   await page.route('**/v1/settings', async (route) => {
     const settings = await (await route.fetch()).json();
     await route.fulfill({
-      json: { ...settings, companionId: companion.id, preferredName: 'Camille' },
+      json: { ...settings, companionId, preferredName: 'Camille' },
     });
   });
   const reports = ['Mail', 'Weather', 'Markets'].map((name) => ({
     name,
     id: randomUUID(),
     routineId: randomUUID(),
-    botId: companion.id,
+    botId: companionId,
     golem: 'Jeff',
     finishedAt: new Date().toISOString(),
     output: name + ' summary',
@@ -269,10 +277,10 @@ test('moves individual, selected and all listed reports in both directions', asy
     read: reports.filter((item) => read.has(item.id)),
   });
   await page.route('**/v1/companion/results', (route) => route.fulfill({ json: inbox() }));
-  let offline = false;
+  const network = { offline: false };
   await page.route('**/v1/companion/results/read', (route) => {
     expect(route.request().method()).toBe('PUT');
-    if (offline) return route.fulfill({ status: 503 });
+    if (network.offline) return route.fulfill({ status: 503 });
     const body = route.request().postDataJSON() as { ids: string[]; read: boolean };
     for (const id of body.ids) {
       if (body.read) read.add(id);
@@ -287,6 +295,15 @@ test('moves individual, selected and all listed reports in both directions', asy
   const list = page.getByRole('dialog', { name: 'Routine results' });
   const button = (name: string) => list.getByRole('button', { name, exact: true });
   const mail = list.getByRole('button', { name: /Mail/ });
+  return { list, button, mail, reports, network };
+}
+
+test('moves one report in both directions with gestures and context clicks', async ({
+  page,
+  request,
+  isMobile,
+}) => {
+  const { button, mail } = await openReports(page, request);
   const touch = async (type: string, x: number, y = 50) =>
     mail.dispatchEvent(type, {
       pointerType: 'touch',
@@ -319,14 +336,23 @@ test('moves individual, selected and all listed reports in both directions', asy
   await button('Read 1').click();
   await mail.click({ button: 'right' });
   await button('New 3').click();
+  await expect(button('New 3')).toBeVisible();
+  await expect(button('Read 0')).toBeVisible();
+});
+
+test('retries selected reports and updates all reports in a scrolling list', async ({
+  page,
+  request,
+}, testInfo) => {
+  const { list, button, mail, reports, network } = await openReports(page, request);
   await button('Select').click();
   await mail.click();
   await list.getByRole('button', { name: /Weather/ }).click();
   await page.screenshot({ path: testInfo.outputPath('selection.png'), scale: 'css' });
-  offline = true;
+  network.offline = true;
   await button('Mark 2 as read').click();
   await expect(list.getByRole('alert')).toBeVisible();
-  offline = false;
+  network.offline = false;
   await button('Mark 2 as read').click();
   await expect(button('New 1')).toBeVisible();
   await expect(list.getByText('Markets', { exact: true })).toBeVisible();
