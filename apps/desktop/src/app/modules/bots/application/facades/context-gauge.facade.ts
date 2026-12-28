@@ -18,7 +18,7 @@ export class ContextGaugeFacade {
 
   readonly context = computed(() => {
     const botId = this.bots.selectedBotId();
-    return botId === null ? null : (this.store.get('GAUGES')().data?.entities[botId] ?? null);
+    return botId === null ? null : (this.store.get('GAUGES')().data?.[botId]?.data ?? null);
   });
   readonly error = this.errorState.asReadonly();
   readonly compacting = computed(() => this.requesting() || this.context()?.compacting === true);

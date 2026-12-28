@@ -18,14 +18,6 @@ overrides:
   ws@>=7.0.0 <7.5.14: '>=7.5.14'
   ws@>=8.0.0 <8.23.0: '>=8.23.0'
 
-patchedDependencies:
-  '@flurryx/store@1.4.0':
-    hash: 4aecfb4ce6ebc9daa186d0e960586c7a6cb1bf440719f1a06011c668c2cb8d99
-    path: patches/@flurryx__store@1.4.0.patch
-  flurryx@1.4.0:
-    hash: 8f2d265f85d1aff86410c2121ca95d7ff1c5df28fe0b153a75d4c734b5bcbd31
-    path: patches/flurryx@1.4.0.patch
-
 importers:
 
   .:
@@ -161,8 +153,8 @@ importers:
         specifier: ^3.5.0
         version: 3.5.1
       flurryx:
-        specifier: ^1.4.0
-        version: 1.4.0(patch_hash=8f2d265f85d1aff86410c2121ca95d7ff1c5df28fe0b153a75d4c734b5bcbd31)(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
+        specifier: ^1.5.1
+        version: 1.5.1(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
       leaflet:
         specifier: ^1.9.4
         version: 1.9.4
@@ -1590,11 +1582,11 @@ packages:
     resolution: {integrity: sha512-5D2qVpZrgpjtqU4eNOcWGp1gnUCgjfM+vKGE2y03kKN6z5EBhtx0qdRFbg8QuNNj8wXNoX93KJoYb+NqoxswmQ==}
     engines: {node: '>=14.0.0', npm: '>=7.0.0'}
 
-  '@flurryx/core@1.4.0':
-    resolution: {integrity: sha512-VXSwbpAdTqbnyi8+BYRQl5drLATWw6+0aa688DhFIVtM2WPBdAEWwY2RLJ9pYG8d1En4QtGiZjGDaCXGVHL7mQ==}
+  '@flurryx/core@1.5.1':
+    resolution: {integrity: sha512-yhA1gkAdhvkKf5sHlZclkzOAOUfU86ptfVLxV/kP7c9EObxqT6UcVYlqUxVFj3Xa3isEWW8O6fKvGzld1JZ7gQ==}
 
-  '@flurryx/rx@1.4.0':
-    resolution: {integrity: sha512-Ia38DWnwSRLKzsVa8t2Wgp1P1/1W2mOLs168H4qKx/+a1u4QuSIJiTEB6YrKGSGTlnNGOPAA2b1oLCJdV6cTnA==}
+  '@flurryx/rx@1.5.1':
+    resolution: {integrity: sha512-srZANyMuankTOqqCOwrKHcDBoNtBaa29A1vyYsJx9DwToR+qiaNB2kzuQvABPV8M9usY0/VhX9eYiJNuKCAufw==}
     peerDependencies:
       '@angular/common': '*'
       '@angular/core': '>=17.0.0'
@@ -1603,8 +1595,8 @@ packages:
       '@angular/common':
         optional: true
 
-  '@flurryx/store@1.4.0':
-    resolution: {integrity: sha512-ntPQ7JASE/tuM3PN18A7pVvu+TISB8wg1GhzAy8hqWYDHn30gc54TFKa5f6QpXXs6AzrVVpDxcYDMHjrN8BdTA==}
+  '@flurryx/store@1.5.1':
+    resolution: {integrity: sha512-qAt5abLMQ7CDbvfltQOE7Mcsy6Sed+jyNp7HFQIrZT4QZ1l4cUhh2zUXWeRtb8PBh1bzGn/JEYmjfsPtHk11SA==}
     peerDependencies:
       '@angular/core': '>=17.0.0'
 
@@ -4504,8 +4496,8 @@ packages:
     resolution: {integrity: sha512-kWyh8ADvHBFz6ua5xYOPnUroZTT/bwWfrCeL0Wj1dzG4/YOmOcfJ99W8dOVyyynJN35rZ9aCOtHChqQovV7yog==}
     engines: {node: '>=6'}
 
-  flurryx@1.4.0:
-    resolution: {integrity: sha512-HngAO7TtnFemG5gP7r2FVEXO9fx9Kyq8UJdi9DLBsSnIOLce50YS1OyyuFrrG2DL/x6dNUwRofhlP11AOFsY3w==}
+  flurryx@1.5.1:
+    resolution: {integrity: sha512-AhJo0PuiK9t31s12RlN0gMwcq8d1szwubU6WTp4CRQBC6RJxUoyqKqefeRJFqqfQos962DyG2Lmv3+1lmOT79w==}
     peerDependencies:
       '@angular/common': '*'
       '@angular/core': '>=17.0.0'
@@ -8832,21 +8824,21 @@ snapshots:
 
   '@fluent/syntax@0.19.0': {}
 
-  '@flurryx/core@1.4.0': {}
+  '@flurryx/core@1.5.1': {}
 
-  '@flurryx/rx@1.4.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)':
+  '@flurryx/rx@1.5.1(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)':
     dependencies:
       '@angular/core': 22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)
-      '@flurryx/core': 1.4.0
-      '@flurryx/store': 1.4.0(patch_hash=4aecfb4ce6ebc9daa186d0e960586c7a6cb1bf440719f1a06011c668c2cb8d99)(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))
+      '@flurryx/core': 1.5.1
+      '@flurryx/store': 1.5.1(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))
       rxjs: 7.8.2
     optionalDependencies:
       '@angular/common': 22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
 
-  '@flurryx/store@1.4.0(patch_hash=4aecfb4ce6ebc9daa186d0e960586c7a6cb1bf440719f1a06011c668c2cb8d99)(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))':
+  '@flurryx/store@1.5.1(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))':
     dependencies:
       '@angular/core': 22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)
-      '@flurryx/core': 1.4.0
+      '@flurryx/core': 1.5.1
 
   '@fontsource/patrick-hand@5.3.1': {}
 
@@ -11666,12 +11658,12 @@ snapshots:
 
   flru@1.0.2: {}
 
-  flurryx@1.4.0(patch_hash=8f2d265f85d1aff86410c2121ca95d7ff1c5df28fe0b153a75d4c734b5bcbd31)(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2):
+  flurryx@1.5.1(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2):
     dependencies:
       '@angular/core': 22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)
-      '@flurryx/core': 1.4.0
-      '@flurryx/rx': 1.4.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
-      '@flurryx/store': 1.4.0(patch_hash=4aecfb4ce6ebc9daa186d0e960586c7a6cb1bf440719f1a06011c668c2cb8d99)(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))
+      '@flurryx/core': 1.5.1
+      '@flurryx/rx': 1.5.1(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@flurryx/store': 1.5.1(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))
       rxjs: 7.8.2
     optionalDependencies:
       '@angular/common': 22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
