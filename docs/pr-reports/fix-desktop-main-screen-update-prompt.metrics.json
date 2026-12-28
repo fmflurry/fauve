@@ -2,11 +2,11 @@
   "feature": {
     "repo": "fmflurry/fauve",
     "branch": "fix/desktop-main-screen-update-prompt",
-    "pr": null
+    "pr": 19
   },
-  "prs": [],
-  "wall_ms": null,
-  "active_ms": null,
+  "prs": [19],
+  "wall_ms": 34000,
+  "active_ms": 34000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": null,
@@ -21,19 +21,19 @@
   "tool_failures": null,
   "failure_tools": [],
   "duration_ms": null,
-  "guard_blocks": null,
+  "guard_blocks": 0,
   "guards": {},
-  "review_rounds": null,
-  "fix_rounds": null,
+  "review_rounds": 2,
+  "fix_rounds": 0,
   "tokens": null,
   "tokens_known": 0,
-  "events": 0,
-  "first_ts": null,
-  "last_ts": null,
+  "events": 11,
+  "first_ts": "2026-12-28T22:46:38Z",
+  "last_ts": "2026-12-28T22:47:12Z",
   "partial": true,
   "coverage": {
     "collected": false,
-    "reason": "empty selection",
-    "warnings": ["empty selection"]
+    "reason": "no session events for branch",
+    "warnings": ["no session events for branch"]
   }
 }
