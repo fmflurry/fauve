@@ -12,6 +12,86 @@ fail() {
   exit 1
 }
 
+# This path runs before any source checkout, developer tools or Node checks.
+install_client() (
+  release=https://github.com/fmflurry/fauve/releases/download/client-v0.235.0
+  platform="$(uname -s)"
+  case "$platform-$(uname -m)" in
+    Darwin-arm64 | Darwin-x86_64)
+      file=Fauve-Client-macos-universal.zip
+      parent="$HOME/Applications"
+      app="$parent/Fauve Client.app"
+      ;;
+    Linux-x86_64 | Linux-amd64)
+      file=Fauve-Client-linux-x64.AppImage
+      parent="${XDG_DATA_HOME:-$HOME/.local/share}"
+      app="$parent/fauve-client"
+      ;;
+    *) fail "No prebuilt client for $platform $(uname -m)." "Use --source --client-only to build locally." ;;
+  esac
+  say "Downloading $release/$file to install Fauve Client in $app"
+  [ "$dry_run" = 0 ] || exit 0
+  mkdir -p "$parent"
+  tmp="$(mktemp -d "$parent/.fauve-install.XXXXXXXX")"
+  trap 'rm -rf "$tmp"' EXIT
+  curl -fsSL --retry 3 "$release/SHA256SUMS" -o "$tmp/SHA256SUMS"
+  expected="$(awk -v file="$file" '$2 == file { print $1 }' "$tmp/SHA256SUMS")"
+  [ "${#expected}" = 64 ] || fail "Missing or invalid checksum for $file."
+  curl -fsSL --retry 3 "$release/$file" -o "$tmp/$file"
+  if [ "$platform" = Darwin ]; then
+    actual="$(shasum -a 256 < "$tmp/$file")"
+  else
+    actual="$(sha256sum < "$tmp/$file")"
+  fi
+  [ "${actual%% *}" = "$expected" ] || fail "Fauve Client checksum mismatch."
+
+  if [ "$platform" = Darwin ]; then
+    incoming="$tmp/Fauve Client.app"
+    ditto -x -k "$tmp/$file" "$tmp"
+    codesign --verify --strict "$incoming"
+    is_client() {
+      [ "$(plutil -extract CFBundleIdentifier raw "$1/Contents/Info.plist")" = app.fauve.client ]
+    }
+    is_client "$incoming" || fail "Invalid Fauve Client bundle."
+  else
+    # Extract the AppImage once so neither launch nor installation requires FUSE.
+    chmod +x "$tmp/$file"
+    (cd "$tmp" && "./$file" --appimage-extract >/dev/null)
+    incoming="$tmp/squashfs-root"
+    [ -x "$incoming/AppRun" ] || fail "Invalid Fauve Client AppImage."
+    touch "$incoming/.fauve-client"
+    is_client() { [ -f "$1/.fauve-client" ]; }
+  fi
+
+  if [ -e "$app" ] || [ -L "$app" ]; then
+    [ ! -L "$app" ] && is_client "$app" || fail "Already in use: $app"
+    mv "$app" "$tmp/previous"
+  fi
+  if ! mv "$incoming" "$app"; then
+    if [ -d "$tmp/previous" ]; then mv "$tmp/previous" "$app"; fi
+    fail "Could not install Fauve Client."
+  fi
+  say "Installed Fauve Client in $app"
+  if [ "$platform" = Darwin ]; then
+    if [ "$yes" = 0 ]; then open "$app"; fi
+  else
+    mkdir -p "$parent/applications"
+    executable="$(printf '%s' "$app/AppRun" | sed 's/%/%%/g; s/["`$\\]/\\&/g; s/\\/\\\\/g')"
+    cat > "$parent/applications/app.fauve.client.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Fauve Client
+Exec="$executable"
+Icon=$app/.DirIcon
+Terminal=false
+Categories=Network;
+EOF
+    if [ "$yes" = 0 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+      nohup "$app/AppRun" </dev/null >/dev/null 2>&1 &
+    fi
+  fi
+)
+
 get_source() {
   if [ -e "$dir" ] && { [ ! -d "$dir" ] || [ -n "$(ls -A "$dir")" ]; }; then
     fail "$dir exists and is not a Fauve checkout." "Pass --dir <empty folder>, or set FAUVE_DIR."
@@ -86,6 +166,12 @@ use_node() {
 }
 
 main() {
+  source_install=0
+  if [ "${1:-}" = --source ]; then
+    source_install=1
+    shift
+  fi
+  client=0
   dir=""
   help=0
   yes=0
@@ -105,9 +191,21 @@ main() {
       --help | -h) help=1 ;;
       --yes | -y) yes=1 ;;
       --dry-run) dry_run=1 ;;
+      --client-only) client=1 ;;
+      *) source_install=1 ;;
     esac
   done
   [ "$expect_dir" = 0 ] || fail "--dir needs a folder"
+  if [ "$help" = 1 ]; then
+    say "Usage: install.sh [--client-only] [--yes] [--dry-run]"
+    say "Download and open Fauve Client. Use --yes to install without opening it."
+    say "Source wizard: install.sh --source [--gateway-only | --with-client | --client-only] [--cli] [--yes] [--pair] [--dir <path>] [--dry-run]"
+    exit 0
+  fi
+  if [ "$source_install" = 0 ] && { [ "$client" = 1 ] || [ -z "$dir" ]; }; then
+    install_client
+    exit 0
+  fi
 
   case "$0" in
     install.sh | */install.sh)
@@ -116,11 +214,7 @@ main() {
   esac
   dir="${dir:-${FAUVE_DIR:-$HOME/fauve}}"
 
-  if [ "$help" = 1 ] && { [ ! -f "$dir/scripts/install.mjs" ] || ! command -v node >/dev/null 2>&1; }; then
-    say "Usage: install.sh [--gateway-only | --with-client | --client-only] [--cli] [--yes] [--pair] [--dir <path>] [--dry-run]"
-    exit 0
-  fi
-  if [ "$help" = 0 ] && [ "$dry_run" = 0 ] && [ "$(uname -s)" = Darwin ] && ! xcode-select -p >/dev/null 2>&1; then
+  if [ "$dry_run" = 0 ] && [ "$(uname -s)" = Darwin ] && ! xcode-select -p >/dev/null 2>&1; then
     if [ "$yes" = 0 ] && [ -t 0 ]; then
       say "Fauve needs Apple's Command Line Tools. Choose Install in the macOS dialog."
       xcode-select --install
@@ -131,7 +225,7 @@ main() {
   fi
   if [ ! -f "$dir/scripts/install.mjs" ] || [ ! -f "$dir/scripts/install-lib.mjs" ]; then get_source; fi
   cd "$dir"
-  if [ "$help" = 0 ]; then use_node; fi
+  use_node
   exec node scripts/install.mjs "$@"
 }
 
