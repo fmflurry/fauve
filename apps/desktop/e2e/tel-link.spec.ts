@@ -36,7 +36,7 @@ async function open(page: Page, golem: string): Promise<void> {
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.locator('.server-status')).toContainText(gatewayHost);
   await createNamedBot(page, golem);
-  await page.getByLabel('Message').fill(message);
+  await page.getByLabel('Message', { exact: true }).fill(message);
   await page.getByRole('button', { name: 'Send' }).click();
 }
 

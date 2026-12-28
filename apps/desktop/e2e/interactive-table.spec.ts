@@ -13,7 +13,7 @@ test('a comparison stays readable with a missing fence or a truncated last row',
   const start =
     'Les offres\n```fauve-ui\n{"ui":[{"type":"table","columns":[{"label":"Critère","value":"item.critere"},{"label":"Offre A","value":"item.a"},{"label":"Offre B","value":"item.b"}],"rows":[{"critere":"Prix","a":"103 €/mois","b":"99,99 €/mois"}';
   for (const [index, ending] of [']}]}', ',{"critere":"Usage'].entries()) {
-    await page.getByLabel('Message').fill(start + ending);
+    await page.getByLabel('Message', { exact: true }).fill(start + ending);
     await page.getByRole('button', { name: 'Send' }).click();
     const answers = page.locator('fauve-message-interface');
     await expect(answers).toHaveCount(index + 1);

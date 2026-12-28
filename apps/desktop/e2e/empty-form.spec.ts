@@ -27,7 +27,7 @@ test("a golem's form is never sent empty (ADR 0354)", async ({ page }, testInfo)
   await expect(page.locator('.server-status')).toContainText(new URL(gateway).host);
   await createNamedBot(page, `Form ${testInfo.repeatEachIndex}.${testInfo.retry}`);
   await page
-    .getByLabel('Message')
+    .getByLabel('Message', { exact: true })
     .fill('Sign up here.\n```fauve-ui\n' + JSON.stringify(form) + '\n```');
   await page.getByRole('button', { name: 'Send' }).click();
 

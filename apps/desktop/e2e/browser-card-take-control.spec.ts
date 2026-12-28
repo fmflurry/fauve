@@ -12,7 +12,7 @@ async function open(page: Page, golem: string): Promise<void> {
   await expect(page.locator('.server-status')).toContainText(gatewayHost);
   await createNamedBot(page, golem);
   await page
-    .getByLabel('Message')
+    .getByLabel('Message', { exact: true })
     .fill('Here is my browser.\n```fauve-ui\n{"type": "browser"}\n```');
   await page.getByRole('button', { name: 'Send' }).click();
 }

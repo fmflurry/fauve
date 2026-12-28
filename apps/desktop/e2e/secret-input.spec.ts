@@ -56,7 +56,7 @@ async function open(page: Page, golem: string): Promise<void> {
   await page.getByLabel('Golem name').fill(golem);
   await page.getByRole('button', { name: 'Create golem' }).click();
   await page.locator('aside').getByRole('button', { name: golem, exact: true }).last().click();
-  await page.getByLabel('Message').fill(message);
+  await page.getByLabel('Message', { exact: true }).fill(message);
   await page.getByRole('button', { name: 'Send' }).click();
 }
 

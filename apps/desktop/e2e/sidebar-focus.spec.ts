@@ -119,7 +119,7 @@ test('narrows the golem sidebar to the focus and keeps the generalists', async (
     `Heron${tag}`,
   ]);
   await expect(page.locator('fauve-bot-list')).not.toContainText(`Plover${tag}`);
-  await page.getByLabel('Message').pressSequentially('ask @Plov');
+  await page.getByLabel('Message', { exact: true }).pressSequentially('ask @Plov');
   const choices = page.getByRole('listbox');
   await expect(choices.getByRole('option', { name: `Plover${tag}` })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('sidebar-open-golem-tags.png') });

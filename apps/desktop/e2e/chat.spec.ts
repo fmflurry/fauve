@@ -75,7 +75,9 @@ async function attachImage(
   mkdirSync(workspace, { recursive: true });
   const file = `${label.toLowerCase()}.png`;
   writeFileSync(path.join(workspace, file), Buffer.from(png, 'base64'));
-  await page.getByLabel('Message').fill(`voici\nATTACH: {"path": "${file}", "name": "${label}"}`);
+  await page
+    .getByLabel('Message', { exact: true })
+    .fill(`voici\nATTACH: {"path": "${file}", "name": "${label}"}`);
   await page.getByRole('button', { name: 'Send' })[press]();
   const image = page.getByRole('main').getByAltText(label);
   await imageDrawn(image);
@@ -223,10 +225,10 @@ test('resizes, hides, searches, pins, and marks a bot unread', async ({ page }) 
   const resting = await tab.locator('.eyes').evaluate((eyes) => getComputedStyle(eyes).translate);
   await tab.hover({ position: { x: 2, y: 3 } });
   await expect(tab.locator('.eyes')).not.toHaveCSS('translate', resting);
-  await page.getByLabel('Message').hover();
+  await page.getByLabel('Message', { exact: true }).hover();
   await expect(tab.locator('.eyes')).toHaveCSS('translate', resting);
 
-  await page.getByLabel('Message').fill('/do write_file notes/maple.txt hi');
+  await page.getByLabel('Message', { exact: true }).fill('/do write_file notes/maple.txt hi');
   await page.getByRole('button', { name: 'Send' }).click();
   const awake = cedarRow.locator('fauve-bot-avatar[data-pose="attention"]');
   await expect(awake).toBeVisible();
@@ -255,7 +257,7 @@ test('creates a bot, sees the echo, and keeps it after reload', async ({ page })
   await expect(page.getByText('Gateway external', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Gateway unavailable', { exact: true })).toHaveCount(0);
   await createNamedBot(page, 'Nimbus');
-  await page.getByLabel('Message').fill('hello fauve');
+  await page.getByLabel('Message', { exact: true }).fill('hello fauve');
   await page.getByRole('button', { name: 'Send' }).click();
   const transcript = page.getByRole('main');
   await expect(transcript.getByText('hello fauve', { exact: true })).toBeVisible();
@@ -272,7 +274,7 @@ test('keeps the preview reply in chat and sends again past a broken history row'
   const name = `Resilient ${test.info().repeatEachIndex}.${test.info().retry}`;
   await connectDefault(page);
   await createNamedBot(page, name);
-  const field = page.getByLabel('Message');
+  const field = page.getByLabel('Message', { exact: true });
   const send = page.getByRole('button', { name: 'Send' });
   const chat = page.getByRole('main');
   await field.fill('first reply');
@@ -302,7 +304,9 @@ test('keeps the preview reply in chat and sends again past a broken history row'
 test('renders a Mermaid diagram in the browser', async ({ page }) => {
   await connectDefault(page);
   await createNamedBot(page, `Diagram ${test.info().repeatEachIndex}.${test.info().retry}`);
-  await page.getByLabel('Message').fill('Flow\n```mermaid\ngraph LR\n  Start --> Done\n```');
+  await page
+    .getByLabel('Message', { exact: true })
+    .fill('Flow\n```mermaid\ngraph LR\n  Start --> Done\n```');
   await page.getByRole('button', { name: 'Send' }).click();
   const diagram = page.locator('fauve-mermaid svg').first();
   await expect(diagram).toBeVisible({ timeout: 15_000 });
@@ -348,7 +352,7 @@ test('opens an attached file in the viewer and downloads it', async ({ page }) =
   expect(written.ok()).toBe(true);
 
   await page
-    .getByLabel('Message')
+    .getByLabel('Message', { exact: true })
     .fill('voici\nATTACH: {"path": "handoff.md", "name": "Handoff — à lire"}');
   await page.getByRole('button', { name: 'Send' }).click();
   const card = page.locator('.attachment-card', { hasText: 'Handoff — à lire' });
@@ -412,7 +416,9 @@ test('copies an attached image and an attached file to the clipboard', async ({
     { data: { text } },
   );
   expect(written.ok()).toBe(true);
-  await page.getByLabel('Message').fill('voici\nATTACH: {"path": "handoff.md", "name": "Handoff"}');
+  await page
+    .getByLabel('Message', { exact: true })
+    .fill('voici\nATTACH: {"path": "handoff.md", "name": "Handoff"}');
   await page.getByRole('button', { name: 'Send' }).click();
   const card = page.locator('.attachment-card', { hasText: 'Handoff' });
   await card.getByRole('button', { name: 'Copy Handoff', exact: true }).click();
@@ -517,7 +523,9 @@ test('opens an attached image over the window, zooms it with the wheel, and drag
   mkdirSync(workspace, { recursive: true });
   writeFileSync(path.join(workspace, 'sheet.png'), Buffer.from(sheet, 'base64'));
 
-  await page.getByLabel('Message').fill('voici\nATTACH: {"path": "sheet.png", "name": "Sheet"}');
+  await page
+    .getByLabel('Message', { exact: true })
+    .fill('voici\nATTACH: {"path": "sheet.png", "name": "Sheet"}');
   await page.getByRole('button', { name: 'Send' }).click();
   await page.getByRole('button', { name: 'Open Sheet', exact: true }).click();
   const viewer = page.getByRole('dialog', { name: 'Sheet' });
@@ -625,7 +633,7 @@ test('replaces the browser menu with a menu for what was right-clicked', async (
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
 
-  await page.getByLabel('Message').fill('copy me');
+  await page.getByLabel('Message', { exact: true }).fill('copy me');
   await page.getByRole('button', { name: 'Send' }).click();
   await page
     .getByRole('main')
@@ -634,7 +642,7 @@ test('replaces the browser menu with a menu for what was right-clicked', async (
   await menu.getByRole('menuitem', { name: 'Copy message' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Echo: copy me');
 
-  const field = page.getByLabel('Message');
+  const field = page.getByLabel('Message', { exact: true });
   await field.click({ button: 'right' });
   await expect(menu.getByRole('menuitem')).toHaveText(['Paste']);
   await menu.getByRole('menuitem', { name: 'Paste' }).click();
@@ -647,7 +655,7 @@ test('tags another golem into the same card the chat shows, and takes it whole',
   await connectDefault(page);
   await createNamedBot(page, 'Tansy');
   await createNamedBot(page, 'Bramble');
-  const field = page.getByLabel('Message');
+  const field = page.getByLabel('Message', { exact: true });
   await field.click();
   await page.keyboard.type('ask @Tan');
   const choices = page.getByRole('listbox');
@@ -711,7 +719,7 @@ test('vim keys draw a block cursor in normal mode and select in visual mode', as
   await page.addInitScript(() => localStorage.setItem('fauve.vimKeys', 'true'));
   await connectDefault(page);
   await createNamedBot(page, 'Tansy');
-  const field = page.getByLabel('Message');
+  const field = page.getByLabel('Message', { exact: true });
   await field.click();
   await page.keyboard.type('hello world');
   const caretColor = () => field.evaluate((element) => getComputedStyle(element).caretColor);
@@ -760,7 +768,7 @@ test('keeps the caret beside a golem card through Backspace and the arrow keys',
   await connectDefault(page);
   await createNamedBot(page, 'Tansy');
   await createNamedBot(page, 'Bramble');
-  const field = page.getByLabel('Message');
+  const field = page.getByLabel('Message', { exact: true });
   await field.click();
   await page.keyboard.type('tell @Tansy');
   const chip = field.locator('.golem-tag');
@@ -864,7 +872,7 @@ test('shows and hides the time of every message from the message menu', async ({
   await createNamedBot(page, 'Wren');
   const menu = page.getByRole('menu');
   const main = page.getByRole('main');
-  await page.getByLabel('Message').fill('what time is it');
+  await page.getByLabel('Message', { exact: true }).fill('what time is it');
   await page.getByRole('button', { name: 'Send' }).click();
   const replyText = page.locator('.rich > p').filter({ hasText: /^Echo: what time is it$/ });
   await expect(
@@ -949,7 +957,9 @@ test('asks before a sandbox write and records the decision', async ({ page }) =>
   await expect(page.locator('header')).toHaveCount(0);
   await expect(page.locator('.dot.live')).toBeVisible();
   await createNamedBot(page, 'Scribe');
-  await page.getByLabel('Message').fill('/do write_file notes/hello.txt hello from fauve');
+  await page
+    .getByLabel('Message', { exact: true })
+    .fill('/do write_file notes/hello.txt hello from fauve');
   await page.getByRole('button', { name: 'Send' }).click();
 
   const card = page.getByRole('region', { name: /^Approval: / });
@@ -964,7 +974,7 @@ test('asks before a sandbox write and records the decision', async ({ page }) =>
 test('denies a sandbox write from the approval card', async ({ page }) => {
   await connectDefault(page);
   await createNamedBot(page, 'Quill');
-  await page.getByLabel('Message').fill('/do write_file notes/nope.txt secret');
+  await page.getByLabel('Message', { exact: true }).fill('/do write_file notes/nope.txt secret');
   await page.getByRole('button', { name: 'Send' }).click();
   const card = page.getByRole('region', { name: /^Approval: / });
   await expect(card).toBeVisible();
@@ -1093,7 +1103,9 @@ test('saves memory and takes over the browser after approval', async ({ page }) 
   await panel.getByRole('button', { name: 'Remove' }).first().click();
   await expect(panel.getByText('the port is 4937', { exact: true })).toHaveCount(0);
 
-  await page.getByLabel('Message').fill('/do browser_navigate https://example.com/docs');
+  await page
+    .getByLabel('Message', { exact: true })
+    .fill('/do browser_navigate https://example.com/docs');
   await page.getByRole('button', { name: 'Send' }).click();
   const browserCard = page.getByRole('region', { name: /^Approval: / });
   await browserCard.getByRole('button', { name: 'Approve once' }).click();
@@ -1181,7 +1193,7 @@ test('creates a routine and sends a message after approval', async ({ page }) =>
   await page.getByRole('button', { name: 'Create routine' }).click();
   await expect(routines).toContainText('Hourly');
 
-  await page.getByLabel('Message').fill('/do send_message ping');
+  await page.getByLabel('Message', { exact: true }).fill('/do send_message ping');
   await page.getByRole('button', { name: 'Send' }).click();
   const card = page.getByRole('region', { name: /^Approval: / });
   await card.getByRole('button', { name: 'Approve once' }).click();
@@ -1194,7 +1206,7 @@ test('shows a device screenshot after the host approves it', async ({ page }) =>
   const sent = page.waitForRequest(
     (req) => req.method() === 'POST' && req.url().endsWith('/messages'),
   );
-  await page.getByLabel('Message').fill('/do screenshot');
+  await page.getByLabel('Message', { exact: true }).fill('/do screenshot');
   await page.getByRole('button', { name: 'Send' }).click();
   const card = page.getByRole('region', { name: /^Approval: / });
   await expect(card.getByText('screenshot', { exact: true })).toBeVisible();
@@ -1296,7 +1308,7 @@ test('keeps a message sent while the server is offline and sends it when it is b
   await page.route(`${gatewayUrl}/**`, (route) =>
     offline ? route.abort('connectionrefused') : route.continue(),
   );
-  await page.getByLabel('Message').fill('hello later');
+  await page.getByLabel('Message', { exact: true }).fill('hello later');
   await page.getByRole('button', { name: 'Send' }).click();
   const main = page.getByRole('main');
   await expect(main.getByText('Not sent yet: waiting for the server')).toBeVisible();
@@ -1745,7 +1757,7 @@ test.describe('on a touch phone', () => {
   test('message actions show without a hover', async ({ page }) => {
     await connectDefault(page);
     await createNamedBot(page, `Tapper ${test.info().retry}`);
-    await page.getByLabel('Message').fill('one tap');
+    await page.getByLabel('Message', { exact: true }).fill('one tap');
     await page.getByRole('button', { name: 'Send' }).click();
     const message = page.locator('.transcript > li', { hasText: 'one tap' }).first();
     await expect(message.locator('> .message-actions')).toHaveCSS('opacity', '1');
@@ -1820,7 +1832,7 @@ test.describe('on a touch phone', () => {
     );
     expect(written.ok()).toBe(true);
     await page
-      .getByLabel('Message')
+      .getByLabel('Message', { exact: true })
       .fill('voici\nATTACH: {"path": "page.html", "name": "Page de synthèse.html"}');
     await page.getByRole('button', { name: 'Send' }).tap();
     const card = page.locator('.attachment-card', { hasText: 'Page de synthèse.html' });
@@ -1862,7 +1874,7 @@ test.describe('on a touch phone', () => {
   }) => {
     await connectDefault(page);
     await createNamedBot(page, `Swiper ${test.info().retry}`);
-    await page.getByLabel('Message').fill('swipe me');
+    await page.getByLabel('Message', { exact: true }).fill('swipe me');
     await page.getByRole('button', { name: 'Send' }).click();
     const message = page.locator('.transcript > li.user', { hasText: 'swipe me' }).first();
     await expect(message).toHaveAttribute('data-swipe-reply', '');
@@ -1949,7 +1961,7 @@ test.describe('on a touch phone', () => {
   test('a real finger swipe on the transcript replies and goes back', async ({ page }) => {
     await connectDefault(page);
     await createNamedBot(page, `Finger ${test.info().retry}`);
-    await page.getByLabel('Message').fill('touch me');
+    await page.getByLabel('Message', { exact: true }).fill('touch me');
     await page.getByRole('button', { name: 'Send' }).click();
     const message = page.locator('.transcript > li.user', { hasText: 'touch me' }).first();
     await expect(message).toHaveAttribute('data-swipe-reply', '');
@@ -1987,7 +1999,7 @@ test('on a phone, a markdown table keeps its words whole and scrolls sideways', 
     '| Conforama | Le même canapé de sol, vendeur Calmhaus | 205,75 € | Non, livraison seulement |',
     '| La Foir’Fouille | Canapé Téo 2 places | 219,99 € | Réservation gratuite, 240 magasins |',
   ].join('\n');
-  await page.getByLabel('Message').fill(table);
+  await page.getByLabel('Message', { exact: true }).fill(table);
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.locator('ol.transcript > li.assistant').last()).toContainText('Conforama');
   const rendered = page.locator('li.user > .rich table');
@@ -2331,7 +2343,7 @@ test('a photo chosen from the computer goes with the message', async ({ page }) 
     ),
   });
   await expect(page.getByAltText('Image to send')).toBeVisible();
-  await page.getByLabel('Message').fill('look at my cat');
+  await page.getByLabel('Message', { exact: true }).fill('look at my cat');
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.getByAltText('Image from the owner')).toBeVisible();
   await expect(page.getByAltText('Image to send')).toHaveCount(0);

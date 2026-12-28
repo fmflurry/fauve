@@ -186,7 +186,7 @@ async function sendMap(page: Page, golem: string, spec: object = cavistes): Prom
   await page.getByRole('button', { name: 'Create golem' }).click();
   await page.locator('aside').getByRole('button', { name: golem, exact: true }).last().click();
   await page
-    .getByLabel('Message')
+    .getByLabel('Message', { exact: true })
     .fill(`Les cavistes\n\`\`\`fauve-ui\n${JSON.stringify(spec)}\n\`\`\``);
   await page.getByRole('button', { name: 'Send' }).click();
 }

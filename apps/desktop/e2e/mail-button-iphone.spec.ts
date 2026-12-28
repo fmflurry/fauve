@@ -58,7 +58,7 @@ async function open(page: Page, golem: string): Promise<void> {
       .click();
   }
   await createNamedBot(page, golem);
-  await page.getByLabel('Message').fill(message);
+  await page.getByLabel('Message', { exact: true }).fill(message);
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(mailCards(page)).toHaveCount(2);
 }
