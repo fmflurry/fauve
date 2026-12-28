@@ -12,8 +12,8 @@ export const systemdUnitName = 'fauve-gateway.service';
 export const pairingRequest = Object.freeze({ name: 'Phone', platform: 'ios' });
 const pairingCodePattern = /^[A-Z2-9]{8}$/;
 
-export const usage = `Usage: install.sh [options]
-       install.ps1 [options]
+export const usage = `Usage: install.sh --source [options]
+       install.ps1 --source [options]
        pnpm wizard [options]
 
 Choose a role in the graphical installer or in the terminal on headless computers.

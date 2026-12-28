@@ -10,7 +10,7 @@
 
 ## Démarrage rapide
 
-Colle la commande qui correspond à ton système dans un terminal. L’[assistant](docs/reference.md#install) installe Fauve dans `~/fauve` et ajoute Node.js et pnpm si nécessaire.
+Pour te connecter à une gateway existante, colle la commande qui correspond à ton système dans un terminal. Elle télécharge, vérifie et ouvre **Fauve Client**. Pas besoin de Git, de Node.js ni de Rust.
 
 **Windows · PowerShell**
 
@@ -24,19 +24,13 @@ Invoke-RestMethod https://raw.githubusercontent.com/fmflurry/fauve/master/script
 curl -fsSL https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/install.sh | sh
 ```
 
-Si macOS te propose les [outils en ligne de commande d’Apple](docs/reference.md#requirements), choisis **Installer**, puis reviens au terminal une fois l’installation terminée.
+Sur la gateway, ouvre **Paramètres → Ce serveur → Appairer un appareil → Appairer un ordinateur**. Colle le lien d’appairage dans Fauve Client ou saisis l’adresse HTTPS et le code à usage unique.
 
-Choisis un rôle dans la fenêtre de configuration qui s’ouvre dans ton navigateur.
-
-- **Client uniquement** installe Fauve Client sur cet ordinateur. Colle le lien d’appairage de ta gateway ou saisis son adresse HTTPS et le code à usage unique.
-- **Gateway uniquement** exécute tes agents ici et héberge l’application web.
-- **Gateway + client** exécute tes agents ici et compile aussi l’application de bureau.
-
-Les deux options avec l’application de bureau nécessitent [Rust et les outils de compilation](docs/reference.md#requirements). Sans écran, tu retrouves les mêmes choix dans le terminal.
+Le [client précompilé](docs/reference.md#install) fonctionne sous Windows x64, macOS sur Intel ou Apple Silicon et Linux x64.
 
 **Pour une nouvelle gateway**
 
-1. Choisis **Gateway uniquement**, puis clique sur **Installer**. Sous Windows ou Linux sans systemd, garde le terminal ouvert.
+1. Lance la [commande d’installation de la gateway](docs/reference.md#install-a-gateway) sur l’ordinateur qui hébergera tes agents. Sous Windows ou Linux sans systemd, garde le terminal ouvert.
 2. [Ouvre Fauve](http://127.0.0.1:4937), clique sur **Se connecter**, puis sur **Créer mon agent**.
 3. À l’étape **Connecte tes agents**, ajoute les agents de ton choix et choisis celui à utiliser par défaut. Si tu préfères commencer sans agent, clique sur **Plus tard**.
 

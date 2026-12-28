@@ -142,6 +142,12 @@ describe('ChatComposer', () => {
     });
   });
 
+  it('disables browser spelling and grammar checks in the message field', () => {
+    const fixture = TestBed.createComponent(ChatComposer);
+    fixture.detectChanges();
+    expect(editorOf(fixture.nativeElement).getAttribute('spellcheck')).toBe('false');
+  });
+
   it('prepares a private agent at focus, coalesces typing, and refreshes a long draft', () => {
     const fixture = TestBed.createComponent(ChatComposer);
     fixture.detectChanges();
