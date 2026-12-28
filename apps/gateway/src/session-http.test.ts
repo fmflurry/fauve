@@ -741,6 +741,35 @@ describe('an orchestrating golem over HTTP', () => {
     );
   });
 
+  it('answers Quick Ask beside a queued task without consuming it or leaking another topic', async () => {
+    const { baseUrl, model, store } = await start({ sessionsRunningMax: 1 });
+    await send(baseUrl, { content: 'Unrelated work hold:one', sessionId: 'new' });
+    await until(() => model.holding('one'), 'first worker');
+    try {
+      await send(baseUrl, { content: 'Prepare the roadmap', sessionId: 'new' });
+      const queued = store.listMessages(botId)!.at(-1)!;
+      model.routes.push(() => 'It is waiting for a slot.');
+      const events = await send(baseUrl, {
+        content: '/btw What is blocking this?',
+        replyToId: queued.id,
+      });
+      expect(events.at(-1)).toMatchObject({
+        type: 'chat.done',
+        assistantMessage: { content: 'It is waiting for a slot.' },
+      });
+      expect(model.routerTurns.at(-1)?.context).toContain('Prepare the roadmap');
+      expect(model.routerTurns.at(-1)?.context).not.toContain('Unrelated work');
+      expect((await sessions(baseUrl)).queued).toEqual([
+        { reason: 'capacity', limit: 1, messageId: queued.id },
+      ]);
+      expect(model.workerTurns).toHaveLength(1);
+    } finally {
+      model.release('one');
+    }
+    await until(() => model.workerTurns.length === 2, 'queued work');
+    expect(model.workerTurns[1]?.messages.at(-1)?.content).toContain('Prepare the roadmap');
+  });
+
   it('reports the live queue and applies a changed per-golem limit without interrupting work', async () => {
     const { baseUrl, model, store } = await start();
     const setLimit = async (sessionsRunningMax: number | null) => {

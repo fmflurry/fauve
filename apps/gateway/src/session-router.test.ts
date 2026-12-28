@@ -244,6 +244,19 @@ describe('the routing turn answer', () => {
       expect(parse(text)).toBeNull();
   });
 
+  it.each(['question', 'correction', 'dependency', 'parallel'])(
+    'keeps %s only for a valid working target',
+    (evidence) => {
+      const route = parse('ROUTE: ' + JSON.stringify({ to: 's2', evidence }));
+      expect(applyRoutePolicy(route, [{ ...ci, state: 'running' }], 'same topic')).toMatchObject({
+        kind: 'session',
+        sessionId: 'ci',
+        evidence,
+      });
+      expect(parse('ROUTE: ' + JSON.stringify({ to: 's9', evidence }))).toBeNull();
+    },
+  );
+
   it('reads a session route with its evidence', () => {
     expect(
       parse('ROUTE: {"to":"s2","evidence":"entity:#229","ack":"Adding that to Fix CI."}'),
