@@ -199,7 +199,7 @@ describe('BrowserLive', () => {
     expect(skeleton?.getAttribute('aria-busy')).toBe('true');
     expect(host.querySelector('[role="status"]')?.textContent).toContain('Connecting');
     const image = showFrame();
-    expect(image.alt).toBe("Live view of the golem's browser");
+    expect(image.alt).toBe("Live view of the agent's browser");
     expect(host.querySelector('.skeleton')).toBeNull();
     expect(host.querySelector('[role="status"]')?.textContent).toContain('Take over');
   });
@@ -565,7 +565,7 @@ describe('BrowserLive', () => {
     expect(screen.enters).toBe(0);
     openTheatre();
     const dialog = host.querySelector('[role="dialog"]');
-    expect(dialog?.getAttribute('aria-label')).toBe('Golem browser');
+    expect(dialog?.getAttribute('aria-label')).toBe('Agent browser');
     expect(screen.enters).toBe(1);
     for (const label of ['Back', 'Forward', 'Reload', 'Exit full screen']) {
       expect(dialog?.querySelector(`[aria-label="${label}"]`), label).not.toBeNull();

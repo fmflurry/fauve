@@ -1,7 +1,7 @@
 @switch (scene()) {
   @case ('team') {
     <div class="shot">
-      <strong><fauve-bot-avatar [botId]="chef" /> {{ tr('Chef des Golems') }}</strong>
+      <strong><fauve-bot-avatar [botId]="chef" /> {{ tr('Chef') }}</strong>
       <div class="field">
         <span class="type">{{ tr('Plan our website launch.') }}</span
         ><b class="target">↑</b>
@@ -39,9 +39,7 @@
       <strong
         >{{ tr('New channel') }} <em>{{ tr('# launch') }}</em></strong
       >
-      <div class="row">
-        <i>✓</i> {{ tr('Chef des Golems') }} <i class="reveal">✓</i> {{ tr('Writer') }}
-      </div>
+      <div class="row"><i>✓</i> {{ tr('Chef') }} <i class="reveal">✓</i> {{ tr('Writer') }}</div>
       <div class="row">
         <b class="target">{{ tr('Continue in channel') }}</b>
       </div>
@@ -91,7 +89,7 @@
   @case ('routine') {
     <div class="shot">
       <strong
-        ><fauve-bot-avatar [botId]="chef" /> {{ tr('Chef des Golems') }}
+        ><fauve-bot-avatar [botId]="chef" /> {{ tr('Chef') }}
         <em class="target">{{ tr('Routines') }}</em></strong
       >
       <div class="field">

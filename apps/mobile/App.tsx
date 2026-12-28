@@ -133,7 +133,7 @@ export default function App() {
         value={deviceToken}
       />
       <Pressable accessibilityRole="button" onPress={() => void refresh()} style={styles.button}>
-        <Text style={styles.buttonText}>Refresh golems</Text>
+        <Text style={styles.buttonText}>Refresh agents</Text>
       </Pressable>
       {loading ? <ActivityIndicator color="#ff5a55" /> : null}
       {error !== null ? <Text style={styles.error}>{error}</Text> : null}
@@ -145,7 +145,7 @@ export default function App() {
         style={styles.button}
       >
         <Text style={styles.buttonText}>
-          {showAll ? 'Hide automatic specialists' : 'Show all golems'}
+          {showAll ? 'Hide automatic specialists' : 'Show all agents'}
         </Text>
       </Pressable>
       {visibleBots(bots, showAll).map((item) => (

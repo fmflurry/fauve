@@ -63,7 +63,7 @@ test("draws a golem's tag in a channel as the chat's chip and opens that golem",
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator('fauve-chat-page')).toBeVisible();
   await expect(
-    page.getByRole('button', { name: `Golem: ${vega.name}. Open its tabs, browser, or settings` }),
+    page.getByRole('button', { name: `Agent: ${vega.name}. Open its tabs, browser, or settings` }),
   ).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('golem-chat.png'), animations: 'disabled' });
 });

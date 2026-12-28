@@ -43,7 +43,7 @@ const rows = (host: HTMLElement): (string | undefined)[] =>
 describe('PluginAdmin', () => {
   it('shows that the companion always reads a plugin, and grants it to the others', () => {
     const { host, change } = boxes(moss);
-    expect(rows(host)).toEqual(['Moss, your golem, always has access', 'Coder']);
+    expect(rows(host)).toEqual(['Moss, your agent, always has access', 'Coder']);
     const [own, other] = host.querySelectorAll<HTMLInputElement>('h3 ~ label.check input');
     expect(own.checked && own.disabled).toBe(true);
     other.click();

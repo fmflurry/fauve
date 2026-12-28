@@ -40,7 +40,7 @@
       {{ tr('View JSON') }}
     </button>
   </div>
-  <small>{{ tr('You can choose which golems have access after installation.') }}</small>
+  <small>{{ tr('You can choose which agents have access after installation.') }}</small>
 } @else {
   <div class="bar heading">
     <h2 #step tabindex="-1">{{ tr('Create a plugin') }}</h2>
@@ -241,13 +241,13 @@
       </p>
     }
     <details>
-      <summary>{{ tr('Instructions for a golem') }}</summary>
+      <summary>{{ tr('Instructions for an agent') }}</summary>
       <p>
         {{ tr('Copy these instructions, add your request at the end and paste the reply above.') }}
       </p>
       <textarea
         readonly
-        [attr.aria-label]="tr('Golem instructions')"
+        [attr.aria-label]="tr('Agent instructions')"
         rows="8"
         #guideBox
         [value]="guide"

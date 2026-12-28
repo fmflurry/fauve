@@ -107,7 +107,7 @@ describe('the usage filter (ADR 0268)', () => {
     expect(choices.map((choice) => [choice.id, choice.name, choice.share, choice.picked])).toEqual([
       ['a', 'Nimbus', 0.75, false],
       ['b', 'Pebble', 0.25, true],
-      ['gone', 'A golem gone from this server', 0, true],
+      ['gone', 'An agent gone from this server', 0, true],
     ]);
     expect(choices[0]?.color).toBe('#5ee0c8');
     expect(choices[0]?.appearance).toBe(saved);
@@ -122,13 +122,13 @@ describe('the usage filter (ADR 0268)', () => {
     ];
     expect(usageFilterSummary({ type: 'all', golems: [] }, choices)).toBeNull();
     expect(usageFilterSummary({ type: 'routines', golems: [] }, choices)).toBe(
-      'Routines · All golems',
+      'Routines · All agents',
     );
     expect(usageFilterSummary({ type: 'all', golems: ['b', 'a'] }, choices)).toBe(
       'Sessions and routines · Pebble, Nimbus',
     );
     expect(usageFilterSummary({ type: 'sessions', golems: ['x'] }, choices)).toBe(
-      'Sessions · a golem',
+      'Sessions · an agent',
     );
   });
 });

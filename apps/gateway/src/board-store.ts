@@ -1287,7 +1287,7 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
           changed.push(patch.tags.length === 0 ? 'no tags' : `tagged ${patch.tags.join(', ')}`);
         }
         if (patch.golemId !== undefined && patch.golemId !== current.golemId) {
-          changed.push('golem');
+          changed.push('agent');
         }
         if (
           dependsOn !== undefined &&

@@ -50,7 +50,7 @@ for (const phone of [false, true]) {
     await page.goto('/');
     const banner = page.getByRole('link', { name: /Server update/ });
     await expect(banner).toBeInViewport({ ratio: 1 });
-    const sidebar = page.getByRole('complementary', { name: 'Golems' });
+    const sidebar = page.getByRole('complementary', { name: 'Agents' });
     await expect(sidebar.getByText('Golem 19', { exact: true })).toBeAttached();
     await sidebar.evaluate((el) => {
       el.scrollTop = el.scrollHeight;

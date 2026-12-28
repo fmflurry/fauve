@@ -33,7 +33,7 @@ describe('RoutineResultsFacade', () => {
     markRead.mockReset();
     turns.set(new Map());
     token.set('owner');
-    connectionStatus.set('Connected to mini (2 golems)');
+    connectionStatus.set('Connected to mini (2 agents)');
     server.set('mini');
     stage.set('ready');
     results.mockReset().mockReturnValue(of({ results: [result] }));
@@ -116,7 +116,7 @@ describe('RoutineResultsFacade', () => {
 
   it('keeps the player when the crew changes on the same connection', () => {
     const facade = open();
-    connectionStatus.set('Connected to mini (3 golems)');
+    connectionStatus.set('Connected to mini (3 agents)');
     TestBed.tick();
     expect(results).toHaveBeenCalledTimes(1);
     expect(facade.results()).toEqual([result]);

@@ -387,10 +387,10 @@ export class ContextEditFacade {
           this.error.set(
             scope.kind === 'shared'
               ? translate(
-                  'A golem changed the shared memory meanwhile, so it was reloaded. Edit again.',
+                  'An agent changed the shared memory meanwhile, so it was reloaded. Edit again.',
                 )
               : translate(
-                  'The golem changed its memory meanwhile, so it was reloaded. Edit again.',
+                  'The agent changed its memory meanwhile, so it was reloaded. Edit again.',
                 ),
           );
         }

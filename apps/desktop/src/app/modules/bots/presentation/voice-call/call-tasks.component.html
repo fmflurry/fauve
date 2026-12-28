@@ -21,7 +21,7 @@
         }
         <div>
           <strong [title]="task.label">{{ task.label }}</strong>
-          <span>{{ task.worker?.name ?? 'Golem' }}</span>
+          <span>{{ task.worker?.name ?? tr('Agent') }}</span>
         </div>
         <small>{{ taskState[task.state] }}</small>
       </li>

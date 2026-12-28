@@ -909,7 +909,7 @@ describe('BotsGatewayAdapter MCP servers', () => {
     ['Port 4937\nPort 4938', 'Cousin: Leo\n\nLives in Lyon', true, '2 memories · 2 shared'],
     ['Port 4937', 'Cousin: Leo', false, '1 memory'],
   ])(
-    'counts what the golem knows: own %j, shared %j, reads shared %s',
+    'counts what the agent knows: own %j, shared %j, reads shared %s',
     async (own, shared, readsSharedMemory, summary) => {
       const bot = `/v1/bots/${botId}`;
       const calls: unknown[] = [];

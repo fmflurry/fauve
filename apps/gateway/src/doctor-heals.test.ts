@@ -374,14 +374,14 @@ describe('Medic tends any bot (ADR 0039)', () => {
     await writeFile(path.join(workspace, mail.id, 'notes.md'), 'hi');
     const { turn } = await say(doctorGolemId, 'Looks fine.');
     const context = turn?.context ?? '';
-    expect(context).toContain('Golem health');
+    expect(context).toContain('Agent health');
     expect(context).toContain('b1c2d3e4-0000-4000-8000-000000000001');
     expect(context).toContain('"*/30 * * * *"');
     expect(context).toContain('gmail');
     expect(context).toContain('notes.md');
     expect(context).toContain('browser running');
     const other = await say(chief.id, 'hello');
-    expect(other.turn?.context ?? '').not.toContain('Golem health');
+    expect(other.turn?.context ?? '').not.toContain('Agent health');
   });
 
   it('leaves a golem shared with a member out of its health view (ADR 0122)', async () => {
@@ -392,7 +392,7 @@ describe('Medic tends any bot (ADR 0039)', () => {
     store.updateMember(memberId, { golemIds: [mail.id] });
     const { turn } = await say(doctorGolemId, 'Looks fine.');
     const context = turn?.context ?? '';
-    expect(context).toContain('Golem health');
+    expect(context).toContain('Agent health');
     expect(context).not.toContain('gmail');
     expect(context).not.toContain(mail.id);
   });
@@ -452,7 +452,7 @@ describe('Medic tends any bot (ADR 0039)', () => {
       update({ writeFile: { path: '../other/x.md', content: 'x' } }),
     );
     expect(escape.content).toContain(
-      "Golem update was invalid: writeFile.path: outside Mail Watch's workspace.",
+      "Agent update was invalid: writeFile.path: outside Mail Watch's workspace.",
     );
     const missing = await say(doctorGolemId, update({ deleteFiles: ['nope.md'] }));
     expect(missing.content).toContain('has no file nope.md');
@@ -471,7 +471,7 @@ describe('a refused UPDATE BOT line says why, and the golem hears it (ADR 0261)'
       update({ writeFile: { path: 'config/rules.md', content } }),
     );
     const reason = `writeFile.content: ${String(fileTextMaxLength + 1)} characters, at most ${String(fileTextMaxLength)}`;
-    expect(refused.content).toContain(`Golem update was invalid: ${reason}.`);
+    expect(refused.content).toContain(`Agent update was invalid: ${reason}.`);
     expect(refused.content).not.toContain('SECRET');
     expect(logs.some((line) => line.includes(reason))).toBe(true);
     expect(logs.join('\n')).not.toContain('SECRET');
@@ -507,7 +507,7 @@ describe('a refused UPDATE BOT line says why, and the golem hears it (ADR 0261)'
     const note = lastSent(next.turn);
     expect(note).toContain('Fauve did not apply UPDATE BOT lines of your last reply');
     expect(note).toContain(
-      `Golem update was invalid: writeFile.content: ${String(fileTextMaxLength + 37)} characters, at most ${String(fileTextMaxLength)}.`,
+      `Agent update was invalid: writeFile.content: ${String(fileTextMaxLength + 37)} characters, at most ${String(fileTextMaxLength)}.`,
     );
     expect(note).toContain('fix the line');
     expect(note).not.toContain('zzzz');
@@ -532,7 +532,7 @@ describe('a refused UPDATE BOT line says why, and the golem hears it (ADR 0261)'
     const { gate, say } = await setup();
     const broken = await say(doctorGolemId, 'On it.\nUPDATE BOT: {"bot": "Mail Watch", secret}');
     expect(broken.content).toContain(
-      'Golem update was invalid: the line is not valid JSON; write one JSON object after UPDATE BOT: on one line.',
+      'Agent update was invalid: the line is not valid JSON; write one JSON object after UPDATE BOT: on one line.',
     );
     expect(broken.content).not.toContain('secret');
     const many = await say(
@@ -543,7 +543,7 @@ describe('a refused UPDATE BOT line says why, and the golem hears it (ADR 0261)'
       ].join('\n'),
     );
     expect(many.content).toContain(
-      'Golem update was invalid: 6 UPDATE BOT lines, at most 5 in one reply.',
+      'Agent update was invalid: 6 UPDATE BOT lines, at most 5 in one reply.',
     );
     expect(lastSent((await say(doctorGolemId, 'ok')).turn)).toContain('6 UPDATE BOT lines');
     expect(gate.cards).toEqual([]);

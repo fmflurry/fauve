@@ -113,9 +113,9 @@ export function parseDoCommand(content: string): DoCommand {
   const trimmed = after.trim();
   switch (action) {
     case 'write_file':
-      return parsePathText(trimmed, 'write_file', 'Path must stay inside the golem sandbox');
+      return parsePathText(trimmed, 'write_file', 'Path must stay inside the agent sandbox');
     case 'workspace_write':
-      return parsePathText(trimmed, 'workspace_write', 'Path must stay inside the golem workspace');
+      return parsePathText(trimmed, 'workspace_write', 'Path must stay inside the agent workspace');
     case 'shared_write':
       return parsePathText(trimmed, 'shared_write', 'Path must stay inside shared files');
     case 'memory_write':

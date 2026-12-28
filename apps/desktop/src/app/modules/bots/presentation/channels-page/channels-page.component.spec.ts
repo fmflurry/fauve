@@ -632,7 +632,7 @@ describe('ChannelsPage', () => {
     expect(stop.getAttribute('aria-haspopup')).toBe('dialog');
     stop.click();
     harness.detectChanges();
-    expect(host.querySelector('[aria-label="Stop which golem"]')).toBeNull();
+    expect(host.querySelector('[aria-label="Stop which agent"]')).toBeNull();
     const dialog = host.querySelector('[role="alertdialog"]');
     expect(dialog?.textContent).toContain('Stop Builder?');
     expect(dialog?.textContent).toContain('Builder bears this channel, so its whole turn stops');
@@ -694,7 +694,7 @@ describe('ChannelsPage', () => {
 
     function choices(host: HTMLElement): string[] {
       return [
-        ...(host.querySelector('[aria-label="Stop which golem"]')?.querySelectorAll('button') ??
+        ...(host.querySelector('[aria-label="Stop which agent"]')?.querySelectorAll('button') ??
           []),
       ].map((entry) => entry.textContent?.replace(/\s+/g, ' ').trim() ?? '');
     }
@@ -745,7 +745,7 @@ describe('ChannelsPage', () => {
       button(host, 'Stop all').click();
       harness.detectChanges();
       const dialog = host.querySelector('[role="alertdialog"]');
-      expect(dialog?.textContent).toContain('Stop every golem?');
+      expect(dialog?.textContent).toContain('Stop every agent?');
       button(dialog ?? host, 'Cancel').click();
       harness.detectChanges();
       expect(fake.calls).toEqual([]);
@@ -773,7 +773,7 @@ describe('ChannelsPage', () => {
       harness.detectChanges();
 
       expect(host.querySelector('[role="alertdialog"]')).toBeNull();
-      expect(host.textContent).toContain('The golem finished; nothing was stopped.');
+      expect(host.textContent).toContain('The agent finished; nothing was stopped.');
       expect(fake.calls).toEqual([]);
     });
   });
@@ -1352,7 +1352,7 @@ describe('ChannelsPage', () => {
     ]);
     expect(dialog.querySelector('.count')?.textContent?.trim()).toBe('2 / 8');
     expect(dialog.textContent).toContain(
-      'To hand the channel to another golem, choose Reassign in Channel actions.',
+      'To hand the channel to another agent, choose Reassign in Channel actions.',
     );
 
     type(dialog.querySelector<HTMLInputElement>('input[name="title"]'), 'Checkout v2');

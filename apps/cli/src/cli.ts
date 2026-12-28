@@ -232,7 +232,7 @@ async function watch(
   } else {
     const what = command.branch ?? `PR #${command.pr ?? ''}`;
     io.stdout(
-      `Watching ${what} (${id}). Its golems hear when it opens, turns green, fails, or merges.\n`,
+      `Watching ${what} (${id}). Its agents hear when it opens, turns green, fails, or merges.\n`,
     );
   }
   return exitDone;
@@ -261,7 +261,7 @@ async function listWatches(
       watches
         .map(
           (one) =>
-            `${one.branch ?? `#${one.pr ?? ''}`}\t${one.golem ?? '(dev golem)'}\t${one.id}\n`,
+            `${one.branch ?? `#${one.pr ?? ''}`}\t${one.golem ?? '(dev agent)'}\t${one.id}\n`,
         )
         .join(''),
     );

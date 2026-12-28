@@ -123,7 +123,7 @@ export type SignInWindow = {
 export type SignInLauncher = (profilePath: string, url: string) => Promise<SignInWindow>;
 
 export const signingInMessage =
-  "The golem's browser is open on the host for a sign-in; press Done when you are signed in";
+  "The agent's browser is open on the host for a sign-in; press Done when you are signed in";
 
 export const signInUnavailableMessage =
   'This gateway cannot open a plain Chrome for a sign-in; it needs Google Chrome or Chromium and FAUVE_BROWSER_DRIVER=playwright';
@@ -207,7 +207,7 @@ export function createBrowserDriver(
 
   const profilePath = (botId: string): string => {
     if (!botIdPattern.test(botId)) {
-      throw new Error('Golem id is invalid');
+      throw new Error('Agent id is invalid');
     }
     return path.resolve(root, botId);
   };

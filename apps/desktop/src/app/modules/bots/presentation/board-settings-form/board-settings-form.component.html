@@ -86,7 +86,7 @@
     </label>
     <span class="hint">{{
       tr(
-        'Each card has its own work item. Saving a project checks unlinked cards, including existing ones. The gateway uses its Azure CLI and a golem to find a match or create an item at 80% confidence or higher. If uncertain, it asks you to decide.'
+        'Each card has its own work item. Saving a project checks unlinked cards, including existing ones. The gateway uses its Azure CLI and an agent to find a match or create an item at 80% confidence or higher. If uncertain, it asks you to decide.'
       )
     }}</span>
     @if (invalidProject()) {
@@ -126,14 +126,14 @@
     }
   </div>
   <div class="field wide">
-    <span class="field-label" aria-hidden="true">{{ tr('Default golem') }}</span>
+    <span class="field-label" aria-hidden="true">{{ tr('Default agent') }}</span>
     <span class="hint">{{
-      tr('A new card that names no golem goes to this one. Cards already on the board keep theirs.')
+      tr('A new card that names no agent goes to this one. Cards already on the board keep theirs.')
     }}</span>
     <fauve-combobox
-      [name]="tr('Default golem')"
+      [name]="tr('Default agent')"
       [searchable]="true"
-      [placeholder]="tr('Search golems')"
+      [placeholder]="tr('Search agents')"
       [options]="golemOptions()"
       [value]="defaultGolemId()"
       (picked)="onDefaultGolem($event)"
@@ -178,10 +178,10 @@
     </div>
   </fieldset>
   <fieldset class="field wide golems">
-    <legend class="field-label">{{ tr('Golems of the project') }}</legend>
+    <legend class="field-label">{{ tr('Agents of the project') }}</legend>
     <span class="hint">{{
       tr(
-        "The golems its cards name are in already. Add others by hand: they join the project's channel too."
+        "The agents its cards name are in already. Add others by hand: they join the project's channel too."
       )
     }}</span>
     <ul class="golem-list">
@@ -230,7 +230,7 @@
 @if (confirming()) {
   <fauve-confirm-dialog
     [heading]="tr('Delete {0}?', board().name)"
-    [body]="tr('Its cards go with it. The golems keep their chats. This cannot be undone.')"
+    [body]="tr('Its cards go with it. The agents keep their chats. This cannot be undone.')"
     [confirmLabel]="tr('Delete board')"
     (confirmed)="confirming.set(false); deleted.emit()"
     (cancelled)="confirming.set(false)"

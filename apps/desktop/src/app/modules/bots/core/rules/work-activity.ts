@@ -58,10 +58,10 @@ const phrases: Record<Exclude<WorkAction, 'work'>, readonly string[]> = {
     'Compactage du contexte',
   ],
   delegate: [
-    'Talking with another golem',
+    'Talking with another agent',
     'Handing off a task',
     "Délégation d'une tâche",
-    'Échange avec un autre golem',
+    'Échange avec un autre agent',
   ],
   wait: [
     'Waiting for a response',
@@ -108,7 +108,7 @@ export const actionLabels: Record<WorkAction, string> = {
     return translate('Working');
   },
   get delegate() {
-    return translate('With another golem');
+    return translate('With another agent');
   },
   get wait() {
     return translate('Waiting for a response');

@@ -14,7 +14,7 @@ import {
   companionPage,
 } from '@/modules/bots/presentation/front-page/front-page.component';
 
-@Component({ template: '<p class="golems">Golems</p>' })
+@Component({ template: '<p class="golems">Agents</p>' })
 class Golems {}
 @Component({ template: '<p class="boards">Boards</p>' })
 class Boards {}

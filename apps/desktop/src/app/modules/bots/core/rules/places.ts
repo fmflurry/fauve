@@ -211,14 +211,14 @@ export function boardTalk(board: Board): PlaceTalk {
 export function channelsTalk(channels: readonly ChannelSummary[]): PlaceTalk {
   const ideas = [
     {
-      label: translate('Gather golems'),
-      text: translate('Open a channel with the right golems for '),
+      label: translate('Gather agents'),
+      text: translate('Open a channel with the right agents for '),
     },
   ];
   const open = channels.filter((channel) => channel.state !== 'archived');
   if (open.length === 0) {
     return {
-      line: translate('I can put several golems around one question. Give me the question.'),
+      line: translate('I can put several agents around one question. Give me the question.'),
       ideas,
     };
   }

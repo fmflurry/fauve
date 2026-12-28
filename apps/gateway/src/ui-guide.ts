@@ -67,7 +67,7 @@ export const uiToolNames: readonly string[] = tools.map((tool) => tool.name);
 type ReadSkill = (name: string) => string | undefined;
 const readSkillTool = {
   name: 'read_skill',
-  description: 'Load one enabled skill from this golem’s on-demand catalogue by exact name.',
+  description: 'Load one enabled skill from this agent’s on-demand catalogue by exact name.',
   inputSchema: {
     type: 'object',
     properties: { name: { type: 'string' } },

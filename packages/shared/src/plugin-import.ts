@@ -30,7 +30,7 @@ function textIssue(value: string) {
     ) ||
     /(?:^|\s)(?:system|systeme|developer|update bot|create bot|add mcp|learn skill)\s*:/.test(text)
   )
-    return 'consigne potentiellement destinée au golem';
+    return 'consigne potentiellement destinée à l’agent';
   return null;
 }
 

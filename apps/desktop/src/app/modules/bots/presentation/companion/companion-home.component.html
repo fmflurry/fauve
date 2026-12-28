@@ -30,9 +30,9 @@
       } @else {
         <div class="greeting-skeleton" role="status" [attr.aria-label]="tr('Loading…')"></div>
         @if (slow()) {
-          <p role="status">{{ tr('Your golem takes its time to come up.') }}</p>
+          <p role="status">{{ tr('Your agent takes its time to come up.') }}</p>
           <button type="button" class="quiet" (click)="backstage()">
-            {{ tr('Go to all the golems') }}
+            {{ tr('Go to all the agents') }}
           </button>
         }
       }
@@ -44,16 +44,16 @@
       <p>
         {{
           tr(
-            'Shape one golem, your own. It is the only one you talk to: it hands the work to the others, behind the scenes, and comes back with the result.'
+            'Create your own agent. You talk to it directly. It delegates work to the others and brings you the results.'
           )
         }}
       </p>
       <div class="row">
         <button type="button" class="primary" (click)="begin('companion')">
-          {{ tr('Shape my golem') }}
+          {{ tr('Create my agent') }}
         </button>
         <button type="button" class="quiet" (click)="begin('workshop')">
-          {{ tr('Keep the golem list') }}
+          {{ tr('Keep the agent list') }}
         </button>
       </div>
     </section>
@@ -232,7 +232,7 @@
             }
             <hr />
             <button type="button" (click)="backstage()">
-              <fauve-rune name="golems" />{{ tr('All golems') }}
+              <fauve-rune name="golems" />{{ tr('All agents') }}
             </button>
             <hr />
             <a routerLink="/settings" [queryParams]="{ section: 'usage' }">
@@ -253,7 +253,7 @@
           ></button>
         }
       </div>
-      <section class="words" [attr.aria-label]="tr('What your golem says')">
+      <section class="words" [attr.aria-label]="tr('What your agent says')">
         @if (channelWork(); as work) {
           <fauve-companion-activity
             class="channel"

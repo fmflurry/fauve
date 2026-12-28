@@ -76,11 +76,11 @@ test('narrows the golem sidebar to the focus and keeps the generalists', async (
   await page.goto('/');
   await page
     .getByRole('navigation', { name: 'Views' })
-    .getByRole('link', { name: 'Golems' })
+    .getByRole('link', { name: 'Agents' })
     .click();
 
-  await expect(rows(page, 'Golems')).toContainText([`Kestrel${tag}`, `Osprey${tag}`]);
-  await expect(list(page, 'Generalist golems')).toHaveCount(0);
+  await expect(rows(page, 'Agents')).toContainText([`Kestrel${tag}`, `Osprey${tag}`]);
+  await expect(list(page, 'Generalist agents')).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('sidebar-all.png') });
 
   const sidebar = page.locator('aside').first();
@@ -88,10 +88,10 @@ test('narrows the golem sidebar to the focus and keeps the generalists', async (
     .getByRole('group', { name: 'Quick filter' })
     .getByRole('button', { name: 'Work' })
     .click();
-  await expect(rows(page, 'Golems')).toContainText([`Osprey${tag}`, `Heron${tag}`]);
-  await expect(rows(page, 'Golems')).not.toContainText([`Kestrel${tag}`]);
-  await expect(rows(page, 'Generalist golems')).toContainText([`Wren${tag}`]);
-  await expect(rows(page, 'Generalist golems')).not.toContainText([`Kestrel${tag}`]);
+  await expect(rows(page, 'Agents')).toContainText([`Osprey${tag}`, `Heron${tag}`]);
+  await expect(rows(page, 'Agents')).not.toContainText([`Kestrel${tag}`]);
+  await expect(rows(page, 'Generalist agents')).toContainText([`Wren${tag}`]);
+  await expect(rows(page, 'Generalist agents')).not.toContainText([`Kestrel${tag}`]);
   await page.screenshot({ path: testInfo.outputPath('sidebar-work.png') });
 
   await page.goto('/boards');
@@ -101,7 +101,7 @@ test('narrows the golem sidebar to the focus and keeps the generalists', async (
   await page.goto('/');
   await page
     .getByRole('navigation', { name: 'Views' })
-    .getByRole('link', { name: 'Golems' })
+    .getByRole('link', { name: 'Agents' })
     .click();
 
   await sidebar
@@ -113,7 +113,7 @@ test('narrows the golem sidebar to the focus and keeps the generalists', async (
     .getByRole('group', { name: 'Quick filter' })
     .getByRole('button', { name: 'Work' })
     .click();
-  await expect(rows(page, 'Golems')).toContainText([
+  await expect(rows(page, 'Agents')).toContainText([
     `Kestrel${tag}`,
     `Osprey${tag}`,
     `Heron${tag}`,
@@ -134,9 +134,9 @@ test('gives the phone the same sidebar focus', async ({ page, request }, testInf
   await page.goto('/');
   await page.getByRole('button', { name: /^Focus:/ }).click();
   await page.getByRole('checkbox', { name: new RegExp(`Atelier${tag}`) }).check();
-  await expect(rows(page, 'Golems')).toContainText([`Kestrel${tag}`]);
-  await expect(rows(page, 'Golems')).not.toContainText([`Osprey${tag}`]);
-  await expect(rows(page, 'Generalist golems')).toContainText([`Wren${tag}`]);
+  await expect(rows(page, 'Agents')).toContainText([`Kestrel${tag}`]);
+  await expect(rows(page, 'Agents')).not.toContainText([`Osprey${tag}`]);
+  await expect(rows(page, 'Generalist agents')).toContainText([`Wren${tag}`]);
   await page.getByRole('button', { name: /^Focus:/ }).click();
   await page.screenshot({ path: testInfo.outputPath('phone-sidebar-focus.png') });
 });

@@ -92,9 +92,9 @@ describe('taggedChoices', () => {
 
 describe('tagListLabel', () => {
   it('names what the list offers, and only what it offers', () => {
-    expect(tagListLabel(0, 0)).toBe('Golems to tag');
-    expect(tagListLabel(2, 0)).toBe('Golems and boards to tag');
-    expect(tagListLabel(0, 2)).toBe('Golems and sketches to tag');
-    expect(tagListLabel(2, 2)).toBe('Golems, boards, and sketches to tag');
+    expect(tagListLabel(0, 0)).toBe('Agents to tag');
+    expect(tagListLabel(2, 0)).toBe('Agents and boards to tag');
+    expect(tagListLabel(0, 2)).toBe('Agents and sketches to tag');
+    expect(tagListLabel(2, 2)).toBe('Agents, boards, and sketches to tag');
   });
 });

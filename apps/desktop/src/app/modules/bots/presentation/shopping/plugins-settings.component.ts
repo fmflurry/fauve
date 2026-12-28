@@ -48,7 +48,7 @@ import { followShopping } from './plugin-connection';
         /></label>
         <label class="row"
           ><span
-            ><strong>{{ tr('Golem access') }}</strong>
+            ><strong>{{ tr('Agent access') }}</strong>
             <small>{{
               tr(
                 'In private chats, MCP agents can read your calendar and connected calendars. They can create, edit or delete events according to the permissions of each calendar. Plugin records keep their own permissions.'
@@ -59,7 +59,7 @@ import { followShopping } from './plugin-connection';
             type="checkbox"
             role="switch"
             #allowAgents
-            [attr.aria-label]="tr('Golem access')"
+            [attr.aria-label]="tr('Agent access')"
             [checked]="agenda.enabled && agenda.agents"
             [disabled]="!agenda.enabled || plugins.busy()"
             (change)="
@@ -89,7 +89,7 @@ import { followShopping } from './plugin-connection';
           <p role="status">
             {{
               tr(
-                'Your plugin is ready. Open it to add your first record or choose which golems can help.'
+                'Your plugin is ready. Open it to add your first record or choose which agents can help.'
               )
             }}
           </p>
@@ -181,7 +181,7 @@ import { followShopping } from './plugin-connection';
           /></label>
           <label class="row"
             ><span
-              ><strong>{{ tr('Golem access') }}</strong
+              ><strong>{{ tr('Agent access') }}</strong
               ><small>{{
                 tr(
                   'In private chats, MCP agents can read, create, edit and delete lists and items. When you add items, Ollama uses your request and the aisles of that list to sort them on the host. Aisles you picked yourself stay the same.'
@@ -191,7 +191,7 @@ import { followShopping } from './plugin-connection';
             <input
               type="checkbox"
               role="switch"
-              [attr.aria-label]="tr('Golem access')"
+              [attr.aria-label]="tr('Agent access')"
               [checked]="state.enabled && state.agents"
               [disabled]="!state.enabled || busy()"
               (change)="shop.change({ type: 'agents', agents: !state.agents })"

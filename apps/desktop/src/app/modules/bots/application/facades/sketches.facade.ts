@@ -167,7 +167,7 @@ export class SketchesFacade {
       .subscribe({
         next: taken,
         error: (error: unknown) =>
-          failed(reason(error, translate('The sketch did not reach the golem'))),
+          failed(reason(error, translate('The sketch did not reach the agent'))),
       });
   }
 

@@ -23,7 +23,7 @@ import { GatewayEndpoint } from '@/modules/bots/infrastructure/api/gateway.endpo
 import { HomePage } from '@/modules/bots/presentation/home-page/home-page.component';
 import { SketchesPage } from '@/modules/bots/presentation/sketches-page/sketches-page.component';
 
-@Component({ selector: 'fauve-chat-page', template: '<p class="stub-chat">Golems</p>' })
+@Component({ selector: 'fauve-chat-page', template: '<p class="stub-chat">Agents</p>' })
 class StubChatPage {}
 
 const at = '2026-11-26T10:00:00.000Z';
@@ -132,7 +132,7 @@ describe('HomePage', { timeout: 20_000 }, () => {
     expect(TestBed.inject(Router).url).toBe('/');
     const links = views(host);
     expect(links.map((link) => link.textContent?.trim())).toEqual([
-      'Golems',
+      'Agents',
       'Boards',
       'Sketches',
       'Channels',

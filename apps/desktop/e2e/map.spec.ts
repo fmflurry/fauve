@@ -181,9 +181,9 @@ const cavistesOnDemand = {
 };
 
 async function sendMap(page: Page, golem: string, spec: object = cavistes): Promise<void> {
-  await page.getByRole('button', { name: 'Add golem' }).click();
-  await page.getByLabel('Golem name').fill(golem);
-  await page.getByRole('button', { name: 'Create golem' }).click();
+  await page.getByRole('button', { name: 'Add agent' }).click();
+  await page.getByLabel('Agent name').fill(golem);
+  await page.getByRole('button', { name: 'Create agent' }).click();
   await page.locator('aside').getByRole('button', { name: golem, exact: true }).last().click();
   await page
     .getByLabel('Message', { exact: true })
