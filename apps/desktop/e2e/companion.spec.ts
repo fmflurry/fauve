@@ -123,6 +123,15 @@ test('the forge fits the built-in selectors between the tabs and actions', async
       expect(overflow, `${name} at ${width}×${height}`).toEqual({ horizontal: 0, vertical: 0 });
     }
   }
+
+  await button('Body').click();
+  const coat = forge.getByRole('combobox', { name: 'Coat pattern' });
+  await coat.click();
+  await expect(forge.getByRole('listbox')).toBeInViewport({ ratio: 1 });
+  await coat.press('ArrowDown');
+  await coat.press('Escape');
+  await expect(coat).toHaveAttribute('aria-expanded', 'false');
+  expect(await choices.evaluate((el) => el.scrollTop)).toBe(0);
 });
 
 test('the owner shapes a golem, wakes it and hands it a first task', async ({ page }) => {
