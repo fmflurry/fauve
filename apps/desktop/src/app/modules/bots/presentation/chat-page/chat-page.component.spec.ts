@@ -3564,6 +3564,34 @@ describe('ChatPage connection feedback', () => {
       expect(root.querySelectorAll('.transcript > li[data-message-id]')).toHaveLength(5);
     });
 
+    it('sends a Quick Ask alongside a queued message and keeps the original queue intact', async () => {
+      const { root, fixture } = await open();
+      const facade = TestBed.inject(SessionsFacade);
+      sessionsPort.listed = {
+        ...sessionsPort.listed,
+        queued: [{ messageId: m3, reason: 'capacity', limit: 1 }],
+      };
+      facade.load();
+      fixture.detectChanges();
+      const send = vi.spyOn(TestBed.inject(BotsFacade), 'send').mockReturnValue(true);
+      const button = root.querySelector<HTMLButtonElement>('.quick-ask')!;
+      expect(button.textContent).toContain('Quick Ask');
+      button.click();
+      fixture.detectChanges();
+      const field = root.querySelector<HTMLInputElement>('.quick-question input')!;
+      field.value = ' What is blocking this? ';
+      field.dispatchEvent(new Event('input'));
+      field.form!.dispatchEvent(new Event('submit', { cancelable: true }));
+      fixture.detectChanges();
+      expect(send).toHaveBeenCalledWith(
+        '/btw What is blocking this?',
+        undefined,
+        expect.objectContaining({ id: m3 }),
+      );
+      expect(facade.queued().has(m3)).toBe(true);
+      expect(root.querySelector('.quick-question')).toBeNull();
+    });
+
     it('shows why each message waits and removes the notice when it starts', async () => {
       const { root, fixture } = await open();
       const facade = TestBed.inject(SessionsFacade);

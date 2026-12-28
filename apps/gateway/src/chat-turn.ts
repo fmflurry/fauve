@@ -375,6 +375,7 @@ const providerAttempts = 2;
 const providerRetryDelayMs = 2000;
 
 export type SteerMessage = {
+  readonly correction?: boolean;
   readonly voiceCallId?: string;
   readonly content: string;
   readonly replyToId?: string | null;
@@ -5087,8 +5088,8 @@ async function injectSteer(
     const row = deps.store.getMessage(botId, known.messageId);
     return row !== null && row.content === message.content ? { row, known: true } : null;
   }
-  const send = steering.send;
-  if (send === null || deps.store.getBot(botId) === null) {
+  const send = steering.send ?? (message.correction ? steering.correct : undefined);
+  if (!send || deps.store.getBot(botId) === null) {
     return null;
   }
   const row: ChatMessage = message.stored ?? {
