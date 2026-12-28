@@ -110,8 +110,7 @@ fn private_origins(status: &serde_json::Value) -> Option<Vec<String>> {
 pub async fn gateway_candidates(
     host: tauri::State<'_, Arc<HostSetup>>,
 ) -> Result<Option<Vec<String>>, String> {
-    let state = host.state();
-    if !state.wizard || !state.needs_data_dir {
+    if !host.can_discover_gateways() {
         return Ok(None);
     }
     tauri::async_runtime::spawn_blocking(|| private_origins(&directory_status()?))

@@ -324,6 +324,11 @@ impl HostSetup {
         Ok(())
     }
 
+    pub fn can_discover_gateways(&self) -> bool {
+        let state = self.state();
+        state.wizard && (self.kind == HostKind::Client || state.needs_data_dir)
+    }
+
     pub fn controls_gateway(&self) -> bool {
         matches!(self.kind, HostKind::Bundled | HostKind::Dev)
             && self.current().install_mode.as_deref() != Some("client")
