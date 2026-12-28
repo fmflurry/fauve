@@ -17,10 +17,6 @@
   border-radius: 12px;
 }
 
-.agents li.chosen {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-}
-
 .agent {
   display: flex;
   flex: 1 1 13rem;
@@ -143,9 +139,6 @@ code {
   gap: 1.15rem;
   grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
 }
-.engine {
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr);
-}
 .locations {
   display: grid;
   gap: 0.8rem;
@@ -153,38 +146,4 @@ code {
 }
 .locations .field input {
   width: 100%;
-}
-.engine .agent {
-  flex-basis: 10rem;
-}
-.engine .agent small {
-  display: block;
-  font-size: 0.8rem;
-}
-.engine .detail {
-  flex-basis: 100%;
-  min-width: 0;
-  font-size: 0.86rem;
-}
-.engine form {
-  display: grid;
-  gap: 0.45rem;
-}
-.engine a,
-.default {
-  color: var(--accent);
-}
-.default {
-  font-size: 0.85rem;
-}
-.count {
-  margin-right: auto;
-}
-.engine .agents li.chosen {
-  border-color: var(--accent);
-  background: #ff993610;
-}
-.agent fauve-harness-logo {
-  width: 1.6rem;
-  height: 1.6rem;
 }
