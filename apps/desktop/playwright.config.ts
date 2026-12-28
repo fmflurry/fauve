@@ -64,7 +64,8 @@ export default defineConfig({
       },
     },
     {
-      command: 'pnpm start',
+      // Measure typing and scrolling with the same optimizations as the shipped app.
+      command: 'pnpm start --configuration production --no-prebundle --no-hmr',
       url: 'http://127.0.0.1:4200',
       reuseExistingServer: false,
       timeout: 120_000,
