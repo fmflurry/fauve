@@ -17,7 +17,7 @@
     $help = $args -contains '--help' -or $args -contains '-h'
     $wizard = Join-Path $dir 'scripts/install.mjs'
     if ($help -and (!(Test-Path -LiteralPath $wizard) -or !(Get-Command node -ErrorAction Ignore))) {
-        Write-Host 'Usage: install.ps1 [--gateway-only | --with-client] [--yes] [--pair] [--dir <path>] [--dry-run]'
+        Write-Host 'Usage: install.ps1 [--gateway-only | --with-client | --client-only] [--cli] [--yes] [--pair] [--dir <path>] [--dry-run]'
         return
     }
 

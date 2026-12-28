@@ -43,3 +43,43 @@ jobs:
           cd "$RUNNER_TEMP/Fauve test"
           test -s apps/gateway/dist/index.js
           test -s apps/desktop/dist/desktop/browser/index.html
+
+  client:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      # Verify installation and packaging without expensive release optimization.
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux desktop prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: node scripts/install.mjs --client-only --yes
+      - name: Verify the native client without a gateway
+        shell: bash
+        run: |
+          test ! -e apps/gateway/dist/index.js
+          case "$RUNNER_OS" in
+            macOS) test -d "$HOME/Applications/Fauve Client.app" ;;
+            Windows) test -s "$LOCALAPPDATA/Fauve Client/Fauve Client.exe" ;;
+            Linux) test -x "$HOME/.local/bin/fauve-client" ;;
+          esac
+      - name: Verify first launch and restart
+        if: runner.os == 'Linux'
+        run: cargo test --release --manifest-path apps/desktop/src-tauri/Cargo.toml --features client-only --lib host::tests

@@ -1,0 +1,76 @@
+<main class="wizard">
+  <header>
+    <img class="logo" src="icon-192.png" alt="" width="34" height="34" />
+    <h1>Fauve</h1>
+    <span class="quiet">{{ tr('Installation') }}</span>
+  </header>
+  <section class="card">
+    <h2>{{ tr('Welcome to Fauve') }}</h2>
+    <p class="quiet">
+      {{
+        tr(
+          'What should this computer do? The gateway runs your golems. The client lets you talk to them.'
+        )
+      }}
+    </p>
+    <fauve-language-picker />
+    <fauve-installation-choice
+      [(mode)]="mode"
+      [sourceInstall]="true"
+      [attr.inert]="status() ? '' : null"
+    />
+    @if (status(); as result) {
+      @if (result.error) {
+        <p role="alert" class="error">{{ tr('Install failed: {0}', result.error) }}</p>
+      } @else if (result.done) {
+        <div class="actions" role="status">
+          <p class="ok">{{ tr('Installed') }}</p>
+          @if (result.url) {
+            <a [href]="result.url">{{ tr('Open Fauve') }}</a>
+          }
+        </div>
+        @if (result.app) {
+          <p>
+            {{ mode() === 'client' ? tr('Connect to your gateway') : tr('Open Fauve') }} ·
+            <code>{{ result.app }}</code>
+          </p>
+        }
+        @if (result.foreground) {
+          <p>{{ tr('Keep this terminal open while Fauve runs.') }}</p>
+        }
+      } @else {
+        <p class="quiet">
+          {{ tr('Keep the terminal open. The first build can take several minutes.') }}
+        </p>
+        <progress [attr.aria-label]="tr('Installing…')"></progress>
+        <p role="status">
+          {{
+            result.phase === 'desktop'
+              ? tr('Building the desktop app…')
+              : result.phase === 'starting'
+                ? tr('Starting the gateway…')
+                : tr('Installing…')
+          }}
+        </p>
+      }
+    } @else {
+      @if (mode() !== 'server' && missing()?.length) {
+        @for (fix of missing(); track fix) {
+          <p class="quiet">{{ fix }}</p>
+        }
+        <div class="actions">
+          <a href="https://v2.tauri.app/start/prerequisites/" rel="noreferrer" target="_blank">{{
+            tr('Desktop requirements')
+          }}</a>
+          <button type="button" (click)="check()">{{ tr('Check again') }}</button>
+        </div>
+      } @else {
+        <div class="actions">
+          <button type="button" class="primary" [disabled]="!missing()" (click)="install()">
+            {{ tr('Install') }}
+          </button>
+        </div>
+      }
+    }
+  </section>
+</main>

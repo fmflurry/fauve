@@ -14,6 +14,7 @@ export class InstallationChoice {
   protected readonly tr = translate;
 
   readonly mode = model.required<InstallMode>();
+  readonly sourceInstall = input(false);
   readonly gateways = input<readonly string[]>([]);
   readonly roles = [
     {
