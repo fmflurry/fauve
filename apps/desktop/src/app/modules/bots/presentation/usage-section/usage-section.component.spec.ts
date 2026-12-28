@@ -12,6 +12,7 @@ import type {
 import { Subject, of, throwError, type Observable } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { GatewayConnection } from '@/connection/gateway-connection';
+import { ProviderUsageFacade } from '@/modules/bots/application/facades/provider-usage.facade';
 import { TokenUsageFacade } from '@/modules/bots/application/facades/token-usage.facade';
 import { LoadTokenUsageSessionsUseCase } from '@/modules/bots/application/use-cases/load-token-usage-sessions.use-case';
 import { LoadTokenUsageUseCase } from '@/modules/bots/application/use-cases/load-token-usage.use-case';
@@ -168,7 +169,31 @@ function setup(fake = new FakePort()): {
 } {
   TestBed.configureTestingModule({
     imports: [UsageSection],
-    providers: [{ provide: GatewayConnection, useValue: { activeId: signal('server-1') } }],
+    providers: [
+      { provide: GatewayConnection, useValue: { activeId: signal('server-1') } },
+      {
+        provide: ProviderUsageFacade,
+        useValue: {
+          providers: signal([
+            {
+              id: 'antigravity',
+              label: 'Antigravity',
+              state: 'ok',
+              message: null,
+              windows: [],
+              groups: [
+                { label: 'Gemini', windows: [{ id: '5h', usedPercent: 80, resetsAt: null }] },
+                { label: 'Claude', windows: [{ id: '5h', usedPercent: 95, resetsAt: null }] },
+              ],
+            },
+          ]),
+          loading: signal(false),
+          error: signal(null),
+          signIn: signal(null),
+          reload: () => undefined,
+        },
+      },
+    ],
   });
   TestBed.overrideComponent(UsageSection, {
     set: {
@@ -194,6 +219,22 @@ beforeEach(() => {
 });
 
 describe('Settings › Usage', () => {
+  it('shows independent plan quotas above the filtered token history', () => {
+    const { host, fixture } = setup();
+    expect(host.querySelector('fauve-provider-usage [popover]')).toBeNull();
+    expect(text(host, '.providers h2')).toEqual(['Provider quotas']);
+    expect(text(host, '.family')).toEqual(['Gemini', 'Claude']);
+    expect(host.querySelector('.meter.warn')?.getAttribute('aria-label')).toBe(
+      'Antigravity Gemini 5h',
+    );
+    expect(host.querySelector('.meter.hot')?.getAttribute('aria-label')).toBe(
+      'Antigravity Claude 5h',
+    );
+    host.querySelector<HTMLButtonElement>('[data-usage-type="routines"]')!.click();
+    fixture.detectChanges();
+    expect(text(host, '.meter .left')).toEqual(['20% left', '5% left']);
+  });
+
   it('separates the headline numbers from the token mix and keeps unreported counts unknown', () => {
     const { host, fake } = setup();
     expect(fake.asked).toEqual(['30d']);
@@ -398,6 +439,7 @@ describe('Settings › Usage', () => {
     const { host } = setup(member);
     expect(host.textContent).toContain('Only the owner of this server reads its usage.');
     expect(host.querySelector('[data-usage-sessions]')).toBeNull();
+    expect(host.querySelector('fauve-provider-usage')).toBeNull();
     TestBed.resetTestingModule();
     const broken = new FakePort();
     broken.failing = true;

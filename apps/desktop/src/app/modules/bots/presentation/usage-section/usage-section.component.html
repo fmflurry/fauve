@@ -1,3 +1,7 @@
+@if (!forbidden()) {
+  <fauve-provider-usage [inline]="true" />
+}
+
 <div class="head">
   <h2>{{ tr('Token usage') }}</h2>
   @if (!forbidden()) {
@@ -11,7 +15,7 @@
   }
 
   <div class="periods segmented" role="group" [attr.aria-label]="tr('Period')">
-    @for (entry of periods; track entry.id) {
+    @for (entry of periods(); track entry.id) {
       <button
         type="button"
         [class.active]="entry.id === period()"
