@@ -15,6 +15,7 @@ describe('UpdateBadge', () => {
           provide: UpdateCheck,
           useValue: {
             available: signal(true),
+            deferred: signal(false),
             latest: signal('0.2.0'),
             start: () => undefined,
           },
@@ -54,6 +55,13 @@ describe('UpdateBadge', () => {
     later?.click();
     expect(update.later).toHaveBeenCalledOnce();
 
+    update.deferred.set(true);
+    fixture.componentRef.setInput('home', false);
+    fixture.detectChanges();
+    expect(host.querySelector('button')).toBeNull();
+
+    update.deferred.set(false);
+    fixture.componentRef.setInput('home', true);
     TestBed.inject(DesktopUpdates).ready.set('9.9.9');
     fixture.detectChanges();
     expect(host.querySelector('button')).toBeNull();
