@@ -6,6 +6,7 @@ import { GatewayDiscovery, type Discovery } from '@/connection/gateway-discovery
 import { pairingLink, pairingOrigin } from '@/connection/pairing-address';
 import { GatewayFinder } from './gateway-finder.component';
 import { Telegraph } from '../atelier/telegraph.component';
+import { AssemblyGuide } from './assembly-guide.component';
 import { Awakening } from './awakening.component';
 import { PatchSocket } from '../connectors-card/patch-socket.component';
 import { SetupProgress } from './setup-progress.component';
@@ -68,6 +69,7 @@ export const startWaitMs = 45_000;
     AgentSetup,
     GatewayFinder,
     Telegraph,
+    AssemblyGuide,
     Awakening,
     PatchSocket,
     Workshop,

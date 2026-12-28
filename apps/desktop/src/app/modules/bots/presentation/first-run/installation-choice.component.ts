@@ -1,3 +1,4 @@
+import { felineLooks } from '@fauve/shared/mascot';
 import { translate } from '@/core/i18n';
 import { AssemblyGuide } from './assembly-guide.component';
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
@@ -13,6 +14,7 @@ import type { InstallMode } from '@/connection/host-setup';
 export class InstallationChoice {
   protected readonly tr = translate;
 
+  protected readonly guide = felineLooks['fat-chaton'];
   readonly mode = model.required<InstallMode>();
   readonly sourceInstall = input(false);
   readonly gateways = input<readonly string[]>([]);

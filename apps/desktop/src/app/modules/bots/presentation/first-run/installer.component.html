@@ -5,55 +5,63 @@
     <span class="quiet">{{ tr('Installation') }}</span>
   </header>
   <section class="card">
-    <h2>{{ tr('Welcome to Fauve') }}</h2>
-    <p class="quiet">
-      {{
-        tr(
-          'What should this computer do? The gateway runs your agents. The client lets you talk to them.'
-        )
-      }}
-    </p>
-    <fauve-language-picker />
-    <fauve-installation-choice
-      [(mode)]="mode"
-      [sourceInstall]="true"
-      [attr.inert]="status() ? '' : null"
-    />
     @if (status(); as result) {
-      @if (result.error) {
-        <p role="alert" class="error">{{ tr('Install failed: {0}', result.error) }}</p>
-      } @else if (result.done) {
-        <div class="actions" role="status">
-          <p class="ok">{{ tr('Installed') }}</p>
-          @if (result.url) {
-            <a [href]="result.url">{{ tr('Open Fauve') }}</a>
+      <div class="result">
+        <fauve-assembly-guide [pose]="result.done ? 'wake' : result.error ? 'client' : 'working'" />
+        <div class="message" role="status">
+          @if (result.error) {
+            <p role="alert" class="error">{{ tr('Install failed: {0}', result.error) }}</p>
+          } @else if (result.done) {
+            <h2>{{ tr('Installed') }}</h2>
+            @if (result.app) {
+              <p>
+                {{ mode() === 'client' ? tr('Connect to your gateway') : tr('Open Fauve') }} ·
+                <code>{{ result.app }}</code>
+              </p>
+            }
+            @if (mode() === 'client') {
+              <p class="quiet">
+                {{
+                  tr(
+                    'Copy the pairing link on the gateway, or enter its HTTPS address and code separately.'
+                  )
+                }}
+              </p>
+            }
+            @if (result.foreground) {
+              <p>{{ tr('Keep this terminal open while Fauve runs.') }}</p>
+            }
+            @if (result.url) {
+              <a [href]="result.url">{{ tr('Open Fauve') }}</a>
+            }
+          } @else {
+            <h2>
+              {{
+                result.phase === 'desktop'
+                  ? tr('Building the desktop app…')
+                  : result.phase === 'starting'
+                    ? tr('Starting the gateway…')
+                    : tr('Installing…')
+              }}
+            </h2>
+            <progress [attr.aria-label]="tr('Installing…')"></progress>
+            <p class="quiet">
+              {{ tr('Keep the terminal open. The first build can take several minutes.') }}
+            </p>
           }
         </div>
-        @if (result.app) {
-          <p>
-            {{ mode() === 'client' ? tr('Connect to your gateway') : tr('Open Fauve') }} ·
-            <code>{{ result.app }}</code>
-          </p>
-        }
-        @if (result.foreground) {
-          <p>{{ tr('Keep this terminal open while Fauve runs.') }}</p>
-        }
-      } @else {
-        <p class="quiet">
-          {{ tr('Keep the terminal open. The first build can take several minutes.') }}
-        </p>
-        <progress [attr.aria-label]="tr('Installing…')"></progress>
-        <p role="status">
-          {{
-            result.phase === 'desktop'
-              ? tr('Building the desktop app…')
-              : result.phase === 'starting'
-                ? tr('Starting the gateway…')
-                : tr('Installing…')
-          }}
-        </p>
-      }
+      </div>
     } @else {
+      <h2>{{ tr('Welcome to Fauve') }}</h2>
+      <p class="quiet">
+        {{
+          tr(
+            'What should this computer do? The gateway runs your agents. The client lets you talk to them.'
+          )
+        }}
+      </p>
+      <fauve-language-picker />
+      <fauve-installation-choice [(mode)]="mode" [sourceInstall]="true" />
       @if (mode() !== 'server' && missing()?.length) {
         @for (fix of missing(); track fix) {
           <p class="quiet">{{ fix }}</p>
