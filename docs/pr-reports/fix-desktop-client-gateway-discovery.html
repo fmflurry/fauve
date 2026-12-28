@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fauve Client | Gateway discovery</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: auto;
+        max-width: 1100px;
+        padding: 38px 36px;
+        background: #faf6ee;
+        color: #342f27;
+        font:
+          17px/1.48 system-ui,
+          sans-serif;
+      }
+      header,
+      footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header,
+      b,
+      footer {
+        font:
+          bold 13px/1.4 system-ui,
+          sans-serif;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #765932;
+      }
+      header {
+        border-bottom: 1px solid #d6cbb8;
+        padding-bottom: 15px;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, serif;
+        font-weight: 400;
+        line-height: 1.13;
+      }
+      h1 {
+        font-size: clamp(34px, 4.2vw, 54px);
+        max-width: 920px;
+        margin: 27px 0 15px;
+        letter-spacing: -0.03em;
+      }
+      h2 {
+        font-size: 26px;
+        margin: 10px 0 14px;
+      }
+      p {
+        margin: 0;
+      }
+      .lead {
+        max-width: 800px;
+        font:
+          21px/1.5 Georgia,
+          serif;
+        color: #5d5345;
+      }
+      section.flow {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin: 28px 0;
+      }
+      article {
+        border: 1px solid #dcd1bf;
+        background: #fffcf6;
+        box-shadow: 0 6px 20px #5b492409;
+        border-radius: 16px;
+        padding: 21px;
+      }
+      article:nth-child(2) {
+        background: #e2eee6;
+        border-color: #bfcebf;
+      }
+      article:nth-child(2) b {
+        color: #315d4a;
+      }
+      article:last-child {
+        background: #f7ecd9;
+      }
+      aside {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 32px;
+        padding: 22px 0;
+        border-top: 1px solid #d6cbb8;
+      }
+      aside p {
+        margin: 8px 0 0;
+      }
+      code {
+        font:
+          15px ui-monospace,
+          Menlo,
+          monospace;
+      }
+      footer {
+        padding-top: 16px;
+        border-top: 1px solid #d6cbb8;
+        font-size: 12px;
+      }
+      @media (max-width: 730px) {
+        body {
+          padding: 24px 18px;
+          font-size: 16px;
+        }
+        section.flow,
+        aside {
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+        .lead {
+          font-size: 19px;
+        }
+      }
+      #kpi-metrics {
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      #kpi-metrics table {
+        width: 100%;
+        margin-top: 14px;
+      }
+      #kpi-metrics h2 {
+        color: #765932;
+      }
+    </style>
+  </head>
+  <body>
+    <header><span>Fauve Client</span><span>Desktop &nbsp; / &nbsp; First run</span></header>
+    <h1>Fauve Client finds your gateway</h1>
+    <p class="lead">
+      The standalone client can now check Tailscale for an online gateway. A one-time code still
+      authorizes each new computer.
+    </p>
+    <section class="flow">
+      <article>
+        <b>Before</b>
+        <h2>No gateway found</h2>
+        <p>
+          Discovery only ran while Fauve waited for a local data folder. The standalone client skips
+          that step, so it never checked Tailscale.
+        </p>
+      </article>
+      <article>
+        <b>Now</b>
+        <h2>Gateway found</h2>
+        <p>
+          During setup, Fauve checks online devices belonging to the same user. It lists a gateway
+          when its private HTTPS address returns the Fauve pairing marker.
+        </p>
+      </article>
+      <article>
+        <b>Next</b>
+        <h2>Pair the Mac</h2>
+        <p>
+          Check the address and enter the eight-character code from the host. A headless gateway can
+          issue it over SSH. It expires in ten minutes.
+        </p>
+      </article>
+    </section>
+    <aside>
+      <div>
+        <b>Scope</b>
+        <p>
+          <code>host.rs</code> and <code>phone.rs</code> limit discovery to setup. It stops after
+          pairing or local folder selection. The host keeps its existing access rules.
+        </p>
+      </div>
+      <div>
+        <b>Verification</b>
+        <p>
+          79 Rust tests passed in each build and 37 desktop tests passed. A live Mac detected its
+          gateway. Both headless tests rejected a second use of the code.
+        </p>
+      </div>
+    </aside>
+    <footer>
+      <span>Headless setup &nbsp; / &nbsp; docs/reference.md</span
+      ><span>Native client &nbsp; · &nbsp; macOS</span>
+    </footer>
+
+    <section id="kpi-metrics" style="margin-top: 28px">
+      <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+      <p style="margin: 0 0 10px; color: #57534e">
+        fmflurry/fauve fix/desktop-client-gateway-discovery pr n/a. Status: partial. Coverage: no
+        session events for branch.
+      </p>
+      <table
+        style="width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #d6d3d1"
+      >
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Wall
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0s</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Active
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            0s (gaps over 5m excluded)
+          </td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Sessions
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tokens
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tool failures
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Guard blocks
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Review rounds
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Fix rounds
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+      </table>
+      <p style="margin: 10px 0 0">Tools: N/A</p>
+      <p style="margin: 4px 0 0">Skills: N/A</p>
+      <p style="margin: 4px 0 0">Agents: N/A</p>
+      <p style="margin: 4px 0 0">Failure tools: N/A. Durations: n/a.</p>
+    </section>
+  </body>
+</html>
