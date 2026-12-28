@@ -58,7 +58,7 @@ it('requires a deliberate request, then replaces the QR with a confirmation afte
     expect(pairDevice).not.toHaveBeenCalled();
     root.querySelector<HTMLButtonElement>('.primary')?.click();
     fixture.detectChanges();
-    expect(root.querySelector('img')).toBeTruthy();
+    expect(root.querySelector('.frame img')).toBeTruthy();
     expect(root.querySelector('fauve-transmission')).toBeNull();
     expect(root.querySelector('fauve-assembly-guide')?.getAttribute('data-pose')).toBe('split');
     const fallback = root.querySelector<HTMLElement>('.manual summary')!;

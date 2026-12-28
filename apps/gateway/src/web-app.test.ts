@@ -74,6 +74,7 @@ async function webRoot(): Promise<string> {
   await writeFile(path.join(root, 'manifest.webmanifest'), '{"name":"Fauve"}');
   await mkdir(path.join(root, 'media'));
   await writeFile(path.join(root, 'media', 'icon.png'), 'png');
+  await writeFile(path.join(root, 'fat-chaton-guide.webp'), 'webp');
   return root;
 }
 
@@ -115,6 +116,8 @@ describe('the host serves its own web app', () => {
     expect(manifest.headers.get('content-type')).toBe('application/manifest+json');
     const icon = await fetch(`${base}/media/icon.png`, { headers: offLoopback });
     expect(icon.headers.get('content-type')).toBe('image/png');
+    const guide = await fetch(`${base}/fat-chaton-guide.webp`, { headers: offLoopback });
+    expect(guide.headers.get('content-type')).toBe('image/webp');
     const route = await fetch(`${base}/settings`, { headers: offLoopback });
     expect(route.status).toBe(200);
     expect(await route.text()).toContain('fauve-gateway');

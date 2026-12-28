@@ -76,3 +76,16 @@ h1 {
   margin: 0;
   font-size: 1.25rem;
 }
+
+.pair-guide {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.pair-guide fauve-assembly-guide {
+  flex: none;
+  width: min(26%, 6.5rem);
+}
+.pair-guide p {
+  margin-top: 0.4rem;
+}

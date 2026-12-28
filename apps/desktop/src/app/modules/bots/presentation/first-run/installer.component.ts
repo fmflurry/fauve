@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import type { InstallMode } from '@/connection/host-setup';
 import { translate } from '@/core/i18n';
 import { LanguagePicker } from '../language-picker.component';
+import { AssemblyGuide } from './assembly-guide.component';
 import { InstallationChoice } from './installation-choice.component';
 
 type Update = {
@@ -15,7 +16,7 @@ type Update = {
 
 @Component({
   selector: 'fauve-root',
-  imports: [InstallationChoice, LanguagePicker],
+  imports: [InstallationChoice, LanguagePicker, AssemblyGuide],
   templateUrl: './installer.component.html',
   styleUrls: ['./first-run.component.css', './setup-controls.css'],
   styles: `
@@ -33,8 +34,25 @@ type Update = {
       width: 100%;
       accent-color: var(--accent);
     }
-    .actions p {
-      margin-right: auto;
+    .result {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      align-items: center;
+      gap: 1.5rem;
+    }
+    .message {
+      display: grid;
+      gap: 1rem;
+    }
+    @media (max-width: 40rem) {
+      .result {
+        grid-template-columns: 1fr;
+        gap: 0.8rem;
+      }
+      fauve-assembly-guide {
+        width: min(12rem, 55%);
+        margin: auto;
+      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
