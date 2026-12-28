@@ -845,11 +845,25 @@ describe('FirstRun', () => {
     expect(root.textContent).not.toContain('Join an existing gateway');
   });
 
+  it('keeps Le Fat Chaton in sync with the selected installation role', async () => {
+    const fixture = await render();
+    const root = element(fixture);
+    const guide = root.querySelector('fauve-assembly-guide')!;
+    expect(guide.querySelector('img')?.getAttribute('src')).toBe('fat-chaton-guide.webp');
+    expect(root.querySelector('.hint')?.textContent).toContain('Le Fat Chaton');
+    for (const role of ['server', 'client', 'both']) {
+      root.querySelector<HTMLInputElement>(`input[value="${role}"]`)!.click();
+      await settle(fixture);
+      expect(guide.getAttribute('data-pose')).toBe(role);
+    }
+  });
+
   it('opens a standalone client at pairing without offering host setup', async () => {
     host.state = { ...host.state, kind: 'client', needsDataDir: false };
     const fixture = await render();
     const root = element(fixture);
     expect(fixture.componentInstance.steps()).toEqual(['pair', 'summary']);
+    expect(root.querySelector('fauve-assembly-guide')?.getAttribute('data-pose')).toBe('client');
     expect(root.querySelector('input[autocomplete=one-time-code]')).toBeTruthy();
     expect(root.querySelector('fauve-installation-choice')).toBeNull();
     expect(root.textContent).not.toContain('Back');
@@ -876,6 +890,7 @@ describe('FirstRun', () => {
     expect(button(fixture, 'Connect').disabled).toBe(true);
     fill('input[type=url]', 'https://gateway.test/');
     await settle(fixture);
+    expect(root.querySelector('fauve-assembly-guide')?.getAttribute('data-pose')).toBe('rest');
     pairNewServer.mockRejectedValueOnce(new Error('Code expired')).mockResolvedValueOnce(undefined);
     button(fixture, 'Connect').click();
     await settle(fixture);

@@ -11,6 +11,7 @@ it('accepts a single authenticated choice and streams the build result', async (
   const root = mkdtempSync(join(tmpdir(), 'fauve-gui-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   writeFileSync(join(root, 'index.html'), 'setup');
+  writeFileSync(join(root, 'fat-chaton-guide.webp'), 'portrait');
   const opened = Promise.withResolvers();
   const choice = graphicalChoice(root, () => ['Rust'], opened.resolve);
   const { origin, hash } = new URL(await opened.promise);
@@ -23,6 +24,9 @@ it('accepts a single authenticated choice and streams the build result', async (
   const page = await fetch(origin);
   assert.equal(await page.text(), 'setup');
   assert.match(page.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  const guide = await fetch(origin + '/fat-chaton-guide.webp');
+  assert.equal(guide.headers.get('content-type'), 'image/webp');
+  assert.equal(await guide.text(), 'portrait');
   assert.equal((await fetch(origin + '/package.json')).status, 404);
   assert.equal((await submit('/client', { origin: 'https://other.invalid' })).status, 403);
   assert.equal((await submit('/client', { 'x-fauve-install': '' })).status, 403);
