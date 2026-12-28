@@ -2020,22 +2020,24 @@ describe('ChatPage connection feedback', () => {
     });
     const { fixture, host } = await openChat(longChat(12));
     const field = host.querySelector<HTMLInputElement>('#fauve-model-menu input[role="combobox"]')!;
+    // Flush each interaction synchronously so unrelated background updates
+    // cannot run between the input events and the transcript check.
     const drawnAgain = vi.spyOn(fixture.componentInstance, 'isDraft');
     field.focus();
     field.click();
-    await fixture.whenStable();
+    TestBed.tick();
     const row = host.querySelectorAll('#fauve-model-menu [role="option"]')[1];
     row.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }));
     row.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
     const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
     row.dispatchEvent(down);
     expect(down.defaultPrevented).toBe(true);
-    await fixture.whenStable();
+    TestBed.tick();
     expect(row.classList.contains('active')).toBe(true);
     field.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', bubbles: true }));
     field.value = 'b';
     field.dispatchEvent(new Event('input', { bubbles: true }));
-    await fixture.whenStable();
+    TestBed.tick();
     expect(host.querySelectorAll('#fauve-model-menu [role="option"]')).toHaveLength(1);
     expect(drawnAgain).not.toHaveBeenCalled();
   });
