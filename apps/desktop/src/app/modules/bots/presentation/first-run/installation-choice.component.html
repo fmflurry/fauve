@@ -18,7 +18,7 @@
       </svg>
       <span>
         <strong>{{ role.name }}</strong>
-        @if (role.id === 'both' && !gateways().length) {
+        @if (role.id === 'both' && !sourceInstall() && !gateways().length) {
           <small>{{ tr('Recommended') }}</small>
         }
         @if (role.id === 'client' && gateways().length) {
@@ -44,7 +44,12 @@
   <div class="hint" role="status">
     @for (role of roles; track role.id) {
       @if (role.id === mode()) {
-        <span aria-hidden="true">i</span>{{ role.help }}
+        <span aria-hidden="true">i</span
+        >{{
+          sourceInstall() && role.id === 'server'
+            ? tr('Open Fauve in your browser and connect other devices later.')
+            : role.help
+        }}
       }
     }
   </div>

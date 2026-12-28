@@ -65,6 +65,13 @@
             ]
           },
           "configurations": {
+            "installer": {
+              "browser": "src/installer.ts",
+              "tsConfig": "tsconfig.installer.json",
+              "outputPath": "dist/installer",
+              "optimization": { "styles": { "inlineCritical": false } },
+              "assets": [{ "glob": "*.{png,ico,webmanifest}", "input": "public" }]
+            },
             "production": {
               "optimization": {
                 "scripts": true,

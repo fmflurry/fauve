@@ -36,6 +36,7 @@ describe('parseArgs', () => {
     assert.equal(parsed.ok, true);
     assert.deepEqual(parsed.options, {
       mode: null,
+      cli: false,
       pairOnly: false,
       watchdogOnly: false,
       yes: false,
@@ -52,14 +53,16 @@ describe('parseArgs', () => {
   it('reads the non-interactive flags an agent passes', () => {
     const parsed = parseArgs(['--with-client', '-y', '--dir', '/opt/fauve', '--port=4800'], {});
     assert.equal(parsed.ok, true);
-    assert.equal(parsed.options.mode, 'client');
+    assert.equal(parsed.options.mode, 'both');
     assert.equal(parsed.options.yes, true);
     assert.equal(parsed.options.dir, '/opt/fauve');
     assert.equal(parsed.options.port, 4800);
   });
 
   it('reads --gateway-only, --pair, --no-service, --no-pair, --dry-run and --help', () => {
-    assert.equal(parseArgs(['--gateway-only'], {}).options.mode, 'gateway');
+    assert.equal(parseArgs(['--gateway-only'], {}).options.mode, 'server');
+    assert.equal(parseArgs(['--client-only'], {}).options.mode, 'client');
+    assert.equal(parseArgs(['--cli'], {}).options.cli, true);
     assert.equal(parseArgs(['--pair'], {}).options.pairOnly, true);
     assert.equal(parseArgs(['--watchdog-only'], {}).options.watchdogOnly, true);
     assert.equal(parseArgs(['--no-service'], {}).options.service, false);
@@ -78,6 +81,9 @@ describe('parseArgs', () => {
   it('refuses what it cannot run', () => {
     const refused = [
       [['--gateway-only', '--with-client'], 'pick one'],
+      [['--client-only', '--gateway-only'], 'pick one'],
+      [['--client-only', '--with-client'], 'pick one'],
+      [['--pair', '--client-only'], '--pair pairs a phone only'],
       [['--watchdog-only', '--no-service'], 'existing macOS service'],
       [['--watchdog-only', '--pair'], 'existing macOS service'],
       [['--pair', '--gateway-only'], '--pair pairs a phone only'],
@@ -131,7 +137,7 @@ describe('prerequisites', () => {
     ]) {
       const results = checkPrerequisites({
         platform: 'darwin',
-        mode: 'gateway',
+        mode: 'server',
         versions: { ...good, node },
       });
       assert.equal(results.find((result) => result.name === 'Node.js').ok, ok, node);
@@ -141,7 +147,7 @@ describe('prerequisites', () => {
   it('needs no Rust for the gateway only', () => {
     const results = checkPrerequisites({
       platform: 'darwin',
-      mode: 'gateway',
+      mode: 'server',
       versions: { ...good, cargo: null },
     });
     assert.equal(
@@ -180,7 +186,7 @@ describe('prerequisites', () => {
     assert.match(fixes.Rust, /rustup update stable/);
     const noPnpm = checkPrerequisites({
       platform: 'linux',
-      mode: 'gateway',
+      mode: 'server',
       versions: { ...good, pnpm: null },
     });
     assert.match(noPnpm.find((result) => result.name === 'pnpm').fix, /corepack enable/);
@@ -534,6 +540,34 @@ function runWizard(args, env = {}) {
 }
 
 describe('the wizard', () => {
+  it(
+    'only builds the native client and never configures a gateway',
+    { skip: process.platform === 'win32' },
+    async (t) => {
+      const home = mkdtempSync(resolve(tmpdir(), 'fauve-client-'));
+      t.after(() => rmSync(home, { recursive: true, force: true }));
+      for (const [tool, version] of Object.entries({
+        git: '2.45',
+        pnpm: '10.33.4',
+        cargo: '1.90.0',
+        'pkg-config': '2.44',
+      })) {
+        writeFileSync(resolve(home, tool), '#!/bin/sh\necho ' + version, { mode: 0o755 });
+      }
+      const result = await runWizard(['--client-only', '--yes', '--dry-run'], {
+        HOME: home,
+        PATH: home,
+      });
+      assert.equal(result.code, 0, result.stderr + result.stdout);
+      assert.match(result.stdout, /pnpm --filter @fauve\/desktop\.\.\. install/);
+      assert.match(result.stdout, /tauri build --config src-tauri\/tauri.client.conf.json/);
+      assert.doesNotMatch(
+        result.stdout,
+        /pnpm build|systemctl|launchctl|Pair a phone|127\.0\.0\.1|watchdog|apps\/gateway/,
+      );
+    },
+  );
+
   it(
     'installs and verifies the watchdog automatically on install and reinstall',
     {
