@@ -530,19 +530,21 @@ const mcpEnvSchema = z
     (entries) => new Set(entries.map((entry) => entry.name.toUpperCase())).size === entries.length,
   );
 
-export function parseMcpEnv(lines: string) {
-  return mcpEnvSchema.safeParse(
-    lines
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => {
-        const split = line.indexOf('=');
-        return {
-          name: line.slice(0, split).trim(),
-          value: split < 0 ? '' : line.slice(split + 1).trim(),
-        };
-      }),
+export function parseMcpEnv(lines: string): ParseResult<z.infer<typeof mcpEnvSchema>> {
+  return accept(
+    mcpEnvSchema.safeParse(
+      lines
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const split = line.indexOf('=');
+          return {
+            name: line.slice(0, split).trim(),
+            value: split < 0 ? '' : line.slice(split + 1).trim(),
+          };
+        }),
+    ),
   );
 }
 
@@ -1777,7 +1779,8 @@ export function parseMcpServerFlag(input: unknown): ParseResult<McpServerFlag> {
 
 export function mcpServerView(server: McpServer): McpServerView {
   if ('command' in server) {
-    return server;
+    const { env, ...stdio } = server;
+    return env && mcpEnvSchema.safeParse(env).success ? server : stdio;
   }
   const { headers, oauthClient, ...rest } = server;
   return {

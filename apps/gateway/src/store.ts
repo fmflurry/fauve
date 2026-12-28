@@ -3016,6 +3016,9 @@ export function openBotStore(dbPath: string): BotStore {
       if (!mcpScopeExists(botId)) {
         return false;
       }
+      if ('command' in server && server.env?.length && !parseMcpServer(server).success) {
+        return false;
+      }
       const statements = mcpFor(botId);
       const others = Number(statements.countOthers.get(botId, server.name)?.['n'] ?? 0);
       if (others >= mcpServerMaxCount) {
@@ -3042,7 +3045,7 @@ export function openBotStore(dbPath: string): BotStore {
       const ask = server.askEachTool === undefined ? null : Number(server.askEachTool);
       // Older gateways read only command and args for plain stdio. Keep richer
       // configurations together in the JSON column so a downgrade skips unknown fields.
-      if ('command' in server && !server.env) {
+      if ('command' in server && !server.env?.length) {
         const { command, args } = server;
         statements.upsert.run(botId, server.name, command, JSON.stringify(args), null, ask, ask);
       } else {
