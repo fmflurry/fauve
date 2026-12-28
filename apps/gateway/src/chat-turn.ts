@@ -233,7 +233,12 @@ import { AgentSignedOutError, retryBeforeOutput } from './provider-retry.js';
 import { AcpLineTooLargeError } from './acp-line.js';
 import { findSameLine, nearDuplicate } from './near-duplicate.js';
 import { gatewayNoticeLog, type NoticeLog } from './notice-log.js';
-import { keepUpdateFeedback, takeUpdateFeedback, updateFeedbackNote } from './update-feedback.js';
+import {
+  keepUpdateFeedback,
+  misplacedMcpNotice,
+  takeUpdateFeedback,
+  updateFeedbackNote,
+} from './update-feedback.js';
 import { TurnLimitError, defaultAgentMaxTurnMs } from './turn-limits.js';
 import type { BackgroundJobs, TurnWatch } from './background-jobs.js';
 import type { TmuxSessions, TmuxTurn } from './tmux-sessions.js';
@@ -4144,7 +4149,11 @@ async function* addMcpServers(
   adds: readonly string[],
   stray: boolean,
 ): AsyncGenerator<ServerEvent, string> {
-  if (stray || adds.length > mcpServerMaxCount) {
+  if (stray) {
+    keepUpdateFeedback(deps.store, botId, [misplacedMcpNotice]);
+    return misplacedMcpNotice;
+  }
+  if (adds.length > mcpServerMaxCount) {
     return 'MCP server request was invalid.';
   }
   const results: string[] = [];
@@ -4170,7 +4179,11 @@ async function* addMcpServer(
   if (input.signal?.aborted === true) {
     return 'Expired mcp_add.';
   }
-  if (!('command' in server) && (server.headers.length > 0 || server.oauthClient !== undefined)) {
+  if (
+    'command' in server
+      ? server.env !== undefined
+      : server.headers.length > 0 || server.oauthClient !== undefined
+  ) {
     return 'MCP server request was invalid.';
   }
   const find = (): McpServer | undefined => findMcpServer(deps, botId, server.name);
@@ -4239,12 +4252,12 @@ function findMcpServer(deps: ChatTurnDeps, botId: string, name: string): McpServ
 }
 
 function ownerKeyed(deps: ChatTurnDeps, botId: string, entry: McpServer | undefined): boolean {
+  if (!entry) return false;
+  if ('command' in entry) return entry.env !== undefined;
   return (
-    entry !== undefined &&
-    !('command' in entry) &&
-    (entry.headers.length > 0 ||
-      entry.oauthClient !== undefined ||
-      deps.mcpOAuth?.signedIn(botId, entry.name) === true)
+    entry.headers.length > 0 ||
+    entry.oauthClient !== undefined ||
+    deps.mcpOAuth?.signedIn(botId, entry.name) === true
   );
 }
 
@@ -6012,6 +6025,9 @@ function refuseUpdate(
     return `No skill is named ${unknown}.`;
   }
   const add = update.addMcp;
+  if (add && 'command' in add && add.env) {
+    return updateInvalid('addMcp.env is reserved for the owner in Agent settings');
+  }
   if (add !== undefined && !('command' in add) && add.headers.length > 0) {
     return updateInvalid(
       'addMcp.headers: an agent sends no headers; the owner keys a server in Agent settings',
@@ -6761,25 +6777,29 @@ export function withSecrets<T extends { server: McpServer }>(
 ): T[] {
   return entries.flatMap((entry): T[] => {
     const server = entry.server;
-    if ('command' in server) {
-      return [entry];
-    }
-    const headers: { name: string; value: string }[] = [];
-    for (const header of server.headers) {
-      const resolved = resolveSecretRefs(header.value, values);
+    const fields = 'command' in server ? server.env : server.headers;
+    if (!fields) return [entry];
+    const filled: { name: string; value: string }[] = [];
+    for (const field of fields) {
+      const resolved = resolveSecretRefs(field.value, values);
       if (!resolved.ok) {
         log(
           `secrets: MCP server ${server.name} left out, not granted: ${resolved.missing.join(', ')}`,
         );
         return [];
       }
-      if (resolved.value.length > filledHeaderMaxLength) {
-        log(`secrets: MCP server ${server.name} left out, header ${header.name} too long`);
+      if (!('command' in server) && resolved.value.length > filledHeaderMaxLength) {
+        log(`secrets: MCP server ${server.name} left out, header ${field.name} too long`);
         return [];
       }
-      headers.push({ name: header.name, value: resolved.value });
+      filled.push({ name: field.name, value: resolved.value });
     }
-    return [{ ...entry, server: { ...server, headers } }];
+    return [
+      {
+        ...entry,
+        server: 'command' in server ? { ...server, env: filled } : { ...server, headers: filled },
+      },
+    ];
   });
 }
 

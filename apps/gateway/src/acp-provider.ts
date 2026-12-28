@@ -2418,7 +2418,7 @@ export function acpMcpServers(
     }
     const name = `fauve-${server.name}`;
     if ('command' in server) {
-      return [{ name, command: server.command, args: server.args, env: [] }];
+      return [{ name, command: server.command, args: server.args, env: server.env ?? [] }];
     }
     if (!isRecord(mcpCapabilities) || mcpCapabilities[server.type] !== true) {
       log(`acp: agent has no ${server.type} MCP transport, skipping ${server.name}`);

@@ -337,6 +337,9 @@
             }
           }
           <div class="row">
+            @if ('command' in server) {
+              <button type="button" (click)="editCommand(server)">{{ tr('Edit server') }}</button>
+            }
             @if ('signedIn' in server) {
               @if (server.signedIn) {
                 <span class="quiet">{{ tr('Signed in') }}</span>
@@ -410,6 +413,7 @@
       <label>
         {{ tr('Server name') }}
         <input
+          #mcpNameField
           [value]="mcpName()"
           (input)="onMcpName($event)"
           [placeholder]="tr('fetch')"
@@ -439,6 +443,28 @@
           {{ tr('Arguments, one per line') }}
           <textarea rows="3" [value]="mcpArgs()" (input)="onMcpArgs($event)"></textarea>
         </label>
+        <label>
+          {{ tr('Environment variables from Secrets (optional)') }}
+          <textarea
+            data-mcp-env
+            rows="2"
+            spellcheck="false"
+            autocomplete="off"
+            [placeholder]="envExample"
+            [value]="mcpEnv()"
+            [attr.aria-invalid]="envDraft()?.success === false"
+            aria-describedby="mcp-env-hint"
+            (input)="onMcpEnv($event)"
+          ></textarea>
+        </label>
+        <p id="mcp-env-hint" class="quiet" [class.error]="envDraft()?.success === false">
+          {{
+            tr(
+              'Grant the agent access in Settings › Secrets. Enter up to 10 references, one per line. Never paste a key here.'
+            )
+          }}
+          <code>{{ envExample }}</code>
+        </p>
       } @else {
         <label>
           URL

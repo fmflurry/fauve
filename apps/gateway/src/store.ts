@@ -2973,11 +2973,11 @@ export function openBotStore(dbPath: string): BotStore {
       return mcpFor(botId)
         .select.all(botId)
         .flatMap((row) => {
-          const remote = row['remote'];
+          const config = row['remote'];
           try {
             const parsed = parseMcpServer(
-              typeof remote === 'string'
-                ? { ...(JSON.parse(remote) as object), name: text(row, 'name') }
+              typeof config === 'string'
+                ? { ...(JSON.parse(config) as object), name: text(row, 'name') }
                 : {
                     name: text(row, 'name'),
                     command: text(row, 'command'),
@@ -3040,12 +3040,14 @@ export function openBotStore(dbPath: string): BotStore {
       }
       statements.deleteOAuth.run(botId, server.name);
       const ask = server.askEachTool === undefined ? null : Number(server.askEachTool);
-      if ('command' in server) {
+      // Older gateways read only command and args for plain stdio. Keep richer
+      // configurations together in the JSON column so a downgrade skips unknown fields.
+      if ('command' in server && !server.env) {
         const { command, args } = server;
         statements.upsert.run(botId, server.name, command, JSON.stringify(args), null, ask, ask);
       } else {
-        const { name, askEachTool: _flag, ...remote } = server;
-        statements.upsert.run(botId, name, '', '[]', JSON.stringify(remote), ask, ask);
+        const { name, askEachTool: _flag, ...config } = server;
+        statements.upsert.run(botId, name, '', '[]', JSON.stringify(config), ask, ask);
       }
       return true;
     },
