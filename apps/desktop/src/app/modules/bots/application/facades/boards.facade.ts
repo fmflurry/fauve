@@ -583,7 +583,7 @@ export class BoardsFacade {
       this.run(this.useCase.runReady(boardId), (started) => {
         if (started.length === 0) {
           this.errorState.set(
-            translate('No card is ready: each needs a golem, To do, and its dependencies done'),
+            translate('No card is ready: each needs an agent, To do, and its dependencies done'),
           );
         }
         this.refresh();

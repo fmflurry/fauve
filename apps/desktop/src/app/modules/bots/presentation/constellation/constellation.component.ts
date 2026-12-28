@@ -33,7 +33,7 @@ const dragSlop = 4;
         #surface
         class="sky"
         role="group"
-        [attr.aria-label]="tr('Constellation of projects and golems')"
+        [attr.aria-label]="tr('Constellation of projects and agents')"
         [attr.viewBox]="viewBox()"
         preserveAspectRatio="xMidYMid meet"
         (pointerdown)="press($event)"
@@ -80,7 +80,7 @@ const dragSlop = 4;
                     '{0} active · {1} {2}',
                     node.active,
                     node.degree,
-                    node.degree === 1 ? tr('golem') : tr('golems')
+                    node.degree === 1 ? tr('agent') : tr('agents')
                   )
                 }}
               </text>
@@ -104,7 +104,7 @@ const dragSlop = 4;
       </div>
       <p class="legend">
         <span><i class="star" aria-hidden="true"></i>{{ tr('Project') }}</span>
-        <span><i class="dot" aria-hidden="true"></i>Golem</span>
+        <span><i class="dot" aria-hidden="true"></i>{{ tr('Agent') }}</span>
         <span><i class="ring" aria-hidden="true"></i>{{ tr('Shared by projects') }}</span>
       </p>
     </div>
@@ -304,15 +304,15 @@ export class ConstellationView {
   protected describe(node: ConstellationNode): string {
     if (node.kind === 'project') {
       return translate(
-        'Project {0}: {1} active cards, {2} golems',
+        'Project {0}: {1} active cards, {2} agents',
         node.label,
         node.active,
         node.degree,
       );
     }
     return node.bridge
-      ? translate('Golem {0}, shared by {1} projects: open its chat', node.label, node.degree)
-      : translate('Golem {0}: open its chat', node.label);
+      ? translate('Agent {0}, shared by {1} projects: open its chat', node.label, node.degree)
+      : translate('Agent {0}: open its chat', node.label);
   }
 
   protected initial(label: string): string {

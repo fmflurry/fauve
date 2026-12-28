@@ -6,7 +6,7 @@
         {{ tr('You are') }} <strong>{{ current.member.name }}</strong
         >{{
           tr(
-            ', a member of this server. Its owner decides what you can do and which golems you can use.'
+            ', a member of this server. Its owner decides what you can do and which agents you can use.'
           )
         }}
       </p>
@@ -20,14 +20,14 @@
       <p>
         {{
           tr(
-            'Golems run as your own user on this server. Anyone who can use or change a golem can do what your account can on it: read your files, run commands, and use your sign-ins. Share golems only with people you trust that much.'
+            'Agents run as your own user on this server. Anyone who can use or change an agent can do what your account can on it: read your files, run commands, and use your sign-ins. Share agents only with people you trust that much.'
           )
         }}
       </p>
       <p class="quiet">
         {{
           tr(
-            'A shared golem is sealed: it never sees your other golems, your shared memory and files, the server-wide connectors, or any computer. Give a friend the reach of this server only, never your whole network: share this one machine on your VPN. This server refuses a friend who comes straight from the internet.'
+            'A shared agent is sealed: it never sees your other agents, your shared memory and files, the server-wide connectors, or any computer. Give a friend the reach of this server only, never your whole network: share this one machine on your VPN. This server refuses a friend who comes straight from the internet.'
           )
         }}
       </p>
@@ -58,7 +58,7 @@
         <p class="quiet">
           {{
             tr(
-              'With this, {0} can run anything as you on this server through a golem or an agent install.',
+              'With this, {0} can run anything as you on this server through an agent or a provider installation.',
               grant.memberName
             )
           }}
@@ -105,7 +105,7 @@
         </fieldset>
 
         <fieldset>
-          <legend>{{ tr('Golems {0} can use', member.name) }}</legend>
+          <legend>{{ tr('Agents {0} can use', member.name) }}</legend>
           @for (golem of golems(); track golem.id) {
             <label class="check" [attr.data-golem]="golem.id">
               <input
@@ -117,7 +117,7 @@
               <span>{{ golem.name }}</span>
             </label>
           } @empty {
-            <p class="quiet">{{ tr('No golem to share. Medic is never shared.') }}</p>
+            <p class="quiet">{{ tr('No agent to share. Medic is never shared.') }}</p>
           }
         </fieldset>
 

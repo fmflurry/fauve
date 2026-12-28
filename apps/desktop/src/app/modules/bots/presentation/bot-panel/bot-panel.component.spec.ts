@@ -165,9 +165,9 @@ describe('BotPanel', () => {
     );
     expect(tabs).toEqual(['golem']);
     expect(root.querySelector('.tabs [data-tab="golem"]')?.textContent?.trim()).toBe(
-      'Golem settings',
+      'Agent settings',
     );
-    expect(root.querySelector('[aria-label="Golem settings"]')).not.toBeNull();
+    expect(root.querySelector('[aria-label="Agent settings"]')).not.toBeNull();
     expect([...root.querySelectorAll('h3')].map((node) => node.textContent?.trim())).toEqual([
       'Behaves',
       'Brain',
@@ -282,14 +282,14 @@ describe('BotPanel', () => {
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     const remove = [...root.querySelectorAll('button')].find(
-      (button) => button.textContent?.trim() === 'Delete golem…',
+      (button) => button.textContent?.trim() === 'Delete agent…',
     );
     remove?.click();
     expect(facade.deleteAsks).toEqual(['Nimbus']);
     facade.bots.set([{ ...nimbus, id: doctorGolemId, name: 'Docteur Golem' }]);
     facade.selectedBotId.set(doctorGolemId);
     fixture.detectChanges();
-    expect(root.textContent).not.toContain('Delete golem…');
+    expect(root.textContent).not.toContain('Delete agent…');
   });
 
   it('shows each behavior on one row with its pick, and its choices in the menu the row opens', () => {
@@ -620,7 +620,7 @@ describe('BotPanel', () => {
     facade.bots.set([{ ...nimbus, providerFallback: true }]);
     fixture.detectChanges();
     expect(radio('own')?.checked).toBe(true);
-    expect(root.querySelector<HTMLSelectElement>('[aria-label="Agent of fallback 1"]')?.value).toBe(
+    expect(root.querySelector<HTMLSelectElement>('[aria-label="Fallback provider 1"]')?.value).toBe(
       'opencode',
     );
     const remove = root.querySelector<HTMLButtonElement>('[aria-label="Remove fallback 1"]');
@@ -663,7 +663,7 @@ describe('BotPanel', () => {
     const fixture = TestBed.createComponent(BotPanel);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.textContent).not.toContain('Off: a failed agent');
+    expect(root.textContent).not.toContain('Off: a failed provider');
     const agents = [...root.querySelectorAll<HTMLSelectElement>('select.agent')].map(
       (select) => select.value,
     );
@@ -692,7 +692,7 @@ describe('BotPanel', () => {
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('fauve-fallback-list')).toBeNull();
-    expect(root.textContent).toContain('This server is older: another installed agent answers.');
+    expect(root.textContent).toContain('This server is older: another installed provider answers.');
   });
 
   it('reads an older golem turned on, with no list of its own, as its own list', () => {
@@ -800,7 +800,7 @@ describe('BotPanel style', () => {
     rowButton(root, 'Customize style')?.click();
     fixture.detectChanges();
     expect(root.querySelector('fauve-style-creator')).not.toBeNull();
-    expect(root.querySelector('[aria-label="Golem settings"]')).toBeNull();
+    expect(root.querySelector('[aria-label="Agent settings"]')).toBeNull();
     const shape = mascotAppearance(nimbus.id).shape === 'tall' ? 'wide' : 'tall';
     root.querySelector<HTMLInputElement>(`input[name="shape"][value="${shape}"]`)?.click();
     fixture.detectChanges();

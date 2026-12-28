@@ -517,7 +517,7 @@ describe('BoardsPage', () => {
       ),
     ];
     expect(views.map((view) => [view.textContent?.trim(), view.getAttribute('href')])).toEqual([
-      ['Golems', '/'],
+      ['Agents', '/'],
       ['Boards', '/boards'],
       ['Sketches', '/sketches'],
       ['Channels', '/channels'],
@@ -644,7 +644,7 @@ describe('BoardsPage', () => {
     facade.selectCard('Schema');
     fixture.detectChanges();
     expect(button(fixture, 'Run').disabled).toBe(true);
-    expect(text(fixture)).toContain('Pick a golem and save to run this card.');
+    expect(text(fixture)).toContain('Pick an agent and save to run this card.');
 
     facade.selectCard('Docs');
     fixture.detectChanges();
@@ -1787,7 +1787,7 @@ describe('BoardsPage card files and phone layout', () => {
     button(fixture, 'Edit board').click();
     fixture.detectChanges();
     const field = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
-      'fauve-board-settings-form input[aria-label="Default golem"]',
+      'fauve-board-settings-form input[aria-label="Default agent"]',
     );
     expect(field?.value).toBe('Builder');
   });
@@ -1827,7 +1827,7 @@ describe('BoardsPage card files and phone layout', () => {
       fixture.detectChanges();
       expect(dialog?.querySelector('.file')?.textContent).toContain('quote.pdf');
     });
-    pickOption(fixture, 'Golem', 'Builder');
+    pickOption(fixture, 'Agent', 'Builder');
     pickOption(fixture, 'Priority', 'High');
     pickOption(fixture, 'Column', 'To do');
     button(fixture, 'Choose cards…').click();

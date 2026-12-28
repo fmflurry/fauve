@@ -26,7 +26,7 @@ test('phone notification taps open the chat, channel and card that sent them', a
   await expect(page.locator('.dot.live')).toHaveAttribute('aria-label', 'Connected');
   await page.evaluate(() => localStorage.setItem('fauve.homeView', 'boards'));
   await page.goto('/?bot=' + botId);
-  const chat = page.getByRole('button', { name: /Golem: Tap delivery/ });
+  const chat = page.getByRole('button', { name: /Agent: Tap delivery/ });
   await expect(chat).toBeVisible();
   await expect(page).toHaveURL('/');
   const tap = async (target?: object) => {

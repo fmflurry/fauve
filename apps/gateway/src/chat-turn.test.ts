@@ -687,7 +687,7 @@ describe('chat turn', () => {
     const store = openBotStore(path.join(dir, 'fauve.sqlite'));
     const events = await collect(store, new EchoModelProvider(), 'hello');
     expect(events).toEqual([
-      { type: 'chat.error', requestId: 'req-1', message: 'Golem not found' },
+      { type: 'chat.error', requestId: 'req-1', message: 'Agent not found' },
     ]);
     expect(store.listMessages(bot.id)).toBeNull();
     store.close();

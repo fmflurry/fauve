@@ -85,11 +85,11 @@ export class LiveWorkLog {
           id,
           event.kind
             ? {
-                intent: translate('Golem shared a plan'),
-                reasoning: translate('Golem thinking'),
-                tool: translate('Golem using a tool'),
+                intent: translate('Agent shared a plan'),
+                reasoning: translate('Agent thinking'),
+                tool: translate('Agent using a tool'),
               }[event.kind]
-            : translate('Golem working'),
+            : translate('Agent working'),
         );
       case 'chat.delta':
         return this.update(id, translate('Writing in chat'));

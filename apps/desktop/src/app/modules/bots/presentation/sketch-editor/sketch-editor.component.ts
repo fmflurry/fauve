@@ -180,7 +180,7 @@ export class SketchEditor {
           () => {
             const name =
               this.golems().find((golem) => golem.id === send.golemId)?.name ??
-              translate('the golem');
+              translate('the agent');
             this.done.emit(
               translate(
                 "{0} sent to {1}. Its answer lands in {2}'s chat.",

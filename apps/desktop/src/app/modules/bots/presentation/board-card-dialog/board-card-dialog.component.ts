@@ -279,7 +279,7 @@ export class BoardCardDialog {
     return { index, last: column.length - 1 };
   });
   protected readonly golemOptions = computed<readonly ComboOption[]>(() => [
-    { id: null, label: translate('No golem') },
+    { id: null, label: translate('No agent') },
     ...this.golems().map((golem) => ({ id: golem.id, label: golem.name })),
   ]);
   protected readonly waited = computed(() =>
@@ -295,7 +295,7 @@ export class BoardCardDialog {
   });
   protected readonly runBlocker = computed(() => {
     if (this.card().golemId === null) {
-      return translate('Pick a golem and save to run this card.');
+      return translate('Pick an agent and save to run this card.');
     }
     if (this.card().dependenciesInvalid)
       return translate('Review the saved dependencies before running this card.');
@@ -669,6 +669,6 @@ export class BoardCardDialog {
   }
 
   protected golemName(golemId: string | null): string {
-    return this.golems().find((golem) => golem.id === golemId)?.name ?? translate('the golem');
+    return this.golems().find((golem) => golem.id === golemId)?.name ?? translate('the agent');
   }
 }

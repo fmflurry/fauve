@@ -251,7 +251,7 @@ export class SessionDispatcher {
     const deps = this.options.deps();
     const bot = store.getBot(input.botId);
     if (bot === null) {
-      yield { type: 'chat.error', requestId: input.requestId, message: 'Golem not found' };
+      yield { type: 'chat.error', requestId: input.requestId, message: 'Agent not found' };
       return;
     }
     const fresh =

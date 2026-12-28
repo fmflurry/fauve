@@ -27,8 +27,8 @@ const titleOf = (name: string): string => `Reconnect the MCP server ${name}`;
 
 function descriptionOf(botName: string, server: McpRemoteServer): string {
   return [
-    `The MCP server ${server.name} (${server.url}), used by the golem ${botName}, asks for a sign-in: its tools fail until it is connected again.`,
-    `Reconnect it in Golem settings › MCP, server ${server.name} of the golem ${botName}.`,
+    `The MCP server ${server.name} (${server.url}), used by the agent ${botName}, asks for a sign-in: its tools fail until it is connected again.`,
+    `Reconnect it in Agent settings › MCP, server ${server.name} of the agent ${botName}.`,
   ].join('\n');
 }
 

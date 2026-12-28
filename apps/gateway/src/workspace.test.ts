@@ -30,7 +30,7 @@ describe('workspace files', () => {
       botId,
       relativePath: 'notes/hello.txt',
       text: 'hello fauve',
-      blocked: 'Path must stay inside the golem workspace',
+      blocked: 'Path must stay inside the agent workspace',
     });
     const sharedWrote = writeContainedFile({
       root: shared,
@@ -58,9 +58,9 @@ describe('workspace files', () => {
         botId,
         relativePath: '../secret.txt',
         text: 'nope',
-        blocked: 'Path must stay inside the golem workspace',
+        blocked: 'Path must stay inside the agent workspace',
       }),
-    ).toEqual({ ok: false, message: 'Path must stay inside the golem workspace' });
+    ).toEqual({ ok: false, message: 'Path must stay inside the agent workspace' });
     expect(listContainedFiles(dir, 'not-a-bot')).toEqual([]);
   });
 });

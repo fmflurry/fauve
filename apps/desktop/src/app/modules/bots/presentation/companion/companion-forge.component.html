@@ -302,7 +302,7 @@
                   <strong>{{ tr('Take over from {0}', known.name) }}</strong>
                   {{
                     tr(
-                      'It keeps the chat, the memory and the routines of {0}, and may use a browser, your boards, your plugins and your other golems. Otherwise your golem starts fresh.',
+                      'It keeps the chat, the memory and the routines of {0}, and may use a browser, your boards, your plugins and your other agents. Otherwise your agent starts fresh.',
                       known.name
                     )
                   }}
@@ -320,7 +320,7 @@
               <label>
                 <span>
                   <strong>{{ tr('Give it a crew') }}</strong>
-                  {{ tr('{0} work behind the scenes. The golems you have stay.', crewNames) }}
+                  {{ tr('{0} work behind the scenes. The agents you have stay.', crewNames) }}
                   <span class="crew" aria-hidden="true">
                     @for (member of crewLooks; track member.id) {
                       <fauve-bot-avatar [botId]="member.id" [appearance]="member.appearance" />

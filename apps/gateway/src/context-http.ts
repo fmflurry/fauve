@@ -175,9 +175,9 @@ export type ContextHttp = {
   readonly write: (status: number, body: unknown) => void;
 };
 
-const notFound = { error: { code: 'bot_not_found', message: 'Golem not found' } };
+const notFound = { error: { code: 'bot_not_found', message: 'Agent not found' } };
 const busy = {
-  error: { code: 'golem_busy', message: 'The golem is working; compact once it is idle' },
+  error: { code: 'golem_busy', message: 'The agent is working; compact once it is idle' },
 };
 const nothing = {
   error: {

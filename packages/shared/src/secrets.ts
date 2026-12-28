@@ -29,7 +29,7 @@ const secretValue = z
 const botIds = z
   .array(z.uuid())
   .max(secretGrantsMax)
-  .refine((list) => new Set(list).size === list.length, 'duplicate golem');
+  .refine((list) => new Set(list).size === list.length, 'duplicate agent');
 
 const secretViewSchema = z.object({
   name: secretName,

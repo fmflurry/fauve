@@ -414,7 +414,7 @@
         </fieldset>
         <div class="who">
           <label class="field">
-            <span>Golem</span>
+            <span>{{ tr('Agent') }}</span>
             <select [value]="golemId()" (change)="onGolem($event)">
               @for (golem of golems(); track golem.id) {
                 <option [value]="golem.id">{{ golem.name }}</option>
@@ -471,7 +471,7 @@
         [attr.aria-controls]="sending() ? 'sketch-send' : null"
         (click)="toggleSending()"
       >
-        {{ tr('Send to a golem') }}
+        {{ tr('Send to an agent') }}
       </button>
       <button type="button" (click)="close()" [disabled]="busy()">{{ tr('Cancel') }}</button>
       <button type="button" class="primary" [disabled]="!ready()" (click)="save()">

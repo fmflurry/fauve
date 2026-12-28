@@ -1,4 +1,4 @@
-<section class="browser" [attr.aria-label]="tr('Golem browser')">
+<section class="browser" [attr.aria-label]="tr('Agent browser')">
   <header class="head">
     <span class="name"><span aria-hidden="true">🌐</span> {{ tr('Browser') }}</span>
     <span class="tools">
@@ -41,7 +41,7 @@
   </header>
   @if (controlled()) {
     <small class="note" role="status">{{
-      tr('You have this browser: the golem cannot drive it until you release it.')
+      tr('You have this browser: the agent cannot drive it until you release it.')
     }}</small>
   }
   @if (controlError(); as problem) {
@@ -50,7 +50,7 @@
   @let page = card();
   <div class="page">
     @if (page?.thumbnail; as src) {
-      <img class="thumb" [src]="src" [alt]="tr('The page the golem\'s browser has open')" />
+      <img class="thumb" [src]="src" [alt]="tr('The page the agent\'s browser has open')" />
     } @else {
       <div class="thumb none">{{ placeholder() }}</div>
     }
@@ -187,7 +187,7 @@
       }}</small>
       @if (stored(); as name) {
         <small class="note" role="status">{{
-          tr("Stored in this golem's vault as {0}", name)
+          tr("Stored in this agent's vault as {0}", name)
         }}</small>
       }
     </form>

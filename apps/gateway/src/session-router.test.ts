@@ -658,7 +658,7 @@ describe('the views the routing turn reads', () => {
     expect(text).toContain('You are the router of Forge (builds things)');
     expect(text).toContain('ROUTE: {"to": "<id>"');
     expect(routerInstructions({ name: 'Forge', description: null })).toContain(
-      'You are the router of Forge, a golem',
+      'You are the router of Forge, an agent',
     );
   });
 });

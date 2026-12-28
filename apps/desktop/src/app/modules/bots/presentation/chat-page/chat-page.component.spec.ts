@@ -2375,7 +2375,7 @@ describe('ChatPage connection feedback', () => {
     { kind: 'email', type: 'email', value: 'owner@example.com' },
     { kind: 'text', type: 'text', value: 'member-48213' },
   ])(
-    "stores a $kind secret input's value in the golem's vault and sends only its reference",
+    "stores a $kind secret input's value in the agent's vault and sends only its reference",
     async ({ kind, type, value }) => {
       const block = JSON.stringify({
         ui: [
@@ -2463,7 +2463,7 @@ describe('ChatPage connection feedback', () => {
   });
 
   it('sends nothing when the secret does not store, and says so', async () => {
-    secretsPort.failure = new Error('This secret reaches other golems');
+    secretsPort.failure = new Error('This secret reaches other agents');
     const block = JSON.stringify({
       ui: [
         { type: 'input', bind: 'password', label: 'Password', secret: 'TASKBOARD_PASSWORD' },
@@ -2485,7 +2485,7 @@ describe('ChatPage connection feedback', () => {
     fixture.detectChanges();
     expect(sends.contents).toEqual([]);
     expect(host.querySelector('[role="alert"].ui-secret-error')?.textContent).toContain(
-      'The secret was not stored, so nothing was sent. This secret reaches other golems',
+      'The secret was not stored, so nothing was sent. This secret reaches other agents',
     );
   });
 
@@ -2585,23 +2585,23 @@ describe('ChatPage connection feedback', () => {
     fixture.detectChanges();
     let text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Connect');
-    expect(text).not.toContain('No golems yet, create one');
-    expect(text).not.toContain('Create golem');
+    expect(text).not.toContain('No agents yet, create one');
+    expect(text).not.toContain('Create agent');
     expect((fixture.nativeElement as HTMLElement).querySelector('.dot')).toBeNull();
 
     await fixture.componentInstance.connect(new Event('submit'));
     fixture.detectChanges();
     text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(fixture.componentInstance.connectionStatus()).toBe(
-      'Connected to http://127.0.0.1:4937 (0 golems)',
+      'Connected to http://127.0.0.1:4937 (0 agents)',
     );
     expect(text).toContain('127.0.0.1:4937');
     expect(text).not.toContain('Gateway unavailable');
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('.dot.live')?.getAttribute('aria-label'),
     ).toBe('Connected');
-    expect(text).toContain('No golems yet, create one');
-    expect(text).toContain('Create golem');
+    expect(text).toContain('No agents yet, create one');
+    expect(text).toContain('Create agent');
   });
 
   it('pairs with a code instead of a token, and says when the code is refused', async () => {
@@ -2664,7 +2664,7 @@ describe('ChatPage connection feedback', () => {
     expect(text).toContain('Connect');
     expect(text).toContain('Loop');
     expect((fixture.nativeElement as HTMLElement).querySelector('.dot.live')).toBeNull();
-    expect(text).not.toContain('No golems yet, create one');
+    expect(text).not.toContain('No agents yet, create one');
   });
 
   it('keeps a listed bot when the supervisor phase is unavailable', async () => {
@@ -2727,7 +2727,7 @@ describe('ChatPage connection feedback', () => {
     expect(root.querySelector('[role="alert"]:not(#fauve-model-menu *)')).toBeNull();
     const status = root.querySelector('.outbox-status[role="status"]');
     expect(status?.querySelector('.offline-banner')?.textContent).toContain(
-      "Loop is offline. Golems on this server can't reply until it's back.",
+      "Loop is offline. Agents on this server can't reply until it's back.",
     );
     expect(status?.textContent).toContain('1 message waiting to send');
     expect(root.querySelector('.dot')?.getAttribute('aria-label')).toBe('Unavailable');
@@ -3272,7 +3272,7 @@ describe('ChatPage connection feedback', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('[aria-label="Approvals"]')).toBeNull();
     const tab = root.querySelector<HTMLButtonElement>('button.tab');
-    expect(tab?.getAttribute('aria-label')).toContain('Golem: Nimbus');
+    expect(tab?.getAttribute('aria-label')).toContain('Agent: Nimbus');
     tab?.click();
     fixture.detectChanges();
     const items = (): (string | null)[] =>
@@ -3282,7 +3282,7 @@ describe('ChatPage connection feedback', () => {
     expect(items()).toEqual(['browser', 'golem']);
     root.querySelector<HTMLButtonElement>('.golem-menu [data-item="golem"]')?.click();
     fixture.detectChanges();
-    expect(root.querySelector('[aria-label="Golem settings"]')).not.toBeNull();
+    expect(root.querySelector('[aria-label="Agent settings"]')).not.toBeNull();
     expect(
       root.querySelector('.golem-menu [data-item="golem"]')?.getAttribute('aria-current'),
     ).toBe('true');
@@ -3991,7 +3991,7 @@ describe('ChatPage connection feedback', () => {
       ...(root.querySelectorAll<HTMLAnchorElement>('aside fauve-workspace-switch a') ?? []),
     ];
     expect(views.map((view) => [view.textContent?.trim(), view.getAttribute('href')])).toEqual([
-      ['Golems', '/'],
+      ['Agents', '/'],
       ['Boards', '/boards'],
       ['Sketches', '/sketches'],
       ['Channels', '/channels'],
@@ -4116,7 +4116,7 @@ describe('ChatPage connection feedback', () => {
     expect(root.querySelector('fauve-side-panel-toggle')).toBeNull();
     expect(root.querySelector('aside .foot-actions')).toBeNull();
     const title = root.querySelector('aside h1');
-    expect(title?.textContent?.trim()).toBe('Golems');
+    expect(title?.textContent?.trim()).toBe('Agents');
     expect(title?.classList).toContain('sr-only');
     expect(root.querySelector('aside')?.firstElementChild).toBe(title);
     expect(root.querySelector('aside > :not(h1)')?.tagName.toLowerCase()).toBe(
@@ -4146,13 +4146,13 @@ describe('ChatPage connection feedback', () => {
     expect(tab?.querySelector('.tab-model')?.textContent?.trim()).toBe('(opus-4)');
     expect(tab?.querySelector('.caret')).toBeNull();
     expect(root.querySelector('.tabbar fauve-update-badge')).toBeNull();
-    expect(tab?.getAttribute('aria-label')).toMatch(/^Golem: Nimbus \(opus-4\)\. /);
+    expect(tab?.getAttribute('aria-label')).toMatch(/^Agent: Nimbus \(opus-4\)\. /);
     expect(
-      root.querySelector('[aria-label="Show golem panel"], [aria-label="Hide golem panel"]'),
+      root.querySelector('[aria-label="Show agent panel"], [aria-label="Hide agent panel"]'),
     ).toBeNull();
     expect(root.querySelector('fauve-update-badge')).toBeNull();
     expect(root.querySelector('main')?.hasAttribute('inert')).toBe(false);
-    const back = root.querySelector<HTMLButtonElement>('button[aria-label="Back to golems"]');
+    const back = root.querySelector<HTMLButtonElement>('button[aria-label="Back to agents"]');
     expect(document.activeElement).toBe(back);
     back?.click();
     fixture.detectChanges();
@@ -4188,9 +4188,9 @@ describe('ChatPage connection feedback', () => {
     expect(root.querySelector('aside .foot-actions a.gear')).not.toBeNull();
     expect(root.querySelector('fauve-side-panel-toggle button')).not.toBeNull();
     expect(root.querySelector('.list-toggle')).toBeNull();
-    expect(root.querySelector('button[aria-label="Back to golems"]')).toBeNull();
+    expect(root.querySelector('button[aria-label="Back to agents"]')).toBeNull();
     expect(root.querySelector('.fabs')).toBeNull();
-    expect(root.querySelector('[aria-label="Show golem panel"]')).not.toBeNull();
+    expect(root.querySelector('[aria-label="Show agent panel"]')).not.toBeNull();
     expect(root.querySelector('fauve-update-badge')).not.toBeNull();
     expect(root.querySelector('.tab-model')).toBeNull();
     expect(root.querySelector('.home-title')).toBeNull();

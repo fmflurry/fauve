@@ -1153,7 +1153,7 @@ export class AcpModelProvider implements ModelProvider {
         processes: turn.processes,
         context: question?.context ?? turn.definitionContext,
         instructions: [
-          `You are ${turn.botName}, a golem in Fauve.`,
+          `You are ${turn.botName}, an agent in Fauve.`,
           printable(turn.botDescription ?? ''),
           deviceOriginInstruction,
           question ? questionInstructions(question) : '',

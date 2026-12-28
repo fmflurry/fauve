@@ -40,10 +40,10 @@ function render(board: Board = shop): ComponentFixture<BoardSettingsForm> {
 
 function golemField(fixture: ComponentFixture<BoardSettingsForm>): HTMLInputElement {
   const found = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
-    'input[role="combobox"][aria-label="Default golem"]',
+    'input[role="combobox"][aria-label="Default agent"]',
   );
   if (found === null) {
-    throw new Error('no default golem field');
+    throw new Error('no default agent field');
   }
   return found;
 }
@@ -209,7 +209,7 @@ describe('BoardSettingsForm', () => {
     const fixture = render({ ...shop, defaultGolemId: 'builder' });
     const saved: UpdateBoardRequest[] = [];
     fixture.componentInstance.saved.subscribe((patch) => saved.push(patch));
-    pickGolem(fixture, 'No default golem');
+    pickGolem(fixture, 'No default agent');
     button(fixture, 'Save').click();
     expect(saved.at(-1)?.defaultGolemId).toBeNull();
   });

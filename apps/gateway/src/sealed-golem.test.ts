@@ -117,7 +117,7 @@ describe('a golem shared with a member', () => {
       [],
     );
     expect(done?.type === 'chat.done' ? done.assistantMessage.content : '').toContain(
-      'Shared files are not available to this golem.',
+      'Shared files are not available to this agent.',
     );
   });
 });

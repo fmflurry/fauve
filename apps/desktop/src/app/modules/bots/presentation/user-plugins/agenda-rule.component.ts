@@ -90,7 +90,7 @@ import { UserPluginsFacade } from '@/modules/bots/application/facades/user-plugi
           </select>
         </label>
         @if (!month().routines.length) {
-          <small>{{ tr('Add a routine to a private golem to choose it here.') }}</small>
+          <small>{{ tr('Add a routine to a private agent to choose it here.') }}</small>
         }
         @if (actions().length) {
           <label

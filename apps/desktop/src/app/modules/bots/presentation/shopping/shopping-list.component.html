@@ -87,7 +87,7 @@
       <div class="empty">
         <strong>{{ tr('What do you need?') }}</strong
         ><small>{{
-          tr('Type “Shopping list: milk, 6 eggs and bread” in a private golem chat.')
+          tr('Type “Shopping list: milk, 6 eggs and bread” in a private agent chat.')
         }}</small>
       </div>
     }
@@ -214,7 +214,7 @@
           [disabled]="shop.pending().length > 0"
           (click)="shop.view.set('delegate')"
         >
-          {{ tr('✧ Delegate to golem') }}
+          {{ tr('✧ Delegate to agent') }}
         </button>
       }
       @if (store || (!left && total)) {

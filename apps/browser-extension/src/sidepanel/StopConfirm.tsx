@@ -54,7 +54,7 @@ export function StopConfirm({ preview, onConfirm, onCancel }: Props) {
       >
         <h2 id={`${id}-title`}>Stop the current job?</h2>
         <p id={`${id}-body`}>
-          {preview === null ? 'The golem drops this work now.' : `“${preview}”.`} It gets no reply
+          {preview === null ? 'The agent drops this work now.' : `“${preview}”.`} It gets no reply
           until you send it again.
         </p>
         <div className="confirm-actions">

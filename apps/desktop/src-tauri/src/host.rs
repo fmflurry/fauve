@@ -340,7 +340,7 @@ impl HostSetup {
         match answer {
             Some((200, body)) => activity_warning(&body),
             _ if probe_health(&self.gateway_url, Duration::from_secs(2)) => Some(
-                "Fauve could not check whether a golem is working. A running turn or job would be cut off."
+                "Fauve could not check whether an agent is working. A running turn or job would be cut off."
                     .to_string(),
             ),
             _ => None,
@@ -363,7 +363,7 @@ struct ActivityGolem {
 pub fn activity_warning(body: &str) -> Option<String> {
     let Ok(activity) = serde_json::from_str::<Activity>(body) else {
         return Some(
-            "Fauve could not check whether a golem is working. A running turn or job would be cut off."
+            "Fauve could not check whether an agent is working. A running turn or job would be cut off."
                 .to_string(),
         );
     };
@@ -383,7 +383,7 @@ pub fn activity_warning(body: &str) -> Option<String> {
         .map(|golem| golem.name.as_str())
         .collect();
     let who = match names.as_slice() {
-        [] => "A golem is".to_string(),
+        [] => "An agent is".to_string(),
         [one] => format!("{one} is"),
         [first @ .., last] => format!("{} and {last} are", first.join(", ")),
     };

@@ -3,7 +3,7 @@
     <p>
       {{
         tr(
-          "Only this server's owner has a golem of their own. You talk to the ones shared with you."
+          "Only this server's owner has an agent of their own. You talk to the ones shared with you."
         )
       }}
     </p>
@@ -19,11 +19,11 @@
       <button type="button" class="primary" (click)="open(true)">{{ tr('Change') }}</button>
     } @else {
       <div class="text">
-        <strong>{{ tr('No golem of your own yet') }}</strong>
+        <strong>{{ tr('No agent of your own yet') }}</strong>
         <p class="quiet">{{ tr('Shape one: its body, its light, its name and its manner.') }}</p>
       </div>
       <button type="button" class="primary" (click)="open(false)">
-        {{ tr('Shape my golem') }}
+        {{ tr('Create my agent') }}
       </button>
     }
   </div>
@@ -55,7 +55,7 @@
         <p class="quiet">
           {{
             tr(
-              '{0} keeps its chat and its memory, and goes back among the other golems. They write to you themselves again.',
+              '{0} keeps its chat and its memory, and goes back among the other agents. They write to you themselves again.',
               golem.name
             )
           }}
@@ -69,7 +69,7 @@
       [heading]="tr('End the role of {0}?', golem.name)"
       [body]="
         tr(
-          'Fauve opens on the golem list again, and each golem writes to you itself. No golem is deleted.'
+          'Fauve opens on the agent list again, and each agent writes to you itself. No agent is deleted.'
         )
       "
       [confirmLabel]="tr('End its role')"

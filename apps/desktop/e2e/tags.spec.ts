@@ -47,7 +47,7 @@ test('offers the boards and sketches after @, and a board tag opens its board', 
   await page.goto('/');
   await page
     .getByRole('navigation', { name: 'Views' })
-    .getByRole('link', { name: 'Golems' })
+    .getByRole('link', { name: 'Agents' })
     .click();
   const name = 'Tag Tester';
   await createNamedBot(page, name);

@@ -5,7 +5,12 @@ import type { BotContextView } from '@/modules/bots/core/ports/bot-context.port'
 export type PanelTab = 'golem' | 'memory' | 'skills' | 'mcp' | 'workspace' | 'browser' | 'routines';
 
 export const panelTabOptions: readonly { readonly id: PanelTab; readonly label: string }[] = [
-  { id: 'golem', label: 'Golem' },
+  {
+    id: 'golem',
+    get label() {
+      return translate('Agent');
+    },
+  },
   {
     id: 'memory',
     get label() {
@@ -40,7 +45,7 @@ export const panelTabOptions: readonly { readonly id: PanelTab; readonly label: 
 ];
 
 export function panelTabLabel(tab: PanelTab): string {
-  return panelTabOptions.find((option) => option.id === tab)?.label ?? 'Golem';
+  return panelTabOptions.find((option) => option.id === tab)?.label ?? translate('Agent');
 }
 
 export function panelTabs(

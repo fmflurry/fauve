@@ -178,8 +178,8 @@ export class CompanionFacade {
         this.busyState.set(false);
         this.errorState.set(
           request.botId === null && isMissing(error)
-            ? translate('This server is older than the app. Update it, then wake your golem.')
-            : message(error, translate('Your golem could not be woken')),
+            ? translate('This server is older than the app. Update it, then wake your agent.')
+            : message(error, translate('Your agent could not be woken')),
         );
       },
     });

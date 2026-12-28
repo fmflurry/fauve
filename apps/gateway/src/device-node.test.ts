@@ -25,7 +25,7 @@ describe('device node', () => {
         botId: deviceId,
         content: '/do write_file ../x hi',
       }),
-    ).toEqual({ result: 'Path must stay inside the golem sandbox', screenshot: null });
+    ).toEqual({ result: 'Path must stay inside the agent sandbox', screenshot: null });
     expect(await performLocalCommand({ root, deviceId, botId: deviceId, content: 'ping' })).toEqual(
       { result: 'Ran locally: ping', screenshot: null },
     );

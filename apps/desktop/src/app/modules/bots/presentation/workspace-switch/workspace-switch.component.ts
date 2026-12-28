@@ -16,7 +16,12 @@ import { firstLook } from '@/modules/bots/presentation/companion/forge-choices';
 export type WorkspaceView = HomeView;
 
 const entries: readonly { readonly view: HomeView; readonly label: string }[] = [
-  { view: 'golems', label: 'Golems' },
+  {
+    view: 'golems',
+    get label() {
+      return translate('Agents');
+    },
+  },
   {
     view: 'boards',
     get label() {

@@ -48,7 +48,7 @@ test('Shopping List stays in sync from chat to a phone and delegates the remaini
     expect(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await phone.screenshot({ path: testInfo.outputPath('shopping-phone.png') });
     await page.screenshot({ path: testInfo.outputPath('shopping-chat.png') });
-    await card.getByRole('button', { name: 'Confier au golem' }).click();
+    await card.getByRole('button', { name: 'Confier à l’agent' }).click();
     const review = page.getByRole('dialog', { name: 'Plugins' });
     await expect(review.getByRole('combobox').locator('option:checked')).toHaveText(name);
     await expect(review).not.toContainText('bananes');
@@ -95,10 +95,10 @@ test('Shopping List stays in sync from chat to a phone and delegates the remaini
     await expect(page.getByRole('button', { name: 'Shopping List', exact: true })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('shopping-catalog.png') });
     await page.getByRole('button', { name: 'Shopping List', exact: true }).click();
-    const agents = page.getByRole('switch', { name: 'Accès des golems' });
+    const agents = page.getByRole('switch', { name: 'Accès des agents' });
     await agents.click();
     await expect(agents).not.toBeChecked();
-    await expect(phone.getByRole('button', { name: 'Confier au golem' })).toHaveCount(0);
+    await expect(phone.getByRole('button', { name: 'Confier à l’agent' })).toHaveCount(0);
     await agents.click();
     await expect(agents).toBeChecked();
     await expect(agents).toBeEnabled();
@@ -282,8 +282,8 @@ test('all workspace tabs keep the same default and resized sidebar width', async
 
   await page.getByRole('separator', { name: 'Redimensionner le panneau latéral' }).press('End');
   await expect(panel).toHaveCSS('width', '480px');
-  await views.getByRole('link', { name: 'Golems' }).click();
-  await expect(panel).toHaveAttribute('aria-label', 'Golems');
+  await views.getByRole('link', { name: 'Agents' }).click();
+  await expect(panel).toHaveAttribute('aria-label', 'Agents');
   await expect(panel).toHaveCSS('width', '480px');
   await views.getByRole('link', { name: 'Plugins' }).click();
   await expect(panel).toHaveAttribute('aria-label', 'Plugins');

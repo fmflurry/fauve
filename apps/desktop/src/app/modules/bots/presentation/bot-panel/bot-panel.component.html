@@ -9,7 +9,7 @@
   ></div>
 }
 <div class="panel-head">
-  <div class="tabs" role="group" [attr.aria-label]="tr('Golem panel')">
+  <div class="tabs" role="group" [attr.aria-label]="tr('Agent panel')">
     <button
       type="button"
       class="tab"
@@ -18,7 +18,7 @@
       (click)="openTab('golem')"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.golem" /></svg>
-      {{ tr('Golem settings') }}
+      {{ tr('Agent settings') }}
     </button>
     @for (option of openTabs(); track option.id) {
       <span class="tab-wrap" [attr.data-current]="tab() === option.id">
@@ -48,7 +48,7 @@
     type="button"
     class="icon menu-toggle"
     popovertarget="fauve-panel-parts"
-    [attr.aria-label]="tr('All parts of the golem')"
+    [attr.aria-label]="tr('All agent settings')"
     (click)="placeMenu($event)"
   >
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
@@ -69,7 +69,7 @@
   <button
     type="button"
     class="icon close"
-    [attr.aria-label]="tr('Close golem panel')"
+    [attr.aria-label]="tr('Close agent panel')"
     (click)="close()"
   >
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -87,7 +87,7 @@
       (closed)="closeStyling()"
     />
   } @else if (tab() === 'golem') {
-    <section class="bot-settings" [attr.aria-label]="tr('Golem settings')">
+    <section class="bot-settings" [attr.aria-label]="tr('Agent settings')">
       <button type="button" class="look" data-kind="style" (click)="styling.set(true)">
         <span class="sr-only">{{ tr('Customize style, {0}', lookSummary()) }}</span>
         <fauve-workbench [botId]="bot.id" [appearance]="bot.appearance" />
@@ -125,7 +125,7 @@
               [attr.data-kind]="row.kind"
               [attr.popovertarget]="'fauve-' + row.kind + '-menu'"
               [disabled]="row.locked === true"
-              [attr.title]="row.locked ? tr('Only someone who may change this golem can') : null"
+              [attr.title]="row.locked ? tr('Only someone who may change this agent can') : null"
               (click)="placeChoices($event, row.kind)"
             >
               <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -164,7 +164,7 @@
         </div>
       </div>
       <div id="fauve-fallback-menu" class="choice-menu stone-menu" popover>
-        <p id="fauve-fallback-heading">{{ tr('When its agent fails') }}</p>
+        <p id="fauve-fallback-heading">{{ tr('When the provider fails') }}</p>
         <div
           role="radiogroup"
           aria-labelledby="fauve-fallback-heading"
@@ -260,7 +260,7 @@
             {{ tr("The server's fallback list could not be read.") }}
           </p>
         } @else if (serverHasNoList()) {
-          <p class="quiet">{{ tr('This server is older: another installed agent answers.') }}</p>
+          <p class="quiet">{{ tr('This server is older: another installed provider answers.') }}</p>
         } @else {
           <p class="quiet" role="status">{{ tr("Reading the server's fallback list…") }}</p>
         }
@@ -328,7 +328,7 @@
       @if (bot.id !== doctorGolemId) {
         <div class="danger-zone">
           <button type="button" class="danger" (click)="askDelete(bot)">
-            {{ tr('Delete golem…') }}
+            {{ tr('Delete agent…') }}
           </button>
         </div>
       }
@@ -342,5 +342,5 @@
     />
   }
 } @else {
-  <p class="quiet">{{ tr('No golem open') }}</p>
+  <p class="quiet">{{ tr('No agent open') }}</p>
 }

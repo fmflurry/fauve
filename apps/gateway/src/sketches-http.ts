@@ -38,7 +38,7 @@ const invalidSketch = failure('invalid_sketch', 'The sketch request is invalid')
 const invalidSketchImage = failure('invalid_sketch_image', 'The sketch is not a PNG picture');
 const sendUnavailable = failure(
   'sketch_unavailable',
-  'This gateway cannot send a sketch to a golem',
+  'This gateway cannot send a sketch to an agent',
 );
 
 const refusals: Record<SketchRefusal, { status: number; body: ApiError }> = {
@@ -251,15 +251,15 @@ async function sendToGolem(http: SketchesHttp, id: string): Promise<void> {
   }
   const golem = http.store.getBot(parsed.data.golemId);
   if (golem === null) {
-    http.write(400, failure('unknown_golem', 'The golem does not exist'));
+    http.write(400, failure('unknown_golem', 'The agent does not exist'));
     return;
   }
   if (http.store.golemShared(golem.id)) {
-    http.write(400, failure('sealed_golem', 'A golem shared with a member cannot take a sketch'));
+    http.write(400, failure('sealed_golem', 'An agent shared with a member cannot take a sketch'));
     return;
   }
   if (http.busy(golem.id) || http.store.runningGolems().has(golem.id)) {
-    http.write(409, failure('golem_busy', 'The golem is working; send the sketch when it is free'));
+    http.write(409, failure('golem_busy', 'The agent is working; send the sketch when it is free'));
     return;
   }
   if (sketch.screenshotId === null) {

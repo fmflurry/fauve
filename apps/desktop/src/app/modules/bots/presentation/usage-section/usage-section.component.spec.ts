@@ -461,7 +461,7 @@ describe('Settings › Usage', () => {
       });
     };
     const { host } = setup(empty);
-    expect(host.textContent).toContain('No golem turn finished in this period.');
+    expect(host.textContent).toContain('No agent turn finished in this period.');
     expect(host.querySelector('fauve-usage-timeline')).toBeNull();
   });
 
@@ -613,7 +613,7 @@ describe('Settings › Usage', () => {
       expect(host.querySelector('fauve-usage-timeline')).toBeNull();
       expect(host.querySelector('fauve-usage-kpis')).toBeNull();
       expect(host.querySelector('[data-usage-golem="b1"]')).not.toBeNull();
-      expect(host.textContent).not.toContain('No golem turn finished in this period.');
+      expect(host.textContent).not.toContain('No agent turn finished in this period.');
       fake.nothing = false;
       empty!.querySelector<HTMLButtonElement>('button')!.click();
       fixture.detectChanges();
