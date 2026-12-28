@@ -18,9 +18,12 @@
         $temp = Join-Path $folder ([IO.Path]::GetRandomFileName())
         try {
             $sums = Invoke-RestMethod -Uri "$release/SHA256SUMS"
-            $entry = @($sums -split '\r?\n' | Where-Object { ($_ -split '\s+')[1] -eq $file })
+            if ($sums -is [byte[]]) { $sums = [Text.Encoding]::ASCII.GetString($sums) }
+            # sha256sum marks binary files with an asterisk on Windows.
+            $pattern = '^([a-fA-F0-9]{64}) [ *]' + [regex]::Escape($file) + '$'
+            $entry = @($sums -split '\r?\n' | Where-Object { $_ -match $pattern })
             if ($entry.Count -ne 1) { throw "Missing or invalid checksum for $file." }
-            $expected = ($entry[0] -split '\s+')[0]
+            $expected = $entry[0].Substring(0, 64)
             Invoke-WebRequest -UseBasicParsing -Uri "$release/$file" -OutFile $temp
             if ((Get-FileHash -LiteralPath $temp -Algorithm SHA256).Hash -ne $expected) {
                 throw 'Fauve Client checksum mismatch.'

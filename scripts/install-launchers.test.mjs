@@ -194,7 +194,7 @@ chmod +x squashfs-root/AppRun`,
           '-NoProfile',
           '-NonInteractive',
           '-Command',
-          `function Invoke-RestMethod { '${'0'.repeat(64)}  Fauve-Client-windows-x64.exe' }
+          `function Invoke-RestMethod { '${'0'.repeat(64)} *Fauve-Client-windows-x64.exe' }
       function Invoke-WebRequest { param($Uri,$OutFile,[switch]$UseBasicParsing) Set-Content -LiteralPath $OutFile -Value tampered }
       & ([scriptblock]::Create([Console]::In.ReadToEnd()))`,
         ],
