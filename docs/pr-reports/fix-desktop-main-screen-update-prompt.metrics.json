@@ -5,8 +5,8 @@
     "pr": 19
   },
   "prs": [19],
-  "wall_ms": 34000,
-  "active_ms": 34000,
+  "wall_ms": 2734000,
+  "active_ms": 36000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": null,
@@ -23,13 +23,13 @@
   "duration_ms": null,
   "guard_blocks": 0,
   "guards": {},
-  "review_rounds": 2,
-  "fix_rounds": 0,
+  "review_rounds": 4,
+  "fix_rounds": 1,
   "tokens": null,
   "tokens_known": 0,
-  "events": 11,
+  "events": 20,
   "first_ts": "2026-12-28T22:46:38Z",
-  "last_ts": "2026-12-28T22:47:12Z",
+  "last_ts": "2026-12-28T23:32:12Z",
   "partial": true,
   "coverage": {
     "collected": false,
