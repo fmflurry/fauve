@@ -1,5 +1,7 @@
 @if (detail(); as kind) {
   <fauve-context-detail [kind]="kind" [botId]="null" (back)="closeDetail()" />
+} @else if (connectingAgents()) {
+  <fauve-agent-connections mode="settings" (closed)="closeAgents()" />
 } @else {
   <fauve-host-update [serverName]="serverLabel()" />
   <p class="quiet">{{ tr('Shared by every app connected to {0}.', serverLabel()) }}</p>
@@ -449,6 +451,14 @@
     }
   </ng-template>
   <ng-template #agentsPanel>
+    <button
+      type="button"
+      data-kind="agents"
+      [disabled]="!!installing()"
+      (click)="connectingAgents.set(true)"
+    >
+      {{ tr('Connect your agents') }}
+    </button>
     <ul class="agents">
       @for (agent of agentRows(); track agent.id) {
         <li [attr.data-agent]="agent.id">
