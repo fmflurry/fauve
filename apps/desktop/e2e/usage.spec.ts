@@ -86,3 +86,84 @@ test('Settings › Usage lists a finished turn as a compact row that opens its d
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390);
 });
+
+test('shows provider quotas in French and refreshes them on a phone', async ({
+  page,
+}, testInfo) => {
+  await connect(page);
+  await page.evaluate(() => localStorage.setItem('fauve.language', 'fr'));
+  const limit = (id: string, usedPercent: number, hours: number) => ({
+    id,
+    usedPercent,
+    resetsAt: new Date(Date.now() + hours * 3_600_000).toISOString(),
+  });
+  await page.route('**/v1/providers/usage*', (route) => {
+    const fresh = new URL(route.request().url()).searchParams.get('refresh') === '1';
+    return route.fulfill({
+      json: {
+        providers: [
+          {
+            id: 'claude',
+            label: 'Claude Code',
+            state: 'ok',
+            canSignIn: true,
+            windows: [limit('5h', fresh ? 42 : 34, 2), limit('week', 82, 88)],
+          },
+          {
+            id: 'opencode',
+            label: 'OpenCode',
+            state: 'ok',
+            windows: [limit('5h', 16, 3), limit('week', 40, 125), limit('month', 21, 262)],
+          },
+          {
+            id: 'codex',
+            label: 'Codex',
+            state: 'ok',
+            windows: [limit('5h', 97.4, 1), limit('week', 54, 72)],
+          },
+          {
+            id: 'antigravity',
+            label: 'Antigravity',
+            state: 'ok',
+            canSignIn: true,
+            windows: [],
+            groups: [
+              { label: 'Gemini Models', windows: [limit('5h', 10, 4), limit('week', 61, 93)] },
+              {
+                label: 'Claude and GPT models',
+                windows: [limit('5h', 0, 4), limit('week', 100, 93)],
+              },
+            ],
+          },
+          {
+            id: 'vibe',
+            label: 'Mistral Vibe',
+            state: 'unavailable',
+            signedIn: true,
+            canSignIn: true,
+            windows: [],
+            message: 'No limit reported',
+          },
+        ],
+      },
+    });
+  });
+  await page.goto('/settings?section=usage');
+  const quotas = page.getByRole('region', { name: 'Quotas des fournisseurs' });
+  const claude = quotas.getByRole('meter', { name: 'Claude Code 5 h' });
+  await expect(claude).toContainText('34 % consommés');
+  await expect(claude).toContainText('66 % restants');
+  await expect(quotas.getByRole('meter', { name: 'Codex 5 h' })).toContainText('2,6 % restants');
+  await expect(
+    quotas.getByRole('meter', { name: 'Antigravity Gemini Models Semaine' }),
+  ).toBeVisible();
+  await expect(quotas.getByText('Connecté. Aucun quota communiqué.')).toBeVisible();
+  await expect(page.getByRole('button', { name: '7 jours', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '30 jours', exact: true })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('quotas.png') });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await quotas.getByRole('button', { name: /Actualiser/ }).click();
+  await expect(claude).toContainText('58 % restants');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: testInfo.outputPath('quotas-phone.png') });
+});

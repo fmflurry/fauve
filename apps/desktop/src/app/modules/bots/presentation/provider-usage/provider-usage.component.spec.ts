@@ -72,7 +72,14 @@ describe('provider usage panel', () => {
     ]);
     const meters = [...cards[0]!.querySelectorAll('.meter')];
     expect(meters.map((meter) => text(meter.querySelector('.window')))).toEqual(['5h', 'Week']);
-    expect(meters.map((meter) => text(meter.querySelector('.value')))).toEqual(['4%', '97%']);
+    expect(meters.map((meter) => text(meter.querySelector('.value')))).toEqual([
+      '4% used',
+      '97.4% used',
+    ]);
+    expect(meters.map((meter) => text(meter.querySelector('.left')))).toEqual([
+      '96% left',
+      '2.6% left',
+    ]);
     expect(text(host)).not.toContain('Month');
     expect(cards[1]!.querySelectorAll('.meter')).toHaveLength(0);
     expect(text(cards[1])).toContain('Not signed in on the host');
@@ -107,7 +114,7 @@ describe('provider usage panel', () => {
     const meter = host.querySelector('[role="meter"]');
     expect(meter?.getAttribute('aria-valuenow')).toBe('4');
     expect(meter?.getAttribute('aria-label')).toBe('Claude Code 5h');
-    expect(meter?.getAttribute('aria-valuetext')).toMatch(/^4% used, in \d+[mhd]$/);
+    expect(meter?.getAttribute('aria-valuetext')).toMatch(/^4% used, 96% left, Resets in /);
   });
 
   it('says why usage could not be read, and offers the refresh', () => {
@@ -247,7 +254,7 @@ describe('provider usage panel', () => {
     expect(facade.cancelSignIn).toHaveBeenCalled();
   });
 
-  it('displays the code to use on Mistral and offers Done without a code field', () => {
+  it('displays the code to use on Mistral and offers Finish without a code field', () => {
     const vibe: ProviderUsage = {
       id: 'vibe',
       label: 'Mistral Vibe',
@@ -267,7 +274,8 @@ describe('provider usage panel', () => {
     });
     fixture.detectChanges();
     expect(host.querySelector('.code')).toBeNull();
-    expect(text(host.querySelector('.sign-in'))).toContain('ABCD-EFGH');
+    expect(text(host.querySelector('.sign-in'))).toContain('Enter the code ABCD-EFGH');
+    expect(text(host.querySelector('.done'))).toBe('Finish');
     expect(text(host.querySelector('.sign-in'))).toContain('Come back here once the page says');
     host.querySelector<HTMLButtonElement>('.done')?.click();
     expect(facade.confirmSignIn).toHaveBeenCalled();

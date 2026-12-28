@@ -27,6 +27,12 @@ The desktop can create a cron routine or a local webhook. The gateway runs due c
 
 A user message records the device that sent it. `in local ` queues the rest on that device. A risky `/do` inside that prefix still waits for approval, and the node writes its own sandbox.
 
+## Provider quotas
+
+As the server owner, open **Behind the scenes → Usage** from the companion or **Settings → Usage**. Each gauge shows how much of a provider allowance you have used, how much is left and when it resets, when available. Use **Refresh provider usage** to bypass the gateway’s one-minute cache. The period and golem filters apply only to the local token history below the gauges.
+
+Claude Code, OpenCode Go and Codex report the limits of the account connected on the host. Antigravity CLI 1.5.22 or later can report separate limits for each model group through [`agy usage --json`](https://antigravity.google/docs/cli/commands/usage/). Mistral Vibe can report a monthly budget and a weekly limit through its ACP account interface. These readings depend on the installed version and plan. A signed-in account may have no reported quota.
+
 ## Requirements
 
 - macOS or Linux with Git installed

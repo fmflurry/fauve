@@ -1,40 +1,45 @@
-<button
-  #trigger
-  type="button"
-  class="trigger"
-  [attr.aria-label]="tr('Providers')"
-  [title]="tr('Providers')"
-  [attr.popovertarget]="popoverId"
-  [attr.aria-expanded]="open()"
-  [class.active]="open()"
-  (click)="place()"
->
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path
-      d="M6.34 18.66A8 8 0 1 1 17.66 18.66M12 13l3.5-3.5"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.8"
-      stroke-linecap="round"
-    />
-    <circle cx="12" cy="13" r="1.4" fill="currentColor" />
-  </svg>
-</button>
+@if (!inline()) {
+  <button
+    #trigger
+    type="button"
+    class="trigger"
+    [attr.aria-label]="tr('Providers')"
+    [title]="tr('Providers')"
+    [attr.popovertarget]="popoverId"
+    [attr.aria-expanded]="open()"
+    [class.active]="open()"
+    (click)="place()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M6.34 18.66A8 8 0 1 1 17.66 18.66M12 13l3.5-3.5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+      />
+      <circle cx="12" cy="13" r="1.4" fill="currentColor" />
+    </svg>
+  </button>
+}
 
 <section
   #popover
   [id]="popoverId"
-  class="providers stone-slab"
-  [attr.aria-label]="tr('Providers')"
-  popover
+  class="providers"
+  [class.stone-slab]="!inline()"
+  [class.inline]="inline()"
+  [attr.aria-label]="inline() ? tr('Provider quotas') : tr('Providers')"
+  [attr.popover]="inline() ? null : 'auto'"
   (toggle)="onToggle($event)"
 >
   <div class="head">
-    <h2 class="title">{{ tr('Providers') }}</h2>
+    <h2 class="title">{{ inline() ? tr('Provider quotas') : tr('Providers') }}</h2>
     <button
       type="button"
       class="refresh"
       [attr.aria-label]="tr('Refresh provider usage')"
+      [title]="tr('Refresh provider usage')"
       [disabled]="loading()"
       (click)="refresh()"
     >
@@ -50,7 +55,7 @@
     </button>
   </div>
 
-  <div class="list">
+  <div class="list" [attr.aria-busy]="loading()">
     @if (error(); as problem) {
       <p class="quiet error" role="alert">{{ problem }}</p>
     }
@@ -62,7 +67,11 @@
       }
     } @else {
       @for (provider of rows(); track provider.id) {
-        <div class="provider" [attr.data-state]="provider.state">
+        <div
+          class="provider"
+          [class.multiple]="provider.groups.length > 1"
+          [attr.data-state]="provider.state"
+        >
           <div class="provider-head">
             <p class="provider-name">
               <fauve-harness-logo [agent]="provider.id" />
@@ -85,27 +94,40 @@
               </button>
             }
           </div>
-          @for (meter of provider.meters; track meter.key) {
-            <div
-              class="meter"
-              role="meter"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              [attr.aria-valuenow]="meter.usedPercent"
-              [attr.aria-label]="meter.name"
-              [attr.aria-valuetext]="meter.valueText"
-              [class.warn]="meter.usedPercent >= 75"
-              [class.hot]="meter.usedPercent >= 90"
-            >
-              <span class="window" aria-hidden="true">{{ meter.label }}</span>
-              <span class="track" aria-hidden="true">
-                <span class="fill" [style.width.%]="meter.usedPercent"></span>
-              </span>
-              <span class="value" aria-hidden="true">{{ meter.percent }}</span>
-              <span class="reset" aria-hidden="true">{{ meter.reset }}</span>
+          @if (provider.groups.length) {
+            <div class="groups">
+              @for (group of provider.groups; track $index) {
+                <div class="windows">
+                  @if (group.label) {
+                    <p class="family">{{ group.label }}</p>
+                  }
+                  @for (meter of group.meters; track meter.key) {
+                    <div
+                      class="meter"
+                      role="meter"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      [attr.aria-valuenow]="meter.usedPercent"
+                      [attr.aria-label]="meter.name"
+                      [attr.aria-valuetext]="meter.valueText"
+                      [class.warn]="meter.usedPercent >= 75"
+                      [class.hot]="meter.usedPercent >= 90"
+                    >
+                      <span class="window" aria-hidden="true">{{ meter.label }}</span>
+                      <span class="reset" [title]="meter.resetAt ?? ''" aria-hidden="true">{{
+                        meter.reset
+                      }}</span>
+                      <span class="track" aria-hidden="true">
+                        <span class="fill" [style.width.%]="meter.usedPercent"></span>
+                      </span>
+                      <span class="value" aria-hidden="true">{{ meter.used }}</span>
+                      <span class="left" aria-hidden="true">{{ meter.left }}</span>
+                    </div>
+                  }
+                </div>
+              }
             </div>
-          }
-          @if (provider.meters.length === 0 && provider.message; as message) {
+          } @else if (provider.message; as message) {
             <p class="quiet">{{ message }}</p>
           }
           @if (signIn()?.agent === provider.id && signIn(); as session) {
@@ -128,7 +150,8 @@
                   </p>
                   @if (session.userCode; as code) {
                     <p class="step">
-                      Enter <strong>{{ code }}</strong> {{ tr('on the Mistral page if asked.') }}
+                      {{ tr('Enter the code') }} <strong>{{ code }}</strong>
+                      {{ tr('on the Mistral page if asked.') }}
                     </p>
                   }
                   @if (!session.needsCode) {
@@ -142,7 +165,7 @@
                         [disabled]="session.phase === 'finishing'"
                         (click)="confirmSignIn()"
                       >
-                        {{ session.phase === 'finishing' ? tr('Checking…') : 'Done' }}
+                        {{ session.phase === 'finishing' ? tr('Checking…') : tr('Finish|action') }}
                       </button>
                     </div>
                   } @else {

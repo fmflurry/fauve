@@ -129,7 +129,7 @@ const sections: readonly {
       return translate('Usage');
     },
     keywords:
-      'usage tokens token spend cost consumption input output cache provider golem session daily analytics',
+      'usage tokens token spend cost consumption input output cache provider golem session daily analytics quota limits limites consommation fournisseur',
     icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   },
   {
