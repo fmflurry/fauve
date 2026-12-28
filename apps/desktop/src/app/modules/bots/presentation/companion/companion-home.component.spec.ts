@@ -8,7 +8,14 @@ import {
   viewChild,
   type TemplateRef,
 } from '@angular/core';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
+import { GatewayConnection } from '@/connection/gateway-connection';
+import { HostSetup } from '@/connection/host-setup';
+import { ServerSettingsFacade } from '../../application/facades/server-settings.facade';
+import { ProviderSignInFacade } from '../../application/facades/provider-sign-in.facade';
+import { AgentSignInUseCase } from '../../application/use-cases/agent-sign-in.use-case';
+import { ListAgentsUseCase } from '../../application/use-cases/list-agents.use-case';
+import { LoadProviderUsageUseCase } from '../../application/use-cases/load-provider-usage.use-case';
 import { InsightUseCase } from '../../application/use-cases/insight.use-case';
 import { ChannelChanges } from '../../application/services/channel-changes';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
@@ -169,10 +176,13 @@ describe('CompanionHome', () => {
   const onCall = signal<CallGlance | null>(null);
   const selectBot = vi.fn((id: string) => selectedBotId.set(id));
   let fixture: ComponentFixture<CompanionHome>;
+  const accounts = vi.fn();
+  const loadSettings = vi.fn();
 
   beforeEach(async () => {
     localStorage.clear();
     vi.clearAllMocks();
+    accounts.mockReturnValue(of([]));
     golem.set(moss);
     remembered.set(null);
     server.set('home http://mini');
@@ -195,6 +205,35 @@ describe('CompanionHome', () => {
     TestBed.configureTestingModule({
       providers: [
         ChannelChanges,
+        { provide: GatewayConnection, useValue: { activeId: signal('home') } },
+        { provide: HostSetup, useValue: {} },
+        {
+          provide: ProviderSignInFacade,
+          useValue: { signIn: signal(null), signedIn: new Subject(), cancel: vi.fn() },
+        },
+        { provide: LoadProviderUsageUseCase, useValue: { execute: accounts } },
+        { provide: AgentSignInUseCase, useValue: {} },
+        { provide: ListAgentsUseCase, useValue: {} },
+        {
+          provide: ServerSettingsFacade,
+          useValue: {
+            load: loadSettings,
+            settings: signal({ defaultAgent: 'codex' }),
+            agents: signal([
+              { id: 'codex', label: 'Codex', installed: true, installHint: 'npm install codex' },
+              {
+                id: 'claude',
+                label: 'Claude Code',
+                installed: false,
+                installHint: 'npm install claude',
+              },
+            ]),
+            versions: signal([]),
+            error: signal(null),
+            installing: signal(null),
+            installResult: signal(null),
+          },
+        },
         { provide: SessionsFacade, useValue: { clearFilter: vi.fn() } },
         { provide: InsightUseCase, useValue: { bookmarks: () => of([]) } },
         provideRouter([
@@ -1020,13 +1059,33 @@ describe('CompanionHome', () => {
     expect(words()).toContain('I lost the server');
   });
 
+  it('offers other agents when a CLI is already signed in before shaping the first golem', async () => {
+    golem.set(null);
+    stage.set('none');
+    accounts.mockReturnValue(of([{ id: 'codex', state: 'ok' }]));
+    open();
+    expect(loadSettings).not.toHaveBeenCalled();
+    press('Shape my golem');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(host().dataset['act']).toBe('agents');
+    expect(host().querySelector('h2')?.textContent).toBe('Connect your agents');
+    expect(host().querySelector('.chosen')?.textContent).toContain('Codex');
+    expect(host().querySelector('[aria-label="Install Claude Code"]')).not.toBeNull();
+    expect(host().textContent).toContain('Settings › This server › Agents');
+    press('Continue');
+    expect(host().dataset['act']).toBe('forge');
+  });
+
   it('starts as a few stones, takes a shape, then wakes under its name', () => {
     vi.useFakeTimers();
     golem.set(null);
     stage.set('none');
     open();
     expect(host().dataset['act']).toBe('rubble');
+    TestBed.inject(HomeViewState).agentsReviewedOn.set('home');
     press('Shape my golem');
+    expect(loadSettings).not.toHaveBeenCalled();
     expect(host().dataset['act']).toBe('forge');
     awaken.mockImplementationOnce((_request, done) => {
       golem.set(moss);
@@ -1073,11 +1132,17 @@ describe('CompanionHome', () => {
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Change Moss');
   });
 
-  it('lets the owner keep the golem list', () => {
+  it('offers agents before the golem list and lets the owner connect later', async () => {
     golem.set(null);
     stage.set('none');
     open();
+    TestBed.inject(HomeViewState).agentsReviewedOn.set('other-server');
     press('Keep the golem list');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(host().dataset['act']).toBe('agents');
+    expect(host().textContent).toContain('npx @openai/codex login');
+    press('Later');
     expect(TestBed.inject(HomeViewState).entry()).toBe('workshop');
   });
 
