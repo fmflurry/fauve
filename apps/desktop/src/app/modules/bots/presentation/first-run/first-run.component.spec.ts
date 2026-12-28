@@ -845,6 +845,18 @@ describe('FirstRun', () => {
     expect(root.textContent).not.toContain('Join an existing gateway');
   });
 
+  it('opens a standalone client at pairing without offering host setup', async () => {
+    host.state = { ...host.state, kind: 'client', needsDataDir: false };
+    const fixture = await render();
+    const root = element(fixture);
+    expect(fixture.componentInstance.steps()).toEqual(['pair', 'summary']);
+    expect(root.querySelector('input[autocomplete=one-time-code]')).toBeTruthy();
+    expect(root.querySelector('fauve-installation-choice')).toBeNull();
+    expect(root.textContent).not.toContain('Back');
+    expect(host.chosen).toEqual([]);
+    expect(settings.loads).toBe(0);
+  });
+
   it('only pairs an HTTPS client, retries a rejected code and never starts a gateway', async () => {
     const fixture = await render();
     const root = element(fixture);

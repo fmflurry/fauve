@@ -106,11 +106,14 @@ export class FirstRun {
   private batchCreated = false;
 
   readonly edits = inject(ContextEditFacade);
+  readonly clientOnly = signal(false);
   readonly mode = signal<InstallMode>('both');
   readonly step = signal<FirstRunStep>('mode');
   readonly steps = computed<FirstRunStep[]>(() =>
     this.mode() === 'client'
-      ? ['mode', 'pair', 'summary']
+      ? this.clientOnly()
+        ? ['pair', 'summary']
+        : ['mode', 'pair', 'summary']
       : ['mode', 'folder', 'providers', 'tools', 'golem', 'phone', 'summary'],
   );
   readonly stepIndex = computed(() =>
@@ -458,6 +461,12 @@ export class FirstRun {
         return;
       }
       this.loaded.set(true);
+      if (state.kind === 'client') {
+        this.clientOnly.set(true);
+        this.mode.set('client');
+        this.step.set('pair');
+        return;
+      }
       this.mode.set(state.installMode ?? 'both');
       this.localUrl = state.gatewayUrl ?? defaultGatewayUrl;
       this.defaultFolder.set(state.defaultDataDir);

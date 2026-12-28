@@ -26,7 +26,17 @@ curl -fsSL https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/insta
 
 If macOS asks for [Apple’s Command Line Tools](docs/reference.md#requirements), choose **Install** and return to the terminal when it finishes.
 
-1. Press **Enter** for **Gateway only** to use the web app. Keep the terminal open on Windows or Linux without systemd.
+Choose a role in the setup window that opens in your browser.
+
+- **Client only** installs Fauve Client on this computer. Paste a pairing link from your existing gateway, or enter its HTTPS address and one-time code.
+- **Gateway only** runs your golems here and serves the web app.
+- **Gateway + client** runs your golems here and builds the desktop app too.
+
+Both desktop options build from source and need [Rust and the desktop prerequisites](docs/reference.md#requirements). On a headless computer the installer offers the same choices in the terminal.
+
+**For a new gateway**
+
+1. Choose **Gateway only** and click **Install**. Keep the terminal open on Windows or Linux without systemd.
 2. [Open Fauve](http://127.0.0.1:4937), click **Connect**, then choose **Shape my golem**.
 3. At **Connect your agents**, add the agents you want and choose a default. To start without an agent, select **Later**.
 

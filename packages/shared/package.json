@@ -1,6 +1,6 @@
 {
   "name": "@fauve/shared",
-  "version": "0.232.1",
+  "version": "0.233.1",
   "private": true,
   "type": "module",
   "exports": {
