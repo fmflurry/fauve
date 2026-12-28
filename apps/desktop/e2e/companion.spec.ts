@@ -108,6 +108,7 @@ test('the forge fits the built-in selectors between the tabs and actions', async
     [960, 720],
     [800, 600],
     [390, 844],
+    [375, 667],
   ] as const) {
     await page.setViewportSize({ width, height });
     for (const name of ['Body', 'Classic golem', 'Lynx', 'Stone', 'Light', 'Soul', 'Presets']) {
