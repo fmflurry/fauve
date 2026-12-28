@@ -29,28 +29,37 @@ A user message records the device that sent it. `in local ` queues the rest on t
 
 ## Requirements
 
-- macOS or Linux with Git installed
-- Node.js 22.22.3+ (22.x), 24.15+ (24.x) or 26+ for Angular. Run `nvm install` and `nvm use` in the checkout to use the 22.x LTS line.
-- pnpm 10.33.4. If pnpm is missing and Corepack is available, the wizard offers to enable it.
-- Rust stable 1.90 or newer, only for the Tauri shell
+- **Windows 10 or 11** with PowerShell and the built-in `tar.exe`.
+- **macOS** with curl and Apple’s Command Line Tools for the native helpers. If the tools are missing, the wizard opens the Apple installer. Choose **Install**, then press **Enter** in the terminal once it finishes.
+- **Linux** with curl, tar, gzip and sha256sum.
 
-On Linux, the Tauri shell also needs `libwebkit2gtk-4.1-dev`, GTK 3, and the usual Tauri system packages. macOS uses the system web view.
+The installer uses a compatible Node.js (22.22.3+ on 22.x, 24.15+ on 24.x, or 26+) and pnpm 10. If needed, it downloads a checksum-verified Node.js 24 for x64 or ARM64 and uses npm to install the pinned pnpm version. These tools stay in `~/.fauve/tools`. Your system PATH stays unchanged.
+
+Only the optional desktop app needs Rust stable 1.90 or newer and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/), including the C++ build tools on Windows or WebKitGTK 4.1 on Linux.
 
 ## Install
 
-Run the wizard from the extracted Fauve folder or a local checkout. Keep this folder in place after setup. The background service runs from it.
+Run one command from any folder. You can inspect the [PowerShell installer](../scripts/install.ps1) or [shell installer](../scripts/install.sh) before running it.
 
-```sh
-sh scripts/install.sh
+**Windows · PowerShell**
+
+```powershell
+Invoke-RestMethod https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/install.ps1 | Invoke-Expression
 ```
 
-Press **Enter** for **Gateway only** to use Fauve in a browser. Choose **Gateway + desktop app** if you also want the native app. The wizard checks prerequisites, installs dependencies, builds Fauve and starts the gateway as a background service. On Linux without a systemd user session, it prints the command to start the gateway manually.
+**macOS or Linux · Terminal**
 
-If you already have pnpm, `pnpm wizard` starts the same wizard. Use `sh scripts/install.sh --help` to see all options or `pnpm pair` to pair a phone later.
+```sh
+curl -fsSL https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/install.sh | sh
+```
+
+Press **Enter** for **Gateway only** to use [Fauve in a browser](http://127.0.0.1:4937). Choose **Gateway + desktop app** to build the native app too. On macOS and Linux with a systemd user session, the gateway starts at login. On Windows and Linux without a systemd user session, the wizard starts the gateway in your terminal. Keep it open and press **Ctrl+C** to stop Fauve.
+
+The installer clones the public repository into `~/fauve` (`$HOME\fauve` on Windows). Without Git, it downloads and extracts the source automatically. Git-based updates require a clone. Keep the folder in place. Running the command again reuses it without pulling changes or overwriting local edits. Set `FAUVE_DIR` to choose another folder or `FAUVE_REPO_URL` to clone a different repository with Git.
+
+From an existing checkout, run `sh scripts/install.sh` or `.\scripts\install.ps1`. Both accept `--dir <path>` and `--help`. With Node.js on your PATH, `node scripts/install.mjs` runs the wizard directly and `node scripts/install.mjs --pair` pairs a phone with a running gateway. With pnpm installed, use `pnpm wizard` or `pnpm pair`.
 
 ### Service and pairing details
-
-The wizard uses your existing folder. If you run the standalone script outside a checkout, set `FAUVE_REPO_URL` so it can clone into `~/fauve` (override with `--dir` or `FAUVE_DIR`).
 
 The wizard runs `pnpm install` and `pnpm build` (and `pnpm --filter @fauve/desktop tauri build` with `--with-client`), then writes the launchd agent `~/Library/LaunchAgents/com.fauve.gateway.plist` (logs in `~/Library/Logs/Fauve/gateway.log`) or the systemd user unit `~/.config/systemd/user/fauve-gateway.service`. The service runs `node --experimental-sqlite dist/index.js` in `apps/gateway` on `127.0.0.1:4937` (`--port`), with your `PATH` and no token. Restart it with `launchctl kickstart -k gui/$(id -u)/com.fauve.gateway` or `systemctl --user restart fauve-gateway.service`; after a `git pull`, run the wizard again. On Linux, `loginctl enable-linger` keeps it running after you log out. For an agent: `--gateway-only` or `--with-client`, `--yes`, and `--dry-run` to print the plan first.
 
