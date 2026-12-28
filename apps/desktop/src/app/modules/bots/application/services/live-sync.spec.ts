@@ -146,9 +146,9 @@ describe('LiveSync', () => {
     const control = { computer: { id: 'mac-1', name: 'MacBook' }, active: true, stopped: false };
     store.updateKeyedOne('CONTROLS', 'bot-old', control);
     events.latest.next({ type: 'open' });
-    expect(store.get('CONTROLS')().data?.['bot-old']).toBeUndefined();
+    expect(store.get('CONTROLS')().data?.entities['bot-old']).toBeUndefined();
     events.latest.next({ type: 'computer', botId: 'bot-a', control });
-    expect(store.get('CONTROLS')().data?.['bot-a']?.data).toEqual(control);
+    expect(store.get('CONTROLS')().data?.entities['bot-a']).toEqual(control);
     expect(facade.synced).toEqual([]);
   });
 

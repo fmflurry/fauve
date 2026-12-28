@@ -63,7 +63,7 @@ export class TagsFacade {
         takeUntilDestroyed(this.destroyRef),
         catchError(() => {
           this.read = false;
-          this.store.invalidateCacheFor('BOARDS');
+          this.store.update('BOARDS', { status: undefined, isLoading: false });
           return EMPTY;
         }),
         syncToStore(this.store, 'BOARDS'),

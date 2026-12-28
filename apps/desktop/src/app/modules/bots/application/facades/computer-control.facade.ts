@@ -20,7 +20,7 @@ export class ComputerControlFacade {
   private readonly controls = computed(() => this.store.get('CONTROLS')().data);
 
   control(botId: string): ComputerControl | null {
-    return this.controls()?.[botId]?.data ?? null;
+    return this.controls()?.entities[botId] ?? null;
   }
 
   banners(botIds: readonly string[]): MachineControlBanner[] {
