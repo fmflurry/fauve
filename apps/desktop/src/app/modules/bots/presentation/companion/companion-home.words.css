@@ -176,6 +176,11 @@ h1 {
 }
 
 @media (max-height: 610px) {
+  /* Leave room for a two-line greeting above the audio controls. */
+  :host(.phone) .scene.delivered {
+    row-gap: 0.35rem;
+  }
+
   :host(.phone) .delivered h1 {
     font-size: 1.4rem;
   }
