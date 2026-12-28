@@ -63,6 +63,21 @@ On the gateway, open **Settings → This server → Pair a device → Pair a com
 
 Quit the client and rerun the command to update it. Use `--yes` for installation without launching or `--dry-run` to see the download URL and destination. The older `--client-only` command also uses the prebuilt client and ignores the checkout location.
 
+#### Pair a Mac with a headless gateway
+
+**Gateway found** means the client can reach the gateway. You still need a one-time code to authorize this Mac. Connect to the gateway host over SSH and run the following command there. Replace `4937` with the service's local HTTP port if you changed it. If the service sets `FAUVE_TRUST_LOOPBACK=false`, load its `FAUVE_GATEWAY_TOKEN` into the SSH session's environment first. Keep that token on the host.
+
+```sh
+if [ -n "${FAUVE_GATEWAY_TOKEN:-}" ]; then
+  printf 'Authorization: Bearer %s\n' "$FAUVE_GATEWAY_TOKEN"
+fi | curl -q -fsS --noproxy '*' -H @- \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Mac","platform":"darwin"}' \
+  http://127.0.0.1:4937/v1/pairing
+```
+
+In Fauve Client, check the selected gateway address, enter the eight characters from the JSON `code` field in **One-time code** and choose **Connect** within ten minutes. The code works once. The installer's `pnpm pair` command creates a phone pairing instead.
+
 ### Install a gateway
 
 On the computer that will host your agents, run one of these commands to set up the gateway and [web app](http://127.0.0.1:4937) from source. Keep the terminal open during setup. On Windows and Linux without a systemd user session, keep it open while Fauve runs.
