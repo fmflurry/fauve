@@ -1,8 +1,10 @@
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { parseProviderUsageList } from '@fauve/shared';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import {
+  antigravityUsageGroups,
   clearProviderUsageCache,
   claudeUsageWindows,
   codexUsageWindows,
@@ -509,7 +511,7 @@ describe('provider usage readers', () => {
     });
   });
 
-  it('lists Mistral Vibe only when vibe-acp is installed, with no usage and no key read', async () => {
+  it('lists only installed Vibe and preserves login when no plan budget is reported', async () => {
     expect((await collectProviderUsage(deps())).map((provider) => provider.id)).toEqual([
       'claude',
       'opencode',
@@ -538,37 +540,100 @@ describe('provider usage readers', () => {
         String(call[0]).includes('vibe'),
       ),
     ).toBe(false);
+    const noPlan = await collectProviderUsage(
+      deps({
+        env: { PATH: vibeBin },
+        vibeAccount: async () => ({ signedIn: true, budget: null }),
+      }),
+    );
+    expect(noPlan.at(-1)).toMatchObject({ state: 'unavailable', signedIn: true, windows: [] });
   });
 
-  it('lists Antigravity only when agy is installed, with no usage and no key read', async () => {
-    expect((await collectProviderUsage(deps())).map((provider) => provider.id)).toEqual([
-      'claude',
-      'opencode',
-      'codex',
-    ]);
-    const agyBin = path.join(scratch, 'agy-bin');
-    mkdirSync(agyBin, { recursive: true });
-    writeFileSync(path.join(agyBin, 'agy'), '#!/bin/sh\n');
-    chmodSync(path.join(agyBin, 'agy'), 0o755);
-    const command = vi.fn(() =>
-      Promise.reject(new Error('no command')),
-    ) as unknown as CommandRunner;
-    const providers = await collectProviderUsage(
-      deps({ env: { PATH: [bin, agyBin].join(path.delimiter) }, command }),
+  it('reads agy quotas in the isolated account, retaining independent model groups', async () => {
+    const dir = mkdtempSync(path.join(scratch, 'agy-'));
+    const binary = path.join(dir, 'agy');
+    writeFileSync(binary, '#!/bin/sh\n', { mode: 0o755 });
+    const env = { PATH: dir, FAUVE_ACP_ROOT: path.join(dir, 'acp'), FAUVE_TOKEN: 'private' };
+    const groups = [
+      {
+        name: 'Gemini Models',
+        buckets: [
+          { window: 'weekly', remaining_fraction: 1, reset_time: '0001-01-01T00:00:00Z' },
+          { window: '5h', remaining_fraction: 0.653, reset_time: '2027-01-01T00:00:00Z' },
+        ],
+      },
+      {
+        name: 'Claude',
+        buckets: [
+          { id: '3p-5h', remainingFraction: 0, resetTime: null },
+          { window: 'weekly', disabled: true, remaining_fraction: 0.5 },
+        ],
+      },
+    ];
+    let version = '1.5.21';
+    const command = vi.fn(async (_file: string, args: readonly string[]) =>
+      args[0] === '--version'
+        ? version
+        : JSON.stringify({
+            status: 'SUCCESS',
+            command: { name: 'usage', data: { groups } },
+            response: 'private',
+          }),
     );
-    expect(providers.at(-1)).toEqual({
-      id: 'antigravity',
-      label: 'Antigravity',
-      state: 'signed-out',
-      windows: [],
-      message: 'Not signed in on the host',
-      canSignIn: false,
-    });
+    const read = () => collectProviderUsage(deps({ env, command }));
+    expect((await read()).at(-1)).toMatchObject({ id: 'antigravity', windows: [] });
+    expect(command).toHaveBeenCalledTimes(1);
+    version = '1.5.22';
+    const providers = await read();
+    const expected = [
+      {
+        label: 'Gemini Models',
+        windows: [
+          { id: '5h', usedPercent: 34.7, resetsAt: '2027-01-01T00:00:00.000Z' },
+          { id: 'week', usedPercent: 0, resetsAt: null },
+        ],
+      },
+      { label: 'Claude', windows: [{ id: '5h', usedPercent: 100, resetsAt: null }] },
+    ];
+    expect(providers.at(-1)).toMatchObject({ state: 'ok', groups: expected });
+    expect(antigravityUsageGroups({ groups })).toEqual(expected);
+    expect(parseProviderUsageList({ providers })).toEqual({ success: true, data: { providers } });
+    expect(JSON.stringify(providers)).not.toContain('private');
+    expect(command).toHaveBeenLastCalledWith(
+      binary,
+      ['usage', '--json'],
+      expect.objectContaining({
+        HOME: path.join(dir, 'acp', '_home'),
+        XDG_CONFIG_HOME: path.join(dir, 'acp', '_config'),
+        NO_BROWSER: 'true',
+        AGY_CLI_DISABLE_AUTO_UPDATE: 'true',
+      }),
+      path.join(dir, 'acp', '_models'),
+    );
+  });
+
+  it('does not infer an allowance from missing values, errors or unrelated agy commands', () => {
+    const groups = [
+      {
+        name: 'Gemini',
+        buckets: [
+          { window: '5h' },
+          { window: 'weekly', remaining_fraction: -1 },
+          { window: '5h', remaining_fraction: 1.5 },
+          { window: 'other', remaining_fraction: 0.1 },
+        ],
+      },
+    ];
+    expect(antigravityUsageGroups({ groups })).toEqual([]);
+    const data = {
+      groups: [{ name: 'Claude', buckets: [{ window: '5h', remaining_fraction: 0 }] }],
+    };
+    expect(antigravityUsageGroups({ status: 'ERROR', command: { name: 'usage', data } })).toEqual(
+      [],
+    );
     expect(
-      (command as unknown as ReturnType<typeof vi.fn>).mock.calls.some((call) =>
-        String(call[0]).includes('agy'),
-      ),
-    ).toBe(false);
+      antigravityUsageGroups({ status: 'SUCCESS', command: { name: 'models', data } }),
+    ).toEqual([]);
   });
 
   it('answers a 403 from the Go API with no subscription rather than a sign-in prompt', async () => {

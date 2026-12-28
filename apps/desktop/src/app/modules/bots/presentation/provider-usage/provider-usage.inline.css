@@ -1,0 +1,74 @@
+.inline .provider:not([data-state='ok']) {
+  align-self: start;
+}
+
+.inline .head {
+  margin-bottom: 0.6rem;
+}
+
+.inline .title {
+  color: var(--text);
+  font-size: 1rem;
+  letter-spacing: -0.025em;
+  text-transform: none;
+}
+
+.inline .list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 0.9rem;
+}
+
+@container (min-width: 56rem) {
+  .inline .list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .inline .multiple {
+    grid-column: span 2;
+  }
+}
+
+.inline .list > .quiet {
+  grid-column: 1 / -1;
+}
+
+.inline .provider {
+  min-width: 0;
+  gap: 0.55rem;
+  padding: clamp(0.85rem, 1.35cqi, 1.35rem);
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--bg-raised) 70%, var(--bg));
+}
+
+.inline .provider-name {
+  font-size: 0.95rem;
+  letter-spacing: -0.02em;
+}
+
+.inline .provider-name fauve-harness-logo {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.inline .quiet,
+.inline .meter,
+.inline .action {
+  font-size: 0.8rem;
+}
+
+.inline .meter {
+  gap: 0.35rem 0.55rem;
+}
+
+.inline .track {
+  height: 0.45rem;
+}
+
+@media (pointer: coarse) {
+  .refresh,
+  .inline button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

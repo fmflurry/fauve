@@ -19,6 +19,7 @@ import type { AgentLogins } from './agent-login.js';
 import type { ModelChunk, ModelProvider, ModelTurn } from './echo-provider.js';
 import { agentModelCatalogs, catalogIds, modelTarget } from './model-catalog.js';
 import { AgentSignedOutError } from './provider-retry.js';
+import { collectProviderUsage, defaultUsageDeps } from './provider-usage.js';
 import { WarmAgents } from './warm-agents.js';
 
 const fixture = fileURLToPath(new URL('../fixtures/fake-vibe.mjs', import.meta.url));
@@ -92,7 +93,7 @@ async function seen(stream: AsyncIterable<ModelChunk>, answer?: string): Promise
   return JSON.parse(text.slice(text.lastIndexOf('{"mode"'))) as Seen;
 }
 
-function loginsFor(dir: string, extra: Partial<Parameters<typeof acpLogins>[0]> = {}): AgentLogins {
+function loginsFor(dir: string, extra: Partial<Parameters<typeof acpLogins>[0]> = {}) {
   return acpLogins({
     entries: knownAgents,
     resolve: (command) => (command === 'vibe-acp' ? path.join(dir, 'vibe-acp') : null),
@@ -247,6 +248,32 @@ describe('Mistral Vibe in the agent catalog', () => {
 });
 
 describe('Mistral Vibe sign-in over ACP', () => {
+  it('reads the signed-in Vibe budget through ACP and exposes only its windows', async () => {
+    const { dir, store } = vibeOnPath(false);
+    const logins = loginsFor(dir);
+    const read = async () =>
+      (
+        await collectProviderUsage({
+          ...defaultUsageDeps({ PATH: dir, HOME: scratch }),
+          vibeAccount: logins.vibeAccount,
+        })
+      ).find((row) => row.id === 'vibe');
+    expect(await read()).toMatchObject({ state: 'signed-out', signedIn: false, windows: [] });
+    writeFileSync(store, 'in');
+    expect(await read()).toEqual({
+      id: 'vibe',
+      label: 'Mistral Vibe',
+      canSignIn: false,
+      state: 'ok',
+      message: null,
+      windows: [
+        { id: 'week', usedPercent: 0, resetsAt: null },
+        { id: 'month', usedPercent: 28.5, resetsAt: '2027-01-01T00:00:00.000Z' },
+      ],
+    });
+    logins.close();
+  });
+
   it("reads the agent's own status, never its store", async () => {
     const signedOut = vibeOnPath(false);
     expect(await loginsFor(signedOut.dir).status('vibe')).toBe(false);
