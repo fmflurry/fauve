@@ -1501,6 +1501,10 @@ describe('bot model', () => {
     const variable = { name: 'BRAVE_API_KEY', value: '{{secrets.SEARCH_KEY}}' };
     const server = { name: 'search', command: 'npx', args: ['search'], env: [variable] };
     expect(parseMcpServer(server)).toEqual({ success: true, data: server });
+    expect(mcpServerView(server)).toEqual(server);
+    expect(
+      mcpServerView({ ...server, env: [{ ...variable, value: 'resolved-credential' }] }),
+    ).not.toHaveProperty('env');
     expect(parseMcpServerList({ servers: [server] }).success).toBe(true);
     for (const env of [
       [{ ...variable, name: 'BAD=NAME' }],

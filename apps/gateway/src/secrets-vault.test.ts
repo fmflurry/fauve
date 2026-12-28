@@ -128,6 +128,14 @@ const search = {
   env: [{ name: 'BRAVE_API_KEY', value: '{{secrets.SEARCH_KEY}}' }],
 };
 
+it('refuses to persist resolved environment values even when called directly', async () => {
+  const store = await freshStore();
+  store.saveMcpServer(nimbus.id, search);
+  const expanded = { ...search, env: [{ name: 'BRAVE_API_KEY', value: 'resolved-credential' }] };
+  expect(store.saveMcpServer(nimbus.id, expanded)).toBe(false);
+  expect(store.listMcpServers(nimbus.id)).toEqual([search]);
+});
+
 it('delivers only granted stdio secrets to ACP and picks up rotation and revocation', async () => {
   const store = await freshStore();
   store.saveMcpServer(sharedMcpScope, search);
