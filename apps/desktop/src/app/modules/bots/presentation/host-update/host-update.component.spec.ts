@@ -28,7 +28,10 @@ describe('HostUpdateCard', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: GatewayConnection, useValue: { activeId } },
+        {
+          provide: GatewayConnection,
+          useValue: { activeId, connections: signal([{ id: 'one', name: 'Studio' }]) },
+        },
         { provide: HostUpdateService, useValue: host },
         {
           provide: UpdateCheck,

@@ -112,8 +112,11 @@ test.describe('companion home', () => {
     await expect(home.getByRole('textbox', { name: 'Message' })).toBeVisible();
     await expect(prompt).toContainText('Server update available');
     await expect(prompt).toContainText(version);
-    await expect(prompt).toContainText('briefly disconnects everyone');
+    await expect(prompt).toContainText('Restarting Studio briefly disconnects everyone.');
     await expect(update).toBeInViewport({ ratio: 1 });
+    await expect(home.locator('fauve-golem-stage :is(.lit, .flat)')).toBeVisible({
+      timeout: 15_000,
+    });
     await page.screenshot({ path: testInfo.outputPath('home.png') });
     await page.setViewportSize({ width: 375, height: 667 });
     await expect(later).toBeInViewport({ ratio: 1 });
