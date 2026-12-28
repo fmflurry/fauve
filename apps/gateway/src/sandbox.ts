@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const botIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const blocked = 'Path must stay inside the golem sandbox';
+const blocked = 'Path must stay inside the agent sandbox';
 
 export function isSandboxRelativePath(relativePath: string): boolean {
   if (relativePath.length === 0 || relativePath.length > 200) {

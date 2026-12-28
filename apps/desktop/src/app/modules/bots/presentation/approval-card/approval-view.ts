@@ -105,7 +105,7 @@ export function approvalView(approval: Approval): ApprovalView {
   const words = approval.action.replace(/^agent_/, '').replace(/_/g, ' ');
   const title =
     approval.action === 'bot_delete'
-      ? translate('Delete golem')
+      ? translate('Delete agent')
       : approval.action === 'channel_delete'
         ? translate('Delete channel')
         : words.charAt(0).toUpperCase() + words.slice(1);

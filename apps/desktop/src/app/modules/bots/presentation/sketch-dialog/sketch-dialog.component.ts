@@ -339,9 +339,9 @@ export class SketchDialog {
     const sketch = this.sketch();
     const id = sketch?.golemId ?? null;
     if (id === null) {
-      return sketch?.diagramStatus === 'done' ? 'Fauve' : translate('a deleted golem');
+      return sketch?.diagramStatus === 'done' ? 'Fauve' : translate('a deleted agent');
     }
-    return this.golems().find((golem) => golem.id === id)?.name ?? translate('a deleted golem');
+    return this.golems().find((golem) => golem.id === id)?.name ?? translate('a deleted agent');
   });
   protected readonly blank = computed(() => this.empty() && this.backdropUrl() === null);
   protected readonly ready = computed(

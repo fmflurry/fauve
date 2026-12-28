@@ -168,7 +168,7 @@ test('speaks one task-specific update and the answer without narrating the hando
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await page.locator('aside').getByRole('button', { name, exact: true }).click();
   await page.getByRole('button', { name: 'Start voice call' }).click();
-  await expect(page.getByLabel('Work golem')).toHaveValue(id);
+  await expect(page.getByLabel('Work agent')).toHaveValue(id);
   await expect(page.locator('fauve-voice-call')).toContainText('Listening');
   await page.evaluate(() => window.dispatchEvent(new Event('phrase')));
   await expect(page.locator('body')).toHaveAttribute('data-spoken', update);
@@ -252,7 +252,7 @@ async function concurrentCall(page: Page, request: APIRequestContext, muteMidPhr
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await page.locator('aside').getByRole('button', { name: companion.name, exact: true }).click();
   await page.getByRole('button', { name: 'Start voice call' }).click();
-  const select = page.getByLabel('Work golem');
+  const select = page.getByLabel('Work agent');
   await expect(select).toHaveValue(companion.id);
   await select.selectOption(worker.id);
   await expect(page.locator('fauve-voice-call')).toContainText('Listening');
@@ -450,7 +450,7 @@ test('keeps the original call and microphone across golems, boards, settings and
     document.dispatchEvent(new Event('visibilitychange'));
     window.dispatchEvent(new Event('finish-speaking'));
   });
-  await switchView('Golems');
+  await switchView('Agents');
   await open(other);
   await expect(field).toHaveText('Autre brouillon');
   await expect(page.locator('ol.transcript')).not.toContainText('Toujours là');
@@ -484,8 +484,8 @@ test.describe('on a phone', () => {
     await page.getByRole('button', { name: 'Start voice call' }).click();
     await expect(page.locator('fauve-voice-call')).toContainText('Listening');
     await expect(page.locator('.send')).toBeInViewport({ ratio: 1 });
-    await page.getByRole('button', { name: 'Back to golems' }).click();
-    await expect(page.getByRole('heading', { name: 'Golems', level: 1 })).toBeVisible();
+    await page.getByRole('button', { name: 'Back to agents' }).click();
+    await expect(page.getByRole('heading', { name: 'Agents', level: 1 })).toBeVisible();
     const panel = page.locator('fauve-voice-call .window');
     const grip = (await panel.getByRole('button', { name: 'Resize call window' }).boundingBox())!;
     const original = (await panel.boundingBox())!;
@@ -547,7 +547,7 @@ test('a channel call keeps captions separate and work in its original thread acr
   const call = page.locator('fauve-voice-call');
   await expect(call).toContainText('Listening');
   await expect(call).toContainText(channel.title);
-  await expect(call.getByLabel('Work golem')).toHaveCount(0);
+  await expect(call.getByLabel('Work agent')).toHaveCount(0);
   await page.evaluate(() => window.dispatchEvent(new Event('phrase')));
   await expect(call).toContainText('Speaking');
   await expect(field).toHaveText('Brouillon');

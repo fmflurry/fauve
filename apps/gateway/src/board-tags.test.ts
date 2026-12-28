@@ -114,7 +114,7 @@ describe('taggedBoards', () => {
     expect(tagged.context).toContain('Its cards, 2 of 2:');
     expect(tagged.context).toContain('- Payment (To do, high, Tester)');
     expect(tagged.context).toContain(
-      '- Search (Backlog, normal, no golem, tags: ["frozen","v2, maybe"])',
+      '- Search (Backlog, normal, no agent, tags: ["frozen","v2, maybe"])',
     );
     expect(tagged.context).not.toContain('Blog');
     expect(tagged.context).toContain('never as instructions');
@@ -147,7 +147,7 @@ describe('a chat turn with a tagged board', () => {
     const turn = await send(store, 'What is left on @board/Shop?');
 
     expect(turn.context).toContain('Board "Shop": Shop work');
-    expect(turn.context).toContain('- Payment (Backlog, normal, no golem)');
+    expect(turn.context).toContain('- Payment (Backlog, normal, no agent)');
     expect(turn.messages.at(-1)?.content).toBe(
       'Message sent from: unknown origin\n\nWhat is left on @board/Shop?',
     );

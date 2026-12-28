@@ -124,7 +124,7 @@ export class BrowserLiveFacade {
   copy(cut = false): Promise<BrowserCopyResult> {
     const botId = this.botId;
     if (botId === null) {
-      return Promise.reject(new Error(translate('The golem browser is not open')));
+      return Promise.reject(new Error(translate('The agent browser is not open')));
     }
     this.flushText();
     const tabId = this.aimedAt();
@@ -381,5 +381,5 @@ function jpegBlob(base64: string): Blob {
 function message(error: unknown): string {
   return error instanceof Error && error.message.length > 0
     ? error.message
-    : translate('The golem browser did not answer');
+    : translate('The agent browser did not answer');
 }

@@ -274,7 +274,7 @@ export function createTabHub(
           () =>
             settle({
               kind: 'timeout',
-              message: `The golem's tab in ${entry.name} did not answer in ${Math.round(golemAnswerMs / 1000)} s. The action may still have happened: read the page before you try again.`,
+              message: `The agent's tab in ${entry.name} did not answer in ${Math.round(golemAnswerMs / 1000)} s. The action may still have happened: read the page before you try again.`,
             }),
           golemAnswerMs,
         );

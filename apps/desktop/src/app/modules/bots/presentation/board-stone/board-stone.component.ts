@@ -69,9 +69,9 @@ export class BoardStone {
   protected readonly golemName = computed(() => {
     const card = this.card();
     if (card.golemId !== null) {
-      return this.golem()?.name ?? translate('Deleted golem');
+      return this.golem()?.name ?? translate('Deleted agent');
     }
-    return card.column === 'todo' ? translate('No golem') : null;
+    return card.column === 'todo' ? translate('No agent') : null;
   });
   /** Normal is what every card is, so only the rest is worth a word. */
   protected readonly priority = computed(() => {

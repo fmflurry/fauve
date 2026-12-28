@@ -107,23 +107,27 @@ export class ActivityDialog {
     if (scope === null || scope.length !== 1) {
       return translate('Background work');
     }
-    return translate('{0} · background work', this.names().get(scope[0] ?? '') ?? 'Golem');
+    return translate(
+      '{0} · background work',
+      this.names().get(scope[0] ?? '') ?? translate('Agent'),
+    );
   });
   private readonly scopedItems = computed(() =>
     visibleItems(this.facade.items(), this.scoped(), this.now() + this.facade.skew()),
   );
   readonly filters = computed<GolemFilterView[]>(() => {
     const looks = new Map(this.bots.bots().map((bot) => [bot.id, bot.appearance ?? null]));
-    return golemFilters(this.scopedItems(), (botId) => this.names().get(botId) ?? 'A golem').map(
-      (entry) => ({ ...entry, appearance: looks.get(entry.key) ?? null }),
-    );
+    return golemFilters(
+      this.scopedItems(),
+      (botId) => this.names().get(botId) ?? translate('An agent'),
+    ).map((entry) => ({ ...entry, appearance: looks.get(entry.key) ?? null }));
   });
   readonly items = computed(() =>
     this.multiGolem() ? shownItems(this.scopedItems(), this.filter.hidden()) : this.scopedItems(),
   );
   readonly allHidden = computed(() => this.scopedItems().length > 0 && this.items().length === 0);
   readonly groups = computed(() =>
-    groupItems(this.items(), (botId) => this.names().get(botId) ?? 'A golem'),
+    groupItems(this.items(), (botId) => this.names().get(botId) ?? translate('An agent')),
   );
   readonly order = computed(() => this.groups().flatMap((group) => group.items));
   readonly selectedId = computed(() => {
@@ -286,7 +290,9 @@ export class ActivityDialog {
   }
 
   golem(item: ActivityItem): string {
-    return item.botId === null ? translate('Other') : (this.names().get(item.botId) ?? 'A golem');
+    return item.botId === null
+      ? translate('Other')
+      : (this.names().get(item.botId) ?? translate('An agent'));
   }
 
   timing(item: ActivityItem): string {

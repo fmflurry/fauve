@@ -93,7 +93,7 @@ export function applyChatEvent(state: Transcript, event: ServerEvent): Transcrip
         ...state,
         streaming: false,
         status: null,
-        error: 'The golem asks which session this is for. Pick it in Fauve.',
+        error: 'The agent asks which session this is for. Pick it in Fauve.',
       };
     default:
       return state;

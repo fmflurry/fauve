@@ -410,7 +410,7 @@ const createBoardRequestSchema = z.strictObject({
   golemIds: z
     .array(id)
     .max(boardGolemsMax)
-    .refine((list) => new Set(list).size === list.length, 'duplicate golem')
+    .refine((list) => new Set(list).size === list.length, 'duplicate agent')
     .optional(),
 });
 

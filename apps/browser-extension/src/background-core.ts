@@ -36,7 +36,7 @@ export function startBackground(
     chrome.contextMenus.removeAll(() => {
       chrome.contextMenus.create({
         id: menuId,
-        title: 'Send this page to the golem',
+        title: 'Send this page to the agent',
         contexts: ['page', 'selection'],
       });
     });

@@ -114,7 +114,7 @@ export class Marketplace {
       this.message.set(translate('Unknown template code.'));
       return;
     }
-    this.category.set('Golems');
+    this.category.set('Agents');
     this.query.set(entry.name);
     this.editing.set(entry);
     this.message.set(translate('Review the shared template before installing.'));

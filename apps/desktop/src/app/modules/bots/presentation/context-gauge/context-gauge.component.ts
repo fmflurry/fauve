@@ -50,12 +50,12 @@ export class ContextGauge {
   );
   readonly compactHint = computed(() => {
     if (this.context()?.canCompact !== true) {
-      return translate('Only someone who may change this golem can compact it');
+      return translate('Only someone who may change this agent can compact it');
     }
     if (this.compacting()) {
       return null;
     }
-    return this.working() ? translate('Wait until the golem is idle') : null;
+    return this.working() ? translate('Wait until the agent is idle') : null;
   });
 
   toggle(): void {

@@ -115,7 +115,7 @@ pub fn notch_open<R: Runtime>(
     bot_id: String,
 ) -> Result<(), String> {
     if !bot_id_ok(&bot_id) {
-        return Err("The golem id is invalid".to_string());
+        return Err("The agent id is invalid".to_string());
     }
     if let Some(main) = app.get_webview_window(MAIN_LABEL) {
         let _ = main.unminimize();
@@ -170,7 +170,7 @@ fn bot_id_ok(bot_id: &str) -> bool {
 
 fn reply_rejection(bot_id: &str, text: &str) -> Option<&'static str> {
     if !bot_id_ok(bot_id) {
-        return Some("The golem id is invalid");
+        return Some("The agent id is invalid");
     }
     if text.trim().is_empty() {
         return Some("The reply is empty");
@@ -349,7 +349,7 @@ mod tests {
         assert_eq!(reply_rejection(BOT, &"é".repeat(8000)), None);
         assert_eq!(
             reply_rejection("nope", "hi"),
-            Some("The golem id is invalid")
+            Some("The agent id is invalid")
         );
     }
 

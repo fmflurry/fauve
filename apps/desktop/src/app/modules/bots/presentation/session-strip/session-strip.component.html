@@ -12,13 +12,13 @@
   </button>
   <div id="session-strip-content" [hidden]="!sessions.expanded()">
     @if (sessions.expanded()) {
-      <div class="strip" role="group" [attr.aria-label]="tr('Sessions of this golem')">
+      <div class="strip" role="group" [attr.aria-label]="tr('Sessions of this agent')">
         <span class="strip-label">{{ tr('Send to') }}</span>
         <button
           type="button"
           class="chip"
           [attr.aria-pressed]="sessions.target() === null"
-          [title]="tr('The golem picks the session')"
+          [title]="tr('The agent picks the session')"
           (click)="aim(null)"
         >
           {{ tr('Auto') }}

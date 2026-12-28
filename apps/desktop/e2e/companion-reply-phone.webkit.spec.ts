@@ -42,7 +42,7 @@ test('hiding the companion reply gives the space back to the channel thread', as
     },
   });
   expect(reply.ok()).toBe(true);
-  const words = page.getByRole('region', { name: 'What your golem says' });
+  const words = page.getByRole('region', { name: 'What your agent says' });
   await expect(words).toContainText('Echo: Please review');
   const height = () => thread.evaluate((list) => list.clientHeight);
   const expanded = await height();

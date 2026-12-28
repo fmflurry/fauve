@@ -7,7 +7,7 @@
     <p class="quiet">
       {{
         tr(
-          'Connectors apply to all golems. Manage exceptions in each golem’s Server MCP servers panel.'
+          'Connectors apply to all agents. Manage exceptions in each agent’s Server MCP servers panel.'
         )
       }}
     </p>
@@ -40,7 +40,7 @@
             role="switch"
             [checked]="connector.enabled"
             [disabled]="!canSwitch(connector)"
-            [attr.aria-label]="tr('Use {0} for every golem', connector.name)"
+            [attr.aria-label]="tr('Use {0} for every agent', connector.name)"
             [attr.aria-describedby]="
               !connector.available || (connector.hostOnly && !hostDevice())
                 ? connector.id + '-why'
@@ -75,7 +75,7 @@
                 </p>
                 @if (signIn.state === 'signed-in' && !connector.enabled) {
                   <p class="quiet">
-                    {{ tr('Turn on Microsoft 365 to share this account with golems.') }}
+                    {{ tr('Turn on Microsoft 365 to share this account with agents.') }}
                   </p>
                 }
                 @if (signIn.checkedAt !== null) {
@@ -136,7 +136,7 @@
   </ul>
   @if (connectors().length) {
     <p class="quiet">
-      {{ tr('By default, golems ask before each action unless Autonomous is on.') }}
+      {{ tr('By default, agents ask before each action unless Autonomous is on.') }}
     </p>
   }
 </section>

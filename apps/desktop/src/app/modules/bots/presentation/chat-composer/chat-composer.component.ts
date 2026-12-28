@@ -296,7 +296,7 @@ export class ChatComposer {
           ? others === 1
             ? translate('{0} Only this job stops; the other one keeps running.', named)
             : translate('{0} Only this job stops; the other {1} keep running.', named, others)
-          : translate('{0} The golem drops this work now and does not pick it up again.', named),
+          : translate('{0} The agent drops this work now and does not pick it up again.', named),
     };
   });
   private readonly imageReads = signal(0);

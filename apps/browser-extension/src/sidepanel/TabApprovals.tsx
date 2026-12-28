@@ -15,7 +15,7 @@ export function TabApprovals({ asks, onDecide }: Props) {
     <section className="tab-asks" aria-label="Browser actions waiting for you">
       <div className="tab-ask" role="alertdialog" aria-labelledby={`ask-${first.id}`}>
         <div className="tab-ask-who" id={`ask-${first.id}`}>
-          {first.botName.length > 0 ? first.botName : 'A golem'} wants to use this browser
+          {first.botName.length > 0 ? first.botName : 'An agent'} wants to use this browser
         </div>
         <div className="tab-ask-what">{first.summary}</div>
         {first.where !== null && <div className="tab-ask-where">on {first.where}</div>}

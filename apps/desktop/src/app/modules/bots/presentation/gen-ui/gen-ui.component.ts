@@ -254,7 +254,7 @@ export class GenUi {
     const hosts = target?.hosts ?? [];
     return hosts.length > 0
       ? translate('For {0}', hosts.join(', '))
-      : translate("No site named: it goes to the page this golem's browser has open");
+      : translate("No site named: it goes to the page this agent's browser has open");
   }
 
   secretOnComputer(name: string): boolean {

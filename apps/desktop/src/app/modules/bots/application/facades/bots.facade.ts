@@ -532,7 +532,10 @@ export class BotsFacade {
         filter(() => generation === this.listGeneration),
         map((bots) => this.reconcileReadUpdates(bots, readStateAtStart)),
         tap((bots) => {
-          this.connectionStatusState.set(`Connected to ${url} (${bots.length} golems)`);
+          // Connection checks use this internal prefix in every language.
+          this.connectionStatusState.set(
+            `Connected to ${url} (${bots.length} ${bots.length === 1 ? 'agent' : 'agents'})`,
+          );
           this.stopRetry();
           if (this.offlineState()) {
             this.offlineState.set(false);
@@ -592,7 +595,7 @@ export class BotsFacade {
       },
       error: (error: unknown) => {
         this.localError.set(
-          error instanceof Error ? error.message : translate('Could not create the golem'),
+          error instanceof Error ? error.message : translate('Could not create the agent'),
         );
       },
     });
@@ -637,7 +640,7 @@ export class BotsFacade {
             }
           }
           done(
-            error instanceof Error ? error.message : translate('Could not create the golem'),
+            error instanceof Error ? error.message : translate('Could not create the agent'),
             created,
           );
         },
@@ -886,7 +889,7 @@ export class BotsFacade {
         },
         error: (error: unknown) => {
           const message =
-            error instanceof Error ? error.message : translate('Could not update the golem');
+            error instanceof Error ? error.message : translate('Could not update the agent');
           // Marking the chat read runs alongside the history request. Its failure
           // must not leave a second, permanent network error above the transcript.
           if (!readOnly || !patch.read || !isUnavailable(error)) this.localError.set(message);
@@ -932,7 +935,8 @@ export class BotsFacade {
   }
 
   forward(message: ChatMessage, targetBotId: string): void {
-    const source = this.bots().find((bot) => bot.id === message.botId)?.name ?? 'another golem';
+    const source =
+      this.bots().find((bot) => bot.id === message.botId)?.name ?? translate('a different agent');
     this.forwardText(source, message.content, targetBotId);
   }
 
@@ -1134,7 +1138,7 @@ export class BotsFacade {
   ): boolean {
     const botId = workerId ?? this.selected();
     if (botId === null) {
-      this.localError.set(translate('Select a golem first'));
+      this.localError.set(translate('Select an agent first'));
       return false;
     }
     const replyToId = replying ? this.replyingTo()?.id : undefined;
@@ -1816,7 +1820,7 @@ export class BotsFacade {
   createRoutine(input: CreateRoutineRequest): void {
     const botId = this.selected();
     if (botId === null) {
-      this.localError.set(translate('Select a golem first'));
+      this.localError.set(translate('Select an agent first'));
       return;
     }
     this.localError.set(null);
@@ -1838,7 +1842,7 @@ export class BotsFacade {
   updateRoutine(routineId: string, patch: UpdateRoutineRequest, onSaved?: () => void): void {
     const botId = this.selected();
     if (botId === null) {
-      this.localError.set(translate('Select a golem first'));
+      this.localError.set(translate('Select an agent first'));
       return;
     }
     this.localError.set(null);
@@ -1860,7 +1864,7 @@ export class BotsFacade {
   renewHookSecret(routineId: string): void {
     const botId = this.selected();
     if (botId === null) {
-      this.localError.set(translate('Select a golem first'));
+      this.localError.set(translate('Select an agent first'));
       return;
     }
     this.localError.set(null);
@@ -1889,7 +1893,7 @@ export class BotsFacade {
     }
     const botId = this.selected();
     if (botId === null) {
-      this.localError.set(translate('Select a golem first'));
+      this.localError.set(translate('Select an agent first'));
       return;
     }
     this.localError.set(null);
@@ -1940,7 +1944,7 @@ export class BotsFacade {
   private changeBrowser(action: BrowserChange, url?: string): void {
     const botId = this.selected();
     if (botId === null) {
-      this.localError.set(translate('Select a golem first'));
+      this.localError.set(translate('Select an agent first'));
       return;
     }
     const request = this.browserRequest(action, botId, url);
@@ -2176,7 +2180,7 @@ export class BotsFacade {
       },
       error: (error: unknown) => {
         this.localError.set(
-          error instanceof Error ? error.message : translate('Could not delete the golem'),
+          error instanceof Error ? error.message : translate('Could not delete the agent'),
         );
       },
     });

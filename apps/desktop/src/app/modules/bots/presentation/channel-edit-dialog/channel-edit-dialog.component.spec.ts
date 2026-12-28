@@ -72,7 +72,7 @@ describe('ChannelEditDialog', () => {
       `${channelParticipantsMax} / ${channelParticipantsMax}`,
     );
     expect(boxes().at(-1)?.disabled).toBe(true);
-    expect(host.textContent).toContain(`A channel holds at most ${channelParticipantsMax} golems.`);
+    expect(host.textContent).toContain(`A channel holds at most ${channelParticipantsMax} agents.`);
 
     boxes()[1]?.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -84,7 +84,7 @@ describe('ChannelEditDialog', () => {
     expect([...host.querySelectorAll('.name')].map((entry) => entry.textContent?.trim())).toEqual([
       'B0',
       'G2',
-      'Deleted golem',
+      'Deleted agent',
     ]);
   });
 
@@ -92,7 +92,10 @@ describe('ChannelEditDialog', () => {
     const { fixture, facade, host, boxes } = mount(
       ['b0'],
       [golem('b0'), golem('shared')],
-      new GatewayRequestError('sealed_golem', 'A golem shared with a member cannot join a channel'),
+      new GatewayRequestError(
+        'sealed_golem',
+        'An agent shared with a member cannot join a channel',
+      ),
     );
     boxes()[1]?.dispatchEvent(new Event('change'));
     host.querySelector('form')?.dispatchEvent(new Event('submit'));

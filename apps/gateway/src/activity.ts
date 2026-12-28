@@ -323,7 +323,7 @@ export class ActivityHub {
   private queueItems(): ActivityItem[] {
     const items: ActivityItem[] = [];
     for (const entry of this.sources.queue.snapshot()) {
-      const name = this.sources.golemName(entry.botId) ?? 'the golem';
+      const name = this.sources.golemName(entry.botId) ?? 'the agent';
       if (entry.running !== null) {
         items.push({
           id: `queued:${entry.botId}:${entry.running.since}`,
@@ -418,7 +418,7 @@ export class ActivityHub {
         number: event.pr.number,
         branch: cut(printable(event.pr.branch), 300),
         url: /^https:\/\//.test(event.pr.url) ? cut(event.pr.url, 500) : null,
-        reason: 'Waits for its golem to be free',
+        reason: 'Waits for its agent to be free',
         note: event.note === null ? null : cut(printable(event.note), 500),
       },
     }));

@@ -1,7 +1,7 @@
 {
   "name": "Fauve",
   "short_name": "Fauve",
-  "description": "Your golems, from the host you run them on.",
+  "description": "Your agents, from the host you run them on.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -67,7 +67,7 @@
         }}</a>
       }
       @if (!recipient()) {
-        <p>{{ tr('The work golem is no longer available.') }}</p>
+        <p>{{ tr('The work agent is no longer available.') }}</p>
       } @else if (offline()) {
         <p>{{ tr('Waiting for the server to reconnect.') }}</p>
       }
@@ -292,7 +292,7 @@
             <label class="worker">
               <span [class.busy]="working()">{{ working() ? tr('Working') : tr('Worker') }}</span>
               <select
-                [attr.aria-label]="tr('Work golem')"
+                [attr.aria-label]="tr('Work agent')"
                 [disabled]="
                   !!line.pending() ||
                   (!realtime() && working()) ||

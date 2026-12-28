@@ -50,10 +50,10 @@ async function open(page: Page, golem: string): Promise<void> {
   await page.getByLabel('Gateway URL').fill(gatewayUrl);
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.locator('.server-status')).toContainText(gatewayHost);
-  const newGolem = page.getByRole('button', { name: 'Add golem' });
+  const newGolem = page.getByRole('button', { name: 'Add agent' });
   if (!(await newGolem.isVisible())) {
     await page
-      .getByRole('button', { name: /golem list/i })
+      .getByRole('button', { name: /agent list/i })
       .first()
       .click();
   }

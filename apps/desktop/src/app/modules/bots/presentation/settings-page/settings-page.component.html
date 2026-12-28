@@ -184,17 +184,17 @@
             </div>
             <div class="row">
               <div class="text">
-                <p class="title">{{ tr('Golem activity') }}</p>
+                <p class="title">{{ tr('Agent activity') }}</p>
                 <p class="quiet">
                   {{
                     tr(
-                      'Show your golem at work or keep a small, still avatar with its status on this device.'
+                      'Show your agent at work or keep a small, still avatar with its status on this device.'
                     )
                   }}
                 </p>
               </div>
               <fauve-combobox
-                [name]="tr('Golem activity')"
+                [name]="tr('Agent activity')"
                 [options]="activityOptions"
                 [value]="golemActivity()"
                 (picked)="onActivity($event)"

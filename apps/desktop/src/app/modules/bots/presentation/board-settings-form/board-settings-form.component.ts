@@ -86,7 +86,7 @@ export class BoardSettingsForm {
   protected readonly context = signal('');
   protected readonly defaultGolemId = signal<string | null>(null);
   protected readonly golemOptions = computed<readonly ComboOption[]>(() => [
-    { id: null, label: translate('No default golem') },
+    { id: null, label: translate('No default agent') },
     ...this.golems().map((golem) => ({ id: golem.id, label: golem.name })),
   ]);
   protected readonly scopes = boardScopes;

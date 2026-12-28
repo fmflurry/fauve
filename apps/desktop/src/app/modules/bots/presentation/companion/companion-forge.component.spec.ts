@@ -75,7 +75,7 @@ describe('CompanionForge', () => {
     expect(looks.at(-1)).toMatchObject({ species: 'puma', eyes: '#bb97ff' });
     press('Peak');
     expect(looks.at(-1)?.species).toBe('puma');
-    press('Classic golem');
+    press('Classic mascot');
     expect(looks.at(-1)?.species).toBeUndefined();
   });
 

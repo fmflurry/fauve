@@ -213,7 +213,7 @@ it('sends a delegated /code request to Coder even if another golem was named', a
   await chat(chief.id, 'Run the shop tests');
   expect(turns.map((t) => t.botId)).toEqual([chief.id, coder.id]);
   expect(turns[0]?.context).toContain('Coder template');
-  expect(turns[1]?.context).toContain('another golem');
+  expect(turns[1]?.context).toContain('another agent');
   expect(workers).toHaveLength(1);
 });
 it('routes a board card and returns the report to its original owner', async () => {

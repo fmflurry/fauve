@@ -5,7 +5,7 @@
       type="button"
       class="back"
       [attr.aria-label]="
-        botId() === null ? tr('Back to server settings') : tr('Back to the golem panel')
+        botId() === null ? tr('Back to server settings') : tr('Back to the agent panel')
       "
       (click)="back.emit()"
     >
@@ -92,7 +92,7 @@
         <ng-container *ngTemplateOutlet="skillRow; context: { $implicit: skill }" />
       } @empty {
         <li class="empty">
-          {{ tr('No skills yet. A skill is a short instruction the golem follows when it is on.') }}
+          {{ tr('No skills yet. A skill is a short instruction the agent follows when it is on.') }}
         </li>
       }
     </ul>
@@ -114,7 +114,7 @@
               type="checkbox"
               [checked]="isEnabled(skill.name) || skill.global === true"
               [disabled]="skill.global === true"
-              [attr.title]="skill.global ? tr('On for all golems') : null"
+              [attr.title]="skill.global ? tr('On for all agents') : null"
               (change)="toggleSkill(skill.name, $event)"
             />
             <span class="sr-only">{{
@@ -125,7 +125,7 @@
         <button type="button" class="skill-open" (click)="openSkill(skill)">
           <strong>{{ friendlyName(skill.name, skill.learned === true) }}</strong>
           @if (skill.global) {
-            <span class="tag global-tag">{{ tr('All golems') }}</span>
+            <span class="tag global-tag">{{ tr('All agents') }}</span>
           }
           @if (skill.learned) {
             <span class="quiet learned-by">
@@ -133,7 +133,7 @@
                 <fauve-bot-avatar [botId]="bot.id" [appearance]="bot.appearance" />
                 <span>{{ tr('Learned by {0}', bot.name) }}</span>
               } @else {
-                <span>{{ tr('Learned by a golem') }}</span>
+                <span>{{ tr('Learned by an agent') }}</span>
               }
             </span>
           }
@@ -198,7 +198,7 @@
       >
         <h2>{{ friendlyName(skill.name, skill.learned === true) }}</h2>
         @if (isGlobal(skill.name)) {
-          <p class="quiet">{{ tr('On for every golem, including golems created later.') }}</p>
+          <p class="quiet">{{ tr('On for every agent, including agents created later.') }}</p>
         }
         @if (skill.learned) {
           <p class="quiet learned-by">
@@ -206,7 +206,7 @@
               <fauve-bot-avatar [botId]="bot.id" [appearance]="bot.appearance" />
               <span>{{ tr('Learned by {0}', bot.name) }}</span>
             } @else {
-              <span>{{ tr('Learned by a golem') }}</span>
+              <span>{{ tr('Learned by an agent') }}</span>
             }
           </p>
         }
@@ -222,7 +222,7 @@
                 [checked]="isGlobal(skill.name)"
                 (change)="toggleGlobal(skill.name, $event)"
               />
-              <span>{{ tr('All golems') }}</span>
+              <span>{{ tr('All agents') }}</span>
             </label>
             @if (botId() !== null) {
               <label class="toggle">
@@ -232,7 +232,7 @@
                   [disabled]="isGlobal(skill.name)"
                   (change)="toggleSkill(skill.name, $event)"
                 />
-                <span>{{ tr('On for this golem') }}</span>
+                <span>{{ tr('On for this agent') }}</span>
               </label>
             }
             @if (botId() === null || (skill.learned && isEnabled(skill.name))) {
@@ -240,7 +240,7 @@
                 {{ tr('Edit') }}
               </button>
               <button type="button" class="danger" (click)="confirmingSkill.set(skill.name)">
-                {{ botId() === null ? tr('Delete for all golems') : tr('Delete') }}
+                {{ botId() === null ? tr('Delete for all agents') : tr('Delete') }}
               </button>
             }
             <button type="button" class="close" (click)="closeSkill()">{{ tr('Close') }}</button>
@@ -253,8 +253,8 @@
         [heading]="tr('Delete skill {0}?', confirmingSkillLabel())"
         [body]="
           botId() === null
-            ? tr('Every golem that uses this skill loses it. This cannot be undone.')
-            : tr('This golem forgets this skill. This cannot be undone.')
+            ? tr('Every agent that uses this skill loses it. This cannot be undone.')
+            : tr('This agent forgets this skill. This cannot be undone.')
         "
         [confirmLabel]="tr('Delete skill')"
         (confirmed)="deleteSkill(name)"
@@ -370,10 +370,10 @@
       } @empty {
         <li class="empty">
           @if (botId() === null) {
-            {{ tr('No server MCP servers yet. Every golem gets the ones added here.') }}
+            {{ tr('No server MCP servers yet. Every agent gets the ones added here.') }}
           } @else {
             {{
-              tr('No MCP servers of its own yet. The golem can ask to add one, or add one here.')
+              tr('No MCP servers of its own yet. The agent can ask to add one, or add one here.')
             }}
           }
         </li>
@@ -390,7 +390,7 @@
                 role="switch"
                 [checked]="server.enabled"
                 [disabled]="savingSharedMcp(server.name)"
-                [attr.aria-label]="tr('Use {0} in this golem', server.name)"
+                [attr.aria-label]="tr('Use {0} in this agent', server.name)"
                 (change)="toggleSharedMcp(server.name, $event)"
               />
               <strong>{{ server.name }}</strong>
@@ -401,7 +401,7 @@
           </li>
         }
       </ul>
-      <p class="quiet">{{ tr('Added for every golem in Settings › Server › MCP servers.') }}</p>
+      <p class="quiet">{{ tr('Added for every agent in Settings › Server › MCP servers.') }}</p>
     }
     @if (botId() === null) {
       <fauve-connectors-card />
@@ -511,20 +511,20 @@
     <p class="quiet">
       {{
         tr(
-          "The golem's agent starts or connects to these on its next message. A header value or an OAuth client secret stays on the host and never shows again. A server keyed with an OAuth client reaches the golem only once signed in; register its client with the redirect URI"
+          'The agent starts or connects to these on its next message. A header value or an OAuth client secret stays on the host and never shows again. A server keyed with an OAuth client reaches the agent only once signed in; register its client with the redirect URI'
         )
       }}
       <code>/v1/oauth/callback</code>
       {{
         tr(
-          "on this gateway's address. Each tool still asks before it runs. Only golems with an agent picked use them."
+          "on this gateway's address. Each tool still asks before it runs. Only agents with a selected provider use them."
         )
       }}
     </p>
     <p class="quiet" data-secret-hint>
       {{
         tr(
-          'A header value can name a secret from Settings › Secrets, as in {0}; the golem never sees it.',
+          'A header value can name a secret from Settings › Secrets, as in {0}; the agent never sees it.',
           secretExample
         )
       }}
@@ -573,7 +573,7 @@
                       <strong>{{ tr('Copy this signing secret now.') }}</strong>
                       {{
                         tr(
-                          "It is shown this once and kept only in the golem's vault; renew it to get a new one."
+                          "It is shown this once and kept only in the agent's vault; renew it to get a new one."
                         )
                       }}
                     </p>
@@ -777,7 +777,7 @@
     <p class="quiet">
       {{
         tr(
-          "Take over to use the golem's browser yourself; the golem cannot drive it until you release it."
+          "Take over to use the agent's browser yourself; the agent cannot drive it until you release it."
         )
       }}
     </p>
@@ -789,7 +789,7 @@
         <p>
           {{
             tr(
-              "The golem's own Chrome is open on the gateway host's screen, with nothing driving it, so sites like Google treat it as an ordinary Chrome. Sign in there, at the host, from Settings › Computers on this app, or through Screen Sharing, then come back here."
+              "The agent's own Chrome is open on the gateway host's screen, with nothing driving it, so sites like Google treat it as an ordinary Chrome. Sign in there, at the host, from Settings › Computers on this app, or through Screen Sharing, then come back here."
             )
           }}
         </p>
@@ -803,7 +803,7 @@
       <p class="quiet">
         {{
           tr(
-            "A site that refuses the golem's browser, like Google: sign in once from a plain Chrome on the host, and the golem keeps the session."
+            "A site that refuses the agent's browser, like Google: sign in once from a plain Chrome on the host, and the agent keeps the session."
           )
         }}
       </p>

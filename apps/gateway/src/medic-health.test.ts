@@ -88,7 +88,7 @@ it('reminds the owner in Medic once a week, respects the scheduler and answers /
   cleanups.unshift(() => new Promise<void>((resolve) => server.close(() => resolve())));
   const address = server.address();
   if (!address || typeof address === 'string') throw Error('Missing port');
-  vi.spyOn(store.autonomy, 'budgetError').mockReturnValue('Golem daily token limit reached.');
+  vi.spyOn(store.autonomy, 'budgetError').mockReturnValue('Agent daily token limit reached.');
   const response = await fetch(
     `http://127.0.0.1:${address.port}/v1/bots/${doctorGolemId}/messages`,
     {

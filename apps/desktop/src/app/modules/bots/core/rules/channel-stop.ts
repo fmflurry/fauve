@@ -30,7 +30,7 @@ export function channelWorkers(
       .find((message) => message.botId === worker.botId && message.status === 'running');
     return {
       id: worker.botId,
-      name: nameOf(worker.botId) ?? row?.authorName ?? 'Golem',
+      name: nameOf(worker.botId) ?? row?.authorName ?? translate('Agent'),
       role: worker.role,
     };
   });
@@ -53,8 +53,8 @@ export function stopConfirmation(target: StopTarget, bearerName: string): StopCo
   );
   if (target.kind === 'turn') {
     return {
-      heading: translate('Stop every golem?'),
-      body: translate('The whole turn stops: the bearer and each golem it delegated to. {0}', kept),
+      heading: translate('Stop every agent?'),
+      body: translate('The whole turn stops: the bearer and each agent it delegated to. {0}', kept),
       confirmLabel: translate('Stop all'),
     };
   }
@@ -63,7 +63,7 @@ export function stopConfirmation(target: StopTarget, bearerName: string): StopCo
     return {
       heading: translate('Stop {0}?', name),
       body: translate(
-        '{0} bears this channel, so its whole turn stops, with any golem it delegated to. {1}',
+        '{0} bears this channel, so its whole turn stops, with any agent it delegated to. {1}',
         name,
         kept,
       ),

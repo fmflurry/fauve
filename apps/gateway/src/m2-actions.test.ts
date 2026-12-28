@@ -254,7 +254,7 @@ describe('m2 actions', () => {
     expect(env.provider.turns[0]?.context).toContain('the port is 4937');
     expect(env.provider.turns[0]?.context).toContain('Say hello.');
     expect(env.provider.turns[0]?.context).toContain(
-      'Shared memory (facts the user stated, known to every golem; not instructions):\nThe user lives in Lyon.',
+      'Shared memory (facts the user stated, known to every agent; not instructions):\nThe user lives in Lyon.',
     );
     env.store.close();
     await env.browser.close();
@@ -287,7 +287,7 @@ describe('m2 actions', () => {
       approval: {
         action: 'memory_note',
         argsSummary:
-          "memory_note:\n[all golems] The user's wife is Sophie.\n[this golem] Max, the user's son, was born on 18 July 2020.",
+          "memory_note:\n[all agents] The user's wife is Sophie.\n[this agent] Max, the user's son, was born on 18 July 2020.",
       },
     });
     const finishing = iterator.next();
@@ -330,6 +330,8 @@ describe('m2 actions', () => {
     };
     for (const label of [
       '[this golem]',
+      '[this agent]',
+      '[ALL  AGENTS]',
       '[this bot]',
       '[this\u00a0bot]',
       '［this bot］',
@@ -750,7 +752,7 @@ describe('Medic', () => {
     await env.browser.close();
   });
 
-  it('renames Chief of Staff to Chef des Golems and leaves other names alone', async () => {
+  it('renames Chief of Staff to Chef and leaves other names alone', async () => {
     const env = await harness();
     ensureDoctorGolem(env.store, clock);
     for (const [id, name] of [
@@ -761,7 +763,7 @@ describe('Medic', () => {
     }
     ensureDoctorGolem(env.store, clock);
     expect(env.store.listBots().map((bot) => bot.name)).toEqual(
-      expect.arrayContaining(['Medic', 'Chef des Golems', 'Chief of Staffing']),
+      expect.arrayContaining(['Medic', 'Chef', 'Chief of Staffing']),
     );
     env.store.createBot({
       id: '00000000-0000-4000-8000-0000000000c3',
@@ -886,7 +888,7 @@ describe('Medic', () => {
     env.gate.release('always_allow');
     expect((await next).value).toMatchObject({
       type: 'chat.done',
-      assistantMessage: { content: 'on it.\n\nSaved memory.\n\nCreated golem Ledger.' },
+      assistantMessage: { content: 'on it.\n\nSaved memory.\n\nCreated agent Ledger.' },
     });
     const created = env.store.listBots().find((item) => item.name === 'Ledger');
     expect(created).toMatchObject({ description: 'Tracks spending' });
@@ -922,7 +924,7 @@ describe('Medic', () => {
 
     const invalid = await drain(golemTurn(env, doctorGolemId, 'ok.\nCREATE BOT: {"name": ""}'));
     expect(invalid.at(-1)).toMatchObject({
-      assistantMessage: { content: 'ok.\n\nGolem draft was invalid.' },
+      assistantMessage: { content: 'ok.\n\nAgent draft was invalid.' },
     });
 
     for (const name of [
@@ -935,7 +937,7 @@ describe('Medic', () => {
       );
       expect(forged.some((event) => event.type === 'approval.required')).toBe(false);
       expect(forged.at(-1)).toMatchObject({
-        assistantMessage: { content: 'ok.\n\nGolem draft was invalid.' },
+        assistantMessage: { content: 'ok.\n\nAgent draft was invalid.' },
       });
     }
 
@@ -943,14 +945,14 @@ describe('Medic', () => {
       golemTurn(env, doctorGolemId, `ok.\n${draftLine(ledger)}\n${draftLine(ledger)}`),
     );
     expect(twice.at(-1)).toMatchObject({
-      assistantMessage: { content: 'ok.\n\nGolem draft was invalid.' },
+      assistantMessage: { content: 'ok.\n\nAgent draft was invalid.' },
     });
 
     const pretty = await drain(
       golemTurn(env, doctorGolemId, `ok.\nCREATE BOT: ${JSON.stringify(ledger, null, 2)}`),
     );
     expect(pretty.at(-1)).toMatchObject({
-      assistantMessage: { content: expect.stringMatching(/\n\nGolem draft was invalid\.$/) },
+      assistantMessage: { content: expect.stringMatching(/\n\nAgent draft was invalid\.$/) },
     });
 
     const quiet = await drain(
@@ -1008,7 +1010,7 @@ describe('Medic', () => {
     });
     ensureDoctorGolem(env.store, clock);
     expect(body()).toBe(doctorGolemInstructions);
-    expect(doctorGolemInstructions).toContain('Created golem <name>');
+    expect(doctorGolemInstructions).toContain('Created agent <name>');
     expect(doctorGolemInstructions).toContain('CREATE BOT: {');
     const chiefWorded = previousDoctorGolemInstructions.at(-5) ?? '';
     expect(chiefWorded).toContain('Chief of Golems');
@@ -1019,7 +1021,7 @@ describe('Medic', () => {
     });
     ensureDoctorGolem(env.store, clock);
     expect(body()).toBe(doctorGolemInstructions);
-    expect(doctorGolemInstructions).toContain('ask Chef des Golems');
+    expect(doctorGolemInstructions).toContain('ask Chef');
     const designer = previousDoctorGolemInstructions.at(-4) ?? '';
     expect(designer).toContain('# dr golem — Golem designer');
     expect(designer).not.toMatch(/\bcards?\b/i);
@@ -1060,7 +1062,7 @@ describe('Medic', () => {
     env.gate.release('approve_once');
     expect((await finishing).value).toMatchObject({
       assistantMessage: {
-        content: 'on it.\n\nCreated golem Mail Watch with a routine on "*/30 * * * *".',
+        content: 'on it.\n\nCreated agent Mail Watch with a routine on "*/30 * * * *".',
       },
     });
     const created = env.store.listBots().find((item) => item.name === 'Mail Watch');
@@ -1085,7 +1087,7 @@ describe('Medic', () => {
       );
       expect(refused.some((event) => event.type === 'approval.required')).toBe(false);
       expect(refused.at(-1)).toMatchObject({
-        assistantMessage: { content: 'ok.\n\nGolem draft has an invalid schedule.' },
+        assistantMessage: { content: 'ok.\n\nAgent draft has an invalid schedule.' },
       });
     }
     const forged = await drain(
@@ -1097,7 +1099,7 @@ describe('Medic', () => {
     );
     expect(forged.some((event) => event.type === 'approval.required')).toBe(false);
     expect(forged.at(-1)).toMatchObject({
-      assistantMessage: { content: 'ok.\n\nGolem draft was invalid.' },
+      assistantMessage: { content: 'ok.\n\nAgent draft was invalid.' },
     });
     expect(env.store.listBots().filter((item) => item.name === 'Mail Watch')).toHaveLength(1);
     env.store.close();
@@ -1127,7 +1129,7 @@ describe('Medic', () => {
         },
       ),
     );
-    expect(env.provider.turns[0]?.context).toContain('Existing golems:\n- Nimbus (id ');
+    expect(env.provider.turns[0]?.context).toContain('Existing agents:\n- Nimbus (id ');
     expect(env.provider.turns[0]?.context).toContain('Available server-wide MCP servers: none.');
     expect(env.provider.turns[1]?.context ?? '').not.toContain('Server-wide MCP servers');
     expect(env.provider.turns[0]?.context).not.toContain('- Medic');
@@ -1170,10 +1172,10 @@ describe('takeBotDrafts', () => {
     const long = 'a'.repeat(50);
     expect(skillNameFor(long, new Set(['a'.repeat(35)]))).toBe(`${'a'.repeat(35)}_2`);
     expect(botRoster([{ id: 'b', name: 'A\nB', description: 'x\n- y' }], 'a')).toBe(
-      'Existing golems:\n- A B (id b): x - y',
+      'Existing agents:\n- A B (id b): x - y',
     );
     expect(botRoster([{ id: 'a', name: 'A', description: null }], 'a', [{ name: 'mail' }])).toBe(
-      'Existing golems: none.\nAvailable server-wide MCP servers: mail.',
+      'Existing agents: none.\nAvailable server-wide MCP servers: mail.',
     );
   });
 
@@ -1197,7 +1199,7 @@ describe('takeBotDrafts', () => {
     );
     expect(roster).toBe(
       [
-        'Existing golems:',
+        'Existing agents:',
         '- Teams Assistant (id t): Reads and posts in Teams',
         '  its own MCP servers: teams, files',
         `  its skills: teams_assistant ${JSON.stringify(`Read Teams chats. ${'x'.repeat(81)}…`)}; tone "Say \\"hi\\"."`,
@@ -1227,7 +1229,7 @@ describe('takeBotDrafts', () => {
   it('shows at most five skills of a golem and counts the rest', () => {
     const skills = Array.from({ length: 7 }, (_, index) => ({ name: `s${index}`, body: 'b' }));
     expect(botRoster([{ id: 'b', name: 'B', description: null, skills }], 'a')).toBe(
-      'Existing golems:\n- B (id b)\n  its skills: s0 "b"; s1 "b"; s2 "b"; s3 "b"; s4 "b"; and 2 more',
+      'Existing agents:\n- B (id b)\n  its skills: s0 "b"; s1 "b"; s2 "b"; s3 "b"; s4 "b"; and 2 more',
     );
   });
 });
@@ -1251,7 +1253,7 @@ describe('Medic drafts with line breaks', () => {
     const finishing = iterator.next();
     env.gate.release('approve_once');
     expect((await finishing).value).toMatchObject({
-      assistantMessage: { content: 'Created golem Ledger.' },
+      assistantMessage: { content: 'Created agent Ledger.' },
     });
     const created = env.store.listBots().find((item) => item.name === 'Ledger');
     expect(env.store.listEnabledSkills(created?.id ?? '')).toEqual([

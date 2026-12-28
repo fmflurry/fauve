@@ -10,7 +10,7 @@ import { BotAvatar } from '@/modules/bots/presentation/bot-avatar/bot-avatar.com
   imports: [BotAvatar],
   template: `
     <div class="head">
-      <h3 class="group" id="usage-golems-title">{{ tr('By golem') }}</h3>
+      <h3 class="group" id="usage-golems-title">{{ tr('By agent') }}</h3>
       <button
         type="button"
         class="all"
@@ -19,14 +19,14 @@ import { BotAvatar } from '@/modules/bots/presentation/bot-avatar/bot-avatar.com
         [attr.aria-pressed]="!filtered()"
         (click)="all.emit()"
       >
-        {{ tr('All golems') }}
+        {{ tr('All agents') }}
       </button>
     </div>
     <p class="hint">
       {{
         filtered()
-          ? tr('{0} of {1} selected · Totals include all golems', picked(), choices().length)
-          : tr('Click a golem to filter the dashboard')
+          ? tr('{0} of {1} selected · Totals include all agents', picked(), choices().length)
+          : tr('Click an agent to filter the dashboard')
       }}
     </p>
     <ul class="rows" aria-labelledby="usage-golems-title">
@@ -57,7 +57,7 @@ import { BotAvatar } from '@/modules/bots/presentation/bot-avatar/bot-avatar.com
           </button>
         </li>
       } @empty {
-        <li class="quiet">{{ tr('No golem worked in this period.') }}</li>
+        <li class="quiet">{{ tr('No agent worked in this period.') }}</li>
       }
     </ul>
   `,

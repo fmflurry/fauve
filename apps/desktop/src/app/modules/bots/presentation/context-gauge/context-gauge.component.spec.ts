@@ -113,7 +113,7 @@ describe('ContextGauge', () => {
     ring(root)?.click();
     TestBed.tick();
     expect(root.querySelector<HTMLButtonElement>('button.compact')?.disabled).toBe(true);
-    expect(root.querySelector('.hint')?.textContent).toContain('Wait until the golem is idle');
+    expect(root.querySelector('.hint')?.textContent).toContain('Wait until the agent is idle');
     working.set(false);
     gauges.context.set({ ...chef, canCompact: false });
     TestBed.tick();

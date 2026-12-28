@@ -123,7 +123,7 @@ class FakePort extends SketchesPort {
   }
   send(id: string, request: SendSketchRequest): Observable<void> {
     this.calls.push(['send', id, request]);
-    return this.sendFails ? throwError(() => new Error('The golem is working')) : of(undefined);
+    return this.sendFails ? throwError(() => new Error('The agent is working')) : of(undefined);
   }
   picture(screenshotId: string): Observable<string | null> {
     this.calls.push(['picture', screenshotId]);
@@ -251,7 +251,7 @@ describe('SketchEditor', () => {
   it('saves the page, then sends it to the golem, and says where the answer lands', () => {
     const port = new FakePort();
     const { fixture, host, done } = render(port, { sketchId: 's1' });
-    button(host, 'Send to a golem').click();
+    button(host, 'Send to an agent').click();
     fixture.detectChanges();
 
     button(host, 'Save and draw it cleanly').click();
@@ -268,14 +268,14 @@ describe('SketchEditor', () => {
     const port = new FakePort();
     port.sendFails = true;
     const { fixture, host, done } = render(port, { sketchId: 's1' });
-    button(host, 'Send to a golem').click();
+    button(host, 'Send to an agent').click();
     fixture.detectChanges();
 
     button(host, 'Save and draw it cleanly').click();
     fixture.detectChanges();
 
     expect(done).toEqual([]);
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain('The golem is working');
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('The agent is working');
     expect(button(host, 'Save').disabled).toBe(false);
   });
 

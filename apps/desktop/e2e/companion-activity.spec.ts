@@ -58,7 +58,7 @@ test('a handoff shows the recipient in the companion chat and opens on demand', 
   await page.getByLabel('Gateway URL').fill(gatewayUrl);
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   const name = 'Forwarded to Inbox Watch';
-  const home = page.getByRole('region', { name: 'What your golem says' });
+  const home = page.getByRole('region', { name: 'What your agent says' });
   await home.getByRole('button', { name }).click();
   const chat = page.locator('fauve-chat-page .transcript');
   const button = chat.getByRole('button', { name });

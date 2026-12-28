@@ -939,7 +939,7 @@ describe('ChatComposer', () => {
         'Board: Blog',
       ]);
       expect(host.querySelector('[role="listbox"]')?.getAttribute('aria-label')).toBe(
-        'Golems and boards to tag',
+        'Agents and boards to tag',
       );
       typeAt(field, 'review @bo');
       fixture.detectChanges();
