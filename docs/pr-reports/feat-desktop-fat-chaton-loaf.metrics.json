@@ -1,0 +1,113 @@
+{
+  "feature": {
+    "repo": "fmflurry/fauve",
+    "branch": "feat/desktop-fat-chaton-loaf",
+    "pr": null
+  },
+  "prs": [],
+  "wall_ms": 2559000,
+  "active_ms": 2559000,
+  "idle_gap_min": 5,
+  "sessions": {
+    "cursor": 0,
+    "claude": 1,
+    "opencode": 0,
+    "agy": 0,
+    "codex": 0
+  },
+  "tools": [
+    {
+      "name": "Bash",
+      "count": 156
+    },
+    {
+      "name": "Read",
+      "count": 57
+    },
+    {
+      "name": "mcp__ccd_turn__update_plan",
+      "count": 16
+    },
+    {
+      "name": "Write",
+      "count": 13
+    },
+    {
+      "name": "Skill",
+      "count": 5
+    },
+    {
+      "name": "mcp__ccd_turn__wrap_up",
+      "count": 4
+    },
+    {
+      "name": "SubagentHandback",
+      "count": 4
+    },
+    {
+      "name": "Agent",
+      "count": 2
+    }
+  ],
+  "skills": [
+    {
+      "name": "comment-judge",
+      "count": 1
+    },
+    {
+      "name": "git-workflow",
+      "count": 1
+    },
+    {
+      "name": "pr-visual-report",
+      "count": 1
+    },
+    {
+      "name": "test-behavior-not-implementation",
+      "count": 1
+    },
+    {
+      "name": "verify",
+      "count": 1
+    }
+  ],
+  "agents": [
+    {
+      "name": "main",
+      "calls": 0
+    },
+    {
+      "name": "code-reviewer",
+      "calls": 268
+    },
+    {
+      "name": "security-reviewer",
+      "calls": 1
+    }
+  ],
+  "tool_failures": 0,
+  "failure_tools": [],
+  "duration_ms": {
+    "n": 248,
+    "sum": 687446,
+    "mean": 2772,
+    "max": 146281
+  },
+  "guard_blocks": 2,
+  "guards": {
+    "git": 2
+  },
+  "review_rounds": 0,
+  "fix_rounds": 1,
+  "tokens": null,
+  "tokens_known": 0,
+  "events": 539,
+  "first_ts": "2026-12-28T15:00:07Z",
+  "last_ts": "2026-12-28T15:42:46Z",
+  "partial": false,
+  "coverage": {
+    "collected": true,
+    "reason": null,
+    "warnings": []
+  }
+}
