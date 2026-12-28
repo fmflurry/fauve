@@ -29,8 +29,9 @@ export default defineConfig({
     },
     {
       name: 'webkit-phone',
-      // On hosted Linux runners the phone viewport renders the 3D stage in software.
-      timeout: process.env['CI'] ? 90_000 : 30_000,
+      // On hosted Linux the phone renders in software. Allow multi-screen journeys
+      // to finish without extending the deadline for each individual assertion.
+      timeout: process.env['CI'] ? 240_000 : 30_000,
       expect: { timeout: process.env['CI'] ? 12_000 : 5_000 },
       use: {
         ...devices['iPhone 13'],
