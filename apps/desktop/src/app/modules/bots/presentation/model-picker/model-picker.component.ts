@@ -38,6 +38,7 @@ export class ModelPicker {
 
   readonly label = input.required<string>();
   readonly loading = input(false);
+  readonly loadingEfforts = input(false);
   readonly agents = input<readonly AgentSummary[]>([]);
   readonly agentsFailed = input(false);
   readonly agent = input<string | null>(null);
@@ -132,7 +133,8 @@ export class ModelPicker {
     const saving = this.saving();
     return this.browseAgent() !== null
       ? this.browseLoading()
-      : saving !== null && (saving.agent !== undefined || saving.model !== undefined);
+      : this.loadingEfforts() ||
+          (saving !== null && (saving.agent !== undefined || saving.model !== undefined));
   });
   readonly shownEffort = computed(() => {
     if (this.browseAgent() !== null) return this.browseEffort();
@@ -147,8 +149,31 @@ export class ModelPicker {
       (this.browseList()?.models.length ?? 0) === 0,
   );
 
+  // An effort refresh returns a fresh copy of the whole catalog. Keep the
+  // combobox's search index if the visible models and their order didn't change.
+  private readonly catalog = computed(
+    () => {
+      const list = this.shownList();
+      if (!list) return null;
+      const { provider, defaultId, models } = list;
+      return { provider, defaultId, models };
+    },
+    {
+      equal: (a, b) =>
+        a === b ||
+        (a !== null &&
+          b !== null &&
+          a.provider === b.provider &&
+          a.defaultId === b.defaultId &&
+          a.models.length === b.models.length &&
+          a.models.every(
+            ({ id, label }, i) => id === b.models[i]?.id && label === b.models[i]?.label,
+          )),
+    },
+  );
+
   readonly modelOptions = computed((): ComboOption[] => {
-    const list = this.shownList();
+    const list = this.catalog();
     if (list === null) {
       return [];
     }
@@ -195,6 +220,7 @@ export class ModelPicker {
   readonly modelLabel = computed(() => runningModelLabel(this.list(), this.value(), this.label()));
 
   readonly effortLabel = computed(() => {
+    if (this.loadingEfforts()) return null;
     const list = this.list();
     const id = this.effort() ?? list?.defaultEffort ?? null;
     return id === null ? null : (list?.efforts.find((entry) => entry.id === id)?.label ?? id);

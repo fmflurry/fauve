@@ -148,6 +148,17 @@ for await (const line of createInterface({ input: process.stdin })) {
     sessionSeq += 1;
     sessionId = `sess-${process.pid}-${Date.now()}-${sessionSeq}`;
     remember(sessionId, { role: 'created', text: '' });
+    if (process.env.FAKE_ACP_SET_MODEL === '1') {
+      const models = {
+        currentModelId: 'opus',
+        availableModels: [
+          { modelId: 'opus', name: 'Opus' },
+          { modelId: 'haiku', name: 'Haiku' },
+        ],
+      };
+      send({ id: message.id, result: { sessionId, models, configOptions: [effortOption()] } });
+      continue;
+    }
     const configOptions = process.env.FAKE_ACP_NO_MODELS === '1' ? [] : options();
     const pad =
       process.env.FAKE_ACP_PAD_NEW === undefined

@@ -10,8 +10,9 @@ import {
   signal,
   untracked,
   viewChild,
+  viewChildren,
 } from '@angular/core';
-import { rankedByName } from '@/modules/bots/core/rules/name-search';
+import { foldedNameMatch, foldText, searchWords } from '@/modules/bots/core/rules/name-search';
 import { inputValue } from '@/modules/bots/presentation/input-value';
 
 export type ComboOption = {
@@ -48,12 +49,38 @@ export class Combobox {
   readonly query = signal('');
   readonly active = signal(0);
   private readonly field = viewChild<ElementRef<HTMLInputElement | HTMLButtonElement>>('field');
+  private readonly rows = viewChildren<ElementRef<HTMLLIElement>>('row');
 
   constructor() {
     effect(() => {
       if (this.disabled()) {
         untracked(() => this.close());
       }
+    });
+    // Keep typing and pointer movement local so they don't recheck a long chat.
+    effect((cleanup) => {
+      const field: HTMLElement | undefined = this.field()?.nativeElement;
+      if (!field) return;
+      const listeners = new AbortController();
+      const options = { signal: listeners.signal };
+      field.addEventListener('keydown', (event) => this.onKeydown(event), options);
+      if (field instanceof HTMLInputElement) {
+        field.addEventListener('focus', () => this.show(), options);
+        field.addEventListener('click', () => this.show(), options);
+        field.addEventListener('input', (event) => this.onInput(event), options);
+      }
+      cleanup(() => listeners.abort());
+    });
+    effect((cleanup) => {
+      const rows = this.rows();
+      if (!rows.length) return;
+      const listeners = new AbortController();
+      const options = { signal: listeners.signal };
+      rows.forEach(({ nativeElement }, index) => {
+        nativeElement.addEventListener('mousemove', () => this.active.set(index), options);
+        nativeElement.addEventListener('mousedown', (event) => event.preventDefault(), options);
+      });
+      cleanup(() => listeners.abort());
     });
   }
 
@@ -63,17 +90,58 @@ export class Combobox {
 
   readonly shownLabel = computed(() => this.selected()?.label ?? this.value() ?? '');
 
+  private readonly sections = computed(() => {
+    const groups = new Map<string, ComboOption[]>();
+    for (const option of this.options()) {
+      const key = option.section ?? '';
+      const group = groups.get(key);
+      if (group) group.push(option);
+      else groups.set(key, [option]);
+    }
+    return [...groups.values()];
+  });
+
+  // Only fold the catalog once, and only if the user actually searches.
+  private readonly index = computed(() =>
+    this.sections().map((group) =>
+      group.map((option) => ({
+        option,
+        name: foldText(`${option.label} ${option.keywords ?? ''} ${option.section ?? ''}`),
+      })),
+    ),
+  );
+
   readonly matches = computed(() => {
-    const options = this.options();
-    const sections = [...new Set(options.map((option) => option.section ?? ''))];
-    const all = rankedByName(
-      options,
-      this.query(),
-      (option) => `${option.label} ${option.keywords ?? ''} ${option.section ?? ''}`,
-    ).sort(
-      (left, right) => sections.indexOf(left.section ?? '') - sections.indexOf(right.section ?? ''),
-    );
-    return { shown: all.slice(0, maxShown), more: Math.max(0, all.length - maxShown) };
+    const words = searchWords(this.query());
+    const shown: ComboOption[] = [];
+    if (words.length === 0) {
+      for (const group of this.sections()) {
+        shown.push(...group.slice(0, maxShown - shown.length));
+        if (shown.length === maxShown) break;
+      }
+      return { shown, more: this.options().length - shown.length };
+    }
+
+    let total = 0;
+    for (const group of this.index()) {
+      // Scores range from zero to twice the number of words. Keep ties in
+      // catalog order and count matches even after the visible slots fill.
+      const slots = maxShown - shown.length;
+      const byRank: ComboOption[][] = [];
+      for (const { option, name } of group) {
+        const rank = foldedNameMatch(name, words);
+        if (rank === null) continue;
+        total++;
+        if (!slots) continue;
+        const bucket = (byRank[rank] ??= []);
+        if (bucket.length < slots) bucket.push(option);
+      }
+      for (const bucket of byRank) {
+        if (bucket) shown.push(...bucket.slice(0, maxShown - shown.length));
+        if (shown.length === maxShown) break;
+      }
+    }
+    return { shown, more: total - shown.length };
   });
 
   optionId(index: number): string {
@@ -88,6 +156,10 @@ export class Combobox {
 
   show(): void {
     if (!this.open() && !this.disabled()) {
+      // Input can arrive before Angular's next frame, especially when pasting.
+      // Clear the displayed selection before the browser inserts the query.
+      const field = this.field()?.nativeElement;
+      if (field instanceof HTMLInputElement) field.value = '';
       const at = this.matches().shown.findIndex((option) => option.id === this.value());
       this.active.set(Math.max(0, at));
       this.opened.set(true);
@@ -95,6 +167,9 @@ export class Combobox {
   }
 
   close(): void {
+    // Opening and closing in the same frame leaves the value binding unchanged.
+    const field = this.field()?.nativeElement;
+    if (this.opened() && field instanceof HTMLInputElement) field.value = this.shownLabel();
     this.opened.set(false);
     this.query.set('');
   }
@@ -108,27 +183,28 @@ export class Combobox {
     }
   }
 
-  onInput(event: Event): void {
+  private onInput(event: Event): void {
     this.query.set(inputValue(event));
     this.active.set(0);
     this.opened.set(true);
   }
 
-  onKeydown(event: KeyboardEvent): void {
-    const count = this.matches().shown.length;
-    this.active.set(Math.min(this.active(), Math.max(0, count - 1)));
+  private onKeydown(event: KeyboardEvent): void {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       if (!this.open()) {
         this.show();
         return;
       }
+      const count = this.matches().shown.length;
+      const current = Math.min(this.active(), count - 1);
       const step = event.key === 'ArrowDown' ? 1 : -1;
-      this.active.set(count === 0 ? 0 : (this.active() + step + count) % count);
+      this.active.set(count === 0 ? 0 : (current + step + count) % count);
     } else if (event.key === 'Enter') {
       if (this.open()) {
         event.preventDefault();
-        const option = this.matches().shown[this.active()];
+        const shown = this.matches().shown;
+        const option = shown[Math.min(this.active(), shown.length - 1)];
         if (option !== undefined) {
           this.choose(option);
         }

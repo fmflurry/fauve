@@ -1520,6 +1520,47 @@ describe('BotsFacade', () => {
       expect(facade.browsing()?.effort).toBeUndefined();
     });
 
+    it('enables a second choice after the write and uses only its efforts', () => {
+      const first = new Subject<ModelList>();
+      const second = new Subject<ModelList>();
+      const reads = [of(own), first, second];
+      const facade = open({ models: () => reads.shift()! });
+      const listCalls = lists.calls;
+      const write = new Subject<Bot>();
+      updates.reply = write;
+      facade.setModel('opus');
+      expect(facade.saving()).toEqual({ model: 'opus' });
+      write.next({ ...nimbus, agent: 'claude', model: 'opus' });
+      expect(facade.saving()).toBeNull();
+      expect(facade.loadingEfforts()).toBe(true);
+      expect(facade.models()).toEqual(own);
+      expect(facade.bots()[0].model).toBe('opus');
+      updates.reply = of({ ...nimbus, agent: 'claude', model: 'sonnet' });
+      facade.setModel('sonnet');
+      expect(lists.calls).toBe(listCalls);
+      expect(facade.bots()[0].model).toBe('sonnet');
+      first.next({ ...own, defaultEffort: 'high' });
+      expect(facade.loadingEfforts()).toBe(true);
+      second.next({ ...own, defaultEffort: 'low' });
+      expect(facade.loadingEfforts()).toBe(false);
+      expect(facade.models()?.defaultEffort).toBe('low');
+    });
+
+    it('supersedes a pending bot list that predates a model change', () => {
+      const facade = open({});
+      lists.hold = true;
+      TestBed.inject(BotsStore).invalidateCacheFor('BOTS');
+      facade.loadBots();
+      const bot = { ...nimbus, agent: 'claude', model: 'opus' };
+      updates.reply = of(bot);
+      facade.setModel('opus');
+      lists.pending[0].next([nimbus]);
+      expect(facade.bots()[0].model).toBe('opus');
+      expect(lists.pending).toHaveLength(2);
+      lists.pending[1].next([bot]);
+      expect(facade.bots()[0].model).toBe('opus');
+    });
+
     it('settles the model save on a newer list refresh and ignores the stale response', () => {
       const reads = [new Subject<ModelList>(), new Subject<ModelList>()];
       let index = 0;

@@ -28,6 +28,8 @@ export type CliModels = {
   readonly currentId: string | null;
   readonly efforts: readonly EffortSummary[];
   readonly currentEffort: string | null;
+  /** The adapter reports efforts only at session creation, independent of the requested model. */
+  readonly sharedEfforts?: true;
 };
 
 export type ModelCatalog = {
@@ -204,6 +206,7 @@ export function sessionModels(result: unknown): CliModels | Error {
     currentId:
       typeof current === 'string' && models.some((model) => model.id === current) ? current : null,
     ...sessionEfforts(result),
+    ...(usesSetModel(result) ? { sharedEfforts: true } : {}),
   };
 }
 
@@ -228,6 +231,14 @@ export function modelCatalog(options: ModelCatalogOptions): ModelCatalog {
   const ttlMs = options.ttlMs ?? 300_000;
   let generation = 0;
   const cached = new Map<string, { readonly at: number; readonly value: CliModels }>();
+  const cachedFor = (model: string | null) => {
+    const base = cached.get('');
+    if (model === null) return base;
+    if (base?.value.sharedEfforts && base.value.models.some((entry) => entry.id === model)) {
+      return base;
+    }
+    return cached.get(model);
+  };
   const inFlight = new Map<string, Promise<CliModels | null>>();
   let failure: string | null = null;
   let signedOut = false;
@@ -242,7 +253,7 @@ export function modelCatalog(options: ModelCatalogOptions): ModelCatalog {
     list(refresh = false, model = null) {
       const started = generation;
       const key = model ?? '';
-      const hit = cached.get(key);
+      const hit = cachedFor(model);
       if (!refresh && hit !== undefined && now() - hit.at < ttlMs) {
         return Promise.resolve(hit.value);
       }
@@ -290,7 +301,7 @@ export function modelCatalog(options: ModelCatalogOptions): ModelCatalog {
     failure: () => failure,
     signedOut: () => signedOut,
     knownEfforts(model) {
-      return cached.get(model ?? '')?.value.efforts.map((effort) => effort.id) ?? null;
+      return cachedFor(model)?.value.efforts.map((effort) => effort.id) ?? null;
     },
   };
 }
@@ -308,6 +319,9 @@ export async function effortsFor(
   if (!list.models.some((entry) => entry.id === model)) {
     return none;
   }
+  // readAcpModels stops at session/new for these adapters. A second process,
+  // even during an explicit refresh, would just return the same session options.
+  if (list.sharedEfforts) return list;
   return (await catalog.list(refresh, model)) ?? none;
 }
 

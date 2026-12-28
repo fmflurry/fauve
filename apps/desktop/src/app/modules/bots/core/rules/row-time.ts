@@ -1,4 +1,23 @@
+import { computed } from '@angular/core';
 import { locale } from '@/core/i18n';
+
+// Constructing a formatter for each visible message is expensive on every chat update.
+const formats = computed(() => {
+  const language = locale() === 'en' ? 'en-GB' : locale();
+  return {
+    time: new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit' }),
+    date: new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' }),
+  };
+});
+
+function sameDay(at: Date, now: Date): boolean {
+  return (
+    at.getFullYear() === now.getFullYear() &&
+    at.getMonth() === now.getMonth() &&
+    at.getDate() === now.getDate()
+  );
+}
+
 export function rowTime(iso: string | null, now: Date): string {
   if (iso === null) {
     return '';
@@ -7,16 +26,7 @@ export function rowTime(iso: string | null, now: Date): string {
   if (Number.isNaN(at.getTime())) {
     return '';
   }
-  if (at.toDateString() === now.toDateString()) {
-    return at.toLocaleTimeString(locale() === 'en' ? 'en-GB' : locale(), {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  }
-  return at.toLocaleDateString(locale() === 'en' ? 'en-GB' : locale(), {
-    day: 'numeric',
-    month: 'short',
-  });
+  return (sameDay(at, now) ? formats().time : formats().date).format(at);
 }
 
 export function messageTime(iso: string, now: Date): string {
@@ -24,9 +34,6 @@ export function messageTime(iso: string, now: Date): string {
   if (Number.isNaN(at.getTime())) {
     return '';
   }
-  const hour = at.toLocaleTimeString(locale() === 'en' ? 'en-GB' : locale(), {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-  return at.toDateString() === now.toDateString() ? hour : `${rowTime(iso, now)}, ${hour}`;
+  const hour = formats().time.format(at);
+  return sameDay(at, now) ? hour : `${formats().date.format(at)}, ${hour}`;
 }

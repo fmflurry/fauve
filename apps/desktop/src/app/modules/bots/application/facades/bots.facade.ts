@@ -239,6 +239,7 @@ export class BotsFacade {
   private readonly modelsState = signal<{
     readonly botId: string;
     readonly list: ModelList | null;
+    readonly loadingEfforts?: boolean;
     readonly error: string | null;
     readonly signedOut?: boolean;
   } | null>(null);
@@ -401,6 +402,9 @@ export class BotsFacade {
     return loaded !== null && loaded.botId === this.selected() && loaded.signedOut === true;
   });
   readonly modelsLoaded = computed(() => this.modelsState()?.botId === this.selected());
+  readonly loadingEfforts = computed(
+    () => this.modelsLoaded() && this.modelsState()?.loadingEfforts === true,
+  );
   readonly offline = this.offlineState.asReadonly();
   private sentDevice(): DeviceDescriptor | undefined {
     return this.deviceOrigin.get('DEVICE')().data ?? undefined;
@@ -823,7 +827,9 @@ export class BotsFacade {
     onFailed?: (message: string) => void,
     onSettled?: () => void,
   ): void {
-    const readOnly = patch.read !== undefined && Object.keys(patch).length === 1;
+    const keys = Object.keys(patch);
+    const readOnly = patch.read !== undefined && keys.length === 1;
+    const choiceOnly = keys.every((key) => key === 'agent' || key === 'model' || key === 'effort');
     const connection = this.connection.activeId();
     const url = this.connection.current();
     const revision = Symbol();
@@ -842,10 +848,9 @@ export class BotsFacade {
       .subscribe({
         next: (saved) => {
           if (
-            readOnly &&
-            (this.latestReadUpdates.get(botId) !== revision ||
-              connection !== this.connection.activeId() ||
-              url !== this.connection.current())
+            (readOnly && this.latestReadUpdates.get(botId) !== revision) ||
+            ((readOnly || choiceOnly) &&
+              (connection !== this.connection.activeId() || url !== this.connection.current()))
           ) {
             onSettled?.();
             return;
@@ -868,19 +873,29 @@ export class BotsFacade {
             this.readStateChanges.set(botId, ++this.readStateRevision);
             this.store.invalidateCacheFor('BOTS');
             this.scheduleListRefresh();
-          } else {
+          } else if (
+            !choiceOnly ||
+            !bots?.some((bot) => bot.id === saved.id) ||
+            !this.listSubscription?.closed ||
+            this.offlineState()
+          ) {
+            // A choice changes just the row returned by PATCH. Live sync will reconcile
+            // the list. Replace any older list request that could overwrite this row.
             this.store.invalidateCacheFor('BOTS');
             this.loadBots();
           }
-          if (
-            (patch.agent !== undefined || patch.model !== undefined) &&
-            botId === this.selected()
-          ) {
-            if (patch.agent !== undefined) {
-              this.modelsState.set(null);
-            }
+          if (patch.agent !== undefined && botId === this.selected()) {
+            this.modelsState.set(null);
             this.loadModels(botId, onSettled);
           } else {
+            if (patch.model !== undefined && botId === this.selected()) {
+              // The save is complete. Keep the catalog usable while the agent
+              // reports the new model's efforts, which can take several seconds.
+              this.modelsState.update((state) =>
+                state?.botId === botId ? { ...state, loadingEfforts: true } : state,
+              );
+              this.loadModels(botId);
+            }
             onSettled?.();
           }
         },
