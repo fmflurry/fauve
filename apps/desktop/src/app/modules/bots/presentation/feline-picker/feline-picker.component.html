@@ -1,0 +1,65 @@
+<div class="top">
+  <strong>{{ tr('Feline presets') }}</strong>
+  <button type="button" class="classic" [attr.aria-pressed]="!look().species" (click)="classic()">
+    {{ tr('Classic golem') }}
+  </button>
+</div>
+<div class="cats" role="group" [attr.aria-label]="tr('Feline presets')">
+  @for (cat of cats; track cat.id) {
+    <button
+      type="button"
+      [attr.aria-pressed]="look().species === cat.id"
+      (click)="select(cat.id)"
+      [title]="tr(cat.label)"
+    >
+      <img alt="" [src]="'fauves/' + cat.id + '.webp'" /><span>{{ tr(cat.label) }}</span>
+    </button>
+  }
+</div>
+@if (controls()) {
+  @if (look().species; as species) {
+    <div class="fields">
+      @for (field of options; track field.key) {
+        <label
+          >{{ tr(field.title) }}
+          <select
+            #choice
+            [attr.aria-label]="tr(field.title)"
+            (change)="edit(field.key, choice.value)"
+          >
+            @for (option of field.options; track option.id) {
+              <option [value]="option.id" [selected]="traits()[field.key] === option.id">
+                {{ tr(option.label) }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+    </div>
+    <div class="colors">
+      <label
+        >{{ tr('Fur')
+        }}<input type="color" #fur [value]="look().color" (change)="color('color', fur.value)"
+      /></label>
+      <label
+        >{{ tr('Paws')
+        }}<input
+          type="color"
+          #paws
+          [value]="traits().accent"
+          (change)="patch({ accent: paws.value })"
+      /></label>
+      <label
+        >{{ tr('Eyes')
+        }}<input type="color" #eyes [value]="look().eyes" (change)="color('eyes', eyes.value)"
+      /></label>
+      <label
+        >{{ tr('Moss')
+        }}<input type="color" #moss [value]="look().moss" (change)="color('moss', moss.value)"
+      /></label>
+    </div>
+    <button class="restore" type="button" (click)="select(species)">
+      {{ tr('Restore preset') }}
+    </button>
+  }
+}

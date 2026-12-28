@@ -25,7 +25,7 @@ describe('CompanionForge', () => {
     fixture.componentRef.setInput('look', firstLook());
     for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
     document.body.append(fixture.nativeElement as HTMLElement);
-    fixture.componentInstance.lookChange.subscribe((look) => {
+    fixture.componentInstance.look.subscribe((look) => {
       looks.push(look);
       fixture.componentRef.setInput('look', look);
     });
@@ -67,19 +67,59 @@ describe('CompanionForge', () => {
       'Lion',
       'Snow leopard',
       'Caracal',
+      'Le Fat Chaton',
       'Puma',
     ])
       press(cat);
-    expect(new Set(looks.map((item) => item.species)).size).toBe(8);
+    expect(new Set(looks.map((item) => item.species)).size).toBe(9);
     expect(looks.at(-1)).toMatchObject({ species: 'puma', eyes: '#bb97ff' });
     press('Peak');
+    expect(looks.at(-1)?.species).toBe('puma');
+    press('Classic golem');
     expect(looks.at(-1)?.species).toBeUndefined();
   });
 
+  it('mixes traits without losing the cat, and restores a fresh copy of the preset', () => {
+    raise();
+    press('Le Fat Chaton');
+    expect(host().querySelectorAll('.options svg.feline')).toHaveLength(6);
+    const original = looks.at(-1);
+    expect(original).toMatchObject({
+      species: 'fat-chaton',
+      shape: 'chunky',
+      sculpt: { sigil: 'heart' },
+    });
+    press('Tall');
+    for (const [label, value] of [
+      ['Ears', 'tufted'],
+      ['Tail', 'bob'],
+      ['Cheeks', 'mane'],
+      ['Coat pattern', 'spots'],
+    ]) {
+      const select = host().querySelector<HTMLSelectElement>('select[aria-label="' + label + '"]')!;
+      select.value = value!;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    }
+    const picker = host().querySelector<HTMLInputElement>('input[type=color]')!;
+    picker.value = '#7f34b2';
+    picker.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(looks.at(-1)).toMatchObject({
+      species: 'fat-chaton',
+      color: '#7f34b2',
+      shape: 'tall',
+      traits: { ears: 'tufted', tail: 'bob', ruff: 'mane', coat: 'spots' },
+    });
+    press('Restore preset');
+    expect(looks.at(-1)).toEqual(original);
+    press('Lynx');
+    expect(looks.at(-1)).toEqual(firstLook());
+  });
   it('changes one thing of the golem at a time', () => {
     raise();
     press('Peak');
-    expect(looks.at(-1)).toEqual({ ...firstLook(), species: undefined, shape: 'peak' });
+    expect(looks.at(-1)).toEqual({ ...firstLook(), shape: 'peak' });
     press('Stone');
     press('Obsidian');
     expect(looks.at(-1)?.sculpt?.stone).toBe('obsidian');

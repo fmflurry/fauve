@@ -34,6 +34,7 @@
 >
   @switch (tab()) {
     @case ('shape') {
+      <fauve-feline-picker [look]="draft()" (edited)="draft.update($event)" />
       <fieldset class="tiles">
         <legend class="visually-hidden">{{ tr('Shape') }}</legend>
         @for (tile of shapeTiles(); track tile.shape) {
@@ -42,27 +43,15 @@
               type="radio"
               name="shape"
               [value]="tile.shape"
-              [checked]="!draft().species && draft().shape === tile.shape"
-              (change)="set({ shape: tile.shape, species: undefined })"
+              [checked]="draft().shape === tile.shape"
+              (change)="set({ shape: tile.shape })"
             />
-            <fauve-bot-avatar [botId]="botId()" [appearance]="tile.look" />
-            <span>{{ tile.shape }}</span>
-          </label>
-        }
-      </fieldset>
-      <fieldset class="tiles cats">
-        <legend>{{ tr('Species') }}</legend>
-        @for (tile of speciesTiles(); track tile.id) {
-          <label class="tile" [title]="tile.label">
-            <input
-              type="radio"
-              name="shape"
-              [value]="tile.id"
-              [checked]="draft().species === tile.id"
-              (change)="set(tile.look)"
+            <fauve-bot-avatar
+              portraitMode="illustrated"
+              [botId]="botId()"
+              [appearance]="tile.look"
             />
-            <fauve-bot-avatar [botId]="botId()" [appearance]="tile.look" />
-            <span>{{ tile.label }}</span>
+            <span>{{ tr(shapeNames[tile.shape]) }}</span>
           </label>
         }
       </fieldset>
@@ -79,7 +68,11 @@
               [checked]="draft().sprout === tile.sprout"
               (change)="set({ sprout: tile.sprout })"
             />
-            <fauve-bot-avatar [botId]="botId()" [appearance]="tile.look" />
+            <fauve-bot-avatar
+              portraitMode="illustrated"
+              [botId]="botId()"
+              [appearance]="tile.look"
+            />
             <span>{{ tile.sprout }}</span>
           </label>
         }

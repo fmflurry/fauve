@@ -1,4 +1,15 @@
-@if (look().species; as cat) {
+@if (portrait(); as layers) {
+  <svg viewBox="0 0 64 64" aria-hidden="true" class="feline">
+    @for (part of layers; track $index) {
+      <path
+        [attr.d]="part.d"
+        [attr.transform]="part.transform || null"
+        [attr.opacity]="part.opacity"
+        [attr.fill]="part.fill"
+      />
+    }
+  </svg>
+} @else if (look().species; as cat) {
   <img [src]="'fauves/' + cat + '.webp'" alt="" />
 } @else {
   <svg viewBox="0 0 64 64" aria-hidden="true">

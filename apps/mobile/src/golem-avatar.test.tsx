@@ -1,22 +1,28 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { mascotAppearance, mascotBodies } from '@fauve/shared';
+import { felineAppearance, mascotAppearance, mascotBodies } from '@fauve/shared';
 import { GolemAvatar } from './golem-avatar';
 
 vi.mock('react-native', () => ({ Image: 'Image' }));
 
 it('uses the companion portrait on a phone', () => {
-  const appearance = {
-    shape: 'round',
-    color: '#ffffff',
-    moss: '#00ff00',
-    eyes: '#ff0000',
-    sprout: 'leaf',
-    species: 'lynx',
-  } as const;
+  const appearance = felineAppearance('fat-chaton');
   const [item] = flatten(GolemAvatar({ botId: 'cat', appearance }));
   expect(item?.type).toBe('Image');
   expect(item?.props.source).toBeTruthy();
+});
+
+it('draws the customized coat and paws on a phone', () => {
+  const appearance = {
+    ...felineAppearance('fat-chaton'),
+    color: '#aaccee',
+    traits: { accent: '#11bb33', ears: 'tufted' as const },
+  };
+  const layers = flatten(GolemAvatar({ botId: 'custom', appearance }));
+  expect(layers[0]?.props.testID).toBe('feline-custom');
+  expect(layers.map((layer) => layer.props.fill)).toEqual(
+    expect.arrayContaining(['#aaccee', '#11bb33']),
+  );
 });
 
 vi.mock('react-native-svg', () => ({

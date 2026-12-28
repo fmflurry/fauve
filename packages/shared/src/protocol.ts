@@ -17,6 +17,10 @@ import {
   botNameMaxLength,
   gazeKinds,
   felineKinds,
+  earKinds,
+  tailKinds,
+  coatKinds,
+  ruffKinds,
   mascotShapes,
   sigilKinds,
   sproutKinds,
@@ -115,6 +119,15 @@ const sculptSchema = z.object({
 
 const botAppearanceShape = {
   species: z.enum(felineKinds).optional(),
+  traits: z
+    .strictObject({
+      ears: z.enum(earKinds).optional(),
+      tail: z.enum(tailKinds).optional(),
+      coat: z.enum(coatKinds).optional(),
+      ruff: z.enum(ruffKinds).optional(),
+      accent: hexColorSchema.optional(),
+    })
+    .optional(),
   shape: z.enum(mascotShapes),
   color: hexColorSchema,
   moss: hexColorSchema,

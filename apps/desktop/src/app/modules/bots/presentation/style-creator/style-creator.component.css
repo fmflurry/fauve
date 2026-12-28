@@ -148,3 +148,14 @@ legend {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.panel {
+  min-height: 0;
+  max-height: 47svh;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 0.2rem;
+}
+fauve-feline-picker {
+  margin-bottom: 1rem;
+}

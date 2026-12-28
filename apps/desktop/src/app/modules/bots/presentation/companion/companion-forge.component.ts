@@ -1,3 +1,7 @@
+import {
+  FelinePicker,
+  shapeNames,
+} from '@/modules/bots/presentation/feline-picker/feline-picker.component';
 import { locale, translate } from '@/core/i18n';
 import {
   ChangeDetectionStrategy,
@@ -9,6 +13,7 @@ import {
   computed,
   inject,
   input,
+  model,
   output,
   signal,
   viewChild,
@@ -19,10 +24,6 @@ import {
   companionMannerMaxLength,
   companionManners,
   crewTemplates,
-  felineKinds,
-  felineAppearance,
-  felineLooks,
-  type FelineKind,
   gazeKinds,
   mascotAppearance,
   mascotBodies,
@@ -69,7 +70,7 @@ export type Forged = {
 /** The bench where the owner shapes their golem, beside the golem itself. */
 @Component({
   selector: 'fauve-companion-forge',
-  imports: [BotAvatar, CompanionTones, CompanionPresets],
+  imports: [FelinePicker, BotAvatar, CompanionTones, CompanionPresets],
   templateUrl: './companion-forge.component.html',
   styleUrls: [
     './companion-forge.component.css',
@@ -86,14 +87,14 @@ export type Forged = {
 export class CompanionForge implements OnInit {
   protected readonly tr = translate;
 
-  readonly look = input.required<BotAppearance>();
+  readonly look = model.required<BotAppearance>();
   /** The companion to change. Null makes one. */
   readonly golem = input<Bot | null>(null);
   readonly candidate = input<Bot | null>(null);
   readonly manner = input<string | null>(null);
   readonly busy = input(false);
   readonly error = input<string | null>(null);
-  readonly lookChange = output<BotAppearance>();
+
   readonly forged = output<Forged>();
   readonly closed = output<void>();
   /** The part of the golem the owner works on. */
@@ -125,25 +126,10 @@ export class CompanionForge implements OnInit {
   }));
   protected readonly unnamed = computed(() => this.profile().name === '');
 
-  protected readonly cats = felineKinds.map((id) => ({
-    id,
-    label: translate(felineLooks[id].name),
-  }));
-  protected readonly speciesLabel = computed(
-    () => this.cats.find((item) => item.id === this.look().species)?.label,
-  );
-  protected selectSpecies(species: FelineKind): void {
-    const current = this.look();
-    this.set({
-      ...felineAppearance(species, current.sculpt),
-      moss: current.moss,
-      sprout: current.sprout,
-    });
-  }
-
+  protected readonly shapeNames = shapeNames;
   protected readonly shapes = mascotShapes.map((id) => ({
     id,
-    label: title(id),
+    label: translate(shapeNames[id]),
     path: mascotBodies[id].path,
   }));
   protected readonly crowns = computed(() =>
@@ -209,7 +195,7 @@ export class CompanionForge implements OnInit {
   }
 
   protected set(change: Partial<BotAppearance>): void {
-    this.lookChange.emit({ ...this.look(), ...change });
+    this.look.set({ ...this.look(), ...change });
   }
 
   protected carve(change: Partial<Sculpt>): void {
@@ -219,11 +205,16 @@ export class CompanionForge implements OnInit {
   protected preview(profile: CompanionProfile): void {
     this.name.set(profile.name);
     this.words.set(profile.manner ?? '');
-    this.lookChange.emit(profile.appearance);
+    this.look.set(profile.appearance);
   }
 
   protected surprise(): void {
-    this.lookChange.emit(randomLook());
+    const result = randomLook();
+    this.look.set(
+      this.look().species
+        ? { ...result, species: this.look().species, traits: this.look().traits }
+        : result,
+    );
   }
 
   protected surpriseName(): void {

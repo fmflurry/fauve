@@ -6,10 +6,12 @@ import tigre from '../../desktop/public/fauves/tigre.webp';
 import lion from '../../desktop/public/fauves/lion.webp';
 import once from '../../desktop/public/fauves/once.webp';
 import caracal from '../../desktop/public/fauves/caracal.webp';
+import fatChaton from '../../desktop/public/fauves/fat-chaton.webp';
 import puma from '../../desktop/public/fauves/puma.webp';
 import Svg, { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
 import {
   mascotAppearance,
+  felinePortrait,
   mascotBodies,
   mascotParts,
   mossTuft,
@@ -18,7 +20,17 @@ import {
   type SproutPart,
 } from '@fauve/shared';
 
-const portraits = { guepard, lynx, panthere, tigre, lion, once, caracal, puma };
+const portraits = {
+  guepard,
+  lynx,
+  panthere,
+  tigre,
+  lion,
+  once,
+  caracal,
+  puma,
+  'fat-chaton': fatChaton,
+};
 
 type GolemAvatarProps = {
   botId: string;
@@ -63,6 +75,29 @@ function SproutShape({ part, moss }: { part: SproutPart<string>; moss: string })
 
 export function GolemAvatar({ botId, appearance, size = 40 }: GolemAvatarProps) {
   const look = mascotAppearance(botId, appearance);
+  const layers = felinePortrait(look);
+  if (layers) {
+    return (
+      <Svg
+        width={size}
+        height={size}
+        viewBox="0 0 64 64"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        testID="feline-custom"
+      >
+        {layers.map(({ d, fill, opacity, transform }, index) => (
+          <Path
+            key={index}
+            d={d}
+            fill={fill}
+            opacity={opacity}
+            transform={transform || undefined}
+          />
+        ))}
+      </Svg>
+    );
+  }
   if (look.species) {
     return (
       <Image

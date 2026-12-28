@@ -8,6 +8,7 @@ export * from './browser-tabs.js';
 export * from './golem-browser.js';
 export * from './events.js';
 export * from './mascot.js';
+export * from './feline-portrait.js';
 export * from './mentions.js';
 export * from './notifications.js';
 export * from './golem-capabilities.js';

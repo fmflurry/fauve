@@ -9,8 +9,32 @@ export const felineKinds = [
   'once',
   'caracal',
   'puma',
+  'fat-chaton',
 ] as const;
 export type FelineKind = (typeof felineKinds)[number];
+
+export const earKinds = ['round', 'pointed', 'small', 'tufted', 'plumed'] as const;
+export const tailKinds = ['curved', 'bob', 'ringed', 'bushy', 'tassel'] as const;
+export const coatKinds = [
+  'plain',
+  'spots',
+  'stripes',
+  'rosettes',
+  'sunset',
+  'dappled',
+  'graphite',
+  'gold',
+  'mask',
+] as const;
+export const ruffKinds = ['smooth', 'tufts', 'fluffy', 'mane'] as const;
+
+export type FelineTraits = {
+  ears: (typeof earKinds)[number];
+  tail: (typeof tailKinds)[number];
+  coat: (typeof coatKinds)[number];
+  ruff: (typeof ruffKinds)[number];
+  accent: string;
+};
 
 export const felineLooks = {
   guepard: {
@@ -23,6 +47,7 @@ export const felineLooks = {
     eye: 1,
     lean: 0.119,
     seed: 1,
+    traits: { ears: 'round', tail: 'ringed', coat: 'spots', ruff: 'smooth' },
     tempo: 1.16,
     stone: 'sandstone',
   },
@@ -36,6 +61,7 @@ export const felineLooks = {
     eye: 0,
     lean: -0.034,
     seed: 2,
+    traits: { ears: 'tufted', tail: 'bob', coat: 'dappled', ruff: 'tufts' },
     tempo: 0.95,
     stone: 'granite',
   },
@@ -49,6 +75,7 @@ export const felineLooks = {
     eye: 0,
     lean: -0.075,
     seed: 3,
+    traits: { ears: 'round', tail: 'curved', coat: 'graphite', ruff: 'smooth' },
     tempo: 0.82,
     stone: 'obsidian',
   },
@@ -62,6 +89,7 @@ export const felineLooks = {
     eye: 0,
     lean: 0.033,
     seed: 4,
+    traits: { ears: 'round', tail: 'ringed', coat: 'stripes', ruff: 'fluffy' },
     tempo: 1.05,
     stone: 'sandstone',
   },
@@ -75,6 +103,7 @@ export const felineLooks = {
     eye: 0,
     lean: -0.02,
     seed: 5,
+    traits: { ears: 'round', tail: 'tassel', coat: 'gold', ruff: 'mane' },
     tempo: 0.78,
     stone: 'sandstone',
   },
@@ -88,6 +117,7 @@ export const felineLooks = {
     eye: 0,
     lean: -0.085,
     seed: 6,
+    traits: { ears: 'small', tail: 'bushy', coat: 'rosettes', ruff: 'fluffy' },
     tempo: 0.9,
     stone: 'marble',
   },
@@ -101,6 +131,7 @@ export const felineLooks = {
     eye: 0,
     lean: -0.048,
     seed: 7,
+    traits: { ears: 'plumed', tail: 'curved', coat: 'mask', ruff: 'smooth' },
     tempo: 1.08,
     stone: 'sandstone',
   },
@@ -114,8 +145,23 @@ export const felineLooks = {
     eye: 1,
     lean: 0.09,
     seed: 8,
+    traits: { ears: 'round', tail: 'curved', coat: 'plain', ruff: 'smooth' },
     tempo: 0.92,
     stone: 'granite',
+  },
+  'fat-chaton': {
+    name: 'Le Fat Chaton',
+    hue: '#ff832b',
+    dark: '#ac351d',
+    paw: '#fff0cc',
+    glow: '#ffb52e',
+    tail: 1,
+    eye: 1,
+    lean: -0.035,
+    seed: 9,
+    traits: { ears: 'pointed', tail: 'ringed', coat: 'sunset', ruff: 'smooth' },
+    tempo: 0.72,
+    stone: 'sandstone',
   },
 } as const;
 
@@ -161,17 +207,45 @@ export const defaultSculpt: Sculpt = {
   aura: 'halo',
 };
 
-export function felineAppearance(species: FelineKind, previous?: Sculpt): BotAppearance {
+// Older saved profiles only stored their species. Resolve missing traits from its preset.
+export function felineTraits(look: Pick<BotAppearance, 'species' | 'traits'>): FelineTraits {
+  const preset = felineLooks[look.species ?? 'lynx'];
+  const overrides = look.traits;
+  return {
+    ears: overrides?.ears ?? preset.traits.ears,
+    tail: overrides?.tail ?? preset.traits.tail,
+    coat: overrides?.coat ?? preset.traits.coat,
+    ruff: overrides?.ruff ?? preset.traits.ruff,
+    accent: overrides?.accent ?? preset.paw,
+  };
+}
+
+export function sameFeline(a: BotAppearance, b: BotAppearance): boolean {
+  if (a.species !== b.species) return false;
+  if (!a.species) return true;
+  const left = felineTraits(a),
+    right = felineTraits(b);
+  return (
+    left.ears === right.ears &&
+    left.tail === right.tail &&
+    left.ruff === right.ruff &&
+    left.coat === right.coat &&
+    left.accent === right.accent
+  );
+}
+
+export function felineAppearance(species: FelineKind): BotAppearance {
   const preset = felineLooks[species];
   return {
     species,
-    shape: 'round',
+    shape: species === 'fat-chaton' ? 'chunky' : 'round',
     moss: mossColors[0],
     sprout: 'leaf',
     color: preset.hue,
     eyes: preset.glow,
     sculpt: {
-      ...(previous ?? defaultSculpt),
+      ...defaultSculpt,
+      sigil: species === 'fat-chaton' ? 'heart' : defaultSculpt.sigil,
       stone: preset.stone,
       gaze: preset.eye ? 'bright' : 'round',
     },
@@ -207,6 +281,7 @@ export const fauveFace = '#10151d';
 
 export type MascotAppearance = {
   species?: FelineKind | undefined;
+  traits?: BotAppearance['traits'];
   shape: MascotShape;
   color: string;
   moss: string;

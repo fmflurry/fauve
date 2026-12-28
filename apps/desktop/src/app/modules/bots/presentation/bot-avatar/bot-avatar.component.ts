@@ -2,6 +2,7 @@ import type { WorkPose } from '../../core/rules/work-activity';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import {
   mascotAppearance,
+  felinePortrait,
   mascotBodies,
   mascotParts,
   mossTuft,
@@ -32,6 +33,8 @@ export class BotAvatar {
   readonly size = input<'row' | 'pin'>('row');
   readonly appearance = input<BotAppearance | null>(null);
   readonly look = computed(() => mascotAppearance(this.botId(), this.appearance()));
+  readonly portraitMode = input<'auto' | 'illustrated'>('auto');
+  readonly portrait = computed(() => felinePortrait(this.look(), this.portraitMode()));
   readonly body = computed(() => mascotBodies[this.look().shape]);
   readonly sprout = computed(() => paintSprout(this.look()));
   readonly parts = mascotParts;

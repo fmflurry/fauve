@@ -864,7 +864,7 @@ export class CompanionHome {
   private take(): void {
     const golem = this.companion.golem();
     if (golem === null) return;
-    const { shape, color, moss, eyes, sprout, sculpt, species } = mascotAppearance(
+    const { shape, color, moss, eyes, sprout, sculpt, species, traits } = mascotAppearance(
       golem.id,
       golem.appearance,
     );
@@ -874,6 +874,7 @@ export class CompanionHome {
       moss,
       eyes,
       sprout,
+      ...(traits === undefined ? {} : { traits }),
       ...(species === undefined ? {} : { species }),
       ...(sculpt === undefined ? {} : { sculpt }),
     });

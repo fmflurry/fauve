@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   felineKinds,
+  felineAppearance,
+  felineTraits,
+  sameFeline,
+  earKinds,
+  coatKinds,
+  tailKinds,
+  ruffKinds,
   felineLooks,
   glowColors,
   fauveFace,
@@ -9,6 +16,8 @@ import {
   mossColors,
   paintSprout,
 } from './mascot.js';
+import { felinePortrait } from './feline-portrait.js';
+import { saveCompanionPresetSchema } from './companion.js';
 import { botAppearanceSchema, mascotShapes, sproutKinds } from './protocol.js';
 
 describe('mascotAppearance', () => {
@@ -96,5 +105,70 @@ describe('paintSprout', () => {
     expect(paintSprout(look('mushroom'))).toContainEqual(
       expect.objectContaining({ kind: 'path', fill: '#d9534f' }),
     );
+  });
+});
+
+describe('feline presets', () => {
+  it('starts Le Fat Chaton with a cream tummy and lets a different species borrow its proportions', () => {
+    const base = felineAppearance('fat-chaton');
+    expect(base.shape).toBe('chunky');
+    expect(felineTraits(base)).toMatchObject({ ears: 'pointed', coat: 'sunset', tail: 'ringed' });
+    const previous = felineAppearance('lynx');
+    const edited = {
+      ...previous,
+      shape: base.shape,
+      traits: { ears: 'pointed', accent: '#AABBCC', ruff: 'mane', tail: 'ringed', coat: 'sunset' },
+    };
+    const saved = saveCompanionPresetSchema.parse({
+      name: 'Pip',
+      label: 'Orange',
+      appearance: edited,
+    });
+    expect(saved.appearance).toMatchObject({
+      ...edited,
+      traits: { ...edited.traits, accent: '#aabbcc' },
+    });
+    expect(felineTraits(saved.appearance).coat).toBe('sunset');
+    expect(felineTraits(previous).ears).toBe('tufted');
+    expect(sameFeline(previous, saved.appearance)).toBe(false);
+    expect(sameFeline(previous, base)).toBe(false);
+    expect(sameFeline(previous, { ...previous, traits: { ears: 'tufted' } })).toBe(true);
+  });
+  it('only accepts catalog choices and hexadecimal accents', () => {
+    const look = felineAppearance('puma');
+    for (const traits of [
+      { ears: 'long' },
+      { tail: 'banana' },
+      { coat: 'fake' },
+      { ruff: 'fake' },
+      { untrusted: 'url' },
+      { accent: 'red' },
+    ])
+      expect(botAppearanceSchema.safeParse({ ...look, traits }).success).toBe(false);
+  });
+  it('draws customized portraits for the entire palette of features', () => {
+    for (const species of felineKinds) {
+      const original = felineAppearance(species);
+      expect(felinePortrait(mascotAppearance('p', original))).toBeNull();
+      expect(felinePortrait(mascotAppearance('p', original), 'illustrated')).not.toBeNull();
+      for (const [key, choices] of Object.entries({
+        ears: earKinds,
+        coat: coatKinds,
+        tail: tailKinds,
+        ruff: ruffKinds,
+      })) {
+        const paths = choices.map((id) => {
+          const edited = mascotAppearance('p', {
+            ...original,
+            color: '#aabbff',
+            traits: { [key]: id, accent: '#fedcba' },
+          });
+          const portrait = felinePortrait(edited);
+          expect(portrait?.map((p) => p.fill)).toContain('#fedcba');
+          return JSON.stringify(portrait);
+        });
+        expect(new Set(paths).size).toBe(choices.length);
+      }
+    }
   });
 });

@@ -1,4 +1,11 @@
-import { felineLooks, defaultSculpt, type FelineKind, type MascotAppearance } from '@fauve/shared';
+import {
+  felineLooks,
+  felineTraits,
+  type FelineTraits,
+  defaultSculpt,
+  type FelineKind,
+  type MascotAppearance,
+} from '@fauve/shared';
 import * as T from 'three';
 import { crown, mossTufts } from './crown';
 import { boulder, carve, cuts, FacetMap, seededRandom } from './stones';
@@ -42,7 +49,12 @@ function mesh(g: Node3, geo: T.BufferGeometry, mat: T.Material, x = 0, y = 0, z 
 
 const baseMat = (x: T.ColorRepresentation) =>
   new T.MeshStandardMaterial({ color: x, roughness: 0.7 });
-function skin(color: T.ColorRepresentation, style = 0, rough = 0.72, stamp = false) {
+function skin(
+  color: T.ColorRepresentation,
+  style: FelineTraits['coat'] | 'bare' = 'bare',
+  rough = 0.72,
+  stamp = false,
+) {
   const mat = baseMat(color);
   mat.roughness = rough;
   mat.customProgramCacheKey = () => 'skin' + style + '-' + stamp;
@@ -85,12 +97,12 @@ function skin(color: T.ColorRepresentation, style = 0, rough = 0.72, stamp = fal
     diffuseColor.rgb*=max(.25,1.0+(dust-.5)*.8+(noise(p*6.)-.5)*.25- .45*smoothstep(.72,.86,fleck));
     float stoneDot=0.;
     ${
-      style === 1 || style === 3
+      style === 'spots' || style === 'graphite'
         ? `
-      float dist=spots(p*${style === 1 ? '3.5' : '3.12'}+vec3(2.13,-.39,3.8)+.066*vec3(chips,noise(p*4.),noise(5.+p*9.)));
+      float dist=spots(p*${style === 'spots' ? '3.5' : '3.12'}+vec3(2.13,-.39,3.8)+.066*vec3(chips,noise(p*4.),noise(5.+p*9.)));
       stoneDot=1.-smoothstep(.306,.346,dist);
       ${
-        style === 1
+        style === 'spots'
           ? `
 
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.033,.016,.018)*(dust+.6),stoneDot);
@@ -104,13 +116,13 @@ function skin(color: T.ColorRepresentation, style = 0, rough = 0.72, stamp = fal
         : ''
     }
     ${
-      style === 2
+      style === 'dappled'
         ? `float m=noise(p*2.7+vec3(.7,1.,2.))+.12*(chips-.5);
       diffuseColor.rgb *= mix(1.,.51,smoothstep(.62,.67,m));`
         : ''
     }
     ${
-      style === 4
+      style === 'stripes'
         ? `
       vec3 p2=vec3(abs(p.x),p.y,p.z);
       float ivory=0.;
@@ -141,7 +153,7 @@ function skin(color: T.ColorRepresentation, style = 0, rough = 0.72, stamp = fal
         : ''
     }
     ${
-      style === 6
+      style === 'rosettes'
         ? `
       float dist=spots(p*2.87+vec3(3.43,1.3,1.17)+.18*vec3(chips,noise(p*6.),noise(5.+p*11.)));
       float dotMask=(1.-smoothstep(.344,.38,dist))*(.23+.77*smoothstep(.125,.164,dist));
@@ -151,18 +163,41 @@ function skin(color: T.ColorRepresentation, style = 0, rough = 0.72, stamp = fal
         : ''
     }
     ${
-      stamp && (style === 7 || style === 8 || style === 5)
+      stamp && (style === 'mask' || style === 'plain' || style === 'gold')
         ? `
        float cheek=smoothstep(.401,.467,-p.y+.10*p.z+.045*cos(6.*p.x))*smoothstep(.2,.48,p.z);
        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.775,.50)*(.54+dust),cheek);
        ${
-         style === 7
+         style === 'mask'
            ? `
          float slash=abs(abs(p.x)-.757+p.y*.47);
          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.058,.024,.016),.8*(1.-smoothstep(.038,.062,slash))*smoothstep(.13,.21,p.y)*smoothstep(.4,.6,p.z));
        `
            : ''
        }
+    `
+        : ''
+    }
+    ${
+      style === 'gold'
+        ? `
+       diffuseColor.rgb*=mix(vec3(.64,.42,.29),vec3(1.34,1.31,.84),smoothstep(-.28,.6,p.y+.08*chips));
+     `
+        : ''
+    }
+    ${
+      style === 'sunset'
+        ? `
+      // Stepped bands of warm stone, each shadow following the chosen coat color.
+      vec2 cell=floor(vec2(abs(p.x),p.y)*10.)/10.;
+      float row=cell.y+0.001;
+      float tip=step(0.61,row);
+      float band=step(0.35,row);
+      float dash=step(.73,cell.x)*step(-.4,row)*(1.-step(.14,row))*step(.5,mod(floor(row*10.)+10.,2.));
+      float brow=(1.-step(.09,cell.x))*step(.34,row) + step(.16,cell.x)*(1.-step(.38,cell.x))*step(.47,row);
+      diffuseColor.rgb*=mix(vec3(1.,.71,.56),vec3(1.12,1.,.89),band);
+      diffuseColor.rgb*=mix(vec3(1.),vec3(1.19,1.53,1.09),tip);
+      diffuseColor.rgb*=mix(vec3(1.),vec3(.69,.31,.25),max(brow,dash));
     `
         : ''
     }
@@ -214,11 +249,24 @@ function patch(
   geo.computeVertexNormals();
   return geo;
 }
+// The paws stay on the ground as the chest, head and shoulders change proportions.
+const felineBuilds = {
+  round: { width: 1, height: 1, depth: 1, head: 1, face: 1 },
+  tall: { width: 0.86, height: 1.28, depth: 0.9, head: 0.91, face: 1.01 },
+  wide: { width: 1.36, height: 0.91, depth: 1.13, head: 1.12, face: 0.91 },
+  chunky: { width: 1.6, height: 1.09, depth: 1.46, head: 1.09, face: 0.99 },
+  peak: { width: 1.14, height: 1.12, depth: 1, head: 0.9, face: 1.1 },
+  pebble: { width: 0.86, height: 0.78, depth: 0.91, head: 1.03, face: 0.92 },
+};
+
 /** Build one seeded stone animal. The generator is local to this model. */
 export function createFeline(look: MascotAppearance, species: FelineKind, glowMap: T.Texture) {
   const preset = felineLooks[species];
   const rand = seededRandom(852 + preset.seed * 47 + look.seed);
-  const dark = skin('#30262b', 0, 0.52);
+  const dark = skin('#30262b', 'bare', 0.52);
+  const traits = felineTraits({ ...look, species });
+  const chunky = look.shape === 'chunky';
+  const build = felineBuilds[look.shape];
   function rock(g: Node3, mat: T.Material, pos: XYZ, radii: XYZ, turn = 0, n = 22, rough = 0.084) {
     const stone = boulder(v(), v(1, 1, 1), rand, n, rough),
       map = new FacetMap([stone]);
@@ -403,6 +451,15 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
    shade+=vec3(.11,.10,.118)*pow(max(dot(normalize(n),normalize(vec3(-.26,.65,.76))),0.),30.);
    float lit=smoothstep(.35,.52,p.z);
    vec3 col=shade+lit*(mix(tint,vec3(1.),.24)*2.1*(1.-smoothstep(-.006,.007,d))+eyes*(.35*exp(-26.*max(0.,d))+.067*exp(-8.*max(0.,d))));
+   ${
+     traits.coat === 'sunset'
+       ? `
+     vec2 pix = abs(f-vec2(.471,-.122));
+     float cheek=(1.-smoothstep(.102,.11,pix.x))*(1.-smoothstep(.033,.039,pix.y));
+     col+=vec3(.93,.18,.07)*(cheek*.6+.22*exp(-16.*length(pix)))*lit;
+   `
+       : ''
+   }
    gl_FragColor=vec4(col,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
@@ -440,24 +497,20 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
     });
     return mesh(g, geo, mat);
   }
-  function ear(
-    head: Node3,
-    s: number,
-    o: Model,
-    base: T.Material,
-    shade: T.Material,
-    rim: T.Material,
-  ) {
-    const lynx = o.seed === 2,
-      caracal = o.seed === 7;
+  function ear(head: Node3, s: number, base: T.Material, shade: T.Material, rim: T.Material) {
+    const lynx = traits.ears === 'tufted',
+      caracal = traits.ears === 'plumed',
+      pointed = traits.ears === 'pointed';
     const root = group(head, s * (lynx ? 0.805 : 0.883), lynx ? 0.628 : 0.58, -0.075);
-    const radii = caracal
-      ? [0.376, 0.6]
-      : lynx
-        ? [0.465, 0.485]
-        : o.seed === 6
-          ? [0.373, 0.388]
-          : [0.446, 0.46];
+    const radii = pointed
+      ? [0.46, 0.53]
+      : caracal
+        ? [0.376, 0.6]
+        : lynx
+          ? [0.465, 0.485]
+          : traits.ears === 'small'
+            ? [0.373, 0.388]
+            : [0.446, 0.46];
     // Carved outer lip with an inset darker bowl.
     const profile = [
       [0.006, -0.254],
@@ -479,7 +532,7 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
         const z = profile[i][1] * (1 - t) + profile[i + 1][1] * t;
         const a = u * TAU,
           d = sin(a);
-        let k = lynx || caracal ? 1 - 0.158 * sin(3 * a) : 1;
+        let k = pointed ? 1 - 0.222 * sin(3 * a) : lynx || caracal ? 1 - 0.158 * sin(3 * a) : 1;
         k *= 1 + 0.021 * cos(5 * a) + 0.011 * sin(9 * a);
         const p = v(radii[0] * r * cos(a) * k, radii[1] * r * d * k, z);
         if (lynx) {
@@ -508,16 +561,17 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
           -i * s * 0.06,
         );
       rock(root, rim, [0, 0.543, 0], [0.126, 0.134, 0.119], 0.2);
-    } else if (o.seed === 1)
+    } else if (traits.coat === 'spots' && traits.ears === 'round')
       rock(root, shade, [s * 0.238, 0.271, -0.018], [0.115, 0.074, 0.11], -s * 0.71);
     return root;
   }
   function tail(root: Node3, o: Model, main: T.Material, accent: T.Material) {
-    const lynx = o.seed === 2,
+    const short = traits.tail === 'bob',
+      tassel = traits.tail === 'tassel',
       s = o.tail;
-    const rig = group(root, 0, 0, -0.54);
+    const rig = group(root, s * (build.width - 1) * (short ? 0.7 : 0.14), 0, -0.54);
     const pts = (
-      lynx
+      short
         ? [
             [0.52, 0.45, 0.07],
             [1, 0.37, -0.15],
@@ -536,20 +590,22 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
     ).map(([x, y, z]) => v(x * s, y, z));
     const line = new T.CatmullRomCurve3(pts),
       pieces: T.Group[] = [];
-    const total = lynx ? 4 : 9;
+    const total = short ? 4 : 9;
+    const lengths: number[] = [];
     for (let i = 0; i < total; i++) {
       const a = line.getPointAt(i / total),
         b = line.getPointAt((i + 1) / total);
       const p = group(rig);
       const w =
-        o.seed === 6
+        traits.tail === 'bushy'
           ? 0.225
-          : o.seed === 5 && i === total - 1
+          : tassel && i === total - 1
             ? 0.24
-            : lynx
+            : short
               ? 0.202
               : 0.176 + 0.009 * cos(i * 0.7);
       const length = a.distanceTo(b);
+      lengths.push(length);
       const geo = patch(
         14,
         14,
@@ -566,9 +622,9 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
       mesh(
         p,
         geo,
-        ((o.seed === 1 || o.seed === 4) && i % 2 === 1) ||
-          (lynx && i === 3) ||
-          (o.seed === 5 && i === total - 1)
+        (traits.tail === 'ringed' && i % 2 === 1) ||
+          (short && i === 3) ||
+          (tassel && i === total - 1)
           ? accent
           : main,
       );
@@ -586,8 +642,7 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
       pieces.forEach((g, i) => {
         g.position.lerpVectors(knots[i], knots[i + 1], 0.5);
         const axis = knots[i + 1].clone().sub(knots[i]);
-        g.scale.y =
-          axis.length() / line.getPointAt(i / total).distanceTo(line.getPointAt((i + 1) / total));
+        g.scale.y = axis.length() / lengths[i];
         g.quaternion.setFromUnitVectors(v(0, 1, 0), axis.normalize());
       });
     };
@@ -618,19 +673,25 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
     const g = new T.Group(),
       body = group(g),
       head = group(body, 0, 2.025, 0),
-      lynx = o.seed === 2;
-    const main = skin(o.hue, o.seed, o.seed === 3 ? 0.46 : 0.8),
+      lynx = traits.ruff === 'tufts';
+    const torso = group(body);
+    torso.scale.set(build.width, build.height, build.depth);
+    head.scale.set(build.head, build.face, 1);
+    const headHeight =
+      1.968 + (build.height - 1) * 1.13 + (build.face - 1) * 0.63 + (chunky ? 0.06 : 0);
+    head.position.y = headHeight;
+    const main = skin(o.hue, traits.coat, traits.coat === 'graphite' ? 0.46 : 0.8),
       mild = skin(o.hue),
       shade = skin(o.dark),
-      pad = skin(o.paw);
-    const mask = skin(o.hue, o.seed, o.seed === 3 ? 0.41 : 0.75, true);
+      pad = skin(traits.accent);
+    const mask = skin(o.hue, traits.coat, traits.coat === 'graphite' ? 0.41 : 0.75, true);
     const stone = stoneRecipes[sculpt.stone];
     for (const layer of [mask, main, mild]) {
       layer.roughness = stone.roughness;
       layer.color.multiplyScalar(stone.shade / stoneRecipes[preset.stone].shade);
     }
-    if (o.seed === 5) {
-      const mane = skin('#ae5023');
+    if (traits.ruff === 'mane') {
+      const mane = skin(C(o.hue).lerp(C(o.dark), 0.62));
       for (let j = 0; j < 20; j++) {
         const a = (TAU * j) / 20;
         if (sin(a) > 0.93) continue;
@@ -648,11 +709,11 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
       eyes = visor(head, o);
     const arms: T.Group[] = [],
       ears: T.Group[] = [];
-    const flick = tail(g, o, main, o.seed === 1 ? dark : shade);
+    const flick = tail(g, o, main, traits.coat === 'spots' ? dark : shade);
     for (const s of [-1, 1]) {
-      const earRoot = ear(head, s, o, mild, shade, dark);
+      const earRoot = ear(head, s, mild, traits.ears === 'pointed' ? pad : shade, dark);
       ears.push(earRoot);
-      if (o.seed === 1) {
+      if (traits.coat === 'spots') {
         // A dark taper inlaid in each cheek.
         const geo = patch(
           9,
@@ -675,7 +736,7 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
         );
         mesh(head, geo, dark);
       }
-      if (o.seed === 4 || o.seed === 6) {
+      if (traits.ruff === 'fluffy') {
         const ruff = group(head);
         ruff.scale.x = s;
         wedge(ruff, pad, 0.89, -0.095, 0.126, 0.525, -0.206, 0.251, 0.27, 0.047);
@@ -690,18 +751,39 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
         wedge(plume, pad, 0.73, -0.37, 0.136, 0.275, -0.561, 0.255, 0.327, 0.055);
         rock(plume, shade, [0.96, -0.12, 0.525], [0.226, 0.15, 0.115], -0.47, 13);
       }
-      rock(g, main, [s * 0.649, 0.43, -0.11], [0.414, 0.475, 0.47], 0.195 * s);
-      rock(g, mild, [s * 0.698, 0.183, 0.09], [0.283, 0.207, 0.324], -0.05 * s);
-      const pivot = group(body, s * 0.45, 1.053, 0.404);
+      const hip = group(g, s * 0.649 * build.width, 0, 0);
+      hip.scale.set(chunky ? 1.12 : 1, Math.min(build.height, 1.04), build.depth);
+      rock(hip, main, [0, 0.43, -0.11], [0.414, 0.475, 0.47], 0.195 * s);
+      rock(hip, chunky ? pad : mild, [s * 0.049, 0.183, 0.09], [0.283, 0.207, 0.324], -0.05 * s);
+      const pivot = group(
+        body,
+        s * (chunky ? 0.79 : 0.45 * build.width),
+        chunky ? 0.91 : 1.053 * build.height,
+        chunky ? 0.63 : 0.404 * build.depth,
+      );
+      pivot.scale.set(chunky ? 1.14 : 1, chunky ? 0.86 : build.height, chunky ? 1.07 : 1);
       arms.push(pivot);
       rock(pivot, main, [0, -0.139, 0.025], [0.262, 0.33, 0.278], 0.1 * s);
       rock(pivot, main, [0, -0.484, 0.075], [0.234, 0.383, 0.248], -0.13 * s);
-      paw(pivot, [2, 4, 6, 8].includes(o.seed) ? pad : mild, shade);
+      const socks = chunky || traits.accent !== preset.paw || [2, 4, 6, 8, 9].includes(preset.seed);
+      paw(pivot, socks ? pad : mild, shade);
     }
-    rock(body, main, [0, 0.731, -0.079], [0.775, 0.76, 0.706], 0, 35, 0.057);
-    rock(body, shade, [0, 0.523, 0.249], [0.588, 0.526, 0.414], 0, 30);
-    rock(body, mild, [0, 0.879, 0.479], [0.42, 0.45, 0.285], 0.13, 18, 0.03);
-    // Project the app's spiral mark onto a polished stone medallion.
+    if (chunky) {
+      // A low, broad belly, a cream bib and tiny tucked paws.
+      const belly = new T.SphereGeometry(1, 36, 23);
+      belly.scale(0.9, 0.725, 0.75);
+      mesh(torso, belly, main, 0, 0.717, -0.036);
+      const bib = new T.SphereGeometry(1, 32, 20);
+      bib.scale(0.55, 0.53, 0.288);
+      mesh(torso, bib, pad, 0, 0.61, 0.486);
+    } else {
+      rock(torso, main, [0, 0.731, -0.079], [0.775, 0.76, 0.706], 0, 35, 0.057);
+      rock(torso, shade, [0, 0.523, 0.249], [0.588, 0.526, 0.414], 0, 30);
+      rock(torso, mild, [0, 0.879, 0.479], [0.42, 0.45, 0.285], 0.13, 18, 0.03);
+    }
+    const markHeight = chunky ? 0.716 : 0.86 * build.height;
+    const markDepth = 0.805 * build.depth;
+    // Project the selected symbol onto a polished stone medallion.
     const tile = new T.CanvasTexture(drawSigil((o.look.sculpt ?? defaultSculpt).sigil, 256));
     const mark = new T.ShaderMaterial({
       uniforms: { ink: { value: tile }, lit: { value: C(o.glow) } },
@@ -715,14 +797,39 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
  #include <colorspace_fragment>
  }`,
     });
-    const rune = mesh(body, new T.PlaneGeometry(0.505, 0.505), mark, 0, 0.86, 0.801);
+    const rune = mesh(body, new T.PlaneGeometry(0.505, 0.505), mark, 0, markHeight, markDepth);
     rune.castShadow = false;
-    const magic = halo(o.glowMap, body, 0, 0.874, 0.784, 0.85, 0.85, o.glow, 0.51);
+    const magic = halo(
+      o.glowMap,
+      body,
+      0,
+      markHeight + 0.014,
+      markDepth - 0.017,
+      0.85,
+      0.85,
+      o.glow,
+      0.51,
+    );
     const point = new T.PointLight(o.glow, 0.23, 1.23, 1.8);
     body.add(point);
-    point.position.set(0, 0.88, 1.13);
+    point.position.set(0, markHeight + 0.02, markDepth + 0.329);
 
-    return { o, g, head, body, eyes, ears, flick, arms, leaf, magic, point, tile };
+    return {
+      o,
+      g,
+      head,
+      headHeight,
+      torso,
+      body,
+      eyes,
+      ears,
+      flick,
+      arms,
+      leaf,
+      magic,
+      point,
+      tile,
+    };
   }
 
   const sculpt = look.sculpt ?? defaultSculpt;
@@ -758,7 +865,11 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
     head.rotation.x = -0.028 + 0.03 * tempo - 0.15 * py + wave * 0.045 * sin(a * 22);
     head.rotation.y = px * 0.28 + 0.053 * sin(u * 0.98) + wave * 0.094;
     head.rotation.z = o.lean + 0.025 * sin(u * 1.56) - wave * 0.198;
-    head.position.y = 1.968 + 0.013 * tempo;
+    head.position.y = m.headHeight + 0.013 * tempo;
+    if (chunky) {
+      m.torso.scale.x = build.width * (1 + 0.013 * breath);
+      m.torso.scale.z = build.depth * (1 + 0.017 * breath);
+    }
     leaf.rotation.z = 0.07 * sin(2.4 * u) + 0.18 * wave * sin(a * 19);
     leaf.rotation.x = 0.065 * sin(1.7 * u + 0.7);
     for (const [j, ear] of ears.entries()) {
@@ -766,7 +877,13 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
       const twitch = (sin(1.98 * u + j + 1.3 * i) * 0.5 + 0.5) ** 32;
       ear.rotation.z =
         -s *
-        ((i === 1 ? 0.353 : i === 6 ? 0.28 : 0.56) +
+        ((traits.ears === 'tufted'
+          ? 0.353
+          : traits.ears === 'plumed'
+            ? 0.28
+            : traits.ears === 'pointed'
+              ? 0.21
+              : 0.56) +
           0.03 * tempo +
           0.17 * twitch +
           0.22 * greeting);

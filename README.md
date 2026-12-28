@@ -2,7 +2,7 @@
 
 Fauve is a self-hosted assistant with a team of customizable companions. One gateway stores conversations and settings in SQLite. The browser, desktop shell, mobile app and browser extension connect to that gateway.
 
-![Eight stone companions, from the cheetah to the puma](assets/brand/fauve.jpg)
+![Nine stone companions, including Le Fat Chaton](assets/brand/fauve.jpg)
 
 ## Try it locally
 
@@ -17,9 +17,11 @@ Open [the local app](http://127.0.0.1:4937). In echo mode the gateway repeats yo
 
 ## Choose a companion
 
-The companion editor opens with a lynx. In the **Body** step, pick a cheetah, lynx, black panther, tiger, lion, snow leopard, caracal or puma. Each species has its own markings and animation. You can also choose a classic stone shape. Customize the sprout, stone and light before saving.
+The editor starts with a lynx. Choose one of nine built-in looks in **Body** or **Presets**. Try **Le Fat Chaton**, a round orange kitten with pixel stripes, cream paws and a glowing heart. Its sunset colors are a nod to Mistral AI's Le Chat.
 
-The desktop and web apps render the companion with Three.js. The mobile app, small avatars and the fallback for devices without WebGL use the species portraits from [apps/desktop/public/fauves](apps/desktop/public/fauves). Portraits show the default palette for each species.
+A preset is a starting point. Give a black panther a round belly, lynx ears and a snow leopard's tail. Mix six body shapes, five ear styles, five tails, four cheek styles and nine coat patterns. Pick your own colors for the coat, paws, eyes and moss. You can also change the crown, stone, gaze, chest mark and aura. **Restore preset** resets the look while keeping the companion's name and personality. **Classic golem** brings back the original stone body.
+
+Save a named version under **Presets** to reuse it later. The web and desktop apps use Three.js for the live preview. The mobile app and small avatars use [rendered portraits](apps/desktop/public/fauves) for the original looks and vector drawings for customized ones.
 
 ## Configuration
 

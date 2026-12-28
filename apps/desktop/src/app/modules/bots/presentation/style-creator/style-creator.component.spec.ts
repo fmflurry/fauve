@@ -111,11 +111,13 @@ describe('StyleCreator', () => {
 
   it('keeps the selected species when editing a saved style', () => {
     const { fixture, root, saved, button } = render({ ...stored, species: 'lynx' });
-    expect(root.querySelector<HTMLInputElement>('input[value="lynx"]')?.checked).toBe(true);
-    root.querySelector<HTMLInputElement>('input[value="tigre"]')?.click();
+    expect(button('Lynx')?.getAttribute('aria-pressed')).toBe('true');
+    button('Tiger')?.click();
+    fixture.detectChanges();
+    root.querySelector<HTMLInputElement>('input[value="wide"]')?.click();
     fixture.detectChanges();
     button('Save')?.click();
-    expect(saved[0]?.species).toBe('tigre');
+    expect(saved[0]).toMatchObject({ species: 'tigre', shape: 'wide' });
   });
 
   it('saves the draft once on Save', () => {

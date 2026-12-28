@@ -1,3 +1,7 @@
+import {
+  FelinePicker,
+  shapeNames,
+} from '@/modules/bots/presentation/feline-picker/feline-picker.component';
 import { translate } from '@/core/i18n';
 import {
   afterNextRender,
@@ -12,9 +16,6 @@ import {
   viewChild,
 } from '@angular/core';
 import {
-  felineAppearance,
-  felineKinds,
-  felineLooks,
   glowColors,
   mascotAppearance,
   mascotColors,
@@ -66,7 +67,7 @@ function pick<T>(items: readonly T[]): T {
 
 @Component({
   selector: 'fauve-style-creator',
-  imports: [GolemGaze, BotAvatar],
+  imports: [FelinePicker, GolemGaze, BotAvatar],
   templateUrl: './style-creator.component.html',
   styleUrl: './style-creator.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -106,24 +107,14 @@ export class StyleCreator {
       };
     });
   });
-  readonly speciesTiles = computed(() =>
-    felineKinds.map((id) => {
-      const current = this.draft();
-      const look = {
-        ...felineAppearance(id, current.sculpt),
-        moss: current.moss,
-        sprout: current.sprout,
-      };
-      return { id, label: translate(felineLooks[id].name), look };
-    }),
-  );
+  readonly shapeNames = shapeNames;
   readonly shapeTiles = computed(() =>
-    mascotShapes.map((shape) => ({ shape, look: { ...this.draft(), shape, species: undefined } })),
+    mascotShapes.map((shape) => ({ shape, look: { ...this.draft(), shape } })),
   );
   readonly sproutTiles = computed(() =>
     sproutKinds.map((sprout) => ({
       sprout,
-      look: { ...this.draft(), sprout, species: undefined },
+      look: { ...this.draft(), sprout },
     })),
   );
 
@@ -187,6 +178,15 @@ export class StyleCreator {
 }
 
 /** The seed is left out: it comes from the golem, not from the owner. */
-function lookKey({ shape, color, moss, eyes, sprout, sculpt, species }: BotAppearance): string {
-  return JSON.stringify({ shape, color, moss, eyes, sprout, sculpt, species });
+function lookKey({
+  shape,
+  color,
+  moss,
+  eyes,
+  sprout,
+  sculpt,
+  species,
+  traits,
+}: BotAppearance): string {
+  return JSON.stringify({ shape, color, moss, eyes, sprout, sculpt, species, traits });
 }

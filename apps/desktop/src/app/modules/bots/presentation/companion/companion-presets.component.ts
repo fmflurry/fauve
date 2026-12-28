@@ -19,6 +19,7 @@ import { CompanionUseCase } from '@/modules/bots/application/use-cases/companion
 import { GatewayRequestError } from '@/modules/bots/core/models/gateway-request-error';
 import { BotAvatar } from '@/modules/bots/presentation/bot-avatar/bot-avatar.component';
 import { inputValue } from '@/modules/bots/presentation/input-value';
+import { sameFeline } from '@fauve/shared';
 import { sculptOf } from './forge-choices';
 
 function matches(draft: CompanionProfile, preset: CompanionPreset): boolean {
@@ -29,6 +30,7 @@ function matches(draft: CompanionProfile, preset: CompanionPreset): boolean {
   return (
     draft.name === preset.name &&
     draft.manner === preset.manner &&
+    sameFeline(a, b) &&
     a.shape === b.shape &&
     a.sprout === b.sprout &&
     a.color === b.color &&

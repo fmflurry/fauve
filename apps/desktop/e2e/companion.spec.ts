@@ -38,7 +38,7 @@ test('the owner shapes a golem, wakes it and hands it a first task', async ({ pa
     'aria-pressed',
     'true',
   );
-  await expect(page.locator('.cats img')).toHaveCount(8);
+  await expect(page.locator('.cats img')).toHaveCount(9);
   await expect
     .poll(() =>
       page
@@ -48,6 +48,11 @@ test('the owner shapes a golem, wakes it and hands it a first task', async ({ pa
         ),
     )
     .toBe(true);
+  await page.getByRole('button', { name: 'Le Fat Chaton' }).click();
+  await expect(page.getByRole('button', { name: 'Chunky' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.getByRole('button', { name: 'Peak' }).click();
   await expect(page.getByRole('button', { name: 'Peak' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Black panther', exact: true }).click();
@@ -55,6 +60,9 @@ test('the owner shapes a golem, wakes it and hands it a first task', async ({ pa
     'aria-pressed',
     'true',
   );
+  await page.getByRole('button', { name: 'Chunky' }).click();
+  await page.getByRole('combobox', { name: 'Ears' }).selectOption('tufted');
+  await page.getByRole('combobox', { name: 'Tail' }).selectOption('bushy');
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Basalt' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
@@ -74,7 +82,11 @@ test('the owner shapes a golem, wakes it and hands it a first task', async ({ pa
   const list = (await response.json()) as {
     bots: { name: string; appearance?: { species?: string } }[];
   };
-  expect(list.bots.find((item) => item.name === 'Onyx')?.appearance?.species).toBe('panthere');
+  expect(list.bots.find((item) => item.name === 'Onyx')?.appearance).toMatchObject({
+    species: 'panthere',
+    shape: 'chunky',
+    traits: { ears: 'tufted', tail: 'bushy' },
+  });
   await field.fill('Which boat should I rent?');
   await field.press('Enter');
   const words = page.getByRole('region', { name: 'What your golem says' });

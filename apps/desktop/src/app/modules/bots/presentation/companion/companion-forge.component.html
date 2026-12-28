@@ -25,30 +25,14 @@
   <div class="choices" #choices>
     @switch (current()) {
       @case ('presets') {
+        <fauve-feline-picker [look]="look()" [controls]="false" (edited)="look.update($event)" />
         <fauve-companion-presets [profile]="profile()" (picked)="preview($event)" />
       }
       @case ('body') {
+        <fauve-feline-picker [look]="look()" (edited)="look.update($event)" />
         <fieldset>
           <legend>
-            {{ tr('Species') }} <b>{{ speciesLabel() }}</b>
-          </legend>
-          <div class="options four cats">
-            @for (cat of cats; track cat.id) {
-              <button
-                type="button"
-                [attr.aria-label]="cat.label"
-                [title]="cat.label"
-                [attr.aria-pressed]="look().species === cat.id"
-                (click)="selectSpecies(cat.id)"
-              >
-                <img [src]="'fauves/' + cat.id + '.webp'" alt="" />
-              </button>
-            }
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>
-            {{ tr('Shape') }} <b>{{ look().species ? '' : title(look().shape) }}</b>
+            {{ tr('Shape') }} <b>{{ tr(shapeNames[look().shape]) }}</b>
           </legend>
           <div class="options three tall">
             @for (shape of shapes; track shape.id) {
@@ -56,28 +40,37 @@
                 type="button"
                 [attr.aria-label]="shape.label"
                 [title]="shape.label"
-                [attr.aria-pressed]="!look().species && look().shape === shape.id"
-                (click)="set({ shape: shape.id, species: undefined })"
+                [attr.aria-pressed]="look().shape === shape.id"
+                (click)="set({ shape: shape.id })"
               >
-                <svg class="body" viewBox="2 5 60 42" aria-hidden="true">
-                  <defs>
-                    <radialGradient [id]="'forge-' + shape.id" cx="0.32" cy="0.12" r="1">
-                      <stop offset="0" class="bright" />
-                      <stop offset="0.45" class="plain" />
-                      <stop offset="1" class="deep" />
-                    </radialGradient>
-                  </defs>
-                  <polygon
-                    [attr.points]="shape.path"
-                    [attr.fill]="'url(#forge-' + shape.id + ')'"
-                    [attr.stroke]="'url(#forge-' + shape.id + ')'"
+                @if (look().species) {
+                  <fauve-bot-avatar
+                    portraitMode="illustrated"
+                    [botId]="shape.id"
+                    [appearance]="{ ...look(), shape: shape.id }"
                   />
-                  <rect class="visor" x="15" y="18.5" width="34" height="18" rx="7.5" />
-                  <g class="gaze" transform="translate(14 18)">
-                    <path [attr.d]="gazePath()" />
-                    <path [attr.d]="gazePath()" transform="translate(36 0) scale(-1 1)" />
-                  </g>
-                </svg>
+                  <span>{{ shape.label }}</span>
+                } @else {
+                  <svg class="body" viewBox="2 5 60 42" aria-hidden="true">
+                    <defs>
+                      <radialGradient [id]="'forge-' + shape.id" cx="0.32" cy="0.12" r="1">
+                        <stop offset="0" class="bright" />
+                        <stop offset="0.45" class="plain" />
+                        <stop offset="1" class="deep" />
+                      </radialGradient>
+                    </defs>
+                    <polygon
+                      [attr.points]="shape.path"
+                      [attr.fill]="'url(#forge-' + shape.id + ')'"
+                      [attr.stroke]="'url(#forge-' + shape.id + ')'"
+                    />
+                    <rect class="visor" x="15" y="18.5" width="34" height="18" rx="7.5" />
+                    <g class="gaze" transform="translate(14 18)">
+                      <path [attr.d]="gazePath()" />
+                      <path [attr.d]="gazePath()" transform="translate(36 0) scale(-1 1)" />
+                    </g>
+                  </svg>
+                }
               </button>
             }
           </div>
