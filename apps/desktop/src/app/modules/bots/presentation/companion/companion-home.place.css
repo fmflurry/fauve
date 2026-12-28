@@ -1,3 +1,15 @@
+:host([data-act='forge']) {
+  display: grid;
+  --forge-width: clamp(38rem, 48%, 55rem);
+  grid-template-columns: 1fr clamp(32rem, 64%, var(--forge-width));
+  grid-template-rows: minmax(0, 1fr);
+}
+
+:host([data-act='forge'].phone) {
+  grid-template-columns: 100%;
+  grid-template-rows: max(14%, 100% - 46rem) minmax(0, 1fr);
+}
+
 .pane {
   grid-area: pane;
   display: grid;

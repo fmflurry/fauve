@@ -36,15 +36,17 @@ export function golemSpot(at: {
     case 'agents':
       if (phone) return { x: 0.5, y: 0.105, tall: 0.19, wide: 0.7 };
       return { x: 0.28, y: 0.5, tall: 0.72, wide: 0.5 };
-    case 'forge':
-      if (at.near === true) {
-        return phone
-          ? { x: 0.5, y: 0.23, tall: 0.42, wide: 1.2 }
-          : { x: 0.3, y: 0.53, tall: 0.78, wide: 0.58 };
-      }
-      return phone
-        ? { x: 0.5, y: 0.21, tall: 0.31, wide: 0.8 }
-        : { x: 0.31, y: 0.5, tall: 0.72, wide: 0.54 };
+    case 'forge': {
+      const wide = room?.right ?? (phone ? 1 : 0.54);
+      const tall = room?.bottom ?? (phone ? 0.2 : 1);
+      const scale = at.near ? 1 : 0.92;
+      return {
+        x: wide / 2,
+        y: tall / 2,
+        tall: Math.min(tall, 0.78) * scale,
+        wide: wide * scale,
+      };
+    }
     case 'home':
       break;
   }

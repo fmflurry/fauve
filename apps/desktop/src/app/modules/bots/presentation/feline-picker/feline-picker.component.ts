@@ -64,7 +64,7 @@ const fields = [
   imports: [Combobox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './feline-picker.component.html',
-  styleUrls: ['./feline-picker.component.css', './feline-colors.css'],
+  styleUrls: ['./feline-picker.component.css', './feline-colors.css', './feline-forge.css'],
 })
 export class FelinePicker {
   readonly look = input.required<BotAppearance>();

@@ -122,8 +122,8 @@
 }
 
 @media (max-height: 610px) {
-  /* Leave room for a two-line greeting above the audio controls. */
-  :host(.phone) .scene.delivered {
+  /* Leave space for both the report controls and a multiline message. */
+  :host .scene.delivered {
     row-gap: 0.35rem;
   }
 }

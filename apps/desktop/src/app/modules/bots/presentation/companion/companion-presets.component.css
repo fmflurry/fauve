@@ -148,3 +148,36 @@ svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+@media (min-width: 701px) {
+  :host {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :host > :not(.preset),
+  .preset:has(.delete) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-height: 740px) {
+  :host {
+    gap: 0.35rem;
+  }
+
+  p {
+    line-height: 1.2;
+  }
+
+  .draft {
+    margin-bottom: 0;
+  }
+
+  .preset {
+    min-height: 3rem;
+  }
+
+  .preview {
+    padding-block: 0.2rem;
+  }
+}
