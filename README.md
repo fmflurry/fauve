@@ -10,15 +10,23 @@
 
 ## Quick start
 
-On **macOS or Linux**, you’ll need Git and a [compatible version of Node.js](docs/reference.md#requirements).
+Paste the command for your system into a terminal. The [installer](docs/reference.md#install) puts Fauve in `~/fauve` and sets up Node.js and pnpm if needed.
 
-Choose **Code → Download ZIP** and unzip Fauve where you want to keep it. Open a terminal in the extracted folder and start the [installation wizard](docs/reference.md#install).
+**Windows · PowerShell**
 
-```sh
-sh scripts/install.sh
+```powershell
+Invoke-RestMethod https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/install.ps1 | Invoke-Expression
 ```
 
-1. For the web app, press **Enter** to accept **Gateway only** and follow the prompts.
+**macOS or Linux · Terminal**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/install.sh | sh
+```
+
+If macOS asks for [Apple’s Command Line Tools](docs/reference.md#requirements), choose **Install** and return to the terminal when it finishes.
+
+1. Press **Enter** for **Gateway only** to use the web app. Keep the terminal open on Windows or Linux without systemd.
 2. [Open Fauve](http://127.0.0.1:4937), click **Connect**, then choose **Shape my golem**.
 3. At **Connect your agents**, add the agents you want and choose a default. To start without an agent, select **Later**.
 
