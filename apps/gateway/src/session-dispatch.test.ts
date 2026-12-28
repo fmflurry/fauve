@@ -970,7 +970,7 @@ describe('routing an orchestrating golem', () => {
     );
   });
 
-  it('never steers on a match of subject: a working session queues, an idle one resumes', async () => {
+  it('respects explicit deferral while a session is busy and resumes it when idle', async () => {
     const s = await setup();
     await s.send('fix CI hold:ci');
     await until(() => s.model.holding('ci'));
@@ -1035,6 +1035,23 @@ describe('routing an orchestrating golem', () => {
     } finally {
       s.model.release('build');
       await until(() => idle(s, 'Check the build hold:build'));
+    }
+  });
+
+  it('keeps independent work separate even when it names the same issue', async () => {
+    const s = await setup();
+    await s.send('Review #229 hold:review');
+    await until(() => s.model.holding('review'));
+    try {
+      const other = await s.send('Also draft release notes for #229 hold:notes');
+      expect(routed(other)?.mode).toBe('new');
+      await until(() => s.model.holding('notes'));
+      expect(s.dispatcher.working(botId)).toBe(2);
+      expect(s.model.heard).toEqual([]);
+    } finally {
+      s.model.release('notes');
+      s.model.release('review');
+      await until(() => s.dispatcher.working(botId) === 0);
     }
   });
 

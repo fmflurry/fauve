@@ -741,6 +741,40 @@ describe('an orchestrating golem over HTTP', () => {
     );
   });
 
+  it('keeps /btw isolated even when parallel sessions are disabled', async () => {
+    const { baseUrl, model } = await start({ orchestrationOn: false });
+    model.routes.push(() => 'No changes were made.');
+    const answer = await send(baseUrl, { content: '/btw What changed?' });
+    expect(answer.at(-1)).toMatchObject({
+      type: 'chat.done',
+      assistantMessage: { content: 'No changes were made.' },
+    });
+    expect(model.routerTurns.at(-1)?.quickAsk).toBe(true);
+    expect(model.workerTurns).toHaveLength(0);
+  });
+
+  it('uses a semantic decision to answer a side question without punctuation', async () => {
+    const { baseUrl, model } = await start({ sessionsRunningMax: 1 });
+    await send(baseUrl, { content: 'Read logs hold:logs', sessionId: 'new' });
+    await until(() => model.holding('logs'), 'log reader');
+    try {
+      model.routes.push(
+        () => 'ROUTE: {"to":"s1","evidence":"question"}',
+        () => 'Still reading the logs.',
+      );
+      const events = await send(baseUrl, { content: 'Dime cómo va' });
+      expect(events.at(-1)).toMatchObject({
+        type: 'chat.done',
+        assistantMessage: { content: 'Still reading the logs.' },
+      });
+      expect(model.routerTurns.at(-1)?.quickAsk).toBe(true);
+      expect(model.holding('logs')).toBe(true);
+      expect((await sessions(baseUrl)).queued).toBeUndefined();
+    } finally {
+      model.release('logs');
+    }
+  });
+
   it('answers Quick Ask beside a queued task without consuming it or leaking another topic', async () => {
     const { baseUrl, model, store } = await start({ sessionsRunningMax: 1 });
     await send(baseUrl, { content: 'Unrelated work hold:one', sessionId: 'new' });

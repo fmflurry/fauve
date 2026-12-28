@@ -84,6 +84,8 @@ class ComposerFacade {
 }
 
 class ComposerSessions {
+  readonly filter = signal<string | null>(null);
+  readonly clearFilter = () => this.filter.set(null);
   readonly prepareDraft = vi.fn();
   readonly target = signal<string | null>(null);
 
@@ -781,6 +783,17 @@ describe('ChatComposer', () => {
     expect(field.textContent).toBe('hel\nlo');
     expect(field.querySelector('br')).toBeNull();
     expect(draftText(field)).toBe('hel\nlo');
+  });
+
+  it('uses the filtered session for /btw and reveals its answer in the main chat', () => {
+    const fixture = TestBed.createComponent(ChatComposer);
+    fixture.detectChanges();
+    const field = editorOf(fixture.nativeElement);
+    sessions.filter.set('session-1');
+    type(field, '/btw What is still running?');
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(facade.aimed).toEqual(['session-1']);
+    expect(sessions.filter()).toBeNull();
   });
 
   it('sends to the session picked above the composer, for that one message only', () => {
