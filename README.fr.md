@@ -34,6 +34,8 @@ _L’accueil de Fauve avec Le Fat Chaton. Les captures d’écran utilisent des 
 
 Passe un vendredi avec **Le Fat Chaton**, la mascotte de Fauve. Au programme, deux projets à suivre, une démo à 15 h et un train à prendre à 17 h 30.
 
+Ton agent peut adapter ses **réponses interactives** à ta question. Dans Fauve, tu peux filtrer les tâches, explorer une carte et ajuster ton heure de départ directement dans la conversation.
+
 [Au travail](#au-travail) · [Côté perso](#côté-perso) · [Un agenda pour les deux](#un-agenda-pour-les-deux)
 
 ### Au travail
@@ -43,9 +45,14 @@ Passe un vendredi avec **Le Fat Chaton**, la mascotte de Fauve. Au programme, de
   <img src="assets/brand/tour/projects.fr.jpg" alt="Le Fat Chaton devant son ordinateur. Il reste à tester le paiement sur Atlas. La page d’accueil de Studio est en ligne.">
 </picture>
 
-> **Toi** · « On est prêts pour la démo ? Fais-moi un point rapide sur les deux projets. »
->
-> **Le Fat Chaton** · « La page d’accueil de Studio est en ligne. Sur Atlas, il reste le paiement mobile à tester. Pixel s’en charge. Plume a préparé le mail de lancement, tu peux le relire. »
+> **Toi** · « Où en sont Atlas et Studio pour la démo de 15 h ? »
+
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/briefing.fr.mobile.jpg">
+  <img src="assets/brand/tour/briefing.fr.jpg" alt="Le tableau du Fat Chaton indique que la page d’accueil de Studio est en ligne. Pixel doit encore tester le paiement mobile. Le mail de Plume est prêt à relire.">
+</picture>
+
+Choisis **À faire** pour masquer les tâches terminées. Pour relire le brouillon de Plume, demande-le au Fat Chaton en cliquant sur **Voir le mail de lancement**.
 
 - **Organise tes projets.** Crée un tableau pour Atlas et un autre pour Studio. Filtre les cartes par étiquette, ouvre le canal du projet ou transforme ton croquis du parcours d’achat en schéma Mermaid.
 - **Répartis le travail.** Confie le test à Pixel et fais dépendre la carte « Lancement » de son résultat. Lance les cartes prêtes en parallèle et retrouve le compte rendu de chaque agent sur sa carte.
@@ -66,9 +73,16 @@ Passe un vendredi avec **Le Fat Chaton**, la mascotte de Fauve. Au programme, de
   <img src="assets/brand/tour/weekend.fr.jpg" alt="Le Fat Chaton déplie sa carte. Le tour des lacs fait 42 km avec peu de relief, la route des crêtes 68 km avec de fortes pentes.">
 </picture>
 
-> **Toi** · « Compare ces deux balades. Je veux y aller en train et garder du temps pour me baigner. »
->
-> **Le Fat Chaton** · « Je vote pour le tour des lacs. La boucle de 42 km part de la gare et passe par le ponton. Les crêtes, c’est 26 km de plus et deux belles montées. Avec les lacs, on a le temps de se baigner. Et de faire la sieste. »
+> **Toi** · « Je viens en train. Quelle balade me laisse le temps de me baigner ? Montre-moi les arrêts sur la carte. »
+
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/map.fr.mobile.jpg">
+  <img src="assets/brand/tour/map.fr.jpg" alt="Le Fat Chaton recommande le tour des lacs de 42 km. La carte indique la gare, le coin pique-nique et le ponton de baignade, à 4 km de la gare.">
+</picture>
+
+Passe de **Lacs** à **Crêtes** pour comparer les arrêts. Touche un point pour voir les détails ou déplie la liste sous la carte. Le point bleu indique le ponton de baignade, à seulement 4 km de la gare.
+
+_Parcours et arrêts fictifs. Carte © [contributeurs d’OpenStreetMap](https://www.openstreetmap.org/copyright)._
 
 - **Mène tes recherches.** Depuis la [barre latérale de Chrome ou Firefox](apps/browser-extension/README.md), envoie les pages des parcours à Tab Pilot. Demande-lui de comparer les distances, le relief et l’accès en train, avec les liens vers ses sources.
 - **Reprends une idée.** Mets le comparatif de côté. Ouvre un fil à partir de ce message pour vérifier comment réserver une place vélo sans perdre ta sélection de parcours.
@@ -91,9 +105,14 @@ Copie le [modèle Sorties à vélo](docs/examples/bike-trips.fr.plugin.json). Ou
   <img src="assets/brand/tour/calendar.fr.jpg" alt="Le Fat Chaton prépare le vendredi après-midi. Démo Atlas à 15 h, bilan et rappel à 16 h 30, train pour les lacs à 17 h 30.">
 </picture>
 
-> **Toi** · « Mon train part à 17 h 30. Qu’est-ce que j’ai le temps de boucler avant de partir ? »
->
-> **Le Fat Chaton** · « La démo finit à 16 h. Tu as une demi-heure pour les dernières questions. À 16 h 30, je te prépare les priorités de lundi et je te rappelle de filer à la gare. »
+> **Toi** · « Mon train part à 17 h 30. Combien de temps me reste-t-il après la démo ? »
+
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/departure.fr.mobile.jpg">
+  <img src="assets/brand/tour/departure.fr.jpg" alt="La démo finit à 16 h. Avec 60 minutes pour prendre le train, il reste 30 minutes pour les dernières questions. Le bouton propose un rappel à 16 h 30.">
+</picture>
+
+Tu veux dix minutes de marge en plus ? Déplace le curseur jusqu’à **70 minutes**. Le bouton propose alors un rappel à **16 h 20**. Choisis si tu veux inclure les priorités de lundi, puis appuie sur le bouton pour demander le rappel.
 
 - **Réunis tes calendriers.** Active **Agenda Fauve** pour voir la démo et le train côte à côte. Crée des événements locaux ou, si tu héberges Fauve sur un Mac, sélectionne tes calendriers pro et perso dans Calendrier Apple.
 - **Automatise ton départ.** Sur la fiche du train, ouvre **Rappel et actions**. Une heure avant le départ, reçois une notification et lance la routine de bilan d’un agent privé. Tu peux aussi déclencher une action sur une fiche de plugin.
