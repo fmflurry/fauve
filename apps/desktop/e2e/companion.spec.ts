@@ -95,7 +95,7 @@ test('offers more agents with a signed-in CLI and opens the same controls later 
 test('the forge fits the built-in selectors between the tabs and actions', async ({ page }) => {
   await connect(page);
   await page.route('**/v1/providers/usage*', (route) => route.fulfill({ json: { providers: [] } }));
-  await page.getByRole('button', { name: 'Shape my golem' }).click();
+  await page.getByRole('button', { name: 'Create my agent' }).click();
   await page.getByRole('button', { name: 'Later', exact: true }).click();
   const forge = page.locator('fauve-companion-forge');
   const choices = forge.locator('.choices');
@@ -112,7 +112,7 @@ test('the forge fits the built-in selectors between the tabs and actions', async
     [375, 667],
   ] as const) {
     await page.setViewportSize({ width, height });
-    for (const name of ['Body', 'Classic golem', 'Lynx', 'Stone', 'Light', 'Soul', 'Presets']) {
+    for (const name of ['Body', 'Classic mascot', 'Lynx', 'Stone', 'Light', 'Soul', 'Presets']) {
       await button(name).click();
       await expect(forge.locator('header')).toBeInViewport({ ratio: 1 });
       await expect(forge.locator('footer')).toBeInViewport({ ratio: 1 });
