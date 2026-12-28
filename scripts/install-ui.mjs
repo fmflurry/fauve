@@ -30,6 +30,7 @@ const types = {
   css: 'text/css',
   js: 'text/javascript',
   png: 'image/png',
+  webp: 'image/webp',
   ico: 'image/x-icon',
   webmanifest: 'application/manifest+json',
 };
@@ -50,7 +51,7 @@ export async function graphicalChoice(root, requirements, open = openBrowser) {
     if (req.headers.host !== host) return res.writeHead(403).end();
     if (req.method === 'GET') {
       const file = req.url === '/' ? 'index.html' : req.url.slice(1);
-      const asset = /^[-\w.]+\.(js|css|png|ico|webmanifest|html)$/.exec(file);
+      const asset = /^[-\w.]+\.(js|css|png|ico|webp|webmanifest|html)$/.exec(file);
       if (!asset) return res.writeHead(404).end();
       try {
         const data = await readFile(path.join(root, file));

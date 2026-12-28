@@ -1,28 +1,25 @@
 :host {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(24rem, 1.2fr);
-  align-items: start;
+  align-items: stretch;
   gap: 1.6rem;
 }
 .art {
   position: relative;
-  border-radius: 1rem;
+  align-self: center;
 }
 .art:before {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: 0 0 24%;
   background-image: radial-gradient(var(--muted) 0.7px, transparent 0.9px);
   background-size: 13px 13px;
   opacity: 0.45;
   mask-image: radial-gradient(ellipse, black 40%, transparent 77%);
 }
 fauve-assembly-guide {
-  position: relative;
-  display: block;
-  width: 110%;
-  margin-left: -3%;
-  pointer-events: none;
+  width: min(91%, 14rem);
+  margin: -1rem auto 0;
 }
 fieldset {
   border: 0;
@@ -30,6 +27,7 @@ fieldset {
   padding: 0;
   margin: 0;
   display: grid;
+  grid-template-rows: repeat(3, 1fr);
   gap: 0.7rem;
 }
 label {
@@ -84,24 +82,40 @@ input {
   margin-top: 0.18rem;
 }
 .hint {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  line-height: 1.45;
-  font-size: 0.86rem;
-  color: var(--muted);
-  padding: 0.3rem 0.1rem 0;
+  position: relative;
+  display: grid;
+  padding: 0.8rem 1rem;
+  background: #2b2521;
+  border: 1px solid #ffb36436;
+  border-radius: 1rem;
+  font-size: 0.88rem;
+  color: #f5e5d6;
+  line-height: 1.4;
 }
+/* Reserve space for the longest translation so the choices stay in place. */
 .hint span {
-  flex: none;
-  text-align: center;
-  border-radius: 50%;
-  border: 1px solid currentColor;
-  width: 1.12rem;
-  height: 1.12rem;
-  font:
-    bold 0.8rem/1.05rem Georgia,
-    serif;
+  grid-area: 2 / 1;
+}
+.hint .inactive {
+  visibility: hidden;
+}
+.hint::before {
+  content: '';
+  position: absolute;
+  top: -0.39rem;
+  left: 44%;
+  width: 0.7rem;
+  height: 0.7rem;
+  rotate: 45deg;
+  background: inherit;
+  border-top: inherit;
+  border-left: inherit;
+}
+.hint strong {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--glow);
+  font-size: 0.8rem;
 }
 @media (max-width: 46rem) {
   :host {
@@ -111,7 +125,27 @@ input {
     gap: 0.5rem;
   }
   .art {
-    width: 9rem;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 0.55rem;
+  }
+  .art::before {
+    display: none;
+  }
+  fauve-assembly-guide {
+    flex: none;
+    width: min(29%, 8rem);
+    margin: 0;
+  }
+  .hint {
+    padding: 0.65rem 0.8rem;
+    flex: 1;
+  }
+  .hint::before {
+    top: 46%;
+    left: -0.39rem;
+    rotate: -45deg;
   }
   fieldset {
     width: 100%;

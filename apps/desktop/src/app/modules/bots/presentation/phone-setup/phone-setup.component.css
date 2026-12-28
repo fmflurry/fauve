@@ -149,12 +149,6 @@ details > *:not(summary) {
   border-radius: 1rem;
   padding: 1.3rem;
 }
-.paths:has(.frame) {
-  --manual-angle: 9deg;
-}
-.paths:has(details[open]) {
-  --manual-angle: 2deg;
-}
 .success:before {
   content: '✓ ';
 }
@@ -175,13 +169,12 @@ details > *:not(summary) {
   width: 100%;
 }
 .paths:has(.scan:is(:hover, :focus-within)) {
-  --look: -9deg;
-  --eyes: -4px;
-  --scan-angle: -5deg;
+  --tilt: -5deg;
+  --look: -4px;
 }
 .paths:has(.manual:is(:hover, :focus-within), details[open]) {
-  --look: 10deg;
-  --eyes: 4px;
+  --tilt: 5deg;
+  --look: 4px;
 }
 .validity {
   display: flex;
@@ -221,11 +214,6 @@ details > *:not(summary) {
   .scan svg {
     width: 2rem;
     flex: none;
-  }
-  .paths fauve-assembly-guide {
-    --scan-angle: -15deg;
-    --wrist: -31deg;
-    --manual-angle: 12deg;
   }
   .manual h3 {
     font-size: 0.96rem;
