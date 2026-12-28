@@ -1,0 +1,82 @@
+:host {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  container-type: inline-size;
+  --placeholder: color-mix(in srgb, var(--text) 13%, transparent);
+}
+div {
+  display: grid;
+  gap: 0.75rem;
+  animation: breathe 1.6s ease-in-out infinite alternate;
+}
+div span {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem 0.85rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+i {
+  height: 0.75rem;
+  border-radius: 0.4rem;
+  background: var(--placeholder);
+}
+span i:first-child {
+  grid-row: span 2;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.8rem;
+}
+span i:nth-child(2) {
+  width: 48%;
+  align-self: end;
+}
+span i:last-child {
+  width: 78%;
+  opacity: 0.65;
+}
+span:nth-child(even) i:last-child {
+  width: 60%;
+}
+:host([data-shape='tiles']) div {
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: 1rem;
+}
+:host([data-shape='tiles']) div span {
+  grid-template-columns: 1fr;
+  min-height: 9.5rem;
+  padding: 1.2rem;
+}
+:host([data-shape='calendar']) div {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+:host([data-shape='calendar']) i {
+  height: clamp(3rem, 12cqi, 4.5rem);
+  border-radius: 0.7rem;
+  opacity: 0.75;
+}
+:host([data-shape='calendar']) i:nth-child(7n),
+:host([data-shape='calendar']) i:nth-child(7n-1) {
+  opacity: 0.45;
+}
+:host([data-shape='progress']) i {
+  height: 0.25rem;
+  background: linear-gradient(90deg, var(--placeholder), var(--accent), var(--placeholder));
+}
+@keyframes breathe {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  div {
+    animation: none;
+  }
+}

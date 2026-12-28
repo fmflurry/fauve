@@ -38,8 +38,10 @@ async function setup() {
   const facade = TestBed.inject(UserPluginsFacade);
   TestBed.tick();
   await settle();
+  expect(facade.loading()).toBe(true);
   port.requests[0]!.answer(at('one'));
   await settle();
+  expect(facade.loading()).toBe(false);
   return { facade, port, revision: () => facade.installed()[0]?.revision };
 }
 
@@ -63,10 +65,12 @@ describe('UserPluginsFacade', () => {
     await saved;
     port.requests[2]!.answer(at('one'));
     await settle();
+    expect(facade.loading()).toBe(true);
     expect(revision()).toBe('two');
     port.requests[3]!.answer(at('three'));
     await settle();
     expect(revision()).toBe('three');
+    expect(facade.loading()).toBe(false);
   });
 
   it('reads once per event, and not again after a change nothing crossed', async () => {

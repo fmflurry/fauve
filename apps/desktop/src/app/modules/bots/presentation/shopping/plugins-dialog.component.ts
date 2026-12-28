@@ -1,3 +1,4 @@
+import { PluginSkeleton } from '../user-plugins/plugin-skeleton.component';
 import { translate } from '@/core/i18n';
 import {
   ChangeDetectionStrategy,
@@ -18,7 +19,7 @@ import { SidebarState } from '@/modules/bots/core/rules/sidebar-state';
 
 @Component({
   selector: 'fauve-plugins-dialog',
-  imports: [ShoppingListView],
+  imports: [PluginSkeleton, ShoppingListView],
   templateUrl: './plugins-dialog.component.html',
   styleUrl: './plugins-dialog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

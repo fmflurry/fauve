@@ -27,6 +27,7 @@ import {
   botNameMaxLength,
   browserBackends,
   defaultAgents,
+  sessionsOpenMax,
   type ProviderFallbackEntry,
 } from '@fauve/shared';
 
@@ -80,6 +81,7 @@ export class ServerSettingsSection {
   private readonly connection = inject(GatewayConnection);
   private readonly images = inject(ServerIconImagePort);
 
+  readonly sessionLimits = Array.from({ length: sessionsOpenMax }, (_, i) => i + 1);
   readonly nameMax = botNameMaxLength;
   readonly minSeconds = approvalTimeoutMinMs / 1000;
   readonly maxSeconds = approvalTimeoutMaxMs / 1000;
@@ -356,6 +358,10 @@ export class ServerSettingsSection {
     this.save({ orchestration: on }, event);
   }
 
+  onSessionLimit(event: Event): void {
+    this.save({ sessionsRunningMax: Number(inputValue(event)) }, event);
+  }
+
   onRouterModel(event: Event): void {
     const model = inputValue(event);
     this.save({ orchestratorModel: model.length === 0 ? null : model }, event);
@@ -432,6 +438,10 @@ export class ServerSettingsSection {
         '';
     } else if (target instanceof HTMLSelectElement) {
       const field = target.dataset['field'];
+      if (field === 'sessionsRunningMax') {
+        target.value = String(settings.sessionsRunningMax);
+        return;
+      }
       target.value =
         (field === 'effort'
           ? settings.defaultEffort

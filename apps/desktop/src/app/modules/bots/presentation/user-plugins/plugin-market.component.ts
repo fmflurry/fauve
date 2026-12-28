@@ -1,3 +1,4 @@
+import { PluginSkeleton } from './plugin-skeleton.component';
 import { translate } from '@/core/i18n';
 import { PluginImportReview } from './plugin-import-review.component';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
@@ -6,7 +7,7 @@ import { UserPluginsFacade } from '@/modules/bots/application/facades/user-plugi
 
 @Component({
   selector: 'fauve-plugin-market',
-  imports: [PluginImportReview, RouterLink],
+  imports: [PluginSkeleton, PluginImportReview, RouterLink],
   providers: [UserPluginsFacade],
   styleUrl: './user-plugins.css',
   template: `
@@ -19,6 +20,9 @@ import { UserPluginsFacade } from '@/modules/bots/application/facades/user-plugi
     </div>
     @if (plugins.error()) {
       <p role="alert">{{ plugins.error() }}</p>
+    }
+    @if (plugins.catalogLoading()) {
+      <fauve-plugin-skeleton [shape]="plugins.catalog().length ? 'progress' : 'rows'" />
     }
     @for (m of results(); track m.id + '@' + m.version) {
       <article>
@@ -45,7 +49,7 @@ import { UserPluginsFacade } from '@/modules/bots/application/facades/user-plugi
         }
       </article>
     } @empty {
-      @if (!plugins.busy() && !plugins.error()) {
+      @if (!plugins.catalogLoading() && !plugins.busy() && !plugins.error()) {
         <p>{{ tr('No matching plugins in this catalog.') }}</p>
       }
     }

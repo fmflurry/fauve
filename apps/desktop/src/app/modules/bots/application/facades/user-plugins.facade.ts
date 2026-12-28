@@ -28,10 +28,18 @@ export class UserPluginsFacade {
   private latest = 0;
   readonly agenda = signal<AgendaState | null>(null);
   readonly agendaError = signal('');
+  private readonly loadingState = signal(true);
+  readonly loading = this.loadingState.asReadonly();
+  private readonly agendaLoadingState = signal(true);
+  readonly agendaLoading = this.agendaLoadingState.asReadonly();
+  private readonly catalogLoadingState = signal(false);
+  readonly catalogLoading = this.catalogLoadingState.asReadonly();
   private agendaSequence = 0;
   async refreshAgenda() {
     const generation = this.generation;
     const seq = ++this.agendaSequence;
+    this.agendaLoadingState.set(true);
+    this.agendaError.set('');
     try {
       const data = agendaState.parse(await this.port.agenda());
       if (this.current(generation) && seq === this.agendaSequence) {
@@ -41,6 +49,9 @@ export class UserPluginsFacade {
     } catch {
       if (this.current(generation) && seq === this.agendaSequence)
         this.agendaError.set(translate('Calendar unavailable. Check the gateway.'));
+    } finally {
+      if (this.current(generation) && seq === this.agendaSequence)
+        this.agendaLoadingState.set(false);
     }
   }
   async agendaCall(cmd: AgendaCommand) {
@@ -90,6 +101,9 @@ export class UserPluginsFacade {
       const catalog = this.showCatalog();
       untracked(() => {
         const generation = ++this.generation;
+        this.loadingState.set(true);
+        this.agendaLoadingState.set(true);
+        this.catalogLoadingState.set(catalog);
         this.agenda.set(null);
         this.agendaError.set('');
         this.installed.set([]);
@@ -106,7 +120,11 @@ export class UserPluginsFacade {
             if (catalog) void this.market();
           })
           .catch(() => {
-            if (this.current(generation)) this.error.set(translate('Gateway unavailable.'));
+            if (!this.current(generation)) return;
+            this.loadingState.set(false);
+            this.agendaLoadingState.set(false);
+            this.catalogLoadingState.set(false);
+            this.error.set(translate('Gateway unavailable.'));
           });
       });
     });
@@ -114,9 +132,15 @@ export class UserPluginsFacade {
   private current(n: number) {
     return !this.destroy.destroyed && this.generation === n;
   }
+  retry() {
+    this.error.set('');
+    void this.load();
+    void this.refreshAgenda();
+  }
   private async load(cmd?: PluginCommand) {
     const generation = this.generation;
     const request = ++this.latest;
+    if (!cmd) this.loadingState.set(true);
     try {
       const list = await this.port.installed(cmd);
       if (!this.current(generation)) return false;
@@ -129,6 +153,8 @@ export class UserPluginsFacade {
       if (this.current(generation) && (cmd || request === this.latest))
         this.error.set(error instanceof Error ? error.message : translate('Plugins unavailable.'));
       return false;
+    } finally {
+      if (this.current(generation) && request === this.latest) this.loadingState.set(false);
     }
   }
   async change(cmd: PluginCommand) {
@@ -213,6 +239,7 @@ export class UserPluginsFacade {
     this.error.set('');
     this.message.set('');
     try {
+      this.catalogLoadingState.set(true);
       const manifests = await this.port.catalog(
         publish ? { pluginId: publish.manifest.id, revision: publish.revision } : undefined,
       );
@@ -223,7 +250,10 @@ export class UserPluginsFacade {
       if (this.current(generation))
         this.error.set(error instanceof Error ? error.message : translate('Catalog unavailable.'));
     } finally {
-      if (this.current(generation)) this.busy.set(false);
+      if (this.current(generation)) {
+        this.busy.set(false);
+        this.catalogLoadingState.set(false);
+      }
     }
   }
 }

@@ -1089,6 +1089,37 @@ describe('routing an orchestrating golem', () => {
     expect(s.model.turns).toHaveLength(4);
   });
 
+  it('answers a quoted follow-up while the unrelated task that asked first is still running', async () => {
+    const s = await setup();
+    s.store.updateBot(botId, { agent: 'vibe', effort: 'fauve-auto' });
+    const audit = 'Git audit ask?';
+    const definition = 'définition de la gravité';
+    await s.send(audit, { explicit: 'new' });
+    await until(() => idle(s, audit));
+    const question = s.store.getChatRequest(botId, 'req-1')!.replyId!;
+
+    // Even when the router times out, the new topic must leave the question open.
+    const first = routed(await s.send(definition));
+    await until(() => !s.turns.has(botId));
+    expect(first).toMatchObject({ mode: 'new', by: 'orchestrator' });
+    expect(s.session(audit).state).toBe('waiting');
+    const answer = s.store.getChatRequest(botId, 'req-2')!.replyId!;
+
+    await s.send('OK audit deaf hold:audit', { replyToId: question });
+    await until(() => s.model.holding('audit'));
+    try {
+      const followUp = await s.send('Donne un exemple avec la Lune.', { replyToId: answer });
+      expect(routed(followUp)).toMatchObject({ mode: 'resumed', sessionId: first!.sessionId });
+      await until(() => s.store.getChatRequest(botId, 'req-4')?.finished === true);
+      expect(s.store.getChatRequest(botId, 'req-4')?.replyId).toBeTruthy();
+      expect(s.model.holding('audit')).toBe(true);
+      expect(s.rows(s.session(audit).id)).toHaveLength(3);
+    } finally {
+      s.model.release('audit');
+      await until(() => !s.turns.has(botId));
+    }
+  });
+
   it('marks a session that asked something as waiting, and takes a short reply as its answer', async () => {
     const s = await setup();
     await s.send('pick a branch ask?');

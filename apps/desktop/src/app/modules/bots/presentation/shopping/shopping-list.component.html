@@ -53,6 +53,9 @@
         }
       </div>
     }
+    @if (!card && shop.pending().includes('select')) {
+      <fauve-plugin-skeleton shape="progress" />
+    }
     @if (t.progress) {
       <div class="track"><div [style.width.%]="total ? (100 * count()) / total : 0"></div></div>
     }

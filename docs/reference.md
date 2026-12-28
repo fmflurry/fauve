@@ -97,6 +97,12 @@ FAUVE_GATEWAY_SCRIPT="$PWD/apps/gateway/dist/index.js" pnpm --filter @fauve/desk
 
 The shell spawns `node --experimental-sqlite` on that script when the saved URL is loopback. It health-checks `GET /health`, restarts with backoff, and kills the child on quit. The status line reads Gateway running, Gateway starting, Gateway restarting, Gateway stopped, or Gateway unavailable. Set `FAUVE_MODE=client` when this window should attach to a gateway that is already running, even on loopback. `FAUVE_NODE` overrides the Node binary. Inside the shell, `connection_defaults` reads `FAUVE_MODE` and `FAUVE_GATEWAY_URL` when the laptop has not saved a URL yet.
 
+### Parallel sessions
+
+In **Settings → This server → Behaviour & approvals**, turn on **Golems work in several sessions**. Set **Parallel sessions per golem** to a number from 1 to 12. The default is 3. Raising the limit starts waiting work immediately. Lowering it lets active sessions finish before new ones start.
+
+For example, while a golem is waiting for you to choose a meeting time, you can ask it to draft release notes in a separate session. Reply directly to the original question to pick the time. If a message has to wait, the chat tells you whether all slots are in use or the same session is still busy.
+
 ### Source updates
 
 Local builds work without a remote. The update commands that fetch a newer branch require an upstream. When working offline, rebuild the checked-out sources with `pnpm build` and restart the local gateway.

@@ -55,10 +55,16 @@ const plugin = (id: string, name: string, rows: number, calendar = false): UserP
 describe('PluginsPage', () => {
   const agenda = signal<{ enabled: boolean } | null>(null);
   const active = signal<UserPlugin[]>([]);
+  const error = signal('');
+  const loading = signal(false);
+  const agendaLoading = signal(false);
   const list = signal<unknown>({ enabled: true, template: null });
 
   beforeEach(() => {
+    error.set('');
     agenda.set(null);
+    loading.set(false);
+    agendaLoading.set(false);
     active.set([plugin('books', 'Books', 2), plugin('days', 'Days', 0, true)]);
     list.set({ enabled: true, template: null });
   });
@@ -104,7 +110,14 @@ describe('PluginsPage', () => {
           },
           {
             provide: UserPluginsFacade,
-            useValue: { active, agenda, error: signal('') },
+            useValue: {
+              active,
+              agenda,
+              loading,
+              agendaLoading,
+              error,
+              agendaError: signal(''),
+            },
           },
         ],
       },
@@ -115,6 +128,58 @@ describe('PluginsPage', () => {
     return { harness, host: harness.fixture.nativeElement as HTMLElement };
   }
   const said = (): string | undefined => TestBed.inject(PlaceStage).talk()?.line;
+
+  it('keeps the requested plugin visible while shopping finishes first', async () => {
+    loading.set(true);
+    active.set([]);
+    const { host, harness } = await open('/plugins?plugin=books', true);
+    expect(host.querySelector('fauve-plugin-skeleton[role=status]')).not.toBeNull();
+    expect(host.querySelector('.shopping')).toBeNull();
+    expect(said()).toBeUndefined();
+    active.set([plugin('books', 'Books', 2)]);
+    loading.set(false);
+    harness.detectChanges();
+    expect(host.querySelector('fauve-plugin-skeleton')).toBeNull();
+    expect(host.querySelector('.panel')?.textContent).toBe('Books');
+  });
+
+  it('replaces a failed plugin load with a retry instead of a different plugin', async () => {
+    loading.set(true);
+    active.set([]);
+    const { host, harness } = await open('/plugins?plugin=books', true);
+    error.set('Plugins unavailable.');
+    loading.set(false);
+    harness.detectChanges();
+    expect(host.querySelector('fauve-plugin-skeleton, .shopping')).toBeNull();
+    expect(host.querySelector('[role=alert]')?.textContent).toContain('Plugins unavailable.');
+    expect(host.textContent).toContain('Try again');
+    expect(said()).toBeUndefined();
+  });
+
+  it('shows a calendar placeholder until the agenda state is known', async () => {
+    agendaLoading.set(true);
+    const { host, harness } = await open('/plugins?plugin=fauve.agenda', false);
+    expect(host.querySelectorAll('fauve-plugin-skeleton[data-shape=calendar] i')).toHaveLength(35);
+    agenda.set({ enabled: false });
+    agendaLoading.set(false);
+    harness.detectChanges();
+    expect(host.querySelector('fauve-plugin-skeleton')).toBeNull();
+    expect(host.textContent).toContain('Fauve Calendar is disabled');
+  });
+
+  it('shows tiles and rows while the shelf and shopping list are loading', async () => {
+    loading.set(true);
+    active.set([]);
+    list.set(null);
+    const { host, harness } = await open('/plugins', true);
+    expect(host.querySelector('fauve-plugin-skeleton[data-shape=tiles]')).not.toBeNull();
+    await harness.navigateByUrl('/plugins?plugin=shopping');
+    harness.detectChanges();
+    expect(host.querySelector('fauve-plugin-skeleton[data-shape=rows]')).not.toBeNull();
+    list.set({ enabled: true, template: null });
+    harness.detectChanges();
+    expect(host.querySelector('.shopping')).not.toBeNull();
+  });
 
   it('lays the plugins out beside the companion, each at its own address', async () => {
     const { harness, host } = await open('/plugins', true);

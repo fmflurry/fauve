@@ -773,6 +773,24 @@
                     {{ tr('Open thread · {0}', thread.title) }}
                   </button>
                 }
+                @if (sessions.queued().get(message.id); as wait) {
+                  <div class="session-queue" role="status" aria-atomic="true">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7v5l3 2" />
+                    </svg>
+                    <span>{{
+                      wait.reason === 'capacity'
+                        ? tr(
+                            'Queued · Session limit reached ({0}). This message will start automatically when a slot opens.',
+                            wait.limit
+                          )
+                        : tr(
+                            'Queued · This session will handle your message after the current task.'
+                          )
+                    }}</span>
+                  </div>
+                }
                 @if (!folded && preferences.showTimes() && !isDraft(message)) {
                   <time class="message-time" [attr.datetime]="message.createdAt">{{
                     messageTime(message.createdAt)
@@ -992,6 +1010,11 @@
         <div class="session-tools">
           <fauve-session-strip />
           <fauve-context-gauge />
+        </div>
+      }
+      @if (!offline() && sessions.atCapacity(); as limit) {
+        <div class="session-limit" role="status">
+          {{ tr('Parallel session limit reached ({0})', limit) }}
         </div>
       }
       <fauve-chat-composer

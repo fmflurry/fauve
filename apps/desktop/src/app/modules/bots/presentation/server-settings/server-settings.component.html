@@ -325,6 +325,30 @@
                 }}
               </p>
             </div>
+            <div class="row sub">
+              <label class="field">
+                <span class="name">{{ tr('Parallel sessions per golem') }}</span>
+                <select
+                  class="control"
+                  data-field="sessionsRunningMax"
+                  aria-describedby="fauve-session-limit-hint"
+                  (change)="onSessionLimit($event)"
+                >
+                  @for (limit of sessionLimits; track limit) {
+                    <option [value]="limit" [selected]="limit === current.sessionsRunningMax">
+                      {{ limit }}
+                    </option>
+                  }
+                </select>
+              </label>
+              <p id="fauve-session-limit-hint" class="hint">
+                {{
+                  tr(
+                    'Extra messages wait for a free session. Lowering the limit lets active sessions finish.'
+                  )
+                }}
+              </p>
+            </div>
             <div class="row sub" [class.idle]="!current.orchestration">
               <label class="field">
                 <span class="name">{{ tr('Routing model') }}</span>

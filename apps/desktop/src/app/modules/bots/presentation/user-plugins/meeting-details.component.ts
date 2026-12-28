@@ -1,3 +1,4 @@
+import { PluginSkeleton } from './plugin-skeleton.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -29,6 +30,7 @@ const responses: Record<Attendee['status'], Message> = {
 
 @Component({
   selector: 'fauve-meeting-details',
+  imports: [PluginSkeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./user-plugins.css', './meeting-details.component.css'],
   templateUrl: './meeting-details.component.html',

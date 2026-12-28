@@ -15,6 +15,7 @@ export const sessionNotesPerReply = 3;
 export const sessionNotesKept = 40;
 export const sessionsOpenMax = 12;
 export const sessionsRunningMax = 3;
+export const sessionLimitSchema = z.number().int().min(1).max(sessionsOpenMax);
 export const sessionDigestMaxLength = 1500;
 export const sessionListClosedMax = 20;
 export const sessionSearchMax = 20;
@@ -61,6 +62,15 @@ export type RouteChoice = z.infer<typeof routeChoiceSchema>;
 
 const sessionListSchema = z.object({
   sessions: z.array(golemSessionSchema).max(sessionsOpenMax + sessionListClosedMax + 10),
+  atCapacity: sessionLimitSchema.optional(),
+  queued: z
+    .array(
+      z.discriminatedUnion('reason', [
+        z.object({ messageId: z.uuid(), reason: z.literal('capacity'), limit: sessionLimitSchema }),
+        z.object({ messageId: z.uuid(), reason: z.literal('busy') }),
+      ]),
+    )
+    .optional(),
   choices: z.array(routeChoiceSchema).max(50).default([]),
 });
 

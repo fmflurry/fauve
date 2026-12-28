@@ -167,6 +167,26 @@ export class SessionDispatcher {
       .catch(() => this.log(`router: bot=${bot.id} preparation failed`));
   }
 
+  private get limit(): number {
+    return (
+      this.options.store.readSettings().sessionsRunningMax ??
+      this.options.maxRunning ??
+      sessionsRunningMax
+    );
+  }
+
+  limitChanged(): void {
+    for (const botId of new Set([...this.waiting.keys(), ...this.options.turns.working()])) {
+      const bot = this.options.store.getBot(botId);
+      if (bot) {
+        this.drain(bot);
+        this.options.store.touchSessions(botId);
+      } else {
+        this.waiting.delete(botId);
+      }
+    }
+  }
+
   list(botId: string, prepare = false): SessionList {
     if (prepare && !this.chains.has(botId)) {
       const bot = this.options.store.getBot(botId);
@@ -183,8 +203,24 @@ export class SessionDispatcher {
         void this.prepareWorker(bot, firstQuestion);
       }
     }
+    // Route history records the original decision. Only the live queues tell
+    // reconnecting clients which messages are still waiting.
+    const queued: NonNullable<SessionList['queued']> = [];
+    const sessions = this.options.store.listSessions(botId).map(publicSession);
+    const limit = this.limit;
+    for (const { message } of this.waiting.get(botId) ?? [])
+      queued.push({ messageId: message.id, reason: 'capacity', limit });
+    let working = 0;
+    for (const session of sessions) {
+      const turn = this.running.get(session.id);
+      if (!turn) continue;
+      working++;
+      for (const { message } of turn.queue) queued.push({ messageId: message.id, reason: 'busy' });
+    }
     return {
-      sessions: this.options.store.listSessions(botId).map(publicSession),
+      ...(working >= limit ? { atCapacity: limit } : {}),
+      ...(queued.length ? { queued } : {}),
+      sessions,
       choices: this.options.store.pendingChoices(botId),
     };
   }
@@ -869,12 +905,11 @@ export class SessionDispatcher {
     const current = this.running.get(session.id);
     if (current !== undefined) {
       current.queue.push(queued);
+      store.touchSessions(bot.id);
       return 'queued';
     }
-    if (this.working(bot.id) >= (this.options.maxRunning ?? sessionsRunningMax)) {
-      const waiting = this.waiting.get(bot.id) ?? [];
-      waiting.push({ sessionId: session.id, ...queued });
-      this.waiting.set(bot.id, waiting);
+    if (this.working(bot.id) >= this.limit) {
+      this.waitForSlot(bot.id, session.id, [queued]);
       return 'queued';
     }
     this.start(bot, session, queued, [], ack, speech?.stream);
@@ -1039,6 +1074,8 @@ export class SessionDispatcher {
         );
         this.running.delete(session.id);
         this.ended(bot.id, session.id, entry.queue, also, replyId);
+        // The card may already have changed to idle while the turn still held its slot.
+        store.touchSessions(bot.id);
       }
     })();
   }
@@ -1069,6 +1106,12 @@ export class SessionDispatcher {
     }
     const last = queue.at(-1);
     if (last !== undefined && session !== null) {
+      // A lower limit never interrupts a live turn. Its follow-ups must wait
+      // for a free slot just like messages sent after the settings change.
+      if (this.working(botId) >= this.limit) {
+        this.waitForSlot(botId, sessionId, queue);
+        return;
+      }
       if (session.state === 'closed') {
         store.reopenSession(sessionId, this.options.deps().clock().toISOString());
       }
@@ -1084,13 +1127,17 @@ export class SessionDispatcher {
     this.drain(bot);
   }
 
+  private waitForSlot(botId: string, sessionId: string, entries: readonly Queued[]): void {
+    const waiting = this.waiting.get(botId) ?? [];
+    for (const entry of entries) waiting.push({ ...entry, sessionId });
+    this.waiting.set(botId, waiting);
+    this.options.store.touchSessions(botId);
+  }
+
   private drain(bot: Bot): void {
     const { store } = this.options;
     const waiting = this.waiting.get(bot.id) ?? [];
-    while (
-      waiting.length > 0 &&
-      this.working(bot.id) < (this.options.maxRunning ?? sessionsRunningMax)
-    ) {
+    while (waiting.length > 0 && this.working(bot.id) < this.limit) {
       const next = waiting.shift();
       if (next === undefined) {
         break;
@@ -1109,6 +1156,14 @@ export class SessionDispatcher {
         store.reopenSession(session.id, this.options.deps().clock().toISOString());
       }
       this.start(bot, session, next, [], '');
+      // Later messages for this session now wait for its turn, not capacity.
+      const turn = this.running.get(next.sessionId);
+      if (turn) {
+        for (let i = 0; i < waiting.length;) {
+          if (waiting[i]?.sessionId === next.sessionId) turn.queue.push(...waiting.splice(i, 1));
+          else i++;
+        }
+      }
     }
     if (waiting.length === 0) {
       this.waiting.delete(bot.id);
@@ -1256,16 +1311,12 @@ export class SessionDispatcher {
         const running = this.running.get(fresh.id);
         if (running !== undefined) {
           running.queue.push(...rows);
+          store.touchSessions(bot.id);
           return;
         }
         const also = rows.slice(0, -1).map((row) => row.requestId);
-        if (this.working(bot.id) >= (this.options.maxRunning ?? sessionsRunningMax)) {
-          for (const requestId of also) {
-            store.finishChatRequest(bot.id, requestId, null);
-          }
-          const waiting = this.waiting.get(bot.id) ?? [];
-          waiting.push({ sessionId: fresh.id, ...last });
-          this.waiting.set(bot.id, waiting);
+        if (this.working(bot.id) >= this.limit) {
+          this.waitForSlot(bot.id, fresh.id, rows);
           return;
         }
         this.start(bot, fresh, last, also, '');

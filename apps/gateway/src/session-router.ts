@@ -46,6 +46,18 @@ function recentQuestions(sessions: readonly SessionRow[], now: Date): SessionRow
   );
 }
 
+const answerWords = new Intl.Segmenter(undefined, { granularity: 'word' });
+
+// Keep confirmations, options quoted from the question and single values such
+// as a branch name local. A short request can still start a different topic.
+function looksLikeAnswer(content: string, question: string | null): boolean {
+  const text = content.trim();
+  if (shortAnswer.test(text) || directFollowUp.test(text)) return true;
+  if (!text || /[?？؟]/u.test(text)) return false;
+  if (question?.toLowerCase().includes(text.toLowerCase())) return true;
+  return Array.from(answerWords.segment(text)).filter((part) => part.isWordLike).length === 1;
+}
+
 export function routeByRule(input: RuleInput): RuleDecision | null {
   if (input.explicit === 'new') {
     return { to: 'new', evidence: 'explicit' };
@@ -66,6 +78,7 @@ export function routeByRule(input: RuleInput): RuleDecision | null {
     asking.length === 1 &&
     asked !== undefined &&
     Array.from(input.content).length <= answerMaxLength &&
+    looksLikeAnswer(input.content, asked.openQuestion) &&
     !named.some((entity) =>
       holders(input.sessions, entity).some((session) => session.id !== asked.id),
     )
@@ -414,7 +427,7 @@ export function routerInstructions(
 Return one bare id (s1 etc. for open sessions, a1 etc. to reopen an archive), or new for an independent task. No other words.`
   }
 Exceptions, one line only:
-- Answer to an open question: ROUTE: {"to": "<id>", "evidence":"answer"}
+- Only use answer when the message answers the session's open question. A short independent request starts a new topic even if a session is waiting. For an answer: ROUTE: {"to": "<id>", "evidence":"answer"}
 - Only when two or three specific sessions are equally strong matches and the choice matters, list just those ids in order of likelihood. Never ask because confidence is low: ROUTE: {"ask":["<id>","<id>"]}
 - Owner asks only what is in progress: ROUTE: {"to":"self","ack":"brief status in owner's language"}${classify ? '\n' + classificationInstructions : ''}`;
 }

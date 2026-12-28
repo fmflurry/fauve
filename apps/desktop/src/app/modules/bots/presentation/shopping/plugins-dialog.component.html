@@ -12,8 +12,12 @@
   <div class="layout">
     <div class="content">
       @if (!list) {
-        <p role="alert">{{ shop.error() || tr('Loading…') }}</p>
-        <button (click)="shop.refresh()">{{ tr('Try again') }}</button>
+        @if (shop.error()) {
+          <p role="alert">{{ shop.error() }}</p>
+          <button (click)="shop.refresh()">{{ tr('Try again') }}</button>
+        } @else {
+          <fauve-plugin-skeleton />
+        }
       } @else if (!list.enabled) {
         <p>{{ tr('Shopping List is disabled.') }}</p>
       } @else if (view === 'delegate') {

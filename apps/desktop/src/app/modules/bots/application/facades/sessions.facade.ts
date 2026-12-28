@@ -39,6 +39,11 @@ export class SessionsFacade {
   );
   readonly open = computed(() => this.sessions().filter((session) => session.state !== 'closed'));
   readonly closed = computed(() => this.sessions().filter((session) => session.state === 'closed'));
+  readonly atCapacity = computed(() => this.own(this.listState())?.list.atCapacity);
+  readonly queued = computed(
+    () =>
+      new Map(this.own(this.listState())?.list.queued?.map((row) => [row.messageId, row] as const)),
+  );
   readonly choices = computed<readonly RouteChoice[]>(
     () => this.own(this.listState())?.list.choices ?? [],
   );

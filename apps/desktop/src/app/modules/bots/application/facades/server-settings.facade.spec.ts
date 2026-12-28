@@ -29,6 +29,7 @@ const stored: ServerSettings = {
   companionId: null,
   companionManner: null,
   orchestration: false,
+  sessionsRunningMax: 3,
   orchestratorModel: null,
   browserBackend: 'auto',
   usageRetentionDays: 90,

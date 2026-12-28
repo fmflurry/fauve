@@ -38,27 +38,31 @@
       <button (click)="choose(today())">{{ tr('Today') }}</button>
       <button [attr.aria-label]="tr('Next month')" (click)="move(1)">›</button>
     </div>
-    <div class="grid">
-      @for (label of weekdays(); track label) {
-        <small>{{ label }}</small>
-      }
-      @for (cell of days(); track cell.day) {
-        <button
-          [style.grid-column-start]="cell.column"
-          [attr.aria-label]="tr('{0} · {1} events', cell.day, cell.count)"
-          [attr.title]="cell.first ?? null"
-          [attr.aria-pressed]="cell.day === day()"
-          [class.today]="cell.day === today()"
-          (click)="choose(cell.day, true)"
-        >
-          <span>{{ cell.n }}</span>
-          @if (cell.count) {
-            <b [class.single]="cell.count === 1">{{ cell.count }}</b
-            ><em>{{ cell.first }}</em>
-          }
-        </button>
-      }
-    </div>
+    @if (loading() && !data()) {
+      <fauve-plugin-skeleton shape="calendar" aria-hidden="true" />
+    } @else {
+      <div class="grid">
+        @for (label of weekdays(); track label) {
+          <small>{{ label }}</small>
+        }
+        @for (cell of days(); track cell.day) {
+          <button
+            [style.grid-column-start]="cell.column"
+            [attr.aria-label]="tr('{0} · {1} events', cell.day, cell.count)"
+            [attr.title]="cell.first ?? null"
+            [attr.aria-pressed]="cell.day === day()"
+            [class.today]="cell.day === today()"
+            (click)="choose(cell.day, true)"
+          >
+            <span>{{ cell.n }}</span>
+            @if (cell.count) {
+              <b [class.single]="cell.count === 1">{{ cell.count }}</b
+              ><em>{{ cell.first }}</em>
+            }
+          </button>
+        }
+      </div>
+    }
   </div>
   <div class="details" #details>
     @if (!preview()) {
@@ -179,8 +183,8 @@
       @if (busy() && !agenda()) {
         <small>{{ tr('Connecting to Calendar on the Mac…') }}</small>
       }
-      @if (loading() && !data()) {
-        <small>{{ tr('Refreshing…') }}</small>
+      @if (discovering()) {
+        <fauve-plugin-skeleton shape="details" />
       }
       @if (error()) {
         <p role="alert">{{ error() }}</p>
@@ -319,6 +323,12 @@
         </button>
       }
     </div>
+    @if (loading()) {
+      <fauve-plugin-skeleton
+        [shape]="data() ? 'progress' : 'details'"
+        [attr.aria-hidden]="notice() || data() ? 'true' : null"
+      />
+    }
     @for (event of events(); track event.calendarId + event.id + event.startMs) {
       <div class="event plugin-stone">
         <strong>{{ event.title || tr('Untitled') }}</strong>
@@ -394,7 +404,7 @@
         }
       </div>
     } @empty {
-      @if (data() && !error()) {
+      @if (data() && !loading() && !error()) {
         <small>{{
           agenda() ? tr('No events on this day.') : tr('No Apple events on this day.')
         }}</small>

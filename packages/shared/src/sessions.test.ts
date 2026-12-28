@@ -226,6 +226,12 @@ describe('the protocol of a golem that orchestrates', () => {
     expect(
       parseUpdateServerSettingsRequest({ orchestration: true, orchestratorModel: 'haiku' }).success,
     ).toBe(true);
+    for (const sessionsRunningMax of [1, 3, 12, null]) {
+      expect(parseUpdateServerSettingsRequest({ sessionsRunningMax }).success).toBe(true);
+    }
+    for (const sessionsRunningMax of [0, -1, 1.5, '4', 13]) {
+      expect(parseUpdateServerSettingsRequest({ sessionsRunningMax }).success).toBe(false);
+    }
     expect(parseUpdateServerSettingsRequest({ orchestration: 'on' }).success).toBe(false);
   });
 

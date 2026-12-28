@@ -64,6 +64,7 @@ class FakeFacade {
     companionId: null,
     companionManner: null,
     orchestration: false,
+    sessionsRunningMax: 3,
     orchestratorModel: null,
     browserBackend: 'auto',
     usageRetentionDays: 90,
@@ -713,6 +714,13 @@ describe('ServerSettingsSection', () => {
     sessions.dispatchEvent(new Event('change'));
     expect(facade.updates.at(-1)).toEqual({ orchestration: true });
     expect(sessions.checked).toBe(false);
+    const limit = field<HTMLSelectElement>(host, 'Parallel sessions per golem');
+    expect(limit.options).toHaveLength(12);
+    expect(limit.value).toBe('3');
+    limit.value = '6';
+    limit.dispatchEvent(new Event('change'));
+    expect(facade.updates.at(-1)).toEqual({ sessionsRunningMax: 6 });
+    expect(limit.value).toBe('3');
     const fallback = field<HTMLInputElement>(host, 'Provider fallback');
     expect(fallback.checked).toBe(true);
     fallback.checked = false;

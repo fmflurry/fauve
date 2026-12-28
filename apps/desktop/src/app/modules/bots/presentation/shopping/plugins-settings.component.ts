@@ -1,3 +1,4 @@
+import { PluginSkeleton } from '../user-plugins/plugin-skeleton.component';
 import { translate } from '@/core/i18n';
 import { PluginMark } from '../places/plugin-mark.component';
 import { agendaId } from '@fauve/shared';
@@ -12,7 +13,7 @@ import { followShopping } from './plugin-connection';
 @Component({
   selector: 'fauve-plugins-settings',
   providers: [ShoppingFacade, UserPluginsFacade],
-  imports: [PluginMark, RouterLink, PluginEditor, PluginAdmin],
+  imports: [PluginSkeleton, PluginMark, RouterLink, PluginEditor, PluginAdmin],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let agenda = plugins.agenda();
@@ -133,6 +134,11 @@ import { followShopping } from './plugin-connection';
           <p role="alert">{{ plugins.agendaError() }}</p>
           <button (click)="plugins.refreshAgenda()">{{ tr('Try again') }}</button>
         }
+        @if (
+          (plugins.loading() && !plugins.installed().length) || (plugins.agendaLoading() && !agenda)
+        ) {
+          <fauve-plugin-skeleton shape="details" />
+        }
         @for (plugin of plugins.installed(); track plugin.manifest.id) {
           <button class="row entry plugin-stone" (click)="open(plugin.manifest.id)">
             <span class="icon" aria-hidden="true">◇</span
@@ -203,7 +209,10 @@ import { followShopping } from './plugin-connection';
         }
       }
     } @else if (!shop.error()) {
-      <p>{{ tr('Connecting to the gateway…') }}</p>
+      <fauve-plugin-skeleton />
+      @if (!shop.connected()) {
+        <p>{{ tr('Connecting to the gateway…') }}</p>
+      }
     }
     @if (plugins.error() && !editing()) {
       <p role="alert">{{ plugins.error() }}</p>

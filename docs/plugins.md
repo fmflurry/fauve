@@ -2,6 +2,8 @@
 
 Choisis **Plugins → Créer un plugin** ou **Settings → Plugins → Créer ou importer un plugin**. Tu peux commencer par une phrase ou par un exemple et essayer le résultat avant de l’installer.
 
+À l’ouverture d’un plugin, des indicateurs de chargement apparaissent le temps de récupérer les données. Par exemple, Agenda attend d’avoir reçu les événements du mois avant d’indiquer qu’une journée est vide. Lors d’une actualisation, les événements déjà chargés restent visibles.
+
 ## Activer Agenda Fauve
 
 Ouvre **Settings → Plugins → Agenda Fauve** et active **Activer Agenda**. L’agenda intégré et l’accès des golems sont désactivés à l’installation. Tu peux conserver un plugin personnalisé nommé Agenda à côté de lui.

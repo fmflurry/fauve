@@ -1,3 +1,4 @@
+import { PluginSkeleton } from '../user-plugins/plugin-skeleton.component';
 import { translate } from '@/core/i18n';
 import { PluginMark } from '../places/plugin-mark.component';
 import { agendaId } from '@fauve/shared';
@@ -25,6 +26,7 @@ import { followShopping } from './plugin-connection';
   selector: 'fauve-plugins-page',
   hostDirectives: [SidePanelGrid],
   imports: [
+    PluginSkeleton,
     PluginMark,
     RouterLink,
     WorkspaceSwitch,
@@ -114,15 +116,29 @@ import { followShopping } from './plugin-connection';
         }
         @if (plugins.error()) {
           <p role="alert">{{ plugins.error() }}</p>
+          <button (click)="plugins.retry()">{{ tr('Try again') }}</button>
         }
         @if (staged && opened() === null) {
           @if (shop.error()) {
             <p role="alert">{{ shop.error() }}</p>
             <button (click)="shop.refresh()">{{ tr('Try again') }}</button>
-          } @else if (shop.list() === null) {
-            <p role="status">{{ tr('Loading…') }}</p>
           }
-          <fauve-plugin-shelf [tiles]="tiles()" />
+          @if (plugins.agendaError()) {
+            <p role="alert">{{ plugins.agendaError() }}</p>
+            <button (click)="plugins.refreshAgenda()">{{ tr('Try again') }}</button>
+          }
+          @if (loadingView()) {
+            <fauve-plugin-skeleton [shape]="tiles().length ? 'progress' : 'tiles'" />
+          }
+          @if (tiles().length || !loadingView()) {
+            <fauve-plugin-shelf [tiles]="tiles()" />
+          }
+        } @else if (loadingView()) {
+          <fauve-plugin-skeleton [shape]="selected() === agendaId ? 'calendar' : 'rows'" />
+        } @else if (requestedPluginFailed()) {
+          @if (!staged) {
+            <a routerLink="/plugins">{{ tr('All plugins') }}</a>
+          }
         } @else if (showAgenda()) {
           <fauve-plugin-calendar [agenda]="plugins.agenda()" [initialDay]="requestedDay()" />
         } @else if (selected() === agendaId) {
@@ -134,10 +150,11 @@ import { followShopping } from './plugin-connection';
             <a routerLink="/settings" [queryParams]="{ section: 'plugins' }">{{
               tr('Manage plugins')
             }}</a>
-          } @else {
-            <p role="status">{{ tr('Loading…') }}</p>
           }
         } @else if (chosen(); as plugin) {
+          @if (plugins.loading()) {
+            <fauve-plugin-skeleton shape="progress" />
+          }
           @for (item of [plugin]; track item.manifest.id) {
             <fauve-plugin-appearance #editor [plugin]="item" [editing]="!!panel.draft()">
               <fauve-plugin-panel
@@ -172,11 +189,12 @@ import { followShopping } from './plugin-connection';
         } @else if (shop.error()) {
           <p role="alert">{{ shop.error() }}</p>
           <button (click)="shop.refresh()">{{ tr('Try again') }}</button>
-        } @else if (!shop.connected()) {
-          <p>{{ tr('Connecting to the gateway…') }}</p>
-          <a routerLink="/" (click)="home.select('golems')">{{ tr('Back to golems') }}</a>
         } @else {
-          <p>{{ tr('Loading…') }}</p>
+          <fauve-plugin-skeleton />
+          @if (!shop.connected()) {
+            <p>{{ tr('Connecting to the gateway…') }}</p>
+            <a routerLink="/" (click)="home.select('golems')">{{ tr('Back to golems') }}</a>
+          }
         }
       </div>
     </main>
@@ -312,6 +330,32 @@ export class PluginsPage {
     this.chosen()?.manifest.id === this.opened() ? this.query().get('row') : null,
   );
   readonly requestedDay = computed(() => this.query().get('day'));
+  // The three sources arrive independently. Keep the requested view in place
+  // until its own data arrives, even if another plugin is ready first.
+  readonly loadingView = computed(() => {
+    const shop = !this.shop.list() && !this.shop.error();
+    const agenda = this.plugins.agendaLoading() && !this.plugins.agenda();
+    const records = this.plugins.loading() && !this.plugins.active().length;
+    if (this.staged && !this.opened()) return shop || agenda || records;
+    if (this.selected() === agendaId) return agenda;
+    if (this.selected() === 'shopping') {
+      return (
+        (shop && this.shop.connected()) ||
+        (this.shop.list()?.enabled === false && (agenda || records))
+      );
+    }
+    return (
+      this.plugins.loading() &&
+      !this.plugins.active().some((p) => p.manifest.id === this.selected())
+    );
+  });
+  readonly requestedPluginFailed = computed(
+    () =>
+      !!this.plugins.error() &&
+      this.selected() !== 'shopping' &&
+      this.selected() !== agendaId &&
+      !this.plugins.active().some((p) => p.manifest.id === this.selected()),
+  );
   readonly showAgenda = computed(() => {
     const wanted = this.staged === null ? this.selected() : this.opened();
     return (
@@ -373,20 +417,22 @@ export class PluginsPage {
       const plugin = this.chosen();
       const list = this.shop.list();
       this.staged?.talk.set(
-        this.opened() === null
-          ? list == null
-            ? null
-            : pluginsTalk(this.tiles().length)
-          : this.showAgenda()
-            ? pluginTalk(translate('Fauve Calendar'), null)
-            : plugin !== null
-              ? pluginTalk(
-                  plugin.manifest.name,
-                  plugin.manifest.calendar ? null : plugin.rows.length,
-                )
-              : list?.enabled
-                ? pluginTalk(translate('the shopping list'), this.shop.remaining().length)
-                : null,
+        this.loadingView() || this.requestedPluginFailed()
+          ? null
+          : this.opened() === null
+            ? list == null
+              ? null
+              : pluginsTalk(this.tiles().length)
+            : this.showAgenda()
+              ? pluginTalk(translate('Fauve Calendar'), null)
+              : plugin !== null
+                ? pluginTalk(
+                    plugin.manifest.name,
+                    plugin.manifest.calendar ? null : plugin.rows.length,
+                  )
+                : list?.enabled
+                  ? pluginTalk(translate('the shopping list'), this.shop.remaining().length)
+                  : null,
       );
     });
   }

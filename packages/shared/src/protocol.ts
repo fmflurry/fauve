@@ -7,7 +7,14 @@ import { stripHiddenText } from './hidden-text.js';
 import { describeBotUpdateIssues } from './bot-update-issues.js';
 import { notificationGuidanceMaxLength, notificationLevels } from './notifications.js';
 import { golemCapabilities, normalizeGolemCapabilities } from './golem-capabilities.js';
-import { routeDeciders, routeModes, sessionTitleMaxLength, sessionsOpenMax } from './sessions.js';
+import {
+  routeDeciders,
+  routeModes,
+  sessionTitleMaxLength,
+  sessionsOpenMax,
+  sessionLimitSchema,
+  sessionsRunningMax,
+} from './sessions.js';
 import { browserBackendSchema } from './golem-browser.js';
 import { deviceDescriptorSchema, deviceHintSchema } from './device-origin.js';
 import { placeSchema } from './places.js';
@@ -1367,6 +1374,7 @@ const serverSettingsSchema = z.object({
   providerFallback: z.boolean().default(false),
   providerFallbacks: fallbackListSchema.nullable().default(null),
   orchestration: z.boolean().default(false),
+  sessionsRunningMax: sessionLimitSchema.default(sessionsRunningMax),
   orchestratorModel: modelIdSchema.nullable().default(null),
   browserBackend: browserBackendSchema.default('playwright'),
   usageRetentionDays: usageRetentionSchema.default(usageRetentionDefaultDays),
@@ -1390,6 +1398,7 @@ const updateServerSettingsRequestSchema = z
     providerFallback: z.boolean().nullable().optional(),
     providerFallbacks: fallbackListRequestSchema.nullable().optional(),
     orchestration: z.boolean().nullable().optional(),
+    sessionsRunningMax: sessionLimitSchema.nullable().optional(),
     orchestratorModel: modelIdSchema.nullable().optional(),
     browserBackend: browserBackendSchema.nullable().optional(),
     usageRetentionDays: usageRetentionSchema.nullable().optional(),

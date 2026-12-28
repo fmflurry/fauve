@@ -106,6 +106,7 @@ import {
   type ServerEvent,
   parseUpdateSessionRequest,
   sessionQueryMaxLength,
+  sessionsRunningMax,
   sessionSearchMax,
   parseUpdateBotRequest,
   parseModelList,
@@ -420,6 +421,8 @@ export function serverSettings(options: GatewayHttpOptions): ServerSettings {
     providerFallback: saved === null || saved.length > 0,
     providerFallbacks: fallbacks.map((entry) => ({ ...entry })),
     orchestration: stored.orchestration ?? options.orchestrationOn ?? false,
+    sessionsRunningMax:
+      stored.sessionsRunningMax ?? options.sessionsRunningMax ?? sessionsRunningMax,
     orchestratorModel: stored.orchestratorModel ?? null,
     browserBackend: stored.browserBackend ?? 'auto',
     usageRetentionDays: stored.usageRetentionDays ?? usageRetentionDefaultDays,
@@ -2797,6 +2800,7 @@ async function updateSettings(
     options.store.writeSettings(patch);
   }
   const after = serverSettings(options);
+  if (after.sessionsRunningMax !== before.sessionsRunningMax) options.dispatcher?.limitChanged();
   if (after.autonomous !== wasAutonomous) {
     const state = (on: boolean): string => (on ? 'on' : 'off');
     options.log?.(

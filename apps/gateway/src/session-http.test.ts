@@ -741,6 +741,55 @@ describe('an orchestrating golem over HTTP', () => {
     );
   });
 
+  it('reports the live queue and applies a changed per-golem limit without interrupting work', async () => {
+    const { baseUrl, model, store } = await start();
+    const setLimit = async (sessionsRunningMax: number | null) => {
+      const result = await fetch(baseUrl + '/v1/settings', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sessionsRunningMax }),
+      });
+      return result;
+    };
+    expect((await setLimit(13)).status).toBe(400);
+    expect(await (await setLimit(1)).json()).toMatchObject({ sessionsRunningMax: 1 });
+    expect(store.readSettings().sessionsRunningMax).toBe(1);
+    try {
+      const first = await send(baseUrl, { content: 'Audit hold:a', sessionId: 'new' });
+      await until(() => model.holding('a'), 'first worker');
+      expect((await sessions(baseUrl)).atCapacity).toBe(1);
+      const second = await send(baseUrl, { content: 'Report hold:b', sessionId: 'new' });
+      expect(second[1]).toMatchObject({ type: 'chat.routed', mode: 'queued' });
+      const report = store.listMessages(botId)!.at(-1)!;
+      expect((await sessions(baseUrl)).queued).toEqual([
+        { reason: 'capacity', limit: 1, messageId: report.id },
+      ]);
+      await setLimit(2);
+      await until(() => model.holding('b'), 'extra slot');
+      expect((await sessions(baseUrl)).queued).toBeUndefined();
+      await setLimit(1);
+      expect(model.holding('a') && model.holding('b')).toBe(true);
+      const sessionId = first.find((e) => e.type === 'chat.routed')!.sessionId;
+      await send(baseUrl, { content: 'Add details', sessionId });
+      const details = store.listMessages(botId)!.at(-1)!;
+      expect((await sessions(baseUrl)).queued).toEqual([{ reason: 'busy', messageId: details.id }]);
+      model.release('a');
+      await until(() => settled(baseUrl, 'Audit hold:a'), 'first worker to stop');
+      expect((await sessions(baseUrl)).queued).toEqual([
+        { reason: 'capacity', limit: 1, messageId: details.id },
+      ]);
+      expect(model.workerTurns).toHaveLength(2);
+      model.release('b');
+      await until(() => model.workerTurns.length === 3, 'queued work to start');
+      expect((await sessions(baseUrl)).queued).toBeUndefined();
+      expect(await (await setLimit(null)).json()).toMatchObject({ sessionsRunningMax: 3 });
+      expect((await sessions(baseUrl)).atCapacity).toBeUndefined();
+    } finally {
+      model.release('a');
+      model.release('b');
+    }
+  });
+
   it('follows the server switch, which the owner turns on in Settings', async () => {
     const { baseUrl } = await start({ orchestrationOn: false });
     const off = await send(baseUrl, { content: 'hello there' });

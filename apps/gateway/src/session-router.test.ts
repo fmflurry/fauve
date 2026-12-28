@@ -86,11 +86,29 @@ describe('routing by rule', () => {
     expect(rule('fix CI', { sessions: [] })).toBeNull();
   });
 
-  it('reads a short message as the answer of the one session that just asked', () => {
-    expect(rule('close on scroll')).toEqual({
+  it.each(['close on scroll', 'Reposition', 'oui !', 'go ahead', 'main', '2'])(
+    'recognizes a short answer or a choice from the open question: %s',
+    (content) => {
+      expect(rule(content)).toEqual({
+        to: 'session',
+        session: board,
+        evidence: 'answer:board',
+      });
+    },
+  );
+
+  it.each([
+    'définition de la gravité',
+    'What is an eclipse?',
+    'Tokyo?',
+    '日本の首都はどこですか',
+    'Prépare le rapport de demain',
+  ])('leaves a potential new request to the router despite one open question: %s', (content) => {
+    expect(rule(content)).toBeNull();
+    expect(rule(content, { replySession: board })).toEqual({
       to: 'session',
       session: board,
-      evidence: 'answer:board',
+      evidence: 'reply',
     });
   });
 

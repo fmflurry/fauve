@@ -176,7 +176,7 @@ const invitation = {
   ],
 };
 
-async function mockMeeting(page: Page) {
+async function mockMeeting(page: Page, monthReady?: Promise<void>) {
   const state = await (await page.request.get(gateway + '/v1/plugins/agenda')).json();
   const day = state.today;
   const occurrence = { id: 'series', startMs: Date.parse(day + 'T16:00'), modified: 42 };
@@ -197,7 +197,8 @@ async function mockMeeting(page: Page) {
     if (req.method() === 'GET')
       return route.fulfill({ json: { ...state, enabled: true, ids: ['work'] } });
     const { operation } = req.postDataJSON();
-    if (operation.type === 'month')
+    if (operation.type === 'month') {
+      await monthReady;
       return route.fulfill({
         json: {
           zone: 'Europe/Paris',
@@ -207,6 +208,7 @@ async function mockMeeting(page: Page) {
           routines: [],
         },
       });
+    }
     expect(operation).toEqual({ type: 'details', calendarId: 'work', occurrence });
     reads++;
     if (reads === 2)
@@ -226,13 +228,28 @@ async function mockMeeting(page: Page) {
 test('opens the selected meeting on demand, even on a read-only calendar', async ({
   page,
 }, info) => {
-  const meeting = await mockMeeting(page);
+  let release!: () => void;
+  const meeting = await mockMeeting(page, new Promise<void>((ready) => (release = ready)));
   await page.goto('/');
   await page.getByLabel('Gateway URL').fill(gateway);
   await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
   await expect(page.getByRole('img', { name: 'Connecté', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Plugins', exact: true }).click();
   await page.getByRole('link', { name: 'Agenda Fauve', exact: true }).click();
+  const skeleton = page.locator('fauve-plugin-calendar fauve-plugin-skeleton[data-shape=calendar]');
+  try {
+    await expect(skeleton).toBeVisible();
+    await expect(page.locator('fauve-plugin-calendar').getByRole('status')).toHaveCount(1);
+    await expect(page.locator('fauve-plugin-calendar .grid')).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath('calendar-loading.png') });
+    await page.setViewportSize({ width: 375, height: 812 });
+    expect(await skeleton.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath('phone-loading.png') });
+    await page.setViewportSize({ width: 1280, height: 720 });
+  } finally {
+    release();
+  }
+  await expect(skeleton).toHaveCount(0);
   const card = page.locator('fauve-plugin-calendar .event');
   await expect(card).toContainText('Revue du projet');
   await expect(card.getByRole('button', { name: 'Modifier' })).toHaveCount(0);

@@ -1,3 +1,4 @@
+import { PluginSkeleton } from '../user-plugins/plugin-skeleton.component';
 import { translate } from '@/core/i18n';
 import { ShoppingLists } from './shopping-lists.component';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
@@ -15,7 +16,7 @@ import { ShoppingFacade } from '@/modules/bots/application/facades/shopping.faca
 
 @Component({
   selector: 'fauve-shopping-list',
-  imports: [ShoppingLists],
+  imports: [PluginSkeleton, ShoppingLists],
   templateUrl: './shopping-list.component.html',
   styleUrls: ['./shopping-list.component.css', './shopping-appearance.css'],
   host: { '[style.--accent]': 'accent()' },

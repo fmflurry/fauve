@@ -3564,6 +3564,32 @@ describe('ChatPage connection feedback', () => {
       expect(root.querySelectorAll('.transcript > li[data-message-id]')).toHaveLength(5);
     });
 
+    it('shows why each message waits and removes the notice when it starts', async () => {
+      const { root, fixture } = await open();
+      const facade = TestBed.inject(SessionsFacade);
+      sessionsPort.listed = {
+        ...sessionsPort.listed,
+        atCapacity: 4,
+        queued: [
+          { messageId: m3, reason: 'capacity', limit: 4 },
+          { messageId: m5, reason: 'busy' },
+        ],
+      };
+      facade.load();
+      fixture.detectChanges();
+      const text = (id: string) =>
+        root.querySelector('[data-message-id="' + id + '"] .session-queue[role=status]')
+          ?.textContent;
+      expect(root.querySelector('.session-limit')?.textContent).toContain('limit reached (4)');
+      expect(text(m3)).toContain('Session limit reached (4)');
+      expect(text(m5)).toContain('after the current task');
+      expect(text(m1)).toBeUndefined();
+      sessionsPort.listed = { ...sessionsPort.listed, atCapacity: undefined, queued: [] };
+      facade.load();
+      fixture.detectChanges();
+      expect(root.querySelector('.session-queue, .session-limit')).toBeNull();
+    });
+
     it('reveals a saved message outside the active session filter', async () => {
       const { root, fixture } = await open();
       const sessions = TestBed.inject(SessionsFacade);

@@ -1333,6 +1333,7 @@ describe('bot model', () => {
         providerFallback: false,
         providerFallbacks: null,
         orchestration: false,
+        sessionsRunningMax: 3,
         orchestratorModel: null,
         browserBackend: 'playwright',
         usageRetentionDays: 90,

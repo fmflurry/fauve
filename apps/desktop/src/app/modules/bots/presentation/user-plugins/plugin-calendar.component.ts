@@ -1,3 +1,4 @@
+import { PluginSkeleton } from './plugin-skeleton.component';
 import { locale, translate } from '@/core/i18n';
 import { RouterLink } from '@angular/router';
 import {
@@ -61,7 +62,7 @@ type Edit = {
 };
 @Component({
   selector: 'fauve-plugin-calendar',
-  imports: [AgendaCategoriesView, AgendaRuleView, MeetingDetailsView, RouterLink],
+  imports: [PluginSkeleton, AgendaCategoriesView, AgendaRuleView, MeetingDetailsView, RouterLink],
   styleUrls: [
     './user-plugins.css',
     './plugin-calendar.component.css',
@@ -181,6 +182,7 @@ export class PluginCalendarView {
   );
   readonly busy = signal(false);
   readonly loading = signal(false);
+  readonly discovering = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
   readonly writable = computed(() => this.data()?.calendars.filter((c) => c.writable) ?? []);
@@ -328,6 +330,7 @@ export class PluginCalendarView {
   }
   async discover() {
     this.busy.set(true);
+    this.discovering.set(true);
     this.error.set('');
     this.notice.set('');
     try {
@@ -340,6 +343,7 @@ export class PluginCalendarView {
       this.error.set(this.message(e));
     } finally {
       this.busy.set(false);
+      this.discovering.set(false);
     }
   }
   toggle(id: string, checked: boolean) {

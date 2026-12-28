@@ -46,7 +46,8 @@ const groups = [
     get hint() {
       return translate('Autonomy, routines, sessions and browser');
     },
-    keywords: 'behavior autonomous approval timeout scheduled scheduler routing model chrome golem',
+    keywords:
+      'behavior autonomous approval timeout scheduled scheduler routing model chrome golem sessions parallel parallelism limit limite parallèle',
     icon: 'M12 3 4 6v5c0 5 4 8 8 10 4-2 8-5 8-10V6zM9 12l2 2 4-4',
   },
   {

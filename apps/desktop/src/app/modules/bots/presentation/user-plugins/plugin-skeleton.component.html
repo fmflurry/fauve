@@ -1,0 +1,14 @@
+<span class="sr-only">{{ tr('Loading…') }}</span>
+<div aria-hidden="true">
+  @if (shape() === 'calendar') {
+    @for (day of days; track $index) {
+      <i></i>
+    }
+  } @else if (shape() === 'progress') {
+    <i></i>
+  } @else {
+    @for (row of shape() === 'details' ? [1, 2] : [1, 2, 3, 4]; track row) {
+      <span><i></i><i></i><i></i></span>
+    }
+  }
+</div>

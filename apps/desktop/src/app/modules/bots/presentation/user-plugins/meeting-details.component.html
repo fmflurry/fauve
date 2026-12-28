@@ -1,7 +1,7 @@
 <details #panel (toggle)="expanded.set(panel.open)">
   <summary>{{ tr('Meeting details') }}</summary>
   @if (meeting.isLoading()) {
-    <small aria-live="polite">{{ tr('Loading…') }}</small>
+    <fauve-plugin-skeleton shape="details" />
   } @else if (meeting.error(); as error) {
     <p role="alert">
       {{
