@@ -133,7 +133,7 @@
     </style>
   </head>
   <body>
-    <header><span>Fauve · Messages</span><span>0.230.1</span></header>
+    <header><span>Fauve · Messages</span><span>0.232.1</span></header>
     <h1>Écrire sans les soulignements du navigateur</h1>
     <p>
       Fauve propose son propre menu au clic droit. Il permet de modifier le texte, mais il ne donne
@@ -160,9 +160,13 @@
     </div>
     <h2>Vérification locale</h2>
     <p>
-      <strong>141 tests réussis.</strong> Le nouveau test échoue sur l’ancienne version. Sur
-      Chromium et WebKit, le brouillon reste intact après le clic droit et la touche Entrée envoie
-      le message.
+      <strong>Chromium et WebKit</strong> confirment que la vérification est désactivée. Le clic
+      droit conserve le brouillon et Entrée envoie le message.
+    </p>
+    <p>
+      Le test de régression échoue sur le champ d’origine. Les tests de Chrome attendent désormais
+      la fermeture du profil temporaire. Sur GitHub, les tests de l’application partagent un serveur
+      et s’exécutent à tour de rôle.
     </p>
     <footer>
       <code>chat-composer.component.html</code> · <code>chat-composer.component.spec.ts</code
@@ -173,7 +177,7 @@
     <section id="kpi-metrics" style="margin-top: 28px">
       <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
       <p style="margin: 0 0 10px; color: #57534e">
-        fmflurry/fauve fix/desktop-disable-chat-spellcheck pr n/a. Status: partial. Coverage: no
+        fmflurry/fauve fix/desktop-disable-chat-spellcheck pr 6. Status: partial. Coverage: no
         session events for branch.
       </p>
       <table
@@ -183,14 +187,14 @@
           <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
             Wall
           </th>
-          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">3m43s</td>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">32m25s</td>
         </tr>
         <tr>
           <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
             Active
           </th>
           <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-            3m43s (gaps over 5m excluded)
+            10m00s (gaps over 5m excluded)
           </td>
         </tr>
         <tr>
@@ -221,13 +225,13 @@
           <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
             Review rounds
           </th>
-          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">2</td>
         </tr>
         <tr>
           <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
             Fix rounds
           </th>
-          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">2</td>
         </tr>
       </table>
       <p style="margin: 10px 0 0">Tools: N/A</p>
