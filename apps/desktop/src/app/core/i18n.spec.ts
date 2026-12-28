@@ -21,7 +21,7 @@ const ordinaryWording = new Set([
   'Done, I am signed in',
   'Installing adds a shared server. Review its access and finish signing in under Manage.',
   'Open an agent’s Routines tab and choose a schedule. Review its runs and follow background work from the running badge.',
-  'Review each action in chat. Settings lets you adjust approvals, pair a phone and check token usage.',
+  'Review actions in chat by turning off Autonomous in Settings. You can also pair a phone and check token usage there.',
   'Review potential savings',
   'Review routine',
   'Review server update',
