@@ -30,7 +30,7 @@ describe('BotsStore', () => {
     expect(store.getMessages()).toHaveLength(0);
     expect(store.messages()).toHaveLength(0);
     expect(store.undo()).toBe(false);
-    expect(store.get('MESSAGES')().data?.entities['golem-1']?.[0]?.id).toBe('row-19');
+    expect(store.get('MESSAGES').for('golem-1')().data?.[0]?.id).toBe('row-19');
   });
 
   it('shares rows frozen with immutable, and still copies a plain value', () => {
@@ -41,10 +41,10 @@ describe('BotsStore', () => {
     store.updateKeyedOne('MESSAGES', 'nimbus', frozen);
     store.updateKeyedOne('MESSAGES', 'pebble', plain);
 
-    expect(store.get('MESSAGES')().data?.entities['nimbus']).toBe(frozen);
+    expect(store.get('MESSAGES').for('nimbus')().data).toBe(frozen);
     expect(Object.isFrozen(frozen[0])).toBe(true);
-    expect(store.get('MESSAGES')().data?.entities['pebble']).not.toBe(plain);
-    expect(store.get('MESSAGES')().data?.entities['pebble']).toEqual(plain);
+    expect(store.get('MESSAGES').for('pebble')().data).not.toBe(plain);
+    expect(store.get('MESSAGES').for('pebble')().data).toEqual(plain);
   });
 });
 

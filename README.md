@@ -27,9 +27,12 @@ curl -fsSL https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/insta
 If macOS asks for [Apple’s Command Line Tools](docs/reference.md#requirements), choose **Install** and return to the terminal when it finishes.
 
 1. Press **Enter** for **Gateway only** to use the web app. Keep the terminal open on Windows or Linux without systemd.
-2. [Open Fauve](http://127.0.0.1:4937), click **Connect**, then choose **Shape my golem** to create your first agent.
+2. [Open Fauve](http://127.0.0.1:4937), click **Connect**, then choose **Shape my golem**.
+3. At **Connect your agents**, add the agents you want and choose a default. To start without an agent, select **Later**.
 
-If Fauve repeats your messages, go to **Settings → This server → Agents** to install an AI agent.
+Connecting agents to Fauve is free. Your provider may charge for model usage.
+
+If Fauve repeats your messages or you want to add more agents, open **Settings → This server → Agents → Connect your agents**.
 
 <picture>
   <source media="(max-width: 650px)" srcset="assets/brand/tour/home.en.mobile.jpg">
