@@ -41,8 +41,9 @@ export class SetupProviders {
     }),
   );
   readonly connected = computed(() => this.rows().filter((row) => row.connected));
+  readonly defaultAgent = computed(() => this.settings.settings()?.defaultAgent);
   readonly chosen = computed(() => {
-    const id = this.selection() ?? this.settings.settings()?.defaultAgent;
+    const id = this.selection() ?? this.defaultAgent();
     return this.connected().find((row) => row.id === id) ?? this.connected()[0];
   });
   readonly switched = computed(
@@ -92,6 +93,14 @@ export class SetupProviders {
     }
   }
 
+  install(id: string): void {
+    if (this.busy() || this.switched()) return;
+    // Installing a CLI that is already signed in may reorder the connected rows.
+    const chosen = this.chosen();
+    if (chosen) this.selection.set(chosen.id);
+    this.settings.installAgent(id);
+  }
+
   retry(): void {
     if (this.busy()) return;
     const chosen = this.chosen();
@@ -119,7 +128,7 @@ export class SetupProviders {
   }
 
   async verifyDefault(): Promise<boolean> {
-    const id = this.settings.settings()?.defaultAgent;
+    const id = this.defaultAgent();
     if (!this.ready() || !id || this.chosen()?.id !== id) return false;
     try {
       const [agents] = await Promise.all([firstValueFrom(this.agents.execute()), this.check()]);
