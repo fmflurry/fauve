@@ -174,7 +174,7 @@ export class GolemStage {
   private held = 0;
   private touched = 0;
   private sketchedAt = 0;
-  private typed = 0;
+  private lastInput = 0;
   private wasAwake = true;
   private hand: Hand | null = null;
 
@@ -389,7 +389,15 @@ export class GolemStage {
       if (this.lit()) scene.render(0);
     });
     sizes.observe(this.host.nativeElement);
+    let pointer: PointerEvent | null = null;
     const look = (event: PointerEvent): void => {
+      pointer = event;
+      this.lastInput = performance.now();
+      // Follow the pointer over menus at the resting rate. Direct interaction
+      // with the canvas still gets every frame, including shadows and reflections.
+      if (!this.touch && event.target === canvas) this.stir();
+    };
+    const followPointer = (event: PointerEvent): void => {
       const box = this.host.nativeElement.getBoundingClientRect();
       const { x, y } = this.spot();
       const reach = Math.max(260, box.width * 0.35);
@@ -397,8 +405,6 @@ export class GolemStage {
         Math.tanh((event.clientX - box.left - box.width * x) / reach),
         -Math.tanh((event.clientY - box.top - box.height * y) / reach),
       );
-      // A finger is on the page to move it, not to be watched at every frame.
-      if (!this.touch) this.stir();
     };
     const finger = (): void => {
       // A finger that holds the golem throws no page.
@@ -416,7 +422,7 @@ export class GolemStage {
       this.broken.set(true);
     };
     const typing = (): void => {
-      this.typed = performance.now();
+      this.lastInput = performance.now();
     };
     addEventListener('pointermove', look, { passive: true });
     addEventListener('keydown', typing, { passive: true });
@@ -472,6 +478,10 @@ export class GolemStage {
         now - this.stirred < calmMs || !awake || scene.leaping || this.mood() === 'speaking';
       const gap = busy ? (this.touch ? touchGapMs : 0) : this.calm ? 400 : 30;
       if (now - this.last < gap) return;
+      if (pointer !== null) {
+        followPointer(pointer);
+        pointer = null;
+      }
       const delta = this.last === 0 ? 0.016 : (now - this.last) / 1000;
       this.last = now;
       frame = easeFrame(frame, goal, this.calm ? 1 : delta);
@@ -481,7 +491,7 @@ export class GolemStage {
       scene.render(delta, !busy);
       this.follow(scene);
       // Carving a golem holds the page for a moment, which a key pressed then would feel.
-      const still = !busy && now - this.typed > calmMs;
+      const still = !busy && now - this.lastInput > calmMs;
       const picture = still && this.portrait() ? scene.portrait() : null;
       if (picture !== null) this.portrayed.emit(picture);
       const sitter =

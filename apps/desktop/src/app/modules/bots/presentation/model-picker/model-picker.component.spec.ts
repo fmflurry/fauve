@@ -57,6 +57,24 @@ function render(inputs: Record<string, unknown>) {
 }
 
 describe('ModelPicker', () => {
+  it('keeps the model options across effort refreshes but picks up catalog edits', () => {
+    const { fixture } = render({ list: claude });
+    const picker = fixture.componentInstance;
+    const options = picker.modelOptions();
+    const refreshed = { ...structuredClone(claude), defaultEffort: 'medium' };
+    fixture.componentRef.setInput('list', refreshed);
+    expect(picker.modelOptions()).toBe(options);
+    expect(picker.effortLabel()).toBe('Medium');
+    fixture.componentRef.setInput('list', { ...refreshed, defaultId: 'haiku' });
+    expect(picker.modelOptions()[1]?.badge).toBe('default');
+    fixture.componentRef.setInput('list', {
+      ...refreshed,
+      defaultId: 'haiku',
+      models: refreshed.models.map((model) => ({ ...model, label: model.label + ' new' })),
+    });
+    expect(picker.modelOptions()[0]?.label).toBe('Opus 5.5 new');
+  });
+
   it('requests accounts only for the installed provider visible in the open menu', () => {
     const { fixture, host } = render({ agents, agent: 'claude', list: claude });
     const requested: string[] = [];
@@ -538,6 +556,25 @@ describe('ModelPicker', () => {
     expect(text(host.querySelector('.saving'))).toBe('');
     expect(host.querySelector('[aria-busy="true"]')).toBeNull();
     expect(text(host.querySelector('[role="alert"]'))).toBe('Gateway refused');
+  });
+
+  it('lets the user pick another saved model while its effort list is pending', () => {
+    const { host, fixture } = render({
+      agents,
+      agent: 'claude',
+      list: { ...claude, defaultEffort: 'low' },
+      value: 'haiku',
+      loadingEfforts: true,
+    });
+    expect(read(host.querySelector('.chip'))).toBe('Haiku 5.5');
+    expect(text(host.querySelector('.saving'))).toBe('');
+    expect(host.querySelector('[aria-label="Effort"]')).toBeNull();
+    expect(host.querySelector('[aria-busy="true"]')).not.toBeNull();
+    const field = host.querySelector<HTMLInputElement>('input[aria-label="Model"]')!;
+    expect(field.disabled).toBe(false);
+    field.click();
+    fixture.detectChanges();
+    expect(host.querySelectorAll('[role="option"]')).toHaveLength(2);
   });
 
   it('shows a picked effort at once while it saves', () => {

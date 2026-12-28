@@ -16,10 +16,6 @@
       [placeholder]="placeholder()"
       [disabled]="disabled()"
       [value]="open() ? query() : shownLabel()"
-      (focus)="show()"
-      (click)="show()"
-      (input)="onInput($event)"
-      (keydown)="onKeydown($event)"
     />
   } @else {
     <button
@@ -34,7 +30,6 @@
       [attr.aria-activedescendant]="open() ? optionId(active()) : null"
       [disabled]="disabled()"
       (click)="toggle()"
-      (keydown)="onKeydown($event)"
     >
       <span class="text">{{ shownLabel() || placeholder() }}</span>
     </button>
@@ -55,12 +50,11 @@
           <li class="section" role="presentation">{{ section }}</li>
         }
         <li
+          #row
           role="option"
           [id]="optionId(index)"
           [class.active]="index === active()"
           [attr.aria-selected]="option.id === value()"
-          (mousedown)="$event.preventDefault()"
-          (mousemove)="active.set(index)"
           (click)="choose(option)"
         >
           <span class="check" aria-hidden="true"></span>

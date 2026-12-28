@@ -1988,9 +1988,58 @@ describe('ChatPage connection feedback', () => {
     }
     expect(drawnAgain).not.toHaveBeenCalled();
 
-    host.querySelector('ol.transcript')?.dispatchEvent(new Event('scroll'));
+    const transcript = host.querySelector('ol.transcript')!;
+    transcript.dispatchEvent(new Event('scroll'));
+    await fixture.whenStable();
+    expect(drawnAgain).not.toHaveBeenCalled();
+
+    // Crossing the threshold for the jump button does require a render.
+    transcript.scrollTop = 500;
+    transcript.dispatchEvent(new Event('scroll'));
     await fixture.whenStable();
     expect(drawnAgain).toHaveBeenCalled();
+  });
+
+  it('keeps pointer movement and model search from checking every message', async () => {
+    TestBed.overrideProvider(GatewayInfoPort, {
+      useValue: {
+        modelLabel: () => of('Claude'),
+        agents: () => of([]),
+        models: () =>
+          of({
+            provider: 'claude',
+            models: [
+              { id: 'one', label: 'Model A' },
+              { id: 'two', label: 'Model B' },
+            ],
+            defaultId: 'one',
+            efforts: [],
+            defaultEffort: null,
+          }),
+      },
+    });
+    const { fixture, host } = await openChat(longChat(12));
+    const field = host.querySelector<HTMLInputElement>('#fauve-model-menu input[role="combobox"]')!;
+    // Flush each interaction synchronously so unrelated background updates
+    // cannot run between the input events and the transcript check.
+    const drawnAgain = vi.spyOn(fixture.componentInstance, 'isDraft');
+    field.focus();
+    field.click();
+    TestBed.tick();
+    const row = host.querySelectorAll('#fauve-model-menu [role="option"]')[1];
+    row.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }));
+    row.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    row.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    TestBed.tick();
+    expect(row.classList.contains('active')).toBe(true);
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', bubbles: true }));
+    field.value = 'b';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    TestBed.tick();
+    expect(host.querySelectorAll('#fauve-model-menu [role="option"]')).toHaveLength(1);
+    expect(drawnAgain).not.toHaveBeenCalled();
   });
 
   it('shows only the recipient of a handoff until the owner opens that message', async () => {
