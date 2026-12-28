@@ -29,15 +29,15 @@ Si macOS te propose les [outils en ligne de commande d’Apple](docs/reference.m
 Choisis un rôle dans la fenêtre de configuration qui s’ouvre dans ton navigateur.
 
 - **Client uniquement** installe Fauve Client sur cet ordinateur. Colle le lien d’appairage de ta gateway ou saisis son adresse HTTPS et le code à usage unique.
-- **Gateway uniquement** exécute tes golems ici et héberge l’application web.
-- **Gateway + client** exécute tes golems ici et compile aussi l’application de bureau.
+- **Gateway uniquement** exécute tes agents ici et héberge l’application web.
+- **Gateway + client** exécute tes agents ici et compile aussi l’application de bureau.
 
 Les deux options avec l’application de bureau nécessitent [Rust et les outils de compilation](docs/reference.md#requirements). Sans écran, tu retrouves les mêmes choix dans le terminal.
 
 **Pour une nouvelle gateway**
 
 1. Choisis **Gateway uniquement**, puis clique sur **Installer**. Sous Windows ou Linux sans systemd, garde le terminal ouvert.
-2. [Ouvre Fauve](http://127.0.0.1:4937), clique sur **Se connecter**, puis sur **Façonner mon golem**.
+2. [Ouvre Fauve](http://127.0.0.1:4937), clique sur **Se connecter**, puis sur **Créer mon agent**.
 3. À l’étape **Connecte tes agents**, ajoute les agents de ton choix et choisis celui à utiliser par défaut. Si tu préfères commencer sans agent, clique sur **Plus tard**.
 
 Lier tes agents à Fauve est gratuit. Ton fournisseur peut facturer l’utilisation de ses modèles.

@@ -471,7 +471,7 @@ describe('GenUi', () => {
       const fields = [...host.querySelectorAll<HTMLInputElement>('input.ui-secret')];
       expect(fields.map((field) => field.value)).toEqual(['', '']);
       expect(host.textContent).toContain('Copy: {{secrets.TASKBOARD_PASSWORD}}');
-      expect(host.textContent).toContain("Stored in this golem's vault as TASKBOARD_PASSWORD");
+      expect(host.textContent).toContain("Stored in this agent's vault as TASKBOARD_PASSWORD");
       expect(host.innerHTML).not.toContain(password);
       expect(host.innerHTML).not.toContain(email);
     });
@@ -498,7 +498,7 @@ describe('GenUi', () => {
       );
       expect(notes).toEqual([
         '🌐 For app.taskboard.example',
-        "🌐 No site named: it goes to the page this golem's browser has open",
+        "🌐 No site named: it goes to the page this agent's browser has open",
       ]);
       expect(host.querySelectorAll('.ui-secret-host-none')).toHaveLength(1);
     });

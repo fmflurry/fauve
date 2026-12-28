@@ -493,9 +493,9 @@ export class BoardsPage {
 
   protected archivedGolem(card: BoardCard): string {
     if (card.golemId === null) {
-      return translate('No golem');
+      return translate('No agent');
     }
-    return this.golemsById().get(card.golemId)?.name ?? translate('Deleted golem');
+    return this.golemsById().get(card.golemId)?.name ?? translate('Deleted agent');
   }
 
   protected archivedTime(card: BoardCard): string {
@@ -965,7 +965,7 @@ export class BoardsPage {
         this.pendingDelete.set({
           heading: translate('Delete {0}?', entry.name),
           body: translate(
-            'Its cards go with it. The golems keep their chats. This cannot be undone.',
+            'Its cards go with it. The agents keep their chats. This cannot be undone.',
           ),
           confirmLabel: translate('Delete board'),
           boardId: null,

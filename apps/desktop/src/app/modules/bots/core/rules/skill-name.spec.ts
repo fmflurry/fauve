@@ -1,6 +1,10 @@
 import { friendlySkillName } from './skill-name';
 
 describe('friendlySkillName', () => {
+  it('shows the bundled Medic skill by its current name', () => {
+    expect(friendlySkillName('doctor_golem')).toBe('Medic');
+  });
+
   it('hides the bot prefix of a learned skill', () => {
     expect(friendlySkillName('fauve_dev__repondre_vite', true)).toBe('Repondre vite');
     expect(friendlySkillName('nimbus__no_emoji', true)).toBe('No emoji');

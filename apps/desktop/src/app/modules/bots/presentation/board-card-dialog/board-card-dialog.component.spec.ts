@@ -337,7 +337,7 @@ describe('BoardCardDialog', () => {
     const fixture = render(shown, [shown]);
 
     expect(button(fixture, 'Start channel').disabled).toBe(true);
-    expect(root(fixture).textContent).toContain('Pick a golem and save to start a channel.');
+    expect(root(fixture).textContent).toContain('Pick an agent and save to start a channel.');
   });
 
   it('keeps typed changes when the card comes back from a refresh, until they are saved', () => {
@@ -526,7 +526,7 @@ describe('BoardCardDialog', () => {
     const saved: unknown[] = [];
     fixture.componentInstance.saved.subscribe((patch) => saved.push(patch));
 
-    pick(fixture, 'Golem', 'No golem');
+    pick(fixture, 'Agent', 'No agent');
     pick(fixture, 'Priority', 'Urgent');
     button(fixture, 'Save').click();
 
@@ -706,7 +706,7 @@ describe('BoardCardDialog', () => {
     const running = card('Schema', { column: 'running' });
     const fixture = render(running, [running]);
 
-    expect((combobox(fixture, 'Golem') as HTMLInputElement).disabled).toBe(true);
+    expect((combobox(fixture, 'Agent') as HTMLInputElement).disabled).toBe(true);
     expect((combobox(fixture, 'Priority') as HTMLButtonElement).disabled).toBe(true);
   });
 

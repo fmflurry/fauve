@@ -317,7 +317,7 @@ describe('SettingsPage', () => {
     const nav = () => [...host.querySelectorAll('nav button')].map((b) => b.textContent?.trim());
     expect(nav()).toEqual([
       'General',
-      'Your golem',
+      'Your agent',
       'Servers',
       'This server',
       'Marketplace',
@@ -407,7 +407,7 @@ describe('SettingsPage', () => {
     const fixture = TestBed.createComponent(SettingsPage);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
-    const choice = host.querySelector<HTMLButtonElement>('button[aria-label="Golem activity"]')!;
+    const choice = host.querySelector<HTMLButtonElement>('button[aria-label="Agent activity"]')!;
     expect(choice.textContent).toContain('Animated');
     choice.click();
     fixture.detectChanges();

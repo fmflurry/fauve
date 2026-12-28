@@ -483,7 +483,7 @@ describe('ContextDetail', () => {
     const host = render('browser');
     expect(host.querySelector('[role="dialog"]')).toBeNull();
     click(host, 'Take over');
-    expect(host.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('Golem browser');
+    expect(host.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('Agent browser');
     expect(screen.enters).toBe(1);
     host.querySelector<HTMLButtonElement>('[aria-label="Exit full screen"]')?.click();
     (host as HTMLElement & { refresh: () => void }).refresh();
@@ -718,7 +718,7 @@ describe('ContextDetail', () => {
   it.each([
     [
       new GatewayRequestError('memory_changed', 'Memory changed since it was opened'),
-      'The golem changed its memory meanwhile, so it was reloaded. Edit again.',
+      'The agent changed its memory meanwhile, so it was reloaded. Edit again.',
     ],
     [new Error('Gateway unavailable'), 'Gateway unavailable'],
   ])(
@@ -751,12 +751,12 @@ describe('ContextDetail', () => {
     sharedMemory = { text: "The owner's cousin is Leo.", updatedAt: null };
     const host = render('memory');
     expect(memoryLists(host)).toEqual([
-      ['Only this golem', [expect.stringContaining('Nothing here yet')]],
-      ['Shared by every golem', ["The owner's cousin is Leo."]],
+      ['Only this agent', [expect.stringContaining('Nothing here yet')]],
+      ['Shared by every agent', ["The owner's cousin is Leo."]],
     ]);
     expect([...host.querySelectorAll('h3')].map((title) => title.textContent)).toEqual([
-      'Only this golem',
-      'Shared by every golem',
+      'Only this agent',
+      'Shared by every agent',
     ]);
     expect(host.textContent).not.toContain('No memory yet');
   });
@@ -789,8 +789,8 @@ describe('ContextDetail', () => {
       'shared memory "C\\ne"',
     ]);
     expect(memoryLists(host)).toEqual([
-      ['Only this golem', ['a', 'b']],
-      ['Shared by every golem', ['C', 'e']],
+      ['Only this agent', ['a', 'b']],
+      ['Shared by every agent', ['C', 'e']],
     ]);
   });
 
@@ -803,7 +803,7 @@ describe('ContextDetail', () => {
     (host as HTMLElement & { refresh: () => void }).refresh();
     expect(host.querySelector('textarea[aria-label="Edit shared memory"]')).not.toBeNull();
     click(host, 'Cancel');
-    expect(memoryLists(host)[1]).toEqual(['Shared by every golem', ['c', 'learned in chat']]);
+    expect(memoryLists(host)[1]).toEqual(['Shared by every agent', ['c', 'learned in chat']]);
   });
 
   it.each([
@@ -953,8 +953,8 @@ describe('ContextDetail', () => {
     expect(calls).toEqual(['off greet']);
     const labels = [...host.querySelectorAll('button')].map((b) => b.textContent?.trim());
     expect(labels).not.toContain('New skill');
-    expect(labels).not.toContain('Delete for all golems');
-    expect(host.querySelector('.back')?.getAttribute('aria-label')).toBe('Back to the golem panel');
+    expect(labels).not.toContain('Delete for all agents');
+    expect(host.querySelector('.back')?.getAttribute('aria-label')).toBe('Back to the agent panel');
   });
 
   it('opens a skill in a dialog, then edits and deletes it', () => {
@@ -1036,7 +1036,7 @@ describe('ContextDetail', () => {
     const host = render('skills', null);
     host.querySelector<HTMLButtonElement>('.skill-open')?.click();
     (host as HTMLElement & { refresh: () => void }).refresh();
-    click(host, 'Delete for all golems');
+    click(host, 'Delete for all agents');
     host
       .querySelector('[role="alertdialog"]')
       ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -1089,13 +1089,13 @@ describe('ContextDetail', () => {
     const cards = [...host.querySelectorAll('.cards.skill-list li')].map(
       (li) => li.querySelector('.skill-usage')?.textContent?.trim() ?? '',
     );
-    expect(cards[0]).toMatch(/^Used once across all golems · last \S/);
-    expect(cards[1]).toMatch(/^Used 4 times across all golems · last \S/);
+    expect(cards[0]).toMatch(/^Used once across all agents · last \S/);
+    expect(cards[1]).toMatch(/^Used 4 times across all agents · last \S/);
     expect(cards[2]).toBe('Not used yet');
     host.querySelectorAll<HTMLButtonElement>('.skill-open')[1]?.click();
     (host as HTMLElement & { refresh: () => void }).refresh();
     expect(host.querySelector('.skill-dialog .skill-usage')?.textContent?.trim()).toMatch(
-      /^Used 4 times across all golems · last \S/,
+      /^Used 4 times across all agents · last \S/,
     );
   });
 
@@ -1133,7 +1133,7 @@ describe('ContextDetail', () => {
       ?.click();
     refresh();
     const global = host.querySelector<HTMLInputElement>('.skill-dialog .global-toggle input')!;
-    expect(global.closest('label')?.textContent?.trim()).toBe('All golems');
+    expect(global.closest('label')?.textContent?.trim()).toBe('All agents');
     expect(global.checked).toBe(false);
     global.checked = true;
     global.dispatchEvent(new Event('change'));
@@ -1141,18 +1141,18 @@ describe('ContextDetail', () => {
 
     expect(calls).toEqual(['global zephyr__dates']);
     const dialog = host.querySelector('.skill-dialog');
-    expect(dialog?.textContent).toContain('On for every golem, including golems created later.');
+    expect(dialog?.textContent).toContain('On for every agent, including agents created later.');
     expect(
       host.querySelector<HTMLInputElement>('.skill-dialog .global-toggle input')?.checked,
     ).toBe(true);
     const own = [...host.querySelectorAll<HTMLInputElement>('.skill-dialog .toggle input')].find(
-      (input) => input.closest('label')?.textContent?.trim() === 'On for this golem',
+      (input) => input.closest('label')?.textContent?.trim() === 'On for this agent',
     );
     expect(own?.checked).toBe(true);
     expect(own?.disabled).toBe(true);
 
     const row = rowFor('Dates');
-    expect(row?.querySelector('.global-tag')?.textContent).toBe('All golems');
+    expect(row?.querySelector('.global-tag')?.textContent).toBe('All agents');
     const rowToggle = row?.querySelector<HTMLInputElement>('input[type="checkbox"]');
     expect(rowToggle?.checked).toBe(true);
     expect(rowToggle?.disabled).toBe(true);
@@ -1169,7 +1169,7 @@ describe('ContextDetail', () => {
   it('offers the All golems switch in the server library too', () => {
     globalSkills = ['greet'];
     const host = render('skills', null);
-    expect(host.querySelector('.cards.skill-list li .global-tag')?.textContent).toBe('All golems');
+    expect(host.querySelector('.cards.skill-list li .global-tag')?.textContent).toBe('All agents');
     host.querySelector<HTMLButtonElement>('.skill-open')?.click();
     (host as HTMLElement & { refresh: () => void }).refresh();
     const global = host.querySelector<HTMLInputElement>('.skill-dialog .global-toggle input')!;
@@ -1246,7 +1246,7 @@ describe('ContextDetail', () => {
     const host = render('mcp');
     expect(host.querySelector('h3')?.textContent).toBe('Server MCP servers');
     const toggle = host.querySelector<HTMLInputElement>(
-      'input[aria-label="Use mail in this golem"]',
+      'input[aria-label="Use mail in this agent"]',
     )!;
     expect(toggle.checked).toBe(true);
     toggle.checked = false;
@@ -1260,7 +1260,7 @@ describe('ContextDetail', () => {
     servers = [];
     const host = render('mcp', null);
     expect(host.querySelector('.cards .empty')?.textContent?.trim()).toBe(
-      'No server MCP servers yet. Every golem gets the ones added here.',
+      'No server MCP servers yet. Every agent gets the ones added here.',
     );
     expect(host.querySelector('h3')).toBeNull();
     const type = (selector: string, value: string): void => {
@@ -1286,7 +1286,7 @@ describe('ContextDetail', () => {
     expect(host.querySelector('fauve-connectors-card')).not.toBeNull();
     expect(host.querySelector('fauve-apple-apps-card')).toBeNull();
     const toggle = host.querySelector<HTMLInputElement>(
-      'input[aria-label="Use Apple apps for every golem"]',
+      'input[aria-label="Use Apple apps for every agent"]',
     )!;
     toggle.checked = true;
     toggle.dispatchEvent(new Event('change'));
@@ -1940,7 +1940,7 @@ describe('ContextDetail', () => {
     pick(host, 'b.png');
     click(host, 'Delete 1 file…');
     expect(host.textContent).toContain('Delete b.png?');
-    expect(host.textContent).toContain('Every golem loses it.');
+    expect(host.textContent).toContain('Every agent loses it.');
     click(host, 'Delete file');
     expect(calls).toEqual(['delete file b.png']);
   });
@@ -2052,7 +2052,7 @@ describe('ContextDetail', () => {
     document.body.append(fixture.nativeElement as HTMLElement);
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Back to the golem panel');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Back to the agent panel');
     (fixture.nativeElement as HTMLElement).remove();
   });
 });

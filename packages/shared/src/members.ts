@@ -58,7 +58,7 @@ const updateMemberRequestSchema = z
     golemIds: z
       .array(z.uuid())
       .max(memberGolemsMax)
-      .refine((list) => new Set(list).size === list.length, 'duplicate golem')
+      .refine((list) => new Set(list).size === list.length, 'duplicate agent')
       .optional(),
     disabled: z.boolean().optional(),
     acknowledgeHostAccess: z.literal(true).optional(),

@@ -1,7 +1,7 @@
 @if (rows().length === 0) {
-  <p class="quiet empty">{{ tr('Off: a failed agent ends the message with its error.') }}</p>
+  <p class="quiet empty">{{ tr('Off: a failed provider ends the message with its error.') }}</p>
 } @else {
-  <ol class="entries" [attr.aria-label]="tr('Fallback agents, tried in order')">
+  <ol class="entries" [attr.aria-label]="tr('Fallback providers, tried in order')">
     @for (row of rows(); track row.index) {
       <li class="entry" [attr.data-agent]="row.entry.agent">
         <span class="order" aria-hidden="true">{{ row.index + 1 }}</span>
@@ -12,7 +12,7 @@
             }
             <select
               class="agent"
-              [attr.aria-label]="tr('Agent of fallback {0}', row.index + 1)"
+              [attr.aria-label]="tr('Fallback provider {0}', row.index + 1)"
               [disabled]="disabled()"
               (change)="onAgent(row.index, $event)"
             >

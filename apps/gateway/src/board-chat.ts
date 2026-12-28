@@ -27,8 +27,8 @@ const badTags = `A card takes at most ${cardTagsMax} different tags, as a list, 
 
 const refusalLines: Record<CardRefusal, string> = {
   invalid: 'Check the title, task and card fields.',
-  unknown_golem: 'The golem does not exist.',
-  sealed_golem: 'That golem is shared with a member, so it cannot take board cards.',
+  unknown_golem: 'The agent does not exist.',
+  sealed_golem: 'That agent is shared with a member, so it cannot take board cards.',
   unknown_dependency: 'A card it waits for is not on the board.',
   cycle: 'The cards it waits for would make a loop.',
   running: 'It is running; stop it first.',
@@ -79,7 +79,7 @@ function findCard(board: Board, ref: string, archived: boolean, store: BotStore)
 
 function cardLine(store: BotStore, board: Board, card: BoardCard, isArchived: boolean): string {
   const golem =
-    card.golemId === null ? 'no golem' : (store.getBot(card.golemId)?.name ?? 'a deleted golem');
+    card.golemId === null ? 'no agent' : (store.getBot(card.golemId)?.name ?? 'a deleted agent');
   const state = [
     card.column,
     `priority ${card.priority}`,
@@ -168,12 +168,12 @@ function findGolem(store: BotStore, source: Record<string, unknown>): GolemLooku
     return { golemId: null };
   }
   if (typeof raw !== 'string' || raw.trim().length === 0) {
-    return { problem: 'The golem name is invalid.' };
+    return { problem: 'The agent name is invalid.' };
   }
   const wanted = key(raw);
   const golem = store.listBots().find((bot) => bot.id === raw.trim() || key(bot.name) === wanted);
   return golem === undefined
-    ? { problem: `No golem is named "${raw.trim()}".` }
+    ? { problem: `No agent is named "${raw.trim()}".` }
     : { golemId: golem.id };
 }
 

@@ -47,5 +47,5 @@ it('preserves the draft for retries but never duplicates a golem after a failed 
   vm.create();
   expect(create).toHaveBeenCalledTimes(2);
   expect(vm.born()).toBe(false);
-  expect(vm.error()).toContain('Golem created');
+  expect(vm.error()).toContain('Agent created');
 });

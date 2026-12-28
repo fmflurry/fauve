@@ -158,7 +158,7 @@ function ApprovalCard({
 }) {
   return (
     <li className="approval">
-      <div className="approval-title">The golem asks to run {approval.action}</div>
+      <div className="approval-title">The agent asks to run {approval.action}</div>
       <pre className="approval-args">{approval.argsSummary}</pre>
       <div className="row">
         <button type="button" className="primary" onClick={() => onDecide('approve_once')}>

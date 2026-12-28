@@ -1065,7 +1065,7 @@ describe('CompanionHome', () => {
     accounts.mockReturnValue(of([{ id: 'codex', state: 'ok' }]));
     open();
     expect(loadSettings).not.toHaveBeenCalled();
-    press('Shape my golem');
+    press('Create my agent');
     await fixture.whenStable();
     fixture.detectChanges();
     expect(host().dataset['act']).toBe('agents');
@@ -1084,7 +1084,7 @@ describe('CompanionHome', () => {
     open();
     expect(host().dataset['act']).toBe('rubble');
     TestBed.inject(HomeViewState).agentsReviewedOn.set('home');
-    press('Shape my golem');
+    press('Create my agent');
     expect(loadSettings).not.toHaveBeenCalled();
     expect(host().dataset['act']).toBe('forge');
     awaken.mockImplementationOnce((_request, done) => {
@@ -1137,7 +1137,7 @@ describe('CompanionHome', () => {
     stage.set('none');
     open();
     TestBed.inject(HomeViewState).agentsReviewedOn.set('other-server');
-    press('Keep the golem list');
+    press('Keep the agent list');
     await fixture.whenStable();
     fixture.detectChanges();
     expect(host().dataset['act']).toBe('agents');
@@ -1167,7 +1167,7 @@ describe('CompanionHome', () => {
     expect(host().querySelector('.intro .greeting-skeleton')).not.toBeNull();
     vi.advanceTimersByTime(6000);
     fixture.detectChanges();
-    press('Go to all the golems');
+    press('Go to all the agents');
     expect(TestBed.inject(HomeViewState).met()).toBe(false);
   });
 
@@ -1737,7 +1737,7 @@ describe('CompanionHome', () => {
       await settle();
       const sidebar = TestBed.inject(SidebarState);
       sidebar.setOpen(false);
-      press('All golems');
+      press('All agents');
       await settle();
       expect(sidebar.open()).toBe(true);
       expect(TestBed.inject(Router).url).toBe('/');

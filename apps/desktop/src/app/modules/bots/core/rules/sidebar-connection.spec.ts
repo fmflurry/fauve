@@ -30,7 +30,7 @@ describe('serverInitials', () => {
 
 describe('sidebarConnection', () => {
   it('marks a successful list as connected and keeps the server name', () => {
-    expect(sidebarConnection('Loop', 'Connected to http://127.0.0.1:4937 (1 golems)')).toEqual({
+    expect(sidebarConnection('Loop', 'Connected to http://127.0.0.1:4937 (1 agent)')).toEqual({
       name: 'Loop',
       state: 'connected',
       saved: true,
@@ -51,7 +51,7 @@ describe('sidebarConnection', () => {
   });
 
   it('uses Gateway when the saved name is blank and stays unsaved without a server', () => {
-    expect(sidebarConnection('  ', 'Connected to http://127.0.0.1:4937 (0 golems)')).toEqual({
+    expect(sidebarConnection('  ', 'Connected to http://127.0.0.1:4937 (0 agents)')).toEqual({
       name: 'Gateway',
       state: 'connected',
       saved: true,
@@ -67,7 +67,7 @@ describe('sidebarConnection', () => {
     expect(
       sidebarConnection(
         'mini.tailnet.ts.net',
-        'Connected to https://mini.tailnet.ts.net (2 golems)',
+        'Connected to https://mini.tailnet.ts.net (2 agents)',
         '  Mac mini  ',
       ),
     ).toEqual({ name: 'Mac mini', state: 'connected', saved: true });

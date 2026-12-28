@@ -54,7 +54,7 @@ const options = (select: HTMLSelectElement | null): string[] =>
 describe('fallback list editor', () => {
   it('says the fallback is off with no entry, and adds the first agent', () => {
     const { host, emitted } = render([]);
-    expect(host.textContent).toContain('Off: a failed agent ends the message with its error.');
+    expect(host.textContent).toContain('Off: a failed provider ends the message with its error.');
     host.querySelector<HTMLButtonElement>('.add')?.click();
     expect(emitted).toEqual([[{ agent: 'opencode', model: null, effort: null }]]);
   });
@@ -85,7 +85,7 @@ describe('fallback list editor', () => {
     };
     pick('Model of fallback 1', 'opencode-go/glm');
     pick('Reasoning effort of fallback 1', '');
-    pick('Agent of fallback 2', 'opencode');
+    pick('Fallback provider 2', 'opencode');
     host.querySelector<HTMLButtonElement>('[aria-label="Move fallback 2 up"]')?.click();
     host.querySelector<HTMLButtonElement>('[aria-label="Remove fallback 1"]')?.click();
     expect(emitted).toEqual([
@@ -117,7 +117,7 @@ describe('fallback list editor', () => {
 
   it('keeps an agent no longer installed, and says it is skipped', () => {
     const { host } = render([{ agent: 'claude', model: 'sonnet', effort: null }]);
-    const agent = host.querySelector<HTMLSelectElement>('[aria-label="Agent of fallback 1"]');
+    const agent = host.querySelector<HTMLSelectElement>('[aria-label="Fallback provider 1"]');
     expect(options(agent)).toContain('claude (not installed)');
     expect(agent?.value).toBe('claude');
     expect(host.textContent).toContain('Not installed on the host: skipped');

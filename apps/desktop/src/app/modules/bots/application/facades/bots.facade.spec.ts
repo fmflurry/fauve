@@ -1972,12 +1972,12 @@ describe('BotsFacade', () => {
   it('reports the connected gateway and the bot count', () => {
     const facade = TestBed.inject(BotsFacade);
     facade.loadBots();
-    expect(facade.connectionStatus()).toBe('Connected to http://127.0.0.1:4937 (0 golems)');
+    expect(facade.connectionStatus()).toBe('Connected to http://127.0.0.1:4937 (0 agents)');
 
     lists.bots = [nimbus];
     TestBed.inject(GatewayConnection).save('http://100.64.0.2:4937');
     facade.reconnect();
-    expect(facade.connectionStatus()).toBe('Connected to http://100.64.0.2:4937 (1 golems)');
+    expect(facade.connectionStatus()).toBe('Connected to http://100.64.0.2:4937 (1 agent)');
   });
 
   it('keeps the latest bot list when an older request finishes last', () => {
@@ -1996,7 +1996,7 @@ describe('BotsFacade', () => {
     second.complete();
     first.next([]);
     first.complete();
-    expect(facade.connectionStatus()).toBe('Connected to http://100.64.0.2:4937 (1 golems)');
+    expect(facade.connectionStatus()).toBe('Connected to http://100.64.0.2:4937 (1 agent)');
     expect(facade.bots()).toEqual([nimbus]);
   });
 
@@ -3742,7 +3742,7 @@ describe('BotsFacade', () => {
   it('asks for a bot before sending', () => {
     const facade = TestBed.inject(BotsFacade);
     facade.send('hello fauve');
-    expect(facade.error()).toBe('Select a golem first');
+    expect(facade.error()).toBe('Select an agent first');
     expect(facade.messages()).toEqual([]);
   });
 });

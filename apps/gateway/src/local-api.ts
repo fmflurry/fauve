@@ -389,7 +389,7 @@ export function createLocalApi(options: LocalApiOptions): LocalApi {
       leave();
     }
     if (failed === null && deps.store.golemShared(run.golem.id)) {
-      failed = 'The golem was shared with a member during the run; its report was not kept.';
+      failed = 'The agent was shared with a member during the run; its report was not kept.';
       report = null;
     }
     if (failed === null && report === null) {
@@ -417,7 +417,7 @@ export function createLocalApi(options: LocalApiOptions): LocalApi {
     const golemName = typeof record.golem === 'string' ? record.golem.trim() : '';
     const task = typeof record.task === 'string' ? record.task.trim() : '';
     if (golemName.length === 0) {
-      refuse(res, 400, 'golem_required', 'Name the golem to run');
+      refuse(res, 400, 'golem_required', 'Name the agent to run');
       return;
     }
     if (task.length === 0) {
@@ -431,15 +431,15 @@ export function createLocalApi(options: LocalApiOptions): LocalApi {
     const deps = options.deps();
     const golem = resolveGolem(deps.store.listBots(), golemName);
     if (golem === 'ambiguous') {
-      refuse(res, 409, 'golem_ambiguous', 'Several golems have this name; use its id');
+      refuse(res, 409, 'golem_ambiguous', 'Several agents have this name; use its id');
       return;
     }
     if (golem === null) {
-      refuse(res, 404, 'golem_not_found', 'No golem has this name or id');
+      refuse(res, 404, 'golem_not_found', 'No agent has this name or id');
       return;
     }
     if (deps.store.golemShared(golem.id)) {
-      refuse(res, 403, 'golem_sealed', 'This golem is shared with a member and takes no local run');
+      refuse(res, 403, 'golem_sealed', 'This agent is shared with a member and takes no local run');
       return;
     }
     const allowed = limiter.take(golem.id);
@@ -511,7 +511,7 @@ export function createLocalApi(options: LocalApiOptions): LocalApi {
             (bot.id === body.golem || bot.name.toLowerCase() === body.golem?.toLowerCase()),
         );
       if (!known) {
-        refuse(res, 404, 'golem_not_found', 'No golem has this name or id');
+        refuse(res, 404, 'golem_not_found', 'No agent has this name or id');
         return;
       }
     }
@@ -675,7 +675,7 @@ async function readWatchBody(req: IncomingMessage): Promise<WatchBody | string> 
   const session = text('session');
   const note = text('note');
   if (branch === undefined || golem === undefined || session === undefined || note === undefined) {
-    return `branch, golem, session, and note are strings of at most ${watchTextMax} characters`;
+    return `Branch, agent name, session and note must each be a string of at most ${watchTextMax} characters`;
   }
   if (branch !== null && !branchPattern.test(branch)) {
     return 'branch is not a branch name';

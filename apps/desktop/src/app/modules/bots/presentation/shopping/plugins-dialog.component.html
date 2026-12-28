@@ -23,7 +23,7 @@
       } @else if (view === 'delegate') {
         <h2>{{ tr('Delegate shopping · {0}', list.name) }}</h2>
         <label
-          >{{ tr('Private golem') }}
+          >{{ tr('Private agent') }}
           <select (change)="target.set($any($event.target).value)">
             @for (bot of privateBots(); track bot.id) {
               <option [value]="bot.id" [selected]="target() === bot.id">{{ bot.name }}</option>
@@ -41,12 +41,12 @@
         <p>
           {{
             tr(
-              'The golem will prepare your cart and let you check prices and substitutions before placing an order.'
+              'The agent will prepare your cart and let you check prices and substitutions before placing an order.'
             )
           }}
         </p>
         @if (!privateBots().length) {
-          <p>{{ tr('Create a private golem first.') }}</p>
+          <p>{{ tr('Create a private agent first.') }}</p>
         }
         @if (failure()) {
           <p role="alert">{{ failure() }}</p>

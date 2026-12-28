@@ -1098,7 +1098,7 @@ describe('ongoing goals', () => {
       kind: 'golem',
       policy: { dailyTokens: 100, nightlyReview: false, deferredSkills: [] },
     });
-    expect(auto.budgetError(bot.id, now)).toContain('Golem');
+    expect(auto.budgetError(bot.id, now)).toContain('Agent');
     now = new Date('2026-11-04T13:00:00Z');
     await runDueRoutines(deps, clock());
     expect(calls).toBe(1);

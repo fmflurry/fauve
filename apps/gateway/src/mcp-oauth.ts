@@ -141,7 +141,7 @@ export class McpOAuth {
     }
     if (auth.registrationEndpoint === null) {
       throw new Error(
-        'this server does not let apps register; add its OAuth client id in Golem settings',
+        'this server does not let apps register; add its OAuth client id in Agent settings',
       );
     }
     if (auth.deviceEndpoint !== null) {

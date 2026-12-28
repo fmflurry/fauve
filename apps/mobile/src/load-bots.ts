@@ -24,12 +24,12 @@ export async function loadBots(
   }
   const payload: unknown = await response.json().catch(() => null);
   if (!isRecord(payload) || !Array.isArray(payload['bots'])) {
-    throw new Error('Golem list is invalid');
+    throw new Error('Agent list is invalid');
   }
   return payload['bots'].map((item) => {
     const parsed = parseBot(item);
     if (!parsed.success) {
-      throw new Error('Golem list is invalid');
+      throw new Error('Agent list is invalid');
     }
     return parsed.data;
   });

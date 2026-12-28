@@ -1061,7 +1061,7 @@ describe('routing an orchestrating golem', () => {
     })) {
       events.push(event);
     }
-    expect(events).toMatchObject([{ type: 'chat.error', message: 'Golem not found' }]);
+    expect(events).toMatchObject([{ type: 'chat.error', message: 'Agent not found' }]);
     expect(s.rows()).toEqual([]);
   });
 

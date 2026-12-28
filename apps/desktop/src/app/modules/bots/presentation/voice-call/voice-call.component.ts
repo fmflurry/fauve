@@ -192,7 +192,7 @@ export class VoiceCall {
     this.captions.update((rows) => [
       ...rows.slice(-99),
       {
-        speaker: owner ? translate('You') : (speaker ?? 'Golem'),
+        speaker: owner ? translate('You') : (speaker ?? translate('Agent')),
         owner,
         text,
         shared,
@@ -646,7 +646,7 @@ export class VoiceCall {
               ? translate('This server does not support speech recognition.')
               : status.state === 'installing'
                 ? translate('Speech recognition is still installing.')
-                : translate('Install voice dictation on the server to call a golem.'),
+                : translate('Install voice dictation on the server to call an agent.'),
           );
         }
         const capture = this.voice.audio.listen(

@@ -135,18 +135,32 @@ export class BotList {
         ...view.ungrouped,
         ...view.sections.flatMap((section) => section.bots),
       ];
-      return [{ key: 'ungrouped', name: 'Golems', label: 'Golems', section: false, bots }];
+      return [
+        {
+          key: 'ungrouped',
+          name: translate('Agents'),
+          label: translate('Agents'),
+          section: false,
+          bots,
+        },
+      ];
     }
     const view = this.view();
     const lists: SidebarList[] = [
       {
         key: 'pinned',
         name: translate('Pinned'),
-        label: translate('Pinned golems'),
+        label: translate('Pinned agents'),
         section: false,
         bots: view.pinned,
       },
-      { key: 'ungrouped', name: 'Golems', label: 'Golems', section: false, bots: view.ungrouped },
+      {
+        key: 'ungrouped',
+        name: translate('Agents'),
+        label: translate('Agents'),
+        section: false,
+        bots: view.ungrouped,
+      },
       ...view.sections.map((section) => ({
         key: sectionKey(section.name),
         name: section.name,
@@ -160,7 +174,7 @@ export class BotList {
             {
               key: 'generalists' as const,
               name: translate('Generalists'),
-              label: translate('Generalist golems'),
+              label: translate('Generalist agents'),
               section: false,
               bots: view.generalists,
             },
@@ -321,7 +335,7 @@ export class BotList {
       { label: translate('Set description'), run: () => this.startDescription(bot) },
       ...(bot.id === doctorGolemId
         ? []
-        : [{ label: translate('Delete golem…'), run: () => this.facade.askDelete(bot) }]),
+        : [{ label: translate('Delete agent…'), run: () => this.facade.askDelete(bot) }]),
     ];
     this.contextMenu.offer(event, items);
   }
@@ -401,7 +415,7 @@ export class BotList {
   removeSection(name: string): void {
     this.save(
       deleteSection(this.layout(), name),
-      translate('Deleted section {0}; its golems moved to Golems', name),
+      translate('Deleted section {0}; its agents moved to Agents', name),
     );
   }
 
@@ -443,6 +457,10 @@ export class BotList {
   }
 
   private listName(key: ListKey): string {
-    return key === 'pinned' ? translate('Pinned') : key === 'ungrouped' ? 'Golems' : key.slice(8);
+    return key === 'pinned'
+      ? translate('Pinned')
+      : key === 'ungrouped'
+        ? translate('Agents')
+        : key.slice(8);
   }
 }

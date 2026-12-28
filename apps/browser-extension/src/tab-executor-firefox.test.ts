@@ -143,7 +143,7 @@ describe('the same guards as fauve-tab on Chrome', () => {
       ).toEqual({
         ok: false,
         code: 'failed',
-        error: 'Golems can use only web pages (http and https).',
+        error: 'Agents can use only web pages (http and https).',
       });
     }
     fake.tabs.set(3, tab(3, 'https://addons.mozilla.org/en-US/firefox/'));

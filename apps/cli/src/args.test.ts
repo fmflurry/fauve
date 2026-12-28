@@ -121,7 +121,7 @@ describe('parseArgs watch (ADR 0223)', () => {
         [
           'watch',
           'claude/task-eopxgq',
-          '--golem',
+          '--agent',
           'Fauve Dev',
           '--session',
           'session_01',

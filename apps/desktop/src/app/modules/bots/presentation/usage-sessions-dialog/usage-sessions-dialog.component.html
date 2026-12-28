@@ -20,14 +20,14 @@
     <input
       type="search"
       class="search"
-      [placeholder]="tr('Search a title, golem, provider or model')"
+      [placeholder]="tr('Search a title, agent, provider or model')"
       [attr.aria-label]="tr('Search sessions')"
       maxlength="100"
       [value]="typed()"
       (input)="onSearch($event)"
     />
-    <select aria-label="Golem" (change)="onGolem($event)">
-      <option value="">{{ tr('Every golem') }}</option>
+    <select [attr.aria-label]="tr('Agent')" (change)="onGolem($event)">
+      <option value="">{{ tr('Every agent') }}</option>
       @for (golem of golems(); track golem.id) {
         <option [value]="golem.id">{{ golem.name }}</option>
       }

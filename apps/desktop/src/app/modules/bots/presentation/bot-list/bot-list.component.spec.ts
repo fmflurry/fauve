@@ -226,7 +226,7 @@ describe('BotList', () => {
   it('shows a pinned bot under a Pinned heading, out of its section', () => {
     bots.set([{ ...nimbus, pinned: true }, cirrus]);
     const fixture = render();
-    expect(headings(fixture)).toEqual(['Pinned golems: 1', 'Golems: 1']);
+    expect(headings(fixture)).toEqual(['Pinned agents: 1', 'Agents: 1']);
     const pinned = (fixture.nativeElement as HTMLElement).querySelector('section.pinned');
     expect(pinned?.querySelector('h2')?.textContent?.trim()).toBe('Pinned');
     expect(pinned?.querySelector('.row')?.getAttribute('aria-label')).toBe('Nimbus');
@@ -274,9 +274,9 @@ describe('BotList', () => {
     const endDrag = startDrag(fixture, nimbus);
     bots.set([nimbus, cirrus, stratus]);
     sections.set(['Crew', 'Work']);
-    expect(headings(fixture)).toEqual(['Pinned golems: 0', 'Golems: 2', 'Work: 0']);
+    expect(headings(fixture)).toEqual(['Pinned agents: 0', 'Agents: 2', 'Work: 0']);
     endDrag();
-    expect(headings(fixture)).toEqual(['Pinned golems: 0', 'Golems: 2', 'Crew: 0', 'Work: 1']);
+    expect(headings(fixture)).toEqual(['Pinned agents: 0', 'Agents: 2', 'Crew: 0', 'Work: 1']);
   });
 
   it('folds the section of a dragged golem after the drop, so the drag can end', () => {
@@ -285,9 +285,9 @@ describe('BotList', () => {
     const fixture = render();
     const endDrag = startDrag(fixture, stratus);
     fixture.componentInstance.toggleSection('Work');
-    expect(headings(fixture)).toEqual(['Pinned golems: 0', 'Golems: 1', 'Work: 1']);
+    expect(headings(fixture)).toEqual(['Pinned agents: 0', 'Agents: 1', 'Work: 1']);
     endDrag();
-    expect(headings(fixture)).toEqual(['Pinned golems: 0', 'Golems: 1', 'Work: 0']);
+    expect(headings(fixture)).toEqual(['Pinned agents: 0', 'Agents: 1', 'Work: 0']);
   });
 
   it('drops a golem between the rows it was dropped between, though one above was pinned since', () => {
@@ -366,14 +366,14 @@ describe('BotList', () => {
       'Move down',
       'Move to Work',
       'Set description',
-      'Delete golem…',
+      'Delete agent…',
     ]);
     void menu.find((item) => item.label === 'Move down')?.run();
     expect(layouts.at(-1)?.ungrouped).toEqual([cirrus.id, nimbus.id]);
-    void menu.find((item) => item.label === 'Delete golem…')?.run();
+    void menu.find((item) => item.label === 'Delete agent…')?.run();
     expect(asked).toEqual(['Nimbus']);
     list.botMenu(new MouseEvent('contextmenu'), { ...nimbus, id: doctorGolemId });
-    expect(menu.map((item) => item.label)).not.toContain('Delete golem…');
+    expect(menu.map((item) => item.label)).not.toContain('Delete agent…');
   });
 
   it('creates a section, refuses a duplicate name, and folds a section', () => {
@@ -389,7 +389,7 @@ describe('BotList', () => {
     list.saveSection(new Event('submit'));
     expect(layouts.at(-1)?.sections.map((section) => section.name)).toEqual(['Work', 'Later']);
     list.toggleSection('Work');
-    expect(headings(fixture)).toEqual(['Pinned golems: 0', 'Golems: 1', 'Work: 0']);
+    expect(headings(fixture)).toEqual(['Pinned agents: 0', 'Agents: 1', 'Work: 0']);
   });
 
   it('deletes a section and moves its bots to Bots', () => {
@@ -465,8 +465,8 @@ describe('BotList', () => {
 
     it('keeps the usual lists and reads no project with an empty focus', () => {
       const fixture = render();
-      expect(headings(fixture)).toEqual(['Pinned golems', 'Golems', 'Work']);
-      expect(names(fixture, 'Golems')).toEqual(['Nimbus', 'Cirrus']);
+      expect(headings(fixture)).toEqual(['Pinned agents', 'Agents', 'Work']);
+      expect(names(fixture, 'Agents')).toEqual(['Nimbus', 'Cirrus']);
       expect(projectReads).toBe(0);
       expect(
         (fixture.nativeElement as HTMLElement).querySelector('fauve-project-focus'),
@@ -477,9 +477,9 @@ describe('BotList', () => {
       TestBed.inject(ProjectFocusState).set(focusOnScope('work'));
       const fixture = render();
       expect(projectReads).toBeGreaterThan(0);
-      expect(headings(fixture)).toEqual(['Work', 'Generalist golems']);
+      expect(headings(fixture)).toEqual(['Work', 'Generalist agents']);
       expect(names(fixture, 'Work')).toEqual(['Stratus']);
-      expect(names(fixture, 'Generalist golems')).toEqual(['Cirrus']);
+      expect(names(fixture, 'Generalist agents')).toEqual(['Cirrus']);
       expect(fixture.componentInstance.dragOff()).toBe(true);
     });
 
@@ -488,30 +488,30 @@ describe('BotList', () => {
       focus.set(focusOnScope('work'));
       const fixture = render();
       fixture.componentRef.setInput('golemsOnly', true);
-      expect(names(fixture, 'Golems')).toEqual(['Nimbus', 'Cirrus', 'Stratus']);
+      expect(names(fixture, 'Agents')).toEqual(['Nimbus', 'Cirrus', 'Stratus']);
       const root = fixture.nativeElement as HTMLElement;
       expect(root.querySelector('.row-actions, .new-section, fauve-project-focus')).toBeNull();
       expect(fixture.componentInstance.dragOff()).toBe(true);
       fixture.componentRef.setInput('query', 'nim');
-      expect(names(fixture, 'Golems')).toEqual(['Nimbus']);
+      expect(names(fixture, 'Agents')).toEqual(['Nimbus']);
       expect(focus.focus().scope).toBe('work');
       fixture.componentRef.setInput('query', 'missing');
       fixture.detectChanges();
-      expect(root.textContent).toContain('No matching golems');
+      expect(root.textContent).toContain('No matching agents');
     });
 
     it('keeps the open chat golem even out of focus', () => {
       TestBed.inject(ProjectFocusState).set(focusOnScope('work'));
       selected.set(nimbus.id);
-      expect(names(render(), 'Golems')).toEqual(['Nimbus']);
+      expect(names(render(), 'Agents')).toEqual(['Nimbus']);
     });
 
     it('shows every golem while the projects are not read yet', () => {
       projects.set(null);
       TestBed.inject(ProjectFocusState).set(focusOnScope('work'));
       const fixture = render();
-      expect(names(fixture, 'Golems')).toEqual(['Nimbus', 'Cirrus']);
-      expect(headings(fixture)).not.toContain('Generalist golems');
+      expect(names(fixture, 'Agents')).toEqual(['Nimbus', 'Cirrus']);
+      expect(headings(fixture)).not.toContain('Generalist agents');
     });
 
     it('follows the focus set from its picker', () => {
@@ -521,7 +521,7 @@ describe('BotList', () => {
       ).find((button) => button.textContent?.trim() === 'Work');
       work?.click();
       expect(TestBed.inject(ProjectFocusState).focus().scope).toBe('work');
-      expect(names(fixture, 'Generalist golems')).toEqual(['Cirrus']);
+      expect(names(fixture, 'Generalist agents')).toEqual(['Cirrus']);
     });
   });
 });

@@ -75,7 +75,7 @@ export function shoppingChat(
   const remaining = list.items.filter((item) => !item.checked).map((item) => item.label);
   if (intent.type === 'show') return reply('Voici ta liste de courses.');
   if (!list.agents)
-    return reply('Active l’accès des golems dans Settings → Plugins pour préparer un panier.');
+    return reply('Active l’accès des agents dans Settings → Plugins pour préparer un panier.');
   if (intent.revision !== undefined && intent.revision !== list.revision)
     return reply('La liste a changé. Vérifie-la avant de me la confier.');
   if (!remaining.length) return reply('Il ne reste rien à acheter.');

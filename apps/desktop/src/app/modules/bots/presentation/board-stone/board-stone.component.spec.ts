@@ -129,11 +129,11 @@ describe('BoardStone', () => {
   });
 
   it('asks for a golem only in To do, and names the one that is gone', () => {
-    expect(said(render({ column: 'todo' }).stone)).toContain('No golem');
+    expect(said(render({ column: 'todo' }).stone)).toContain('No agent');
     TestBed.resetTestingModule();
     const { fixture, stone } = render({ golemId: 'gone' });
     fixture.componentInstance.golem.set(null);
     fixture.detectChanges();
-    expect(said(stone)).toContain('Deleted golem');
+    expect(said(stone)).toContain('Deleted agent');
   });
 });

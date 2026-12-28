@@ -7,7 +7,7 @@
   @if (!asShelf && (sidebar.open() || sidebar.phone())) {
     <nav id="fauve-side-panel" class="side" [attr.aria-label]="tr('Channels')">
       @if (!inHome && sidebar.phone()) {
-        <a class="back" routerLink="/" (click)="homeView.select('golems')">{{ tr('← Golems') }}</a>
+        <a class="back" routerLink="/" (click)="homeView.select('golems')">{{ tr('← Agents') }}</a>
       }
       <fauve-workspace-switch active="channels" />
       <fauve-project-focus [boards]="projects()" (listOpened)="ensureProjects()" />
@@ -95,7 +95,7 @@
           <div>
             <h1>{{ tr('New channel') }}</h1>
             <p class="quiet">
-              {{ tr('Choose a bearer to reply to you and invite other golems to help.') }}
+              {{ tr('Choose a bearer to reply to you and invite other agents to help.') }}
             </p>
           </div>
           <fauve-workbench botId="channels" />
@@ -323,12 +323,12 @@
         <div class="people">
           @if (actions()?.reassign && !bearer() && reassignChoices().length === 0) {
             <span class="quiet">{{
-              tr('Create a golem first, then choose Reassign in Channel actions.')
+              tr('Create an agent first, then choose Reassign in Channel actions.')
             }}</span>
           } @else if (actions()?.reassign && !bearer()) {
             <span class="quiet">{{
               threads
-                ? tr('Choose Reassign in Thread actions to change the golem in charge.')
+                ? tr('Choose Reassign in Thread actions to change the agent in charge.')
                 : tr('No bearer. Choose Reassign in Channel actions to continue.')
             }}</span>
           }
@@ -386,8 +386,8 @@
           </div>
         }
         @if (stopChoosing()) {
-          <div class="reassign" role="group" [attr.aria-label]="tr('Stop which golem')">
-            <span class="field-label">{{ tr('Stop which golem?') }}</span>
+          <div class="reassign" role="group" [attr.aria-label]="tr('Stop which agent')">
+            <span class="field-label">{{ tr('Stop which agent?') }}</span>
             @for (worker of workers(); track worker.id) {
               <button type="button" (click)="chooseWorker(worker)">
                 <fauve-golem-portrait
@@ -585,7 +585,7 @@
             {{
               threads
                 ? tr('This thread is archived.')
-                : tr('This channel is archived. It reads, and no golem answers in it.')
+                : tr('This channel is archived. It reads, and no agent answers in it.')
             }}
           </p>
         } @else {
@@ -602,7 +602,7 @@
       </section>
     } @else if (threads && routeId() === null) {
       @if (!staged) {
-        <a class="back" routerLink="/">{{ tr('← Golems') }}</a>
+        <a class="back" routerLink="/">{{ tr('← Agents') }}</a>
       }
       <fauve-thread-shelf
         [threads]="collection()"
@@ -657,7 +657,7 @@
       [heading]="tr('Archive {0}?', open.title)"
       [body]="
         tr(
-          'The thread stays readable, but no golem answers in it again. A linked card stays as it is.'
+          'The thread stays readable, but no agent answers in it again. A linked card stays as it is.'
         )
       "
       [confirmLabel]="tr('Archive|action')"

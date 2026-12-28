@@ -85,7 +85,7 @@ describe('connection book', () => {
   it('asks for a connection when nothing is saved or the active server failed', () => {
     expect(needsConnectPrompt(0, null)).toBe(true);
     expect(needsConnectPrompt(1, null)).toBe(false);
-    expect(needsConnectPrompt(1, 'Connected to http://127.0.0.1:4937 (0 golems)')).toBe(false);
+    expect(needsConnectPrompt(1, 'Connected to http://127.0.0.1:4937 (0 agents)')).toBe(false);
     expect(needsConnectPrompt(1, 'Gateway unavailable')).toBe(true);
   });
 });
