@@ -10,20 +10,18 @@
 
 ## Quick start
 
-**Web app prerequisites** · [Node.js 22.22.3 or a compatible version](package.json) and pnpm 10.33.4.
+On **macOS or Linux**, you’ll need Git and a [compatible version of Node.js](docs/reference.md#requirements).
 
-Clone the repository or choose **Code → Download ZIP** and unzip it. On macOS or Linux, run these commands from the project folder.
+Choose **Code → Download ZIP** and unzip Fauve where you want to keep it. Open a terminal in the extracted folder and start the [installation wizard](docs/reference.md#install).
 
 ```sh
-pnpm install --frozen-lockfile
-FAUVE_PROVIDER=echo pnpm dev:gateway
+sh scripts/install.sh
 ```
 
-1. Open [127.0.0.1:4937](http://127.0.0.1:4937) and click **Connect**.
-2. Select **Shape my golem**, name your first agent, and wake it up.
-3. Send a message. The `echo` mode repeats it so you can test the app without an API key.
+1. For the web app, press **Enter** to accept **Gateway only** and follow the prompts.
+2. [Open Fauve](http://127.0.0.1:4937), click **Connect**, then choose **Shape my golem** to create your first agent.
 
-**For AI replies**, stop the server with Ctrl+C and run `FAUVE_PROVIDER=ollama pnpm dev:gateway` if Ollama is running locally with `llama3.2` installed. Other options include [Claude Code, OpenAI-compatible APIs and ACP agents](.env.example).
+If Fauve repeats your messages, go to **Settings → This server → Agents** to install an AI agent.
 
 ## Features
 
@@ -39,18 +37,12 @@ Suppose you’re shipping a beta on Friday. Here’s how your agents can help.
 | [Browser extension](apps/browser-extension/README.md)                       | Send the page you’re reading to Tab Pilot and ask which setup steps are missing from your guide.           |
 | [Phone access](docs/reference.md#open-the-host-from-a-phone-or-any-browser) | Pick up the conversation on your phone and approve or decline a pending action.                            |
 
-### Try an approval
+### Approve a file change
 
-Even in `echo` mode, you can paste this into the chat to create a one-line beta checklist.
-
-```text
-/do write_file notes/beta.md Test mobile sign-in before Friday.
-```
-
-Choose **Approve once** to write the file in the agent’s sandbox, or **Deny** to leave it untouched.
+Moka wants to add “Test mobile sign-in” to `notes/beta.md`. Choose **Approve once** to write the file in the agent’s sandbox, or **Deny** to leave it untouched.
 
 ![Moka asks before writing the beta checklist. The approval card shows the file path and available choices.](assets/brand/approval.en.jpg)
 
 Fauve stores conversations and settings in SQLite on your host. Requests to remote models go to the provider you choose. Available tools depend on your setup.
 
-[Setup guide](docs/reference.md) · [Plugins](docs/plugins.md) · [Development](docs/reference.md#checks) · [MIT license](LICENSE)
+[Setup guide](docs/reference.md#install) · [Plugins](docs/plugins.md) · [Development](docs/reference.md#checks) · [MIT license](LICENSE)

@@ -10,20 +10,18 @@
 
 ## Démarrage rapide
 
-**Prérequis pour la version web** · [Node.js 22.22.3 ou une version compatible](package.json) et pnpm 10.33.4.
+Sur **macOS ou Linux**, il te faut Git et une [version compatible de Node.js](docs/reference.md#requirements).
 
-Clone le dépôt ou choisis **Code → Download ZIP** et décompresse l’archive. Sous macOS ou Linux, lance ces commandes dans le dossier du projet.
+Choisis **Code → Download ZIP** et décompresse l’archive là où tu veux garder Fauve. Ouvre un terminal dans le dossier décompressé et lance l’[assistant d’installation](docs/reference.md#install).
 
 ```sh
-pnpm install --frozen-lockfile
-FAUVE_PROVIDER=echo pnpm dev:gateway
+sh scripts/install.sh
 ```
 
-1. Ouvre [127.0.0.1:4937](http://127.0.0.1:4937) et clique sur **Se connecter**.
-2. Choisis **Façonner mon golem**, donne un nom à ton premier agent et réveille-le.
-3. Envoie un message. Le mode `echo` te le répète pour que tu puisses tester l’application sans clé d’API.
+1. Pour la version web, appuie sur **Entrée** pour choisir **Gateway only**, puis laisse-toi guider.
+2. [Ouvre Fauve](http://127.0.0.1:4937), clique sur **Se connecter**, puis sur **Façonner mon golem** pour créer ton premier agent.
 
-**Pour obtenir des réponses de l’IA**, arrête le serveur avec Ctrl+C puis lance `FAUVE_PROVIDER=ollama pnpm dev:gateway` si Ollama tourne déjà sur ta machine avec `llama3.2`. Tu peux aussi [configurer Claude Code, une API compatible OpenAI ou un agent ACP](.env.example).
+Si Fauve répète tes messages, ouvre **Paramètres → Ce serveur → Agents** pour installer un agent IA.
 
 ## Fonctionnalités
 
@@ -39,18 +37,12 @@ Ton équipe prévoit de sortir une bêta vendredi. Voici comment Fauve peut t’
 | [Extension de navigateur](apps/browser-extension/README.md)                              | Envoie la page que tu lis à Tab Pilot et demande-lui quelles étapes manquent dans ton guide d’installation.             |
 | [Accès depuis le téléphone](docs/reference.md#open-the-host-from-a-phone-or-any-browser) | Reprends la conversation sur ton téléphone et approuve ou refuse une action en attente.                                 |
 
-### Tester une demande d’approbation
+### Approuver une modification de fichier
 
-Même en mode `echo`, tu peux coller cette commande dans la conversation pour créer une première note de test.
-
-```text
-/do write_file notes/beta.md Tester la connexion sur mobile avant vendredi.
-```
-
-Choisis **Approuver une fois** pour écrire le fichier dans le dossier isolé de l’agent, ou **Refuser** pour annuler l’opération.
+Moka veut ajouter « Tester la connexion sur mobile » à `notes/beta.md`. Choisis **Approuver une fois** pour écrire dans le dossier isolé de l’agent, ou **Refuser** pour laisser le fichier intact.
 
 ![Moka demande ton accord avant d’écrire la note de test. La carte affiche le chemin du fichier et les choix possibles.](assets/brand/approval.jpg)
 
 Fauve conserve les conversations et les réglages dans une base SQLite sur ta machine. Si tu choisis un modèle distant, tes requêtes sont envoyées à son fournisseur. Les outils disponibles dépendent de ta configuration.
 
-[Guide d’installation](docs/reference.md) · [Plugins](docs/plugins.md) · [Développement](docs/reference.md#checks) · [Licence MIT](LICENSE)
+[Guide d’installation](docs/reference.md#install) · [Plugins](docs/plugins.md) · [Développement](docs/reference.md#checks) · [Licence MIT](LICENSE)

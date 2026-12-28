@@ -29,27 +29,36 @@ A user message records the device that sent it. `in local ` queues the rest on t
 
 ## Requirements
 
+- macOS or Linux with Git installed
 - Node.js 22.22.3+ (22.x), 24.15+ (24.x) or 26+ for Angular. Run `nvm install` and `nvm use` in the checkout to use the 22.x LTS line.
-- pnpm 10.33.4 (`packageManager` in the root `package.json`)
+- pnpm 10.33.4. If pnpm is missing and Corepack is available, the wizard offers to enable it.
 - Rust stable 1.90 or newer, only for the Tauri shell
 
 On Linux, the Tauri shell also needs `libwebkit2gtk-4.1-dev`, GTK 3, and the usual Tauri system packages. macOS uses the system web view.
 
 ## Install
 
-The install wizard does every step below and sets the gateway up as a background service:
+Run the wizard from the extracted Fauve folder or a local checkout. Keep this folder in place after setup. The background service runs from it.
 
-```bash
-pnpm wizard                         # from a local checkout
-sh scripts/install.sh --help        # in a checkout: every option (also pnpm wizard)
-pnpm pair                           # a QR code of the phone address and a new pairing code
+```sh
+sh scripts/install.sh
 ```
 
-To clone from another location, set `FAUVE_REPO_URL` first. The wizard clones into `~/fauve` (`--dir` or `FAUVE_DIR` to change), runs `pnpm install` and `pnpm build` (and `pnpm --filter @fauve/desktop tauri build` with `--with-client`), then writes the launchd agent `~/Library/LaunchAgents/com.fauve.gateway.plist` (logs in `~/Library/Logs/Fauve/gateway.log`) or the systemd user unit `~/.config/systemd/user/fauve-gateway.service`. The service runs `node --experimental-sqlite dist/index.js` in `apps/gateway` on `127.0.0.1:4937` (`--port`), with your `PATH` and no token. Restart it with `launchctl kickstart -k gui/$(id -u)/com.fauve.gateway` or `systemctl --user restart fauve-gateway.service`; after a `git pull`, run the wizard again. On Linux, `loginctl enable-linger` keeps it running after you log out. For an agent: `--gateway-only` or `--with-client`, `--yes`, and `--dry-run` to print the plan first.
+Press **Enter** for **Gateway only** to use Fauve in a browser. Choose **Gateway + desktop app** if you also want the native app. The wizard checks prerequisites, installs dependencies, builds Fauve and starts the gateway as a background service. On Linux without a systemd user session, it prints the command to start the gateway manually.
+
+If you already have pnpm, `pnpm wizard` starts the same wizard. Use `sh scripts/install.sh --help` to see all options or `pnpm pair` to pair a phone later.
+
+### Service and pairing details
+
+The wizard uses your existing folder. If you run the standalone script outside a checkout, set `FAUVE_REPO_URL` so it can clone into `~/fauve` (override with `--dir` or `FAUVE_DIR`).
+
+The wizard runs `pnpm install` and `pnpm build` (and `pnpm --filter @fauve/desktop tauri build` with `--with-client`), then writes the launchd agent `~/Library/LaunchAgents/com.fauve.gateway.plist` (logs in `~/Library/Logs/Fauve/gateway.log`) or the systemd user unit `~/.config/systemd/user/fauve-gateway.service`. The service runs `node --experimental-sqlite dist/index.js` in `apps/gateway` on `127.0.0.1:4937` (`--port`), with your `PATH` and no token. Restart it with `launchctl kickstart -k gui/$(id -u)/com.fauve.gateway` or `systemctl --user restart fauve-gateway.service`; after a `git pull`, run the wizard again. On Linux, `loginctl enable-linger` keeps it running after you log out. For an agent: `--gateway-only` or `--with-client`, `--yes`, and `--dry-run` to print the plan first.
 
 The pairing step reads the phone address from `--phone-url`, from `tailscale serve status`, or from `FAUVE_TLS_CERT` with `FAUVE_HOSTNAMES`, and asks the gateway for a code with the same `POST /v1/pairing` as Settings › This server › Pair a phone, on loopback. With `FAUVE_TRUST_LOOPBACK=false`, set `FAUVE_GATEWAY_TOKEN` in the shell that runs it.
 
-By hand:
+### Manual installation for development
+
+To work on the source without the wizard, install the dependencies from the repository root.
 
 ```bash
 pnpm install
@@ -59,7 +68,7 @@ Copy `.env.example` to `.env` on the host when you want to override the defaults
 
 ## Run the host
 
-On the host:
+If the wizard started the gateway, [open Fauve](http://127.0.0.1:4937). The following command is for development with a separate Angular server.
 
 ```bash
 FAUVE_PROVIDER=echo pnpm dev:host
