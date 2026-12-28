@@ -1,6 +1,6 @@
 [package]
 name = "fauve-desktop"
-version = "0.232.1"
+version = "0.233.1"
 description = "Fauve desktop shell"
 edition = "2021"
 rust-version = "1.90"
@@ -48,5 +48,6 @@ minisign-verify = "0.3"
 png = "0.18"
 
 [features]
+client-only = []
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]

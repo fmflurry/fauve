@@ -51,7 +51,9 @@ fn gateway_supervisor_status(
     host: tauri::State<'_, Arc<HostSetup>>,
 ) -> GatewaySupervisorStatus {
     GatewaySupervisorStatus {
-        phase: if host.current().install_mode.as_deref() == Some("client") {
+        phase: if host.kind == HostKind::Client
+            || host.current().install_mode.as_deref() == Some("client")
+        {
             "remote".to_string()
         } else if host.kind == HostKind::External {
             "external".to_string()
@@ -297,9 +299,17 @@ pub fn run() {
             desktop_update::observe_wake(app.handle());
             let paths = app.path();
             let fallback = std::env::temp_dir().join("fauve");
+            let mut base = fauve_supervisor::SupervisorConfig::from_env();
+            let bundle = if cfg!(feature = "client-only") {
+                base.fauve_mode = Some("client".into());
+                base.script_path = None;
+                None
+            } else {
+                paths.resource_dir().ok().map(|dir| dir.join("gateway"))
+            };
             let (host, config) = HostSetup::resolve(
-                fauve_supervisor::SupervisorConfig::from_env(),
-                paths.resource_dir().ok().map(|dir| dir.join("gateway")),
+                base,
+                bundle,
                 paths.app_config_dir().unwrap_or_else(|_| fallback.clone()),
                 paths.app_data_dir().unwrap_or_else(|_| fallback.clone()),
                 paths.app_log_dir().unwrap_or(fallback),

@@ -117,7 +117,7 @@ main() {
   dir="${dir:-${FAUVE_DIR:-$HOME/fauve}}"
 
   if [ "$help" = 1 ] && { [ ! -f "$dir/scripts/install.mjs" ] || ! command -v node >/dev/null 2>&1; }; then
-    say "Usage: install.sh [--gateway-only | --with-client] [--yes] [--pair] [--dir <path>] [--dry-run]"
+    say "Usage: install.sh [--gateway-only | --with-client | --client-only] [--cli] [--yes] [--pair] [--dir <path>] [--dry-run]"
     exit 0
   fi
   if [ "$help" = 0 ] && [ "$dry_run" = 0 ] && [ "$(uname -s)" = Darwin ] && ! xcode-select -p >/dev/null 2>&1; then

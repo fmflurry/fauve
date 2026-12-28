@@ -16,14 +16,15 @@ export const usage = `Usage: install.sh [options]
        install.ps1 [options]
        pnpm wizard [options]
 
-Installs Fauve on this computer: the gateway alone, or the gateway and the desktop app.
-With no option it asks. With --yes it asks nothing and takes the defaults.
+Choose a role in the graphical installer or in the terminal on headless computers.
 
+  --cli               Use the terminal instead of the graphical installer
+  --client-only       Install the desktop client and pair with another gateway (needs Rust)
   --gateway-only      Install the gateway (it also serves the web app to phones and browsers)
   --watchdog-only     Monitor an existing macOS gateway without rebuilding it
   --with-client       Install the gateway and build the native desktop app (needs Rust)
   --pair              Only pair a phone with the gateway already running here
-  --yes, -y           Ask nothing: take the defaults (gateway only unless --with-client)
+  --yes, -y           Ask nothing: take the defaults (gateway only unless a role is specified)
   --dir <path>        Where Fauve is cloned (default: this checkout, or ~/fauve)
   --port <port>       The gateway port (default ${defaultPort}, env FAUVE_PORT)
   --phone-url <url>   The gateway address your phone opens (default: found from tailscale serve)
@@ -41,6 +42,7 @@ const valueFlags = new Set(['--dir', '--port', '--phone-url']);
 export function parseArgs(argv, env = {}) {
   const options = {
     mode: null,
+    cli: false,
     pairOnly: false,
     watchdogOnly: false,
     yes: false,
@@ -67,11 +69,19 @@ export function parseArgs(argv, env = {}) {
       return { ok: false, error: `${flag} takes no value` };
     }
     switch (flag) {
+      case '--cli':
+        options.cli = true;
+        break;
       case '--gateway-only':
+      case '--client-only':
       case '--with-client': {
-        const mode = flag === '--gateway-only' ? 'gateway' : 'client';
+        const mode =
+          flag === '--gateway-only' ? 'server' : flag === '--client-only' ? 'client' : 'both';
         if (options.mode !== null && options.mode !== mode) {
-          return { ok: false, error: 'pick one of --gateway-only and --with-client' };
+          return {
+            ok: false,
+            error: 'pick one of --gateway-only, --client-only and --with-client',
+          };
         }
         options.mode = mode;
         break;
@@ -129,7 +139,7 @@ export function parseArgs(argv, env = {}) {
     return { ok: false, error: '--watchdog-only requires an existing macOS service' };
   }
   if (options.pairOnly && options.mode !== null) {
-    return { ok: false, error: '--pair pairs a phone only; drop --gateway-only or --with-client' };
+    return { ok: false, error: '--pair pairs a phone only; drop the installation role' };
   }
   if (options.pairOnly && !options.pair) {
     return { ok: false, error: '--pair and --no-pair cannot go together' };
@@ -234,7 +244,7 @@ export function checkPrerequisites({ platform, mode, versions, checkout = true }
             fix: `pnpm ${pnpmMajor} is needed. Run: corepack enable  (the repository pins its pnpm)`,
           },
   );
-  if (mode === 'client') {
+  if (mode === 'client' || mode === 'both') {
     results.push(
       versions.cargo === null
         ? {

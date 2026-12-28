@@ -1,6 +1,6 @@
 {
   "name": "@fauve/cli",
-  "version": "0.232.1",
+  "version": "0.233.1",
   "private": true,
   "type": "module",
   "description": "fauve: start a golem run from a script, a git hook, CI, or a keyboard shortcut",
