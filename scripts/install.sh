@@ -87,7 +87,17 @@ Terminal=false
 Categories=Network;
 EOF
     if [ "$yes" = 0 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
-      nohup "$app/AppRun" </dev/null >/dev/null 2>&1 &
+      # Report missing desktop libraries instead of silently losing the launch error.
+      umask 077
+      log="${XDG_STATE_HOME:-$HOME/.local/state}/fauve-client/launch.log"
+      mkdir -p "$(dirname "$log")"
+      nohup "$app/AppRun" </dev/null >"$log" 2>&1 &
+      pid=$!
+      sleep 1
+      if ! kill -0 "$pid" 2>/dev/null && ! wait "$pid"; then
+        tail -n 8 "$log" >&2
+        fail "Fauve Client could not start. Check $log."
+      fi
     fi
   fi
 )

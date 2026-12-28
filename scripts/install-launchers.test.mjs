@@ -124,6 +124,7 @@ describe('prebuilt client', () => {
       PATH: home + ':' + process.env.PATH,
       DISPLAY: ':1',
       XDG_DATA_HOME: join(home, 'Desktop apps'),
+      XDG_STATE_HOME: join(home, 'State'),
       LOCALAPPDATA: join(home, 'Local'),
       PROCESSOR_ARCHITEW6432: '',
       PROCESSOR_ARCHITECTURE: 'AMD64',
@@ -169,6 +170,11 @@ chmod +x squashfs-root/AppRun`,
       const launched = join(home, 'launched');
       for (let i = 0; i < 100 && !existsSync(launched); i++) await delay(10);
       assert.equal(readFileSync(launched, 'utf8').trim(), 'opened');
+      stub('nohup', 'echo "Missing graphics library" >&2; exit 127');
+      const missing = run();
+      assert.notEqual(missing.status, 0);
+      assert.match(missing.stderr, /Missing graphics library/);
+      assert.match(missing.stderr, /could not start/);
       const previous = readFileSync(app);
       writeFileSync(join(home, asset), 'tampered');
       const broken = run();

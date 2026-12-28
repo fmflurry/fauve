@@ -39,7 +39,7 @@ Fauve Client connects to a gateway on another computer. The prebuilt client need
 
 - **Windows x64** with PowerShell and the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/), included on Windows 11 and most Windows 10 systems.
 - **macOS** on Apple Silicon or Intel with the built-in terminal tools.
-- **Linux x64** with a graphical desktop, curl and sha256sum. The installer extracts the AppImage so you can run it without FUSE.
+- **Linux x64** with a graphical desktop, the EGL and OpenGL ES runtimes (`libegl1` and `libgles2` on Ubuntu), curl and sha256sum. The installer extracts the AppImage so you can run it without FUSE. If startup fails, check `~/.local/state/fauve-client/launch.log`.
 
 ## Install
 
