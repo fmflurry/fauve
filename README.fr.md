@@ -6,7 +6,7 @@
   <a href="#démarrage-rapide">Démarrage rapide</a> · <a href="#fonctionnalités">Fonctionnalités</a> · <a href="docs/reference.md">Documentation</a>
 </p>
 
-**Fauve réunit tes agents IA dans un espace de travail que tu héberges chez toi.** Donne un rôle à chacun, délègue des tâches et retrouve leurs résultats dans une même conversation. Tu peux commencer sur ton ordinateur et valider la suite depuis ton téléphone.
+**Fauve réunit tes agents IA dans un espace de travail que tu héberges chez toi.** Pilote tes projets, prépare tes prochaines escapades et retrouve tes rendez-vous pro et perso dans le même agenda.
 
 ## Démarrage rapide
 
@@ -25,23 +25,86 @@ Si Fauve répète tes messages, ouvre **Paramètres → Ce serveur → Agents** 
 
 ## Fonctionnalités
 
-Ton équipe prévoit de sortir une bêta vendredi. Voici comment Fauve peut t’aider à la préparer.
+Passe un vendredi avec **Le Fat Chaton**, la mascotte de Fauve. Au programme, deux projets à suivre, une démo à 15 h et un train à prendre à 17 h 30.
 
-| Fonctionnalité                                                                           | Exemple                                                                                                                 |
-| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Agents et délégation                                                                     | Un agent vérifie la connexion, un autre rédige les notes de version. Moka répartit le travail et t’envoie une synthèse. |
-| Mémoire partagée                                                                         | Enregistre « La bêta est sur invitation » pour que tous les agents sachent qui peut s’inscrire.                         |
-| Tableaux et canaux                                                                       | Attribue une carte pour tester la connexion sur mobile et discute du correctif dans le canal de la bêta.                |
-| Routines planifiées                                                                      | Reçois chaque matin de la semaine un résumé des bugs qui bloquent encore la sortie de vendredi.                         |
-| Appels vocaux                                                                            | Demande « Que reste-t-il à tester ? » pendant un appel et suis la réponse dans la transcription en direct.              |
-| [Extension de navigateur](apps/browser-extension/README.md)                              | Envoie la page que tu lis à Tab Pilot et demande-lui quelles étapes manquent dans ton guide d’installation.             |
-| [Accès depuis le téléphone](docs/reference.md#open-the-host-from-a-phone-or-any-browser) | Reprends la conversation sur ton téléphone et approuve ou refuse une action en attente.                                 |
+[Au travail](#au-travail) · [Côté perso](#côté-perso) · [Un agenda pour les deux](#un-agenda-pour-les-deux)
 
-### Approuver une modification de fichier
+### Au travail
 
-Moka veut ajouter « Tester la connexion sur mobile » à `notes/beta.md`. Choisis **Approuver une fois** pour écrire dans le dossier isolé de l’agent, ou **Refuser** pour laisser le fichier intact.
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/projects.fr.mobile.jpg">
+  <img src="assets/brand/tour/projects.fr.jpg" alt="Le Fat Chaton devant son ordinateur. Il reste à tester le paiement sur Atlas. La page d’accueil de Studio est en ligne.">
+</picture>
 
-![Moka demande ton accord avant d’écrire la note de test. La carte affiche le chemin du fichier et les choix possibles.](assets/brand/approval.jpg)
+> **Toi** · « On est prêts pour la démo ? Fais-moi un point rapide sur les deux projets. »
+>
+> **Le Fat Chaton** · « La page d’accueil de Studio est en ligne. Sur Atlas, il reste le paiement mobile à tester. Pixel s’en charge. Plume a préparé le mail de lancement, tu peux le relire. »
+
+- **Organise tes projets.** Crée un tableau pour Atlas et un autre pour Studio. Filtre les cartes par étiquette, ouvre le canal du projet ou transforme ton croquis du parcours d’achat en schéma Mermaid.
+- **Répartis le travail.** Confie le test à Pixel et fais dépendre la carte « Lancement » de son résultat. Lance les cartes prêtes en parallèle et retrouve le compte rendu de chaque agent sur sa carte.
+- **Avance sur plusieurs sujets.** Demande un plan de démo pendant que Pixel attend de savoir quel téléphone tester. Réponds au message d’origine pour reprendre le bon fil. Tu peux activer jusqu’à 12 [sessions parallèles](docs/reference.md#parallel-sessions) par agent.
+- **Partage les décisions.** Enregistre « La bêta est sur invitation » dans la mémoire partagée. Les agents qui rédigent la FAQ et le mail de lancement suivent la même règle.
+
+<details>
+<summary>Voir le tableau Atlas dans Fauve</summary>
+
+![Le tableau Atlas avec les cartes du Fat Chaton, de Pixel et de Plume. La barre latérale montre aussi la progression de Studio.](assets/brand/tour/board.fr.jpg)
+
+</details>
+
+### Côté perso
+
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/weekend.fr.mobile.jpg">
+  <img src="assets/brand/tour/weekend.fr.jpg" alt="Le Fat Chaton déplie sa carte. Le tour des lacs fait 42 km avec peu de relief, la route des crêtes 68 km avec de fortes pentes.">
+</picture>
+
+> **Toi** · « Compare ces deux balades. Je veux y aller en train et garder du temps pour me baigner. »
+>
+> **Le Fat Chaton** · « Je vote pour le tour des lacs. La boucle de 42 km part de la gare et passe par le ponton. Les crêtes, c’est 26 km de plus et deux belles montées. Avec les lacs, on a le temps de se baigner. Et de faire la sieste. »
+
+- **Mène tes recherches.** Depuis la [barre latérale de Chrome ou Firefox](apps/browser-extension/README.md), envoie les pages des parcours à Tab Pilot. Demande-lui de comparer les distances, le relief et l’accès en train, avec les liens vers ses sources.
+- **Reprends une idée.** Mets le comparatif de côté. Ouvre un fil à partir de ce message pour vérifier comment réserver une place vélo sans perdre ta sélection de parcours.
+- **Crée tes propres collections sans coder.** Décris un [carnet de balades](docs/examples/bike-trips.fr.plugin.json), un livre de recettes ou une liste de lectures. Essaie le plugin, adapte ses champs et choisis les agents qui pourront le remplir.
+- **Prépare le pique-nique.** Ajoute les ingrédients dans le chat. Ouvre Shopping List sur ton téléphone et coche les articles au fil des rayons en mode magasin.
+
+<details>
+<summary>Voir le carnet de balades et l’essayer dans Fauve</summary>
+
+![Le plugin Sorties à vélo présente trois parcours avec la distance, le relief, la gare et les sorties déjà réalisées.](assets/brand/tour/rides.fr.jpg)
+
+Copie le [modèle Sorties à vélo](docs/examples/bike-trips.fr.plugin.json). Ouvre **Plugins → Créer un plugin → Manuel → Importer ou coller du JSON** et colle le contenu. Choisis **Créer un aperçu**, puis **Installer le plugin**. Ton carnet démarre vide, prêt à recevoir tes propres parcours.
+
+</details>
+
+### Un agenda pour les deux
+
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/calendar.fr.mobile.jpg">
+  <img src="assets/brand/tour/calendar.fr.jpg" alt="Le Fat Chaton prépare le vendredi après-midi. Démo Atlas à 15 h, bilan et rappel à 16 h 30, train pour les lacs à 17 h 30.">
+</picture>
+
+> **Toi** · « Mon train part à 17 h 30. Qu’est-ce que j’ai le temps de boucler avant de partir ? »
+>
+> **Le Fat Chaton** · « La démo finit à 16 h. Tu as une demi-heure pour les dernières questions. À 16 h 30, je te prépare les priorités de lundi et je te rappelle de filer à la gare. »
+
+- **Réunis tes calendriers.** Active **Agenda Fauve** pour voir la démo et le train côte à côte. Crée des événements locaux ou, si tu héberges Fauve sur un Mac, sélectionne tes calendriers pro et perso dans Calendrier Apple.
+- **Automatise ton départ.** Sur la fiche du train, ouvre **Rappel et actions**. Une heure avant le départ, reçois une notification et lance la routine de bilan d’un agent privé. Tu peux aussi déclencher une action sur une fiche de plugin.
+- **Programme des routines.** Programme un point chaque matin de semaine ou une veille discrète qui t’écrit seulement si tu dois intervenir. Réponds au bilan dans la conversation du compagnon pour creuser un sujet.
+- **Garde le fil en déplacement.** [Associe ton téléphone](docs/reference.md#open-the-host-from-a-phone-or-any-browser) pour retrouver le bilan dans le train. Tu peux aussi appeler ton agent et suivre la transcription en direct.
+
+<details>
+<summary>Voir la démo et le train dans Agenda Fauve</summary>
+
+![Agenda Fauve affiche la démo du vendredi, le train et le rappel programmé une heure avant le départ.](assets/brand/tour/agenda.fr.jpg)
+
+Active le planificateur sur l’hôte et les notifications sur l’appareil qui doit les recevoir. Pour qu’un agent compatible puisse consulter ou modifier tes événements en conversation privée, [autorise son accès à l’agenda](docs/plugins.md#activer-agenda-fauve).
+
+</details>
+
+## À toi de jouer
+
+Choisis l’une des neuf mascottes, dont **Le Fat Chaton**, et personnalise ses couleurs, sa silhouette, ses oreilles et sa queue. Donne à chaque agent un rôle, un modèle et les outils dont il a besoin.
 
 Fauve conserve les conversations et les réglages dans une base SQLite sur ta machine. Si tu choisis un modèle distant, tes requêtes sont envoyées à son fournisseur. Les outils disponibles dépendent de ta configuration.
 

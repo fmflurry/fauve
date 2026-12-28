@@ -6,7 +6,7 @@
   <a href="#quick-start">Quick start</a> · <a href="#features">Features</a> · <a href="docs/reference.md">Docs</a>
 </p>
 
-**Fauve is a self-hosted workspace for your AI agents.** Give each agent a role, delegate tasks, and review the results in one conversation. Start on your computer and approve the next step from your phone.
+**Fauve is a self-hosted workspace for your AI agents.** Coordinate projects, research your next trip and bring work and personal plans together in one calendar.
 
 ## Quick start
 
@@ -25,23 +25,86 @@ If Fauve repeats your messages, go to **Settings → This server → Agents** to
 
 ## Features
 
-Suppose you’re shipping a beta on Friday. Here’s how your agents can help.
+Spend a Friday with **Le Fat Chaton**, Fauve’s mascot. You have two projects to juggle, a demo at 3 and a train to catch at 5:30.
 
-| Feature                                                                     | Example                                                                                                    |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Agents and delegation                                                       | Moka asks one agent to review sign-in and another to draft release notes, then sends you a single summary. |
-| Shared memory                                                               | Save “The beta is invite-only” once so every agent knows who can sign up.                                  |
-| Project boards and channels                                                 | Assign a card for mobile sign-in and discuss the fix in the beta channel.                                  |
-| Scheduled routines                                                          | Get a weekday morning briefing on the bugs still blocking Friday’s release.                                |
-| Voice conversations                                                         | Ask “What still needs testing?” on a call and follow the answer in the live transcript.                    |
-| [Browser extension](apps/browser-extension/README.md)                       | Send the page you’re reading to Tab Pilot and ask which setup steps are missing from your guide.           |
-| [Phone access](docs/reference.md#open-the-host-from-a-phone-or-any-browser) | Pick up the conversation on your phone and approve or decline a pending action.                            |
+[At work](#at-work) · [Off the clock](#off-the-clock) · [One calendar for both](#one-calendar-for-both)
 
-### Approve a file change
+### At work
 
-Moka wants to add “Test mobile sign-in” to `notes/beta.md`. Choose **Approve once** to write the file in the agent’s sandbox, or **Deny** to leave it untouched.
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/projects.en.mobile.jpg">
+  <img src="assets/brand/tour/projects.en.jpg" alt="Le Fat Chaton at his laptop. The morning briefing shows one checkout test left on Atlas and the new Studio homepage live.">
+</picture>
 
-![Moka asks before writing the beta checklist. The approval card shows the file path and available choices.](assets/brand/approval.en.jpg)
+> **You** · “Are we ready for the demo? Give me the short version across both projects.”
+>
+> **Le Fat Chaton** · “Studio’s homepage is live. Atlas still needs a mobile checkout test. Pixel has that one. Plume’s launch email is ready for you to review.”
+
+- **Organize each project.** Give Atlas and Studio their own boards. Filter by tag, open the project channel or turn a sketch of the checkout flow into a Mermaid diagram.
+- **Delegate a sequence of tasks.** Assign the test to Pixel and make the launch card depend on it. Run the ready cards together and review each agent’s report on its card.
+- **Keep conversations moving.** Ask for a demo outline while Pixel waits to hear which phone to test. Reply to the original question to pick up that thread. With [parallel sessions](docs/reference.md#parallel-sessions) enabled, each agent can run up to 12 at once.
+- **Share decisions.** Keep “The beta is invite-only” in shared memory so the agents writing the FAQ and launch email use the same rule.
+
+<details>
+<summary>See the Atlas board in Fauve</summary>
+
+![The Atlas board with cards assigned to Le Fat Chaton, Pixel and Plume. The sidebar also shows Studio’s progress.](assets/brand/tour/board.en.jpg)
+
+</details>
+
+### Off the clock
+
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/weekend.en.mobile.jpg">
+  <img src="assets/brand/tour/weekend.en.jpg" alt="Le Fat Chaton with a trail map. The lakeside ride is 42 km with little climbing. The mountain pass is 68 km with steep climbs.">
+</picture>
+
+> **You** · “Compare these two rides. I want to go by train and leave time for a swim.”
+>
+> **Le Fat Chaton** · “I vote for the lakes. The 42 km trail starts at the station and passes the pier. Skip the extra 26 km and two climbs on the mountain route and we’ve got time for a swim. And a nap.”
+
+- **Research a trip.** Send route pages to Tab Pilot from the [Chrome or Firefox sidebar](apps/browser-extension/README.md). Ask it to compare distances, terrain and rail access, with links back to the sources.
+- **Pick up where you left off.** Save the comparison and start a thread from that message to investigate bike reservations. Keep the original route shortlist intact.
+- **Build a collection without code.** Describe a [ride journal](docs/examples/bike-trips.plugin.json), recipe box or reading list. Preview the plugin, adjust its fields and choose which agents can add entries.
+- **Pack a picnic.** Add picnic supplies in chat, open Shopping List on your phone and check items off in store mode.
+
+<details>
+<summary>See the ride journal and try it in Fauve</summary>
+
+![Fauve’s Bike trips plugin shows three routes with distances, terrain, train stations and completion status.](assets/brand/tour/rides.en.jpg)
+
+Copy the [Bike trips template](docs/examples/bike-trips.plugin.json). Open **Plugins → Create a plugin → Manual → Import or paste JSON** and paste it. Select **Create preview**, then **Install plugin**. Your journal starts empty, ready for your own routes.
+
+</details>
+
+### One calendar for both
+
+<picture>
+  <source media="(max-width: 650px)" srcset="assets/brand/tour/calendar.en.mobile.jpg">
+  <img src="assets/brand/tour/calendar.en.jpg" alt="Le Fat Chaton plans Friday afternoon with an Atlas demo at 3, a wrap-up and reminder at 4:30, and a train at 5:30.">
+</picture>
+
+> **You** · “My train leaves at 5:30. What do I need to finish before I leave?”
+>
+> **Le Fat Chaton** · “The demo ends at 4. You’ve got half an hour for follow-ups. At 4:30, I’ll pull together Monday’s priorities and remind you to head to the station.”
+
+- **See the whole day.** Enable **Fauve Calendar** to put the demo and train side by side. Add local events or, on a Mac host, select work and personal calendars from Apple Calendar.
+- **Turn an event into a workflow.** On the train event, open **Reminder and actions**. Choose one hour before departure, send a notification and run a private agent’s wrap-up routine. You can also trigger a plugin action.
+- **Automate the recurring work.** Schedule a weekday briefing or run a quiet check that only posts when something needs you. Reply to a report in the companion chat to follow up.
+- **Continue on the move.** [Pair your phone](docs/reference.md#open-the-host-from-a-phone-or-any-browser), open the report on the train or call your agent and follow the live transcript.
+
+<details>
+<summary>See the demo and train in Fauve Calendar</summary>
+
+![Fauve Calendar showing the Friday demo, the train and its reminder set for 60 minutes before departure.](assets/brand/tour/agenda.en.jpg)
+
+Enable scheduling on the host and notifications on the receiving device. To let a compatible agent read or edit events in a private chat, [grant it calendar access](docs/plugins.md#activer-agenda-fauve).
+
+</details>
+
+## Make Fauve yours
+
+Pick one of nine mascots, including **Le Fat Chaton**, and customize its colors, build, ears and tail. Give each agent a role, a model and access to the tools it needs.
 
 Fauve stores conversations and settings in SQLite on your host. Requests to remote models go to the provider you choose. Available tools depend on your setup.
 

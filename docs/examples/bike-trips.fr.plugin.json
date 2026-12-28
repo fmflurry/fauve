@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "bike-trips",
+  "version": "1.0.0",
+  "name": "Sorties à vélo",
+  "description": "Compare les parcours, retrouve les gares et coche les sorties au fil des balades.",
+  "fields": [
+    { "key": "route", "label": "Parcours", "type": "text" },
+    { "key": "distance", "label": "Distance (km)", "type": "number" },
+    { "key": "terrain", "label": "Relief", "type": "text" },
+    { "key": "train", "label": "Gare", "type": "text", "optional": true },
+    { "key": "notes", "label": "Notes et sources", "type": "multiline", "optional": true },
+    { "key": "ridden", "label": "Parcours réalisé", "type": "checkbox" }
+  ],
+  "view": {
+    "layout": "grid",
+    "summary": ["route", "distance", "terrain", "train", "ridden"],
+    "filterBy": "terrain",
+    "formats": { "notes": "bullets" }
+  },
+  "actions": [
+    { "key": "ride", "label": "Cocher ou décocher", "field": "ridden", "operation": "toggle" }
+  ]
+}

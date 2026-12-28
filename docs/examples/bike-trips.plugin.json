@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "bike-trips",
+  "version": "1.0.0",
+  "name": "Bike trips",
+  "description": "Compare routes, keep train connections handy and tick off rides as you go.",
+  "fields": [
+    { "key": "route", "label": "Route", "type": "text" },
+    { "key": "distance", "label": "Distance (km)", "type": "number" },
+    { "key": "terrain", "label": "Terrain", "type": "text" },
+    { "key": "train", "label": "Train station", "type": "text", "optional": true },
+    { "key": "notes", "label": "Notes and sources", "type": "multiline", "optional": true },
+    { "key": "ridden", "label": "Completed", "type": "checkbox" }
+  ],
+  "view": {
+    "layout": "grid",
+    "summary": ["route", "distance", "terrain", "train", "ridden"],
+    "filterBy": "terrain",
+    "formats": { "notes": "bullets" }
+  },
+  "actions": [
+    { "key": "ride", "label": "Toggle completion", "field": "ridden", "operation": "toggle" }
+  ]
+}
