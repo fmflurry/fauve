@@ -81,7 +81,7 @@ const recordedLight = (page: Page): Promise<Light> =>
 test('a light crosses the app from the button, then the app restarts', async ({ page }) => {
   await openShell(page);
   const notice = page.getByRole('complementary', { name: 'Desktop update' });
-  await notice.getByRole('button', { name: 'Restart now' }).click();
+  await notice.getByRole('button', { name: 'Update now' }).click();
   await expect(page.locator('canvas.restart-aura')).toBeVisible();
   await expect(notice.getByRole('button', { name: 'Restarting…' })).toBeDisabled();
   await expect.poll(async () => (await calls(page)).length).toBe(2);
@@ -96,10 +96,10 @@ test('a light crosses the app from the button, then the app restarts', async ({ 
 test('a golem that starts to work under the light keeps the app open', async ({ page }) => {
   await openShell(page, { desktop_update_restart: 'Rocky is working. Try restarting later.' });
   const notice = page.getByRole('complementary', { name: 'Desktop update' });
-  await notice.getByRole('button', { name: 'Restart now' }).click();
+  await notice.getByRole('button', { name: 'Update now' }).click();
   await expect(notice).toContainText('Rocky is working');
   await expect(page.locator('canvas.restart-aura')).toHaveCount(0);
-  await expect(notice.getByRole('button', { name: 'Restart now' })).toBeEnabled();
+  await expect(notice.getByRole('button', { name: 'Update now' })).toBeEnabled();
 });
 
 test('the first launch of a newer build reveals it once and briefly confirms the update', async ({
@@ -126,7 +126,7 @@ test('the first launch of a newer build reveals it once and briefly confirms the
   await expect(message.locator('svg')).toBeVisible();
   await expect(message).toBeHidden({ timeout: 3500 });
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Restart now' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Update now' })).toBeVisible();
   expect((await recordedLight(page)).radii).toEqual([]);
   await expect(message).toHaveCount(0);
   expect(await calls(page)).toEqual([]);

@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,7 @@ describe('HostUpdateCard', () => {
 
   function setup(compact = false) {
     const activeId = signal('one');
+    const deferredServer = signal('');
     const host = {
       supported: signal(true),
       load: vi.fn(),
@@ -33,6 +34,8 @@ describe('HostUpdateCard', () => {
           provide: UpdateCheck,
           useValue: {
             serverBehind: signal(true),
+            deferred: computed(() => activeId() === deferredServer()),
+            later: () => deferredServer.set(activeId()),
             latest: signal('0.142.0'),
             appVersion: '0.143.0',
           },
@@ -59,6 +62,28 @@ describe('HostUpdateCard', () => {
     host.supported.set(false);
     fixture.detectChanges();
     expect(element.querySelector('a')).toBeNull();
+  });
+
+  it('only offers a supported server update at home and makes a failure retryable', () => {
+    const { fixture, element, host } = setup();
+    fixture.componentRef.setInput('home', true);
+    host.supported.set(false);
+    fixture.detectChanges();
+    expect(element.querySelector('button')).toBeNull();
+
+    host.supported.set(true);
+    host.error.set('Disk full');
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Disk full');
+    const retry = element.querySelector('button');
+    expect(retry?.textContent?.trim()).toBe('Try again');
+    retry?.click();
+    expect(host.startUpdate).toHaveBeenCalledOnce();
+    host.error.set(null);
+    host.busy.set(true);
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Installing dependencies…');
+    expect(retry?.disabled).toBe(true);
   });
 
   it('shows the backup only when the server saved local changes', () => {

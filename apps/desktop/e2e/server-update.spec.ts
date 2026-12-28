@@ -74,3 +74,63 @@ for (const phone of [false, true]) {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 }
+
+test.describe('companion home', () => {
+  test.use({ storageState: { cookies: [], origins: [] }, reducedMotion: 'reduce' });
+
+  test('offers the server update at home, defers it per version and starts it in one click', async ({
+    page,
+    request,
+  }, testInfo) => {
+    const { bots } = await (await request.get(gatewayUrl + '/v1/bots')).json();
+    const settings = await (await request.get(gatewayUrl + '/v1/settings')).json();
+    await page.route('**/v1/settings', (route) =>
+      route.fulfill({ json: { ...settings, companionId: bots[0].id } }),
+    );
+    await page.addInitScript((url) => {
+      const id = 'a82ffa94-63da-4231-99ef-a2dbd75fb432';
+      localStorage.setItem(
+        'fauve.connections',
+        JSON.stringify({ activeId: id, connections: [{ id, name: 'Studio', url }] }),
+      );
+    }, gatewayUrl);
+    let version = '0.158.0';
+    await page.route('**/health', (route) => route.fulfill({ json: { ok: true, version } }));
+    const starts: string[] = [];
+    await page.route('**/v1/host/update', (route) => {
+      if (route.request().method() === 'POST') starts.push(route.request().url());
+      return route.fulfill({
+        json: { supported: true, state: starts.length ? 'building' : 'idle' },
+      });
+    });
+
+    await page.goto('/');
+    const home = page.locator('fauve-companion-home');
+    const prompt = home.getByRole('complementary', { name: 'Server update' });
+    const update = prompt.getByRole('button', { name: 'Update now' });
+    const later = prompt.getByRole('button', { name: 'Later' });
+    await expect(home.getByRole('textbox', { name: 'Message' })).toBeVisible();
+    await expect(prompt).toContainText('Server update available');
+    await expect(prompt).toContainText(version);
+    await expect(prompt).toContainText('briefly disconnects everyone');
+    await expect(update).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: testInfo.outputPath('home.png') });
+    await page.setViewportSize({ width: 375, height: 667 });
+    await expect(later).toBeInViewport({ ratio: 1 });
+    await expect(update).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: testInfo.outputPath('phone.png') });
+    await later.click();
+    await expect(prompt).toBeHidden();
+    await page.reload();
+    await expect(home.getByRole('textbox', { name: 'Message' })).toBeVisible();
+    await expect(prompt).toBeHidden();
+    expect(starts).toEqual([]);
+
+    version = '0.158.1';
+    await page.reload();
+    await update.click();
+    await expect(prompt.getByRole('button', { name: 'Updating…' })).toBeDisabled();
+    expect(starts).toEqual([gatewayUrl + '/v1/host/update']);
+    await expect(page).not.toHaveURL(/settings/);
+  });
+});
