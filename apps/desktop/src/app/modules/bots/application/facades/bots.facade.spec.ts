@@ -3031,6 +3031,21 @@ describe('BotsFacade', () => {
     expect(facade.liveApproval()).toBeNull();
   });
 
+  it('refreshes the selected agent’s context when a parallel session finishes', () => {
+    const facade = TestBed.inject(BotsFacade);
+    const context = TestBed.inject(BotContextPort) as FakeBotContext;
+    facade.selectBot(nimbus.id);
+    const before = context.calls;
+    const turn = { ...buildTurn, sessionId: 'session-ci' };
+    facade.markTurns('other', [turn]);
+    facade.markTurns('other', []);
+    facade.markTurns(nimbus.id, [turn]);
+    expect(context.calls).toBe(before);
+    facade.markTurns(nimbus.id, []);
+    facade.markTurns(nimbus.id, []);
+    expect(context.calls).toBe(before + 1);
+  });
+
   it('loads bot context on select and records a takeover', () => {
     const facade = TestBed.inject(BotsFacade);
     facade.selectBot(nimbus.id);
