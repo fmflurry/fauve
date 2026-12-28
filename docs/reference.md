@@ -35,17 +35,15 @@ Claude Code, OpenCode Go and Codex report the limits of the account connected on
 
 ## Requirements
 
-- **Windows 10 or 11** with PowerShell and the built-in `tar.exe`.
-- **macOS** with curl and Apple’s Command Line Tools for the native helpers. If the tools are missing, the wizard opens the Apple installer. Choose **Install**, then press **Enter** in the terminal once it finishes.
-- **Linux** with curl, tar, gzip and sha256sum.
+Fauve Client connects to a gateway on another computer. The prebuilt client needs no developer tools.
 
-The installer uses a compatible Node.js (22.22.3+ on 22.x, 24.15+ on 24.x, or 26+) and pnpm 10. If needed, it downloads a checksum-verified Node.js 24 for x64 or ARM64 and uses npm to install the pinned pnpm version. These tools stay in `~/.fauve/tools`. Your system PATH stays unchanged.
-
-Only the optional desktop app needs Rust stable 1.90 or newer and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/), including the C++ build tools on Windows or WebKitGTK 4.1 on Linux.
+- **Windows x64** with PowerShell and the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/), included on Windows 11 and most Windows 10 systems.
+- **macOS** on Apple Silicon or Intel with the built-in terminal tools.
+- **Linux x64** with a graphical desktop, the EGL and OpenGL ES runtimes (`libegl1` and `libgles2` on Ubuntu), curl and sha256sum. The installer extracts the AppImage so you can run it without FUSE. If startup fails, check `~/.local/state/fauve-client/launch.log`.
 
 ## Install
 
-Run one command from any folder. You can inspect the [PowerShell installer](../scripts/install.ps1) or [shell installer](../scripts/install.sh) before running it.
+Paste the command for your platform. You can inspect the [PowerShell installer](../scripts/install.ps1) or [shell installer](../scripts/install.sh) before running it.
 
 **Windows · PowerShell**
 
@@ -59,28 +57,43 @@ Invoke-RestMethod https://raw.githubusercontent.com/fmflurry/fauve/master/script
 curl -fsSL https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/install.sh | sh
 ```
 
-On a desktop the installer opens Fauve’s setup screen in your browser. Keep the terminal open during installation. A temporary page on this computer lets you choose a role. It closes its local listener when installation finishes. Use `--cli` for terminal prompts, which are also the default on headless systems.
+The installer verifies the SHA-256 checksum, installs **Fauve Client** for your user and launches it. The client lives in `%LOCALAPPDATA%\Fauve Client` on Windows, `~/Applications` on macOS, or `$XDG_DATA_HOME/fauve-client` (usually `~/.local/share/fauve-client`) on Linux. Windows adds a Start menu shortcut and Linux adds an applications menu entry. The builds have no publisher signature, so your OS may ask you to confirm the first launch.
 
-- **Client only** builds the desktop app without building, starting or configuring a local gateway. It installs Fauve Client in `~/Applications` on macOS, in the Start menu on Windows, or in your applications menu and `~/.local/bin` on Linux. On the host, open **Settings → This server → Pair a device → Pair a computer**. Paste the pairing link into the new client, or enter the gateway’s HTTPS address and one-time code.
-- **Gateway only** hosts your golems and [the web app](http://127.0.0.1:4937). **Gateway + client** also builds the desktop app. On macOS and Linux with a systemd user session, the gateway starts at login. On Windows and Linux without a systemd user session, the installer starts the gateway in your terminal. Keep it open and press **Ctrl+C** to stop Fauve.
+On the gateway, open **Settings → This server → Pair a device → Pair a computer**. Paste the pairing link into the client or enter the gateway’s HTTPS address and one-time code. The client leaves your gateway and its data alone.
 
-To skip role selection and go straight to the **client only** build, use one of these commands. They use a separate checkout so an older `~/fauve` can stay in place. Both require the [desktop build tools](#requirements).
+Quit the client and rerun the command to update it. Use `--yes` for installation without launching or `--dry-run` to see the download URL and destination. The older `--client-only` command also uses the prebuilt client and ignores the checkout location.
+
+### Install a gateway
+
+On the computer that will host your agents, run one of these commands to set up the gateway and [web app](http://127.0.0.1:4937) from source. Keep the terminal open during setup. On Windows and Linux without a systemd user session, keep it open while Fauve runs.
 
 **Windows · PowerShell**
 
 ```powershell
-& ([scriptblock]::Create((Invoke-RestMethod https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/install.ps1))) --dir "$HOME\fauve-client" --client-only
+& ([scriptblock]::Create((Invoke-RestMethod https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/install.ps1))) --gateway-only
 ```
 
 **macOS or Linux · Terminal**
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/install.sh | sh -s -- --dir "$HOME/fauve-client" --client-only
+curl -fsSL https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/install.sh | sh -s -- --gateway-only
 ```
+
+### Source installation
+
+Replace `--gateway-only` above with `--source` to open the graphical installation wizard. Headless systems use terminal prompts. For a local build of just the desktop client use `--source --client-only`. Use `--with-client` to build both the gateway and the desktop app.
+
+- **Windows 10 or 11** with PowerShell and the built-in `tar.exe`.
+- **macOS** with curl and Apple’s Command Line Tools for the native helpers. If the tools are missing, the wizard opens the Apple installer. Choose **Install**, then press **Enter** in the terminal once it finishes.
+- **Linux** with curl, tar, gzip and sha256sum.
+
+The source installer uses a compatible Node.js (22.22.3+ on 22.x, 24.15+ on 24.x, or 26+) and pnpm 10. If needed, it downloads a checksum-verified Node.js 24 for x64 or ARM64 and uses npm to install the pinned pnpm version. These tools stay in `~/.fauve/tools`. Your system PATH stays unchanged.
+
+Building the desktop app from source needs Rust stable 1.90 or newer and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/), including the C++ build tools on Windows or WebKitGTK 4.1 on Linux.
 
 The installer clones the public repository into `~/fauve` (`$HOME\fauve` on Windows). Without Git, it downloads and extracts the source automatically. Git-based updates require a clone. Keep the folder in place. Running the command again reuses it without pulling changes or overwriting local edits. Set `FAUVE_DIR` to choose another folder or `FAUVE_REPO_URL` to clone a different repository with Git.
 
-From an existing checkout, run `sh scripts/install.sh` or `.\scripts\install.ps1`. Both accept `--dir <path>` and `--help`. With Node.js on your PATH, `node scripts/install.mjs` runs the wizard directly and `node scripts/install.mjs --pair` pairs a phone with a running gateway. With pnpm installed, use `pnpm wizard` or `pnpm pair`.
+From an existing checkout, run `sh scripts/install.sh --source` or `.\scripts\install.ps1 --source`. Both accept `--dir <path>` and `--help`. With Node.js on your PATH, `node scripts/install.mjs` runs the wizard directly and `node scripts/install.mjs --pair` pairs a phone with a running gateway. With pnpm installed, use `pnpm wizard` or `pnpm pair`.
 
 ### Service and pairing details
 
@@ -347,6 +360,12 @@ The API answers `POST /v1/run`, `GET /v1/run/<id>`, `GET /v1/golems`, and `GET /
 The token has no owner rights. A run is an unattended turn of the golem, like a board card: it works with the golem's own workspace, skills, memory, MCP servers, and model. Through this API it cannot approve or answer an approval, change a setting, delete a golem, read the gateway token, or read any route of the main gateway. A golem shared with a member is refused.
 
 ## Desktop installers
+
+### Standalone client releases
+
+To publish the client, push a dedicated `client-vX.Y.Z` tag on the commit with that project version. The [client-release workflow](../.github/workflows/client-release.yml) uses the `client-only` Tauri configuration and creates a release with a Windows executable, a universal macOS app archive, a Linux AppImage and `SHA256SUMS`. Only the publish job can write releases. Once all assets are available, update the client tag in both install scripts. Keep the desktop updater’s `vX.Y.Z` tags separate.
+
+### Desktop with a bundled gateway
 
 The `desktop-bundle` workflow first runs `node scripts/stage-gateway.mjs`, then `tauri build --config src-tauri/tauri.bundle.conf.json`, on `macos-latest` (Apple silicon), `macos-15-intel` (Intel) and `windows-latest`. macOS gets one `.dmg` per CPU, since the bundled Node is per CPU. Windows gets an `.msi` and an NSIS `.exe`.
 
