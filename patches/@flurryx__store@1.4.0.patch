@@ -1,0 +1,515 @@
+diff --git a/dist/index.cjs b/dist/index.cjs
+index 8cffad2cd6307e8626f87c5bae5e8f86bc282e74..10901ef278d36d8ccc48ba96df2b9439ad384a7a 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -37,6 +37,7 @@ __export(index_exports, {
+   createStorageStoreMessageChannel: () => createStorageStoreMessageChannel,
+   deriveFrom: () => deriveFrom,
+   deriveKey: () => deriveKey,
++  immutable: () => immutable,
+   mirrorKey: () => mirrorKey,
+   provideStore: () => provideStore,
+   provideStoreRegistry: () => provideStoreRegistry,
+@@ -100,6 +101,24 @@ function selectKeyed(store, key, resourceKey) {
+ }
+ 
+ // src/store-clone.ts
++var immutableValues = /* @__PURE__ */ new WeakSet();
++function immutable(value) {
++  freezeDeep(value);
++  return value;
++}
++function freezeDeep(value) {
++  if (value === null || typeof value !== "object" || immutableValues.has(value)) {
++    return;
++  }
++  immutableValues.add(value);
++  Reflect.ownKeys(value).forEach((key) => {
++    const descriptor = Object.getOwnPropertyDescriptor(value, key);
++    if (descriptor && "value" in descriptor) {
++      freezeDeep(descriptor.value);
++    }
++  });
++  Object.freeze(value);
++}
+ function cloneValue(value) {
+   if (value !== null && typeof value === "object") {
+     return cloneReference(value, /* @__PURE__ */ new WeakMap());
+@@ -107,6 +126,9 @@ function cloneValue(value) {
+   return value;
+ }
+ function cloneReference(value, seen) {
++  if (immutableValues.has(value)) {
++    return value;
++  }
+   const seenClone = seen.get(value);
+   if (seenClone) {
+     return seenClone;
+@@ -391,11 +413,11 @@ function createStoreMessageConsumer(signals, notifier) {
+   function applyStartKeyedLoading(key, resourceKey) {
+     const sig = signals.getOrCreate(key);
+     const state = sig();
+-    if (!(0, import_core2.isKeyedResourceData)(state.data)) {
++    if (state.data !== void 0 && !(0, import_core2.isKeyedResourceData)(state.data)) {
+       return applyStartLoading(key);
+     }
+     const previousState = state;
+-    const data = state.data;
++    const data = (0, import_core2.isKeyedResourceData)(state.data) ? state.data : (0, import_core2.createKeyedResourceData)();
+     const nextIsLoading = {
+       ...data.isLoading,
+       [resourceKey]: true
+@@ -744,18 +766,35 @@ function resolveGlobalStorage(name) {
+ }
+ function createInMemoryStoreMessageChannel(options) {
+   const maxMessages = options?.maxMessages !== void 0 && options.maxMessages >= 1 ? Math.floor(options.maxMessages) : void 0;
++  const limit = options?.limit ?? Infinity;
+   const messagesById = /* @__PURE__ */ new Map();
+   let nextId = 1;
+   function enforceMaxMessages() {
+-    if (maxMessages === void 0) {
+-      return;
++    if (maxMessages !== void 0) {
++      while (messagesById.size > maxMessages) {
++        const oldestKey = messagesById.keys().next().value;
++        if (oldestKey === void 0) {
++          break;
++        }
++        messagesById.delete(oldestKey);
++      }
+     }
+-    while (messagesById.size > maxMessages) {
+-      const oldestKey = messagesById.keys().next().value;
+-      if (oldestKey === void 0) {
+-        break;
++    if (limit !== Infinity) {
++      let acknowledgedCount = 0;
++      for (const entry of messagesById.values()) {
++        if (entry.status === "acknowledged") {
++          acknowledgedCount += 1;
++        }
++      }
++      let extra = acknowledgedCount - limit;
++      if (extra > 0) {
++        for (const [id, entry] of messagesById.entries()) {
++          if (entry.status === "acknowledged" && extra > 0) {
++            messagesById.delete(id);
++            extra -= 1;
++          }
++        }
+       }
+-      messagesById.delete(oldestKey);
+     }
+   }
+   return {
+@@ -1134,7 +1173,11 @@ function syncStableReadonlyCollectionById(input) {
+ }
+ function createStoreHistory(config) {
+   const isExternalChannel = config.channel !== void 0;
+-  const messageChannel = config.channel ?? createInMemoryStoreMessageChannel();
++  const historyLimit = config.historyLimit ?? Infinity;
++  const bounded = historyLimit !== Infinity;
++  const messageChannel = config.channel ?? createInMemoryStoreMessageChannel(
++    bounded ? { limit: historyLimit } : void 0
++  );
+   const maxHistory = config.maxHistory !== void 0 && config.maxHistory >= 1 ? Math.floor(config.maxHistory) : void 0;
+   const clock = config.clock ?? Date.now;
+   const initialEntry = Object.freeze({
+@@ -1202,6 +1245,9 @@ function createStoreHistory(config) {
+     version.update((v) => v + 1);
+   }
+   function recordSnapshot(record) {
++    if (historyLimit === 0) {
++      return;
++    }
+     const nextIndex = history.length;
+     const nextHistoryEntry = Object.freeze({
+       id: record.id,
+@@ -1226,6 +1272,15 @@ function createStoreHistory(config) {
+       item: nextHistoryEntry
+     });
+     currentIndex = nextIndex;
++    const excess = history.length - 1 - historyLimit;
++    if (excess > 0) {
++      const reindex = (entry, index) => entry.index === index ? entry : Object.freeze({ ...entry, index });
++      history = history.slice(excess).map(reindex);
++      historyCollection = createStableReadonlyCollection(
++        historyCollection.slice(excess).map(reindex)
++      );
++      currentIndex -= excess;
++    }
+   }
+   function truncateFutureHistory() {
+     if (currentIndex === history.length - 1) {
+@@ -1293,6 +1348,9 @@ function createStoreHistory(config) {
+       } : null)
+     };
+     messageChannel.saveMessage(nextRecord);
++    if (bounded) {
++      return nextRecord;
++    }
+     messageCollection = upsertStableReadonlyCollectionItem({
+       items: messageCollection,
+       item: nextRecord
+@@ -1401,7 +1459,7 @@ function createStoreHistory(config) {
+   });
+   const messagesSignal = (0, import_core3.computed)(() => {
+     version();
+-    if (!isExternalChannel) {
++    if (!isExternalChannel && !bounded) {
+       return messageCollection;
+     }
+     messageCollection = syncStableReadonlyCollectionById({
+@@ -1423,10 +1481,12 @@ function createStoreHistory(config) {
+     currentIndexSignal,
+     publish(message) {
+       const record = messageChannel.publish(message);
+-      messageCollection = appendStableReadonlyCollectionItem({
+-        items: messageCollection,
+-        item: record
+-      });
++      if (!bounded) {
++        messageCollection = appendStableReadonlyCollectionItem({
++          items: messageCollection,
++          item: record
++        });
++      }
+       return consumeRecord(record);
+     },
+     replay(input) {
+@@ -1562,6 +1622,7 @@ var BaseStore = class {
+       applyMessage: (message) => consumer.applyMessage(message),
+       channel: options?.channel,
+       maxHistory: options?.maxHistory,
++      historyLimit: options?.historyLimit,
+       hydrate: options?.hydrate
+     });
+     this.history = this.historyDriver.historySignal;
+@@ -1873,6 +1934,7 @@ var LazyStore = class {
+       applyMessage: (message) => consumer.applyMessage(message),
+       channel: options?.channel,
+       maxHistory: options?.maxHistory,
++      historyLimit: options?.historyLimit,
+       hydrate: options?.hydrate
+     });
+     this.history = this.historyDriver.historySignal;
+@@ -1889,7 +1951,7 @@ var LazyStore = class {
+     if (!sig) {
+       sig = (0, import_core6.signal)(createDefaultState());
+       this.signals.set(key, sig);
+-      this.keysSignal.update((prev) => [...prev, key]);
++      (0, import_core6.untracked)(() => this.keysSignal.update((prev) => [...prev, key]));
+     }
+     return sig;
+   }
+@@ -2848,6 +2910,7 @@ function createStoreFor(enumObj) {
+   createStorageStoreMessageChannel,
+   deriveFrom,
+   deriveKey,
++  immutable,
+   mirrorKey,
+   provideStore,
+   provideStoreRegistry,
+diff --git a/dist/index.d.cts b/dist/index.d.cts
+index d0faf1f71ae5aa4a3b09f977fa2636b2b69bfbdc..0823a4c8be7da452a00f4bd9ca4fd5afbf556de5 100644
+--- a/dist/index.d.cts
++++ b/dist/index.d.cts
+@@ -156,6 +156,8 @@ interface InMemoryStoreMessageChannelOptions {
+      * When exceeded, the oldest messages are evicted in O(1).
+      */
+     readonly maxMessages?: number;
++    /** How many acknowledged records the channel keeps, newest first. Pending and dead-letter records are always kept. */
++    readonly limit?: number;
+ }
+ /** Options for {@link createCompositeStoreMessageChannel}. The first channel is the primary (reads + id allocation); replicas receive all writes. */
+ interface CompositeStoreMessageChannelOptions<TData extends StoreDataShape<TData>, TKey extends StoreKey<TData> = StoreKey<TData>> {
+@@ -416,6 +418,13 @@ interface StoreOptions<TData extends StoreDataShape<TData>, TKey extends StoreKe
+      * Defaults to unbounded history.
+      */
+     readonly maxHistory?: number;
++    /**
++     * How many writes the store keeps in its history, and, with the default in-memory channel, how
++     * many acknowledged records its message log keeps. Older ones are dropped, so `undo`,
++     * `restoreStoreAt` and `replay` reach only what is kept. `0` keeps no history and takes no
++     * snapshot on a write. Default: unbounded.
++     */
++    readonly historyLimit?: number;
+     /**
+      * Automatically hydrate store state and history from acknowledged messages
+      * already persisted in `channel` when the store is created.
+@@ -563,6 +572,11 @@ interface IStore<TData extends StoreDataShape<TData>> {
+  * during construction will be missing from the clone.
+  */
+ declare function cloneValue<T>(value: T): T;
++/**
++ * Deep-freezes `value` and marks it, so every copy a store makes (updates, the message log,
++ * history snapshots) shares it instead of cloning it. Pass data that is never mutated again.
++ */
++declare function immutable<T>(value: T): T;
+ /**
+  * Creates a minimal patch object that, when spread onto `currentState`, produces `snapshotState`.
+  * Properties present in the snapshot are cloned; properties absent from the snapshot are set to `undefined`.
+@@ -1415,4 +1429,4 @@ interface CollectKeyedOptions<TEntity> {
+  */
+ declare function collectKeyed<TSource extends StoreDataShape<TSource>, TTarget extends StoreDataShape<TTarget>, TEntity = unknown>(source: IStore<TSource>, sourceKey: StoreKey<TSource>, target: IStore<TTarget>, targetKeyOrOptions?: StoreKey<TTarget> | CollectKeyedOptions<TEntity>, options?: CollectKeyedOptions<TEntity>): () => void;
+ 
+-export { BaseStore, type BrowserStorageStoreMessageChannelOptions, type BuilderDeriveFromOptions, type BuilderDeriveSourceDataTuple, type BuilderDeriveSourceStateTuple, type BuilderDeriveSourceTuple, type ClearAllStoreMessage, type ClearKeyedOneStoreMessage, type ClearStoreMessage, type ClearableStore, type CollectKeyedOptions, type CompositeStoreMessageChannelOptions, type ConfigToData, type DeadLetterCommandResolverResult, type DeriveFromOptions, type DeriveOptions, type DeriveSourceDataTuple, type DeriveSourceStateTuple, type DeriveSourceTuple, INVALID_STORE_KEY_ERROR, type IStore, type InMemoryStoreMessageChannelOptions, type KeyedEntityView, type KeyedResourceEntryKey, type KeyedResourceEntryValue, type KeyedStoreKey, LazyStore, type MirrorOptions, type ResourceView, STORE_REGISTRY, type StartKeyedLoadingStoreMessage, type StartKeyedRefreshingStoreMessage, type StartLoadingStoreMessage, type StartRefreshingStoreMessage, type StopLoadingStoreMessage, type StorageStoreMessageChannelOptions, Store, type StoreBuildOptions, type StoreDataShape, type StoreDeadLetterCommand, type StoreDeadLetterEntry, type StoreDeadLetterMeta, type StoreHistory, type StoreHistoryEntry, type StoreHydrationOptions, type StoreKey, type StoreMessage, type StoreMessageChannel, type StoreMessageChannelOptions, type StoreMessageChannelStorage, type StoreMessageRecord, type StoreMessageStatus, type StoreOptions, StoreRegistry, type StoreResourceValue, type StoreSnapshot, type StoreUpdateOptions, type UpdateKeyedOneStoreMessage, type UpdateStoreMessage, clearAllStores, cloneValue, collectKeyed, createCompositeStoreMessageChannel, createInMemoryStoreMessageChannel, createLocalStorageStoreMessageChannel, createSessionStorageStoreMessageChannel, createSnapshotRestorePatch, createStorageStoreMessageChannel, deriveFrom, deriveKey, mirrorKey, provideStore, provideStoreRegistry, selectKeyed, selectResource };
++export { BaseStore, type BrowserStorageStoreMessageChannelOptions, type BuilderDeriveFromOptions, type BuilderDeriveSourceDataTuple, type BuilderDeriveSourceStateTuple, type BuilderDeriveSourceTuple, type ClearAllStoreMessage, type ClearKeyedOneStoreMessage, type ClearStoreMessage, type ClearableStore, type CollectKeyedOptions, type CompositeStoreMessageChannelOptions, type ConfigToData, type DeadLetterCommandResolverResult, type DeriveFromOptions, type DeriveOptions, type DeriveSourceDataTuple, type DeriveSourceStateTuple, type DeriveSourceTuple, INVALID_STORE_KEY_ERROR, type IStore, type InMemoryStoreMessageChannelOptions, type KeyedEntityView, type KeyedResourceEntryKey, type KeyedResourceEntryValue, type KeyedStoreKey, LazyStore, type MirrorOptions, type ResourceView, STORE_REGISTRY, type StartKeyedLoadingStoreMessage, type StartKeyedRefreshingStoreMessage, type StartLoadingStoreMessage, type StartRefreshingStoreMessage, type StopLoadingStoreMessage, type StorageStoreMessageChannelOptions, Store, type StoreBuildOptions, type StoreDataShape, type StoreDeadLetterCommand, type StoreDeadLetterEntry, type StoreDeadLetterMeta, type StoreHistory, type StoreHistoryEntry, type StoreHydrationOptions, type StoreKey, type StoreMessage, type StoreMessageChannel, type StoreMessageChannelOptions, type StoreMessageChannelStorage, type StoreMessageRecord, type StoreMessageStatus, type StoreOptions, StoreRegistry, type StoreResourceValue, type StoreSnapshot, type StoreUpdateOptions, type UpdateKeyedOneStoreMessage, type UpdateStoreMessage, clearAllStores, cloneValue, collectKeyed, createCompositeStoreMessageChannel, createInMemoryStoreMessageChannel, createLocalStorageStoreMessageChannel, createSessionStorageStoreMessageChannel, createSnapshotRestorePatch, createStorageStoreMessageChannel, deriveFrom, deriveKey, immutable, mirrorKey, provideStore, provideStoreRegistry, selectKeyed, selectResource };
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index d0faf1f71ae5aa4a3b09f977fa2636b2b69bfbdc..0823a4c8be7da452a00f4bd9ca4fd5afbf556de5 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -156,6 +156,8 @@ interface InMemoryStoreMessageChannelOptions {
+      * When exceeded, the oldest messages are evicted in O(1).
+      */
+     readonly maxMessages?: number;
++    /** How many acknowledged records the channel keeps, newest first. Pending and dead-letter records are always kept. */
++    readonly limit?: number;
+ }
+ /** Options for {@link createCompositeStoreMessageChannel}. The first channel is the primary (reads + id allocation); replicas receive all writes. */
+ interface CompositeStoreMessageChannelOptions<TData extends StoreDataShape<TData>, TKey extends StoreKey<TData> = StoreKey<TData>> {
+@@ -416,6 +418,13 @@ interface StoreOptions<TData extends StoreDataShape<TData>, TKey extends StoreKe
+      * Defaults to unbounded history.
+      */
+     readonly maxHistory?: number;
++    /**
++     * How many writes the store keeps in its history, and, with the default in-memory channel, how
++     * many acknowledged records its message log keeps. Older ones are dropped, so `undo`,
++     * `restoreStoreAt` and `replay` reach only what is kept. `0` keeps no history and takes no
++     * snapshot on a write. Default: unbounded.
++     */
++    readonly historyLimit?: number;
+     /**
+      * Automatically hydrate store state and history from acknowledged messages
+      * already persisted in `channel` when the store is created.
+@@ -563,6 +572,11 @@ interface IStore<TData extends StoreDataShape<TData>> {
+  * during construction will be missing from the clone.
+  */
+ declare function cloneValue<T>(value: T): T;
++/**
++ * Deep-freezes `value` and marks it, so every copy a store makes (updates, the message log,
++ * history snapshots) shares it instead of cloning it. Pass data that is never mutated again.
++ */
++declare function immutable<T>(value: T): T;
+ /**
+  * Creates a minimal patch object that, when spread onto `currentState`, produces `snapshotState`.
+  * Properties present in the snapshot are cloned; properties absent from the snapshot are set to `undefined`.
+@@ -1415,4 +1429,4 @@ interface CollectKeyedOptions<TEntity> {
+  */
+ declare function collectKeyed<TSource extends StoreDataShape<TSource>, TTarget extends StoreDataShape<TTarget>, TEntity = unknown>(source: IStore<TSource>, sourceKey: StoreKey<TSource>, target: IStore<TTarget>, targetKeyOrOptions?: StoreKey<TTarget> | CollectKeyedOptions<TEntity>, options?: CollectKeyedOptions<TEntity>): () => void;
+ 
+-export { BaseStore, type BrowserStorageStoreMessageChannelOptions, type BuilderDeriveFromOptions, type BuilderDeriveSourceDataTuple, type BuilderDeriveSourceStateTuple, type BuilderDeriveSourceTuple, type ClearAllStoreMessage, type ClearKeyedOneStoreMessage, type ClearStoreMessage, type ClearableStore, type CollectKeyedOptions, type CompositeStoreMessageChannelOptions, type ConfigToData, type DeadLetterCommandResolverResult, type DeriveFromOptions, type DeriveOptions, type DeriveSourceDataTuple, type DeriveSourceStateTuple, type DeriveSourceTuple, INVALID_STORE_KEY_ERROR, type IStore, type InMemoryStoreMessageChannelOptions, type KeyedEntityView, type KeyedResourceEntryKey, type KeyedResourceEntryValue, type KeyedStoreKey, LazyStore, type MirrorOptions, type ResourceView, STORE_REGISTRY, type StartKeyedLoadingStoreMessage, type StartKeyedRefreshingStoreMessage, type StartLoadingStoreMessage, type StartRefreshingStoreMessage, type StopLoadingStoreMessage, type StorageStoreMessageChannelOptions, Store, type StoreBuildOptions, type StoreDataShape, type StoreDeadLetterCommand, type StoreDeadLetterEntry, type StoreDeadLetterMeta, type StoreHistory, type StoreHistoryEntry, type StoreHydrationOptions, type StoreKey, type StoreMessage, type StoreMessageChannel, type StoreMessageChannelOptions, type StoreMessageChannelStorage, type StoreMessageRecord, type StoreMessageStatus, type StoreOptions, StoreRegistry, type StoreResourceValue, type StoreSnapshot, type StoreUpdateOptions, type UpdateKeyedOneStoreMessage, type UpdateStoreMessage, clearAllStores, cloneValue, collectKeyed, createCompositeStoreMessageChannel, createInMemoryStoreMessageChannel, createLocalStorageStoreMessageChannel, createSessionStorageStoreMessageChannel, createSnapshotRestorePatch, createStorageStoreMessageChannel, deriveFrom, deriveKey, mirrorKey, provideStore, provideStoreRegistry, selectKeyed, selectResource };
++export { BaseStore, type BrowserStorageStoreMessageChannelOptions, type BuilderDeriveFromOptions, type BuilderDeriveSourceDataTuple, type BuilderDeriveSourceStateTuple, type BuilderDeriveSourceTuple, type ClearAllStoreMessage, type ClearKeyedOneStoreMessage, type ClearStoreMessage, type ClearableStore, type CollectKeyedOptions, type CompositeStoreMessageChannelOptions, type ConfigToData, type DeadLetterCommandResolverResult, type DeriveFromOptions, type DeriveOptions, type DeriveSourceDataTuple, type DeriveSourceStateTuple, type DeriveSourceTuple, INVALID_STORE_KEY_ERROR, type IStore, type InMemoryStoreMessageChannelOptions, type KeyedEntityView, type KeyedResourceEntryKey, type KeyedResourceEntryValue, type KeyedStoreKey, LazyStore, type MirrorOptions, type ResourceView, STORE_REGISTRY, type StartKeyedLoadingStoreMessage, type StartKeyedRefreshingStoreMessage, type StartLoadingStoreMessage, type StartRefreshingStoreMessage, type StopLoadingStoreMessage, type StorageStoreMessageChannelOptions, Store, type StoreBuildOptions, type StoreDataShape, type StoreDeadLetterCommand, type StoreDeadLetterEntry, type StoreDeadLetterMeta, type StoreHistory, type StoreHistoryEntry, type StoreHydrationOptions, type StoreKey, type StoreMessage, type StoreMessageChannel, type StoreMessageChannelOptions, type StoreMessageChannelStorage, type StoreMessageRecord, type StoreMessageStatus, type StoreOptions, StoreRegistry, type StoreResourceValue, type StoreSnapshot, type StoreUpdateOptions, type UpdateKeyedOneStoreMessage, type UpdateStoreMessage, clearAllStores, cloneValue, collectKeyed, createCompositeStoreMessageChannel, createInMemoryStoreMessageChannel, createLocalStorageStoreMessageChannel, createSessionStorageStoreMessageChannel, createSnapshotRestorePatch, createStorageStoreMessageChannel, deriveFrom, deriveKey, immutable, mirrorKey, provideStore, provideStoreRegistry, selectKeyed, selectResource };
+diff --git a/dist/index.js b/dist/index.js
+index 4d69ab4d06e908d3e55070a93fe117ae2e788d21..a9035930e33f6b17143e143add2a2426d2f3e7ab 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -53,6 +53,24 @@ function selectKeyed(store, key, resourceKey) {
+ }
+ 
+ // src/store-clone.ts
++var immutableValues = /* @__PURE__ */ new WeakSet();
++function immutable(value) {
++  freezeDeep(value);
++  return value;
++}
++function freezeDeep(value) {
++  if (value === null || typeof value !== "object" || immutableValues.has(value)) {
++    return;
++  }
++  immutableValues.add(value);
++  Reflect.ownKeys(value).forEach((key) => {
++    const descriptor = Object.getOwnPropertyDescriptor(value, key);
++    if (descriptor && "value" in descriptor) {
++      freezeDeep(descriptor.value);
++    }
++  });
++  Object.freeze(value);
++}
+ function cloneValue(value) {
+   if (value !== null && typeof value === "object") {
+     return cloneReference(value, /* @__PURE__ */ new WeakMap());
+@@ -60,6 +78,9 @@ function cloneValue(value) {
+   return value;
+ }
+ function cloneReference(value, seen) {
++  if (immutableValues.has(value)) {
++    return value;
++  }
+   const seenClone = seen.get(value);
+   if (seenClone) {
+     return seenClone;
+@@ -349,11 +370,11 @@ function createStoreMessageConsumer(signals, notifier) {
+   function applyStartKeyedLoading(key, resourceKey) {
+     const sig = signals.getOrCreate(key);
+     const state = sig();
+-    if (!isKeyedResourceData(state.data)) {
++    if (state.data !== void 0 && !isKeyedResourceData(state.data)) {
+       return applyStartLoading(key);
+     }
+     const previousState = state;
+-    const data = state.data;
++    const data = isKeyedResourceData(state.data) ? state.data : createKeyedResourceData();
+     const nextIsLoading = {
+       ...data.isLoading,
+       [resourceKey]: true
+@@ -702,18 +723,35 @@ function resolveGlobalStorage(name) {
+ }
+ function createInMemoryStoreMessageChannel(options) {
+   const maxMessages = options?.maxMessages !== void 0 && options.maxMessages >= 1 ? Math.floor(options.maxMessages) : void 0;
++  const limit = options?.limit ?? Infinity;
+   const messagesById = /* @__PURE__ */ new Map();
+   let nextId = 1;
+   function enforceMaxMessages() {
+-    if (maxMessages === void 0) {
+-      return;
++    if (maxMessages !== void 0) {
++      while (messagesById.size > maxMessages) {
++        const oldestKey = messagesById.keys().next().value;
++        if (oldestKey === void 0) {
++          break;
++        }
++        messagesById.delete(oldestKey);
++      }
+     }
+-    while (messagesById.size > maxMessages) {
+-      const oldestKey = messagesById.keys().next().value;
+-      if (oldestKey === void 0) {
+-        break;
++    if (limit !== Infinity) {
++      let acknowledgedCount = 0;
++      for (const entry of messagesById.values()) {
++        if (entry.status === "acknowledged") {
++          acknowledgedCount += 1;
++        }
++      }
++      let extra = acknowledgedCount - limit;
++      if (extra > 0) {
++        for (const [id, entry] of messagesById.entries()) {
++          if (entry.status === "acknowledged" && extra > 0) {
++            messagesById.delete(id);
++            extra -= 1;
++          }
++        }
+       }
+-      messagesById.delete(oldestKey);
+     }
+   }
+   return {
+@@ -1092,7 +1130,11 @@ function syncStableReadonlyCollectionById(input) {
+ }
+ function createStoreHistory(config) {
+   const isExternalChannel = config.channel !== void 0;
+-  const messageChannel = config.channel ?? createInMemoryStoreMessageChannel();
++  const historyLimit = config.historyLimit ?? Infinity;
++  const bounded = historyLimit !== Infinity;
++  const messageChannel = config.channel ?? createInMemoryStoreMessageChannel(
++    bounded ? { limit: historyLimit } : void 0
++  );
+   const maxHistory = config.maxHistory !== void 0 && config.maxHistory >= 1 ? Math.floor(config.maxHistory) : void 0;
+   const clock = config.clock ?? Date.now;
+   const initialEntry = Object.freeze({
+@@ -1160,6 +1202,9 @@ function createStoreHistory(config) {
+     version.update((v) => v + 1);
+   }
+   function recordSnapshot(record) {
++    if (historyLimit === 0) {
++      return;
++    }
+     const nextIndex = history.length;
+     const nextHistoryEntry = Object.freeze({
+       id: record.id,
+@@ -1184,6 +1229,15 @@ function createStoreHistory(config) {
+       item: nextHistoryEntry
+     });
+     currentIndex = nextIndex;
++    const excess = history.length - 1 - historyLimit;
++    if (excess > 0) {
++      const reindex = (entry, index) => entry.index === index ? entry : Object.freeze({ ...entry, index });
++      history = history.slice(excess).map(reindex);
++      historyCollection = createStableReadonlyCollection(
++        historyCollection.slice(excess).map(reindex)
++      );
++      currentIndex -= excess;
++    }
+   }
+   function truncateFutureHistory() {
+     if (currentIndex === history.length - 1) {
+@@ -1251,6 +1305,9 @@ function createStoreHistory(config) {
+       } : null)
+     };
+     messageChannel.saveMessage(nextRecord);
++    if (bounded) {
++      return nextRecord;
++    }
+     messageCollection = upsertStableReadonlyCollectionItem({
+       items: messageCollection,
+       item: nextRecord
+@@ -1359,7 +1416,7 @@ function createStoreHistory(config) {
+   });
+   const messagesSignal = computed2(() => {
+     version();
+-    if (!isExternalChannel) {
++    if (!isExternalChannel && !bounded) {
+       return messageCollection;
+     }
+     messageCollection = syncStableReadonlyCollectionById({
+@@ -1381,10 +1438,12 @@ function createStoreHistory(config) {
+     currentIndexSignal,
+     publish(message) {
+       const record = messageChannel.publish(message);
+-      messageCollection = appendStableReadonlyCollectionItem({
+-        items: messageCollection,
+-        item: record
+-      });
++      if (!bounded) {
++        messageCollection = appendStableReadonlyCollectionItem({
++          items: messageCollection,
++          item: record
++        });
++      }
+       return consumeRecord(record);
+     },
+     replay(input) {
+@@ -1520,6 +1579,7 @@ var BaseStore = class {
+       applyMessage: (message) => consumer.applyMessage(message),
+       channel: options?.channel,
+       maxHistory: options?.maxHistory,
++      historyLimit: options?.historyLimit,
+       hydrate: options?.hydrate
+     });
+     this.history = this.historyDriver.historySignal;
+@@ -1764,7 +1824,7 @@ var BaseStore = class {
+ };
+ 
+ // src/lazy-store.ts
+-import { signal as signal3 } from "@angular/core";
++import { signal as signal3, untracked as untrackedLazy } from "@angular/core";
+ var LazyStore = class {
+   signals = /* @__PURE__ */ new Map();
+   hooks = /* @__PURE__ */ new Map();
+@@ -1831,6 +1891,7 @@ var LazyStore = class {
+       applyMessage: (message) => consumer.applyMessage(message),
+       channel: options?.channel,
+       maxHistory: options?.maxHistory,
++      historyLimit: options?.historyLimit,
+       hydrate: options?.hydrate
+     });
+     this.history = this.historyDriver.historySignal;
+@@ -1847,7 +1908,7 @@ var LazyStore = class {
+     if (!sig) {
+       sig = signal3(createDefaultState());
+       this.signals.set(key, sig);
+-      this.keysSignal.update((prev) => [...prev, key]);
++      untrackedLazy(() => this.keysSignal.update((prev) => [...prev, key]));
+     }
+     return sig;
+   }
+@@ -2805,6 +2866,7 @@ export {
+   createStorageStoreMessageChannel,
+   deriveFrom,
+   deriveKey,
++  immutable,
+   mirrorKey,
+   provideStore,
+   provideStoreRegistry,

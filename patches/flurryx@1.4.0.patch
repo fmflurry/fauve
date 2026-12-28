@@ -1,0 +1,58 @@
+diff --git a/dist/index.cjs b/dist/index.cjs
+index e30a788346f105ac676add79ae4b0791f14283c4..7d6aa0752582d41e64cff42127e470cfa017c036 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -31,6 +31,7 @@ __export(index_exports, {
+   StoreRegistry: () => import_store.StoreRegistry,
+   clearAllStores: () => import_store.clearAllStores,
+   cloneValue: () => import_store.cloneValue,
++  immutable: () => import_store.immutable,
+   collectKeyed: () => import_store.collectKeyed,
+   createCompositeStoreMessageChannel: () => import_store.createCompositeStoreMessageChannel,
+   createInMemoryStoreMessageChannel: () => import_store.createInMemoryStoreMessageChannel,
+@@ -87,6 +88,7 @@ var import_rx = require("@flurryx/rx");
+   defaultErrorNormalizer,
+   deriveFrom,
+   deriveKey,
++  immutable,
+   isAnyKeyLoading,
+   isAnyKeyRefreshing,
+   isKeyedResourceData,
+diff --git a/dist/index.d.cts b/dist/index.d.cts
+index e799b4d97582997c3fcfd9a094f444003eee7c08..b5a66028ceacd9a2335372ab03859948c3c4de8e 100644
+--- a/dist/index.d.cts
++++ b/dist/index.d.cts
+@@ -1,3 +1,3 @@
+ export { CACHE_NO_TIMEOUT, DEFAULT_CACHE_TTL_MS, KeyedResourceData, KeyedResourceKey, ResourceErrors, ResourceState, ResourceStatus, StoreEnum, createKeyedResourceData, isAnyKeyLoading, isAnyKeyRefreshing, isKeyedResourceData } from '@flurryx/core';
+-export { BaseStore, BrowserStorageStoreMessageChannelOptions, BuilderDeriveFromOptions, BuilderDeriveSourceDataTuple, BuilderDeriveSourceStateTuple, BuilderDeriveSourceTuple, ClearAllStoreMessage, ClearKeyedOneStoreMessage, ClearStoreMessage, ClearableStore, CollectKeyedOptions, CompositeStoreMessageChannelOptions, ConfigToData, DeadLetterCommandResolverResult, DeriveFromOptions, DeriveOptions, DeriveSourceDataTuple, DeriveSourceStateTuple, DeriveSourceTuple, IStore, InMemoryStoreMessageChannelOptions, KeyedEntityView, KeyedResourceEntryKey, KeyedResourceEntryValue, KeyedStoreKey, LazyStore, MirrorOptions, ResourceView, STORE_REGISTRY, StartKeyedLoadingStoreMessage, StartKeyedRefreshingStoreMessage, StartLoadingStoreMessage, StartRefreshingStoreMessage, StopLoadingStoreMessage, StorageStoreMessageChannelOptions, Store, StoreBuildOptions, StoreDataShape, StoreDeadLetterCommand, StoreDeadLetterEntry, StoreDeadLetterMeta, StoreHistory, StoreHistoryEntry, StoreHydrationOptions, StoreKey, StoreMessage, StoreMessageChannel, StoreMessageChannelOptions, StoreMessageChannelStorage, StoreMessageRecord, StoreMessageStatus, StoreOptions, StoreRegistry, StoreResourceValue, StoreSnapshot, StoreUpdateOptions, UpdateKeyedOneStoreMessage, UpdateStoreMessage, clearAllStores, cloneValue, collectKeyed, createCompositeStoreMessageChannel, createInMemoryStoreMessageChannel, createLocalStorageStoreMessageChannel, createSessionStorageStoreMessageChannel, createSnapshotRestorePatch, createStorageStoreMessageChannel, deriveFrom, deriveKey, mirrorKey, provideStore, provideStoreRegistry, selectKeyed, selectResource } from '@flurryx/store';
++export { BaseStore, BrowserStorageStoreMessageChannelOptions, BuilderDeriveFromOptions, BuilderDeriveSourceDataTuple, BuilderDeriveSourceStateTuple, BuilderDeriveSourceTuple, ClearAllStoreMessage, ClearKeyedOneStoreMessage, ClearStoreMessage, ClearableStore, CollectKeyedOptions, CompositeStoreMessageChannelOptions, ConfigToData, DeadLetterCommandResolverResult, DeriveFromOptions, DeriveOptions, DeriveSourceDataTuple, DeriveSourceStateTuple, DeriveSourceTuple, IStore, InMemoryStoreMessageChannelOptions, KeyedEntityView, KeyedResourceEntryKey, KeyedResourceEntryValue, KeyedStoreKey, LazyStore, MirrorOptions, ResourceView, STORE_REGISTRY, StartKeyedLoadingStoreMessage, StartKeyedRefreshingStoreMessage, StartLoadingStoreMessage, StartRefreshingStoreMessage, StopLoadingStoreMessage, StorageStoreMessageChannelOptions, Store, StoreBuildOptions, StoreDataShape, StoreDeadLetterCommand, StoreDeadLetterEntry, StoreDeadLetterMeta, StoreHistory, StoreHistoryEntry, StoreHydrationOptions, StoreKey, StoreMessage, StoreMessageChannel, StoreMessageChannelOptions, StoreMessageChannelStorage, StoreMessageRecord, StoreMessageStatus, StoreOptions, StoreRegistry, StoreResourceValue, StoreSnapshot, StoreUpdateOptions, UpdateKeyedOneStoreMessage, UpdateStoreMessage, clearAllStores, cloneValue, collectKeyed, createCompositeStoreMessageChannel, createInMemoryStoreMessageChannel, createLocalStorageStoreMessageChannel, createSessionStorageStoreMessageChannel, createSnapshotRestorePatch, createStorageStoreMessageChannel, deriveFrom, deriveKey, immutable, mirrorKey, provideStore, provideStoreRegistry, selectKeyed, selectResource } from '@flurryx/store';
+ export { CreateLoaderOptions, ErrorNormalizer, KeyedStoreLoader, LoaderCacheOptions, LoaderStrategy, Loading, OptimisticUpdateOptions, OptimisticUpdateResult, SkipIfCached, StoreLoader, SyncToKeyedStoreOptions, SyncToStoreOptions, createKeyedLoader, createLoader, defaultErrorNormalizer, optimisticKeyedUpdate, optimisticUpdate, syncToKeyedStore, syncToStore } from '@flurryx/rx';
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index e799b4d97582997c3fcfd9a094f444003eee7c08..b5a66028ceacd9a2335372ab03859948c3c4de8e 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -1,3 +1,3 @@
+ export { CACHE_NO_TIMEOUT, DEFAULT_CACHE_TTL_MS, KeyedResourceData, KeyedResourceKey, ResourceErrors, ResourceState, ResourceStatus, StoreEnum, createKeyedResourceData, isAnyKeyLoading, isAnyKeyRefreshing, isKeyedResourceData } from '@flurryx/core';
+-export { BaseStore, BrowserStorageStoreMessageChannelOptions, BuilderDeriveFromOptions, BuilderDeriveSourceDataTuple, BuilderDeriveSourceStateTuple, BuilderDeriveSourceTuple, ClearAllStoreMessage, ClearKeyedOneStoreMessage, ClearStoreMessage, ClearableStore, CollectKeyedOptions, CompositeStoreMessageChannelOptions, ConfigToData, DeadLetterCommandResolverResult, DeriveFromOptions, DeriveOptions, DeriveSourceDataTuple, DeriveSourceStateTuple, DeriveSourceTuple, IStore, InMemoryStoreMessageChannelOptions, KeyedEntityView, KeyedResourceEntryKey, KeyedResourceEntryValue, KeyedStoreKey, LazyStore, MirrorOptions, ResourceView, STORE_REGISTRY, StartKeyedLoadingStoreMessage, StartKeyedRefreshingStoreMessage, StartLoadingStoreMessage, StartRefreshingStoreMessage, StopLoadingStoreMessage, StorageStoreMessageChannelOptions, Store, StoreBuildOptions, StoreDataShape, StoreDeadLetterCommand, StoreDeadLetterEntry, StoreDeadLetterMeta, StoreHistory, StoreHistoryEntry, StoreHydrationOptions, StoreKey, StoreMessage, StoreMessageChannel, StoreMessageChannelOptions, StoreMessageChannelStorage, StoreMessageRecord, StoreMessageStatus, StoreOptions, StoreRegistry, StoreResourceValue, StoreSnapshot, StoreUpdateOptions, UpdateKeyedOneStoreMessage, UpdateStoreMessage, clearAllStores, cloneValue, collectKeyed, createCompositeStoreMessageChannel, createInMemoryStoreMessageChannel, createLocalStorageStoreMessageChannel, createSessionStorageStoreMessageChannel, createSnapshotRestorePatch, createStorageStoreMessageChannel, deriveFrom, deriveKey, mirrorKey, provideStore, provideStoreRegistry, selectKeyed, selectResource } from '@flurryx/store';
++export { BaseStore, BrowserStorageStoreMessageChannelOptions, BuilderDeriveFromOptions, BuilderDeriveSourceDataTuple, BuilderDeriveSourceStateTuple, BuilderDeriveSourceTuple, ClearAllStoreMessage, ClearKeyedOneStoreMessage, ClearStoreMessage, ClearableStore, CollectKeyedOptions, CompositeStoreMessageChannelOptions, ConfigToData, DeadLetterCommandResolverResult, DeriveFromOptions, DeriveOptions, DeriveSourceDataTuple, DeriveSourceStateTuple, DeriveSourceTuple, IStore, InMemoryStoreMessageChannelOptions, KeyedEntityView, KeyedResourceEntryKey, KeyedResourceEntryValue, KeyedStoreKey, LazyStore, MirrorOptions, ResourceView, STORE_REGISTRY, StartKeyedLoadingStoreMessage, StartKeyedRefreshingStoreMessage, StartLoadingStoreMessage, StartRefreshingStoreMessage, StopLoadingStoreMessage, StorageStoreMessageChannelOptions, Store, StoreBuildOptions, StoreDataShape, StoreDeadLetterCommand, StoreDeadLetterEntry, StoreDeadLetterMeta, StoreHistory, StoreHistoryEntry, StoreHydrationOptions, StoreKey, StoreMessage, StoreMessageChannel, StoreMessageChannelOptions, StoreMessageChannelStorage, StoreMessageRecord, StoreMessageStatus, StoreOptions, StoreRegistry, StoreResourceValue, StoreSnapshot, StoreUpdateOptions, UpdateKeyedOneStoreMessage, UpdateStoreMessage, clearAllStores, cloneValue, collectKeyed, createCompositeStoreMessageChannel, createInMemoryStoreMessageChannel, createLocalStorageStoreMessageChannel, createSessionStorageStoreMessageChannel, createSnapshotRestorePatch, createStorageStoreMessageChannel, deriveFrom, deriveKey, immutable, mirrorKey, provideStore, provideStoreRegistry, selectKeyed, selectResource } from '@flurryx/store';
+ export { CreateLoaderOptions, ErrorNormalizer, KeyedStoreLoader, LoaderCacheOptions, LoaderStrategy, Loading, OptimisticUpdateOptions, OptimisticUpdateResult, SkipIfCached, StoreLoader, SyncToKeyedStoreOptions, SyncToStoreOptions, createKeyedLoader, createLoader, defaultErrorNormalizer, optimisticKeyedUpdate, optimisticUpdate, syncToKeyedStore, syncToStore } from '@flurryx/rx';
+diff --git a/dist/index.js b/dist/index.js
+index eb83f374e161d0b35d750308a15186f8fb0a664e..ab8339e1a0579d9f0960f3321427577205d1cdff 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -23,6 +23,7 @@ import {
+   deriveFrom,
+   collectKeyed,
+   cloneValue,
++  immutable,
+   createSnapshotRestorePatch,
+   createInMemoryStoreMessageChannel,
+   createStorageStoreMessageChannel,
+@@ -66,6 +67,7 @@ export {
+   defaultErrorNormalizer,
+   deriveFrom,
+   deriveKey,
++  immutable,
+   isAnyKeyLoading,
+   isAnyKeyRefreshing,
+   isKeyedResourceData,

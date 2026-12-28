@@ -65,7 +65,7 @@ describe('ContextGaugeFacade', () => {
     expect(facade.context()).toBeNull();
     useCase.replies[1]?.next(gauge(7000));
 
-    expect(facade.store.get('GAUGES')().data?.['a']?.data?.usedTokens).toBe(5000);
+    expect(facade.store.get('GAUGES')().data?.entities['a']?.usedTokens).toBe(5000);
     expect(facade.context()?.usedTokens).toBe(7000);
   });
 

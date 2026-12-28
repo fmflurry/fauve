@@ -315,7 +315,13 @@ describe('ServerSettingsFacade', () => {
       code: 'agent_installer_missing',
       message,
     });
-    expect(facade.store.get('INSTALLS')().data?.['vibe']).toMatchObject({
+    const installs = facade.store.get('INSTALLS')().data;
+    expect({
+      data: installs?.entities['vibe'],
+      isLoading: installs?.isLoading['vibe'],
+      status: installs?.status['vibe'],
+      errors: installs?.errors['vibe'],
+    }).toMatchObject({
       data: { action: 'install' },
       isLoading: false,
       status: 'Error',

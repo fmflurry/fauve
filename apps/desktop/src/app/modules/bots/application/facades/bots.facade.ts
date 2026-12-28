@@ -323,7 +323,7 @@ export class BotsFacade {
       /* Session only when storage is disabled. */
     }
     if (this.showAllGolems()) {
-      this.store.invalidateCacheFor('BOTS');
+      this.invalidateBotsCache();
       this.loadBots();
     }
   }
@@ -469,9 +469,19 @@ export class BotsFacade {
     const botId = this.selected();
     return botId === null ? null : (this.stoppingTurnState().get(botId) ?? null);
   });
+  private messageSlot(botId: string) {
+    const keyed = this.store.get('MESSAGES')().data;
+    return {
+      data: keyed?.entities[botId],
+      isLoading: keyed?.isLoading[botId] === true,
+      status: keyed?.status[botId],
+      errors: keyed?.errors[botId],
+    };
+  }
+
   private readonly history = computed(() => {
     const botId = this.selected();
-    return botId === null ? null : this.store.get('MESSAGES').for(botId)();
+    return botId === null ? null : this.messageSlot(botId);
   });
   readonly historyStatus = computed(() => {
     const history = this.history();
@@ -517,6 +527,10 @@ export class BotsFacade {
     return this.historyStatus() === 'error' ? (this.history()?.errors?.[0]?.message ?? null) : null;
   });
   readonly signedOutAgent = computed(() => this.signedOutAgentState());
+
+  invalidateBotsCache(): void {
+    this.store.update('BOTS', { status: undefined, isLoading: false });
+  }
 
   @SkipIfCached('BOTS', (facade: BotsFacade) => facade.store)
   @Loading('BOTS', (facade: BotsFacade) => facade.store)
@@ -586,7 +600,7 @@ export class BotsFacade {
     this.localError.set(null);
     this.createBotUseCase.execute(name, description).subscribe({
       next: (bot) => {
-        this.store.invalidateCacheFor('BOTS');
+        this.invalidateBotsCache();
         this.loadBots();
         this.selectBot(bot.id);
       },
@@ -620,7 +634,7 @@ export class BotsFacade {
       )
       .subscribe({
         next: (bot) => {
-          this.store.invalidateCacheFor('BOTS');
+          this.invalidateBotsCache();
           if (shouldRefresh) {
             this.loadBots();
           }
@@ -631,7 +645,7 @@ export class BotsFacade {
         },
         error: (error: unknown) => {
           if (created) {
-            this.store.invalidateCacheFor('BOTS');
+            this.invalidateBotsCache();
             if (shouldRefresh) {
               this.loadBots();
             }
@@ -652,7 +666,7 @@ export class BotsFacade {
         ? bots.map((bot) => (bot.id === saved.id ? saved : bot))
         : [...bots, saved],
     });
-    this.store.invalidateCacheFor('BOTS');
+    this.invalidateBotsCache();
     this.loadBots();
   }
 
@@ -866,10 +880,10 @@ export class BotsFacade {
           }
           if (readOnly) {
             this.readStateChanges.set(botId, ++this.readStateRevision);
-            this.store.invalidateCacheFor('BOTS');
+            this.invalidateBotsCache();
             this.scheduleListRefresh();
           } else {
-            this.store.invalidateCacheFor('BOTS');
+            this.invalidateBotsCache();
             this.loadBots();
           }
           if (
@@ -902,9 +916,8 @@ export class BotsFacade {
   react(message: ChatMessage, reaction: MessageReaction): void {
     const current =
       this.store
-        .get('MESSAGES')
-        .for(message.botId)()
-        .data?.find((row) => row.id === message.id) ?? message;
+        .get('MESSAGES')()
+        .data?.entities[message.botId]?.find((row) => row.id === message.id) ?? message;
     this.messageActionsUseCase.react(current, reaction).subscribe({
       next: () => this.refreshMessages(message.botId),
       error: (error: unknown) => {
@@ -920,7 +933,7 @@ export class BotsFacade {
     this.messageActionsUseCase.remove(message).subscribe({
       complete: () => {
         this.refreshMessages(message.botId);
-        this.store.invalidateCacheFor('BOTS');
+        this.invalidateBotsCache();
         this.loadBots();
       },
       error: (error: unknown) => {
@@ -1660,7 +1673,7 @@ export class BotsFacade {
   private retryWhileOffline(): void {
     this.retryTimer ??= setInterval(() => {
       if (this.listSubscription && !this.listSubscription.closed) return;
-      this.store.invalidateCacheFor('BOTS');
+      this.invalidateBotsCache();
       this.loadBots();
     }, retryIntervalMs);
   }
@@ -1750,8 +1763,6 @@ export class BotsFacade {
     this.savingTicket += 1;
     this.saveErrorState.set(null);
     this.selected.set(null);
-    this.store.invalidateCacheFor('BOTS');
-    this.store.invalidateCacheFor('MESSAGES');
     this.store.clearAll();
   }
 
@@ -2020,12 +2031,12 @@ export class BotsFacade {
   }
 
   syncBot(botId: string): void {
-    this.store.invalidateCacheFor('BOTS');
+    this.invalidateBotsCache();
     this.scheduleListRefresh();
     if (this.offlineState() || this.sendingIds().has(botId)) {
       return;
     }
-    const held = this.store.get('MESSAGES').for(botId)().data !== undefined;
+    const held = this.store.get('MESSAGES')().data?.entities[botId] !== undefined;
     if (botId === this.selected() || held) {
       this.refreshMessages(botId);
     }
@@ -2122,7 +2133,7 @@ export class BotsFacade {
       this.syncBot(open);
       return;
     }
-    this.store.invalidateCacheFor('BOTS');
+    this.invalidateBotsCache();
     this.scheduleListRefresh();
   }
 
@@ -2171,7 +2182,7 @@ export class BotsFacade {
             this.selectBot(next.id);
           }
         }
-        this.store.invalidateCacheFor('BOTS');
+        this.invalidateBotsCache();
         this.loadBots();
       },
       error: (error: unknown) => {
@@ -2189,7 +2200,7 @@ export class BotsFacade {
       next: (sections) => {
         this.layoutSaves -= 1;
         this.sectionsState.set(sections);
-        this.store.invalidateCacheFor('BOTS');
+        this.invalidateBotsCache();
         this.loadBots();
       },
       error: (error: unknown) => {
@@ -2200,7 +2211,7 @@ export class BotsFacade {
         this.localError.set(
           error instanceof Error ? error.message : translate('Could not save the order'),
         );
-        this.store.invalidateCacheFor('BOTS');
+        this.invalidateBotsCache();
         this.loadBots();
       },
     });
@@ -2389,7 +2400,7 @@ export class BotsFacade {
       )
       .subscribe({
         next: (messages) => {
-          const held = this.store.get('MESSAGES').for(botId)();
+          const held = this.messageSlot(botId);
           const rows = keepRows(held.data, messages);
           if (!held.isLoading && held.errors === undefined && rows === held.data) {
             return;

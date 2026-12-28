@@ -11,20 +11,20 @@ export class MailOpenFacade {
   readonly store = inject(MailOpenStore);
   private readonly useCase = inject(MailOpenUseCase);
 
-  private slot(key: string) {
-    return this.store.get('OPENS')().data?.[key];
+  private data() {
+    return this.store.get('OPENS')().data;
   }
 
   outcome(key: string): MailOpenOutcome | null {
-    return this.slot(key)?.data ?? null;
+    return this.data()?.entities[key] ?? null;
   }
 
   opening(key: string): boolean {
-    return this.slot(key)?.isLoading === true;
+    return this.data()?.isLoading[key] === true;
   }
 
   failed(key: string): boolean {
-    const errors = this.slot(key)?.errors;
+    const errors = this.data()?.errors[key];
     return errors !== undefined && errors.length > 0;
   }
 

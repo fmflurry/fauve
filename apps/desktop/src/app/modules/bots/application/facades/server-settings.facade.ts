@@ -1,6 +1,11 @@
 import { translate } from '@/core/i18n';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { syncToKeyedStore, syncToStore, type ResourceErrors } from 'flurryx';
+import {
+  syncToKeyedStore,
+  syncToStore,
+  type KeyedResourceData,
+  type ResourceErrors,
+} from 'flurryx';
 import { EMPTY, catchError, filter, firstValueFrom, tap, throwError, type Observable } from 'rxjs';
 import type {
   AgentSummary,
@@ -40,26 +45,31 @@ export class ServerSettingsFacade {
   readonly pairing = signal<PairingCode | null>(null);
   readonly pairingBusy = signal(false);
   readonly pairingError = signal<string | null>(null);
-  private readonly installs = computed(() => this.store.get('INSTALLS')().data ?? {});
+  private readonly installs = computed(() => this.store.get('INSTALLS')().data);
   private readonly lastInstallId = signal<string | null>(null);
   readonly installing = computed(
-    () => Object.entries(this.installs()).find(([, run]) => run?.isLoading === true)?.[0] ?? null,
+    () =>
+      Object.entries(this.installs()?.isLoading ?? {}).find(
+        ([, loading]) => loading === true,
+      )?.[0] ?? null,
   );
   readonly installResult = computed((): AgentInstallResult | null => {
     const installs = this.installs();
+    if (installs === undefined) {
+      return null;
+    }
     const latest = this.lastInstallId();
     if (latest !== null) {
-      const run = installs[latest];
-      if (run?.isLoading === true) {
+      if (installs.isLoading[latest] === true) {
         return null;
       }
-      const mapped = toInstallResult(latest, run);
+      const mapped = toInstallResult(latest, installs);
       if (mapped !== null) {
         return mapped;
       }
     }
-    for (const [id, run] of Object.entries(installs)) {
-      const mapped = toInstallResult(id, run);
+    for (const id of Object.keys(installs.entities)) {
+      const mapped = toInstallResult(id, installs);
       if (mapped !== null) {
         return mapped;
       }
@@ -168,7 +178,17 @@ export class ServerSettingsFacade {
       : 'install';
     const run: AgentInstallRun = { action };
     this.lastInstallId.set(id);
-    this.store.update('INSTALLS', { data: { [id]: { data: run } } });
+    this.store.update('INSTALLS', {
+      data: {
+        entities: { [id]: run },
+        isLoading: { [id]: true },
+        status: {},
+        errors: {},
+      },
+      isLoading: true,
+      status: undefined,
+      errors: undefined,
+    });
     const here = (): boolean => generation === this.generation;
     this.port
       .installAgent(id)
@@ -286,24 +306,18 @@ export type AgentInstallResult =
 
 function toInstallResult(
   id: string,
-  run:
-    | {
-        readonly data?: AgentInstallRun;
-        readonly isLoading?: boolean;
-        readonly status?: string;
-        readonly errors?: ResourceErrors;
-      }
-    | undefined,
+  installs: KeyedResourceData<string, AgentInstallRun>,
 ): AgentInstallResult | null {
-  const action = run?.data?.action;
-  if (run === undefined || action === undefined || run.isLoading === true) {
+  const action = installs.entities[id]?.action;
+  if (action === undefined || installs.isLoading[id] === true) {
     return null;
   }
-  if (run.status === 'Success') {
+  const status = installs.status[id];
+  if (status === 'Success') {
     return { id, action, ok: true };
   }
-  if (run.status === 'Error') {
-    const error = run.errors?.[0];
+  if (status === 'Error') {
+    const error = installs.errors[id]?.[0];
     return {
       id,
       action,
