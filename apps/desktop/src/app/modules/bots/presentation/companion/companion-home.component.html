@@ -62,6 +62,7 @@
     <fauve-agent-connections mode="companion" (closed)="enter()" />
   }
   @case ('forge') {
+    <div #room aria-hidden="true"></div>
     <fauve-companion-forge
       [look]="forgeLook()"
       [golem]="companion.golem()"

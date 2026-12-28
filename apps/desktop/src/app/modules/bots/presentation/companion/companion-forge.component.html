@@ -22,14 +22,20 @@
     }
   </nav>
 
-  <div class="choices" #choices [class.customizing]="current() === 'body' && look().species">
+  <div class="choices" #choices>
     @switch (current()) {
       @case ('presets') {
-        <fauve-feline-picker [look]="look()" [controls]="false" (edited)="look.update($event)" />
+        <fauve-feline-picker
+          class="forge"
+          [look]="look()"
+          [controls]="false"
+          (edited)="look.update($event)"
+        />
         <fauve-companion-presets [profile]="profile()" (picked)="preview($event)" />
       }
       @case ('body') {
         <fauve-feline-picker
+          class="forge"
           [menuBoundary]="choices"
           [look]="look()"
           (edited)="look.update($event)"
@@ -38,7 +44,7 @@
           <legend>
             {{ tr('Shape') }} <b>{{ tr(shapeNames[look().shape]) }}</b>
           </legend>
-          <div class="options three tall">
+          <div class="options shapes">
             @for (shape of shapes; track shape.id) {
               <button
                 type="button"
