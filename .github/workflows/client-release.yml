@@ -131,5 +131,7 @@ jobs:
           for file in "${files[@]}"; do test -s "$file"; done
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false \
             --title "Fauve Client ${GITHUB_REF_NAME#client-}" \
-            --notes "Standalone desktop client for an existing Fauve gateway. Windows x64, macOS (Intel and Apple Silicon) and Linux x64. If your client only reloads when you click Update, quit it and install this release once. Future promoted client versions are verified and installed in-app. The update feed is signed separately from OS publisher signing. These builds are not notarized or publisher-signed." \
+            --notes "[What's new in Fauve ${GITHUB_REF_NAME#client-}]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/CHANGELOG.md)
+
+          Standalone desktop client for an existing Fauve gateway. Windows x64, macOS (Intel and Apple Silicon) and Linux x64. If your client only reloads when you click Update, quit it and install this release once. Future promoted client versions are verified and installed in-app. The update feed is signed separately from OS publisher signing. These builds are not notarized or publisher-signed." \
             SHA256SUMS client-update.txt "${files[@]}"

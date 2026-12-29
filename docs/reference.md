@@ -483,10 +483,14 @@ Each pull request moves it by one step, and the title says which:
 | anything else     | none                      | `0.1.3` stays      |
 
 ```bash
-pnpm version:bump minor   # a feature
-pnpm version:bump patch   # a fix
-pnpm version:check        # every file agrees
+pnpm version:bump minor "Choose where each coding session runs."
+pnpm version:bump patch "Restore the last active tab on startup."
+pnpm version:check
 ```
+
+The bump command adds a section to [CHANGELOG.md](../CHANGELOG.md). Write a short note describing what users can now do or what changed for them. If you omit the note, fill in the new section with at least one bullet before committing. Mention any required upgrade steps. For a manually numbered release use `pnpm version:set 1.0.0 "Release note"`. Without a note, `version:set` only repairs version files.
+
+The version check requires one section per version, newest first, with the current version at the top. CI also checks that published versions remain in the history. Changes without a version bump need no extra section. Desktop and client releases link to the changelog at the exact commit they ship.
 
 Run the bump in the branch, after bringing it up to date with `master`, and commit the files it changes. The `version` workflow fails a pull request whose step does not match its title, and checks again when you edit the title. After the merge it tags `master` as `v<version>`, once per version.
 
