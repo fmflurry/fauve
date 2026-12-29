@@ -5,6 +5,10 @@
 - Le Fat Chaton has a new body: a cat loaf cut from the same stones as its head. It wears a beret and a tricolor bandana, and holds a baguette. Existing companions change with the update. [#4](https://github.com/fmflurry/fauve/pull/4)
 - Small portraits are taken again when a mascot is redrawn. [#4](https://github.com/fmflurry/fauve/pull/4)
 
+## 0.237.2
+
+- Replying to a message in a running Vibe session now steers that task without requiring special wording.
+
 ## 0.237.1
 
 - Keep local credentials and databases out of desktop bundles. Parakeet can install from a verified fallback if its archive changes.
