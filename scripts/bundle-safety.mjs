@@ -11,7 +11,7 @@ import path from 'node:path';
 import process from 'node:process';
 
 const privateName =
-  /(?:\.(?:env(?:rc)?|sqlite\d*|db\d*|sql|(?:stt|api|private)-key|key|pem|p8|p12|pfx|jks|keystore|mobileprovision|npmrc|netrc)|^id_(?:rsa|dsa|ecdsa|ed25519)|^credentials\.json)(?:$|[.~-])/i;
+  /(?:^\.env(?:rc)?|\.env$|\.(?:sqlite\d*|db\d*|sql|(?:stt|api|private)-key|key|pem|p8|p12|pfx|jks|keystore|mobileprovision|npmrc|netrc)|^id_(?:rsa|dsa|ecdsa|ed25519)|^credentials\.json)(?:$|[.~-])/i;
 const privateKey = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----\s+[A-Za-z0-9+/]{20}/;
 
 const literalKey = /\b(?:[a-z0-9]+_)*api[_-]?key["'`]?\s*[:=]\s*["'`][a-z0-9_+./=-]{16,}["'`]/i;
