@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How a reply reaches a running Vibe session</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: auto;
+        padding: 44px 24px;
+        max-width: 1100px;
+        background: #faf6ee;
+        color: #342f2a;
+        font:
+          19px/1.45 Georgia,
+          serif;
+      }
+      main {
+        padding-bottom: 18px;
+      }
+      header,
+      footer,
+      .route {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      header,
+      footer {
+        justify-content: space-between;
+        border-top: 1px solid #d6cbb9;
+        padding: 14px 0;
+        flex-wrap: wrap;
+      }
+      header,
+      b,
+      footer,
+      small {
+        font:
+          650 13px/1.4 system-ui,
+          sans-serif;
+        letter-spacing: 1.6px;
+        text-transform: uppercase;
+        color: #765a3c;
+      }
+      h1 {
+        font-size: clamp(34px, 4vw, 54px);
+        line-height: 1.12;
+        letter-spacing: -1.6px;
+        margin: 18px 0 12px;
+        font-weight: 500;
+      }
+      p {
+        margin: 0;
+        max-width: 78ch;
+      }
+      article {
+        background: #fffcf6;
+        border: 1px solid #dfd6c6;
+        border-radius: 17px;
+        margin: 26px 0;
+        padding: 24px;
+        box-shadow: 0 6px 24px #463b2c09;
+      }
+      blockquote {
+        border-left: 3px solid #c29a61;
+        padding-left: 16px;
+        margin: 0 0 22px;
+      }
+      blockquote p {
+        font-size: 24px;
+        margin-top: 3px;
+      }
+      .route {
+        border-top: 1px solid #e6dece;
+        padding-top: 16px;
+        margin-top: 16px;
+      }
+      .route b {
+        width: 90px;
+      }
+      .route span {
+        flex: 1;
+      }
+      em {
+        display: block;
+        width: 130px;
+        text-align: center;
+        border-radius: 9px;
+        font: 600 16px system-ui;
+        padding: 9px 16px;
+        background: #f8e6d5;
+        color: #8a491d;
+      }
+      .route:last-child em {
+        background: #deebdf;
+        color: #2c5a40;
+      }
+      section:not(#kpi-metrics) {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 40px;
+        margin-bottom: 28px;
+      }
+      section:not(#kpi-metrics) p {
+        font-size: 17px;
+      }
+      h2 {
+        font-size: 23px;
+        margin: 0 0 6px;
+        font-weight: 500;
+      }
+      code {
+        font:
+          14px/1.5 ui-monospace,
+          monospace;
+        text-transform: none;
+        letter-spacing: 0;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 700px) {
+        body {
+          padding: 18px;
+          font-size: 17px;
+        }
+        section:not(#kpi-metrics) {
+          grid-template-columns: 1fr;
+          gap: 16px;
+        }
+        article {
+          padding: 18px;
+        }
+        blockquote p {
+          font-size: 21px;
+        }
+        .route {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 8px;
+        }
+        header {
+          font-size: 11px;
+        }
+      }
+      #kpi-metrics {
+        font: 14px/1.5 system-ui;
+        color: #635b52;
+      }
+      #kpi-metrics table {
+        max-width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header><span>Fauve / Gateway</span><span>Parallel sessions</span></header>
+      <h1>Replies can steer a running Vibe task</h1>
+      <p>
+        When you quote a message in an active session, Fauve can now pass your instruction to Vibe
+        even if you leave out words like “actually” or “instead.”
+      </p>
+      <article>
+        <blockquote>
+          <small>Reply to “Find research sources”</small>
+          <p>“Group the results by topic.”</p>
+        </blockquote>
+        <div class="route">
+          <b>Before</b
+          ><span
+            >Fauve found the session but only tried direct injection, which Vibe did not
+            support.</span
+          ><em>Queued</em>
+        </div>
+        <div class="route">
+          <b>Now</b
+          ><span
+            >Vibe can cancel its current prompt and continue in the same session with the quote and
+            new instruction.</span
+          ><em>Steered</em>
+        </div>
+      </article>
+      <section>
+        <div>
+          <h2>When a reply still waits</h2>
+          <p>
+            “Once you finish” still means wait. A quote from another session cannot trigger this
+            fallback. If the worker declines the change, the queue keeps the message.
+          </p>
+        </div>
+        <div>
+          <h2>How we checked</h2>
+          <p>
+            Both automatic and explicit session selection reproduced the bug and passed after the
+            fix. A simulated ACP agent kept the same session and returned one answer for both
+            requests.
+          </p>
+        </div>
+      </section>
+      <footer>
+        <span>331 focused tests passed</span><code>session-dispatch.ts · session-http.test.ts</code>
+      </footer>
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve fix/chat-steer-active-replies pr n/a. Status: partial. Coverage: no session
+          events for branch.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">3m38s</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              3m38s (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+        </table>
+        <p style="margin: 10px 0 0">Tools: N/A</p>
+        <p style="margin: 4px 0 0">Skills: N/A</p>
+        <p style="margin: 4px 0 0">Agents: N/A</p>
+        <p style="margin: 4px 0 0">Failure tools: N/A. Durations: n/a.</p>
+      </section>
+    </main>
+  </body>
+</html>

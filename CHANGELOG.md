@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.237.2
+
+- Replying to a message in a running Vibe session now steers that task without requiring special wording.
+
 ## 0.237.1
 
 - Keep local credentials and databases out of desktop bundles. Parakeet can install from a verified fallback if its archive changes.
