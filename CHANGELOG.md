@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.239.1
+
+- In hand now shows a preview of your typed prompt when the session is titled “Voice call”.
+
 ## 0.239.0
 
 - Le Fat Chaton has a new body: a cat loaf cut from the same stones as its head. It wears a beret and a tricolor bandana, and holds a baguette. Existing companions change with the update. [#4](https://github.com/fmflurry/fauve/pull/4)

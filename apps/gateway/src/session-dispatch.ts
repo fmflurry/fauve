@@ -139,6 +139,7 @@ type Running = {
 export type PickResult = 'ok' | 'not_found' | 'unknown_session' | 'full';
 
 const newChoiceTitle = 'New session';
+const voiceCallTitle = 'Voice call';
 const fullEvidence = 'full';
 const movedEvidence = 'moved';
 
@@ -896,7 +897,7 @@ export class SessionDispatcher {
           kind: 'worker',
           title:
             outcome.title ??
-            (message.spoken ? 'Voice call' : sessionLine(message.content, sessionTitleMaxLength)),
+            (message.spoken ? voiceCallTitle : sessionLine(message.content, sessionTitleMaxLength)),
           intent: outcome.intent ?? sessionLine(message.content, sessionIntentMaxLength),
           ...this.adopted(bot, deps),
         },
@@ -1124,9 +1125,13 @@ export class SessionDispatcher {
     };
     this.running.set(session.id, entry);
     store.setSessionState(session.id, 'running', base.clock().toISOString());
+    const { message } = first;
     const leave = turns.join(bot.id, stop, {
       kind: 'chat',
-      label: session.title,
+      label:
+        !message.spoken && session.title.toLowerCase() === voiceCallTitle.toLowerCase()
+          ? sessionLine(redactOwnerMessage(store, bot.id, message.content), sessionTitleMaxLength)
+          : session.title,
       sessionId: session.id,
       status: status.length > 0 ? status : 'Starting',
     });
@@ -1150,7 +1155,6 @@ export class SessionDispatcher {
         };
       },
     };
-    const { message } = first;
     entry.finished = (async () => {
       let replyId: string | null = null;
       let notify: boolean | undefined;
