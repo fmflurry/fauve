@@ -2,11 +2,11 @@
   "feature": {
     "repo": "fmflurry/fauve",
     "branch": "fix/desktop-standalone-client-updates",
-    "pr": null
+    "pr": 24
   },
-  "prs": [],
-  "wall_ms": 33000,
-  "active_ms": 33000,
+  "prs": [24],
+  "wall_ms": 673000,
+  "active_ms": 268000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": null,
@@ -23,13 +23,13 @@
   "duration_ms": null,
   "guard_blocks": 0,
   "guards": {},
-  "review_rounds": 0,
-  "fix_rounds": 0,
+  "review_rounds": 2,
+  "fix_rounds": 1,
   "tokens": null,
   "tokens_known": 0,
-  "events": 4,
+  "events": 17,
   "first_ts": "2026-12-29T09:36:42Z",
-  "last_ts": "2026-12-29T09:37:15Z",
+  "last_ts": "2026-12-29T09:47:55Z",
   "partial": true,
   "coverage": {
     "collected": false,
