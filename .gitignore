@@ -38,6 +38,7 @@ apps/desktop/src-tauri/gateway-bundle/
 /.agents/skills/
 /.agents/plugins/fmflurry-harness/
 /.vibe/
+/.opencode/
 *.p12
 *.p8
 *.key
