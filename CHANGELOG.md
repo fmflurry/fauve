@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.238.0
+
+- Ask your agent to take back its browser in chat. Approve once to continue on the same tab.
+
 ## 0.237.4
 
 - Messages to a running session now redirect the task immediately, including questions, attachments and replies. If the agent cannot take a live update, Fauve interrupts the prompt and continues in the same session.
