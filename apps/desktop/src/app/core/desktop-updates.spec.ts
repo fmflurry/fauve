@@ -58,7 +58,70 @@ describe('DesktopUpdates', () => {
     await updates.start();
     await vi.advanceTimersByTimeAsync(interval);
     expect(updates.enabled()).toBeNull();
-    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(updates.standalone()).toBe(false);
+    expect(invoke.mock.calls.map(([name]) => name)).toEqual([
+      'desktop_update_settings',
+      'plugin:app|identifier',
+    ]);
+  });
+
+  it('only checks standalone releases on request and never stages an unsigned package', async () => {
+    invoke.mockResolvedValueOnce(null).mockResolvedValueOnce('app.fauve.client');
+    const release = (tag_name: string) => ({
+      tag_name,
+      draft: false,
+      prerelease: false,
+      assets: [
+        'Fauve-Client-macos-universal.zip',
+        'Fauve-Client-linux-x64.AppImage',
+        'Fauve-Client-windows-x64.exe',
+        'SHA256SUMS',
+      ].map((name) => ({ name })),
+    });
+    const fetchReleases = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json([
+          release('v9.0.0'),
+          { ...release('client-v8.0.0'), prerelease: true },
+          { ...release('client-v7.0.0'), draft: true },
+          { ...release('client-v6.0.0'), assets: [] },
+          release('client-v0.1.0'),
+        ]),
+      )
+      .mockResolvedValueOnce(Response.json([release('client-v2.9.9'), release('client-v2.10.0')]));
+    vi.stubGlobal('fetch', fetchReleases);
+    await updates.start();
+    await vi.advanceTimersByTimeAsync(interval);
+    expect(updates.standalone()).toBe(true);
+    expect(fetchReleases).not.toHaveBeenCalled();
+    await Promise.all([updates.check(), updates.check()]);
+    expect(fetchReleases).toHaveBeenCalledTimes(1);
+    expect(updates.status()).toContain('Up to date');
+    expect(updates.clientCurrent()).toBe(true);
+    expect(updates.release()).toBe('');
+    await updates.check();
+    expect(updates.release()).toBe('2.10.0');
+    expect(updates.clientCurrent()).toBe(false);
+    expect(updates.ready()).toBe('');
+    await updates.openRelease();
+    expect(invoke).toHaveBeenCalledWith(
+      'plugin:opener|open_url',
+      expect.objectContaining({
+        url: 'https://github.com/fmflurry/fauve/releases/tag/client-v2.10.0',
+      }),
+      undefined,
+    );
+  });
+
+  it('does not report a failed release lookup as up to date', async () => {
+    invoke.mockResolvedValueOnce(null).mockResolvedValueOnce('app.fauve.client');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 503 })));
+    await updates.start();
+    await updates.check();
+    expect(updates.status()).toContain('Could not check');
+    expect(updates.checking()).toBe(false);
+    expect(updates.ready()).toBe('');
   });
 
   it('checks on launch and retries failures until a package is ready', async () => {

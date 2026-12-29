@@ -4,11 +4,15 @@ const gatewayUrl = process.env['FAUVE_E2E_GATEWAY_URL'] ?? 'http://127.0.0.1:493
 
 type Call = { readonly command: string; readonly at: number };
 
-/** The desktop shell, with a staged update. `refusals` are the answers to the restart commands. */
-async function openShell(page: Page, refusals: Record<string, string> = {}): Promise<void> {
+/** Default to the full desktop shell with a staged update. */
+async function openShell(
+  page: Page,
+  refusals: Record<string, string> = {},
+  standalone = false,
+): Promise<void> {
   await page.setViewportSize({ width: 960, height: 720 });
   await page.addInitScript(
-    ({ url, refusals }) => {
+    ({ url, refusals, standalone }) => {
       const id = crypto.randomUUID();
       localStorage.setItem(
         'fauve.connections',
@@ -16,8 +20,9 @@ async function openShell(page: Page, refusals: Record<string, string> = {}): Pro
       );
       const calls: Call[] = [];
       const answers: Record<string, unknown> = {
-        desktop_update_settings: true,
-        desktop_update_check: '9.9.9',
+        desktop_update_settings: standalone ? null : true,
+        desktop_update_check: standalone ? null : '9.9.9',
+        'plugin:app|identifier': standalone ? 'app.fauve.client' : 'app.fauve.desktop',
         connection_defaults: { mode: 'client', gatewayUrl: url },
         host_setup_state: { kind: 'client', wizard: false, needsDataDir: false },
         gateway_supervisor_status: { phase: 'external' },
@@ -39,13 +44,72 @@ async function openShell(page: Page, refusals: Record<string, string> = {}): Pro
         },
       });
     },
-    { url: gatewayUrl, refusals },
+    { url: gatewayUrl, refusals, standalone },
   );
   await page.goto('/');
 }
 
 const calls = (page: Page): Promise<Call[]> =>
   page.evaluate(() => (window as unknown as { shellCalls: Call[] }).shellCalls);
+
+test('a newer gateway lets the standalone client check its own releases without reloading', async ({
+  page,
+  request,
+}) => {
+  const { bots } = await (await request.get(gatewayUrl + '/v1/bots')).json();
+  const settings = await (await request.get(gatewayUrl + '/v1/settings')).json();
+  await page.route('**/v1/settings', (route) =>
+    route.fulfill({ json: { ...settings, companionId: bots[0].id } }),
+  );
+  await page.addInitScript(() => localStorage.removeItem('fauve.entry'));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  let version = '0.235.0';
+  let checks = 0;
+  let documents = 0;
+  page.on('request', (request) => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents++;
+  });
+  await page.route('**/health', (route) => route.fulfill({ json: { ok: true, version: '9.9.9' } }));
+  await page.route('https://api.github.com/repos/fmflurry/fauve/releases?*', (route) => {
+    checks++;
+    return route.fulfill({
+      json: [
+        {
+          tag_name: 'client-v' + version,
+          draft: false,
+          prerelease: false,
+          assets: [
+            'Fauve-Client-macos-universal.zip',
+            'Fauve-Client-linux-x64.AppImage',
+            'Fauve-Client-windows-x64.exe',
+            'SHA256SUMS',
+          ].map((name) => ({ name })),
+        },
+      ],
+    });
+  });
+  await openShell(page, {}, true);
+  const badge = page.locator('fauve-companion-home header.bar fauve-update-badge');
+  await badge.getByRole('button', { name: 'Check for updates' }).click();
+  await expect(page).toHaveURL(/settings\?section=general#app-version$/);
+  const about = page.locator('#app-version');
+  await expect(about).toBeInViewport();
+  await expect(about).toContainText('Server: Fauve 9.9.9');
+  await expect(about).toContainText('Up to date');
+  await about.screenshot({ path: test.info().outputPath('up-to-date.png') });
+  expect(checks).toBe(1);
+  await page.getByRole('link', { name: 'Back', exact: true }).click();
+  await expect(badge).toBeAttached();
+  await expect(badge.getByRole('button')).toHaveCount(0);
+  await page.goBack();
+  version = '2.3.4';
+  await about.getByRole('button', { name: 'Check for updates' }).click();
+  await expect(about).toContainText('Fauve 2.3.4 is available');
+  await expect(about.getByRole('button', { name: /Open GitHub/ })).toBeVisible();
+  await about.screenshot({ path: test.info().outputPath('client-release.png') });
+  expect(documents).toBe(1);
+  expect(await calls(page)).toEqual([]);
+});
 
 type Light = {
   readonly corner: readonly number[];

@@ -7,7 +7,44 @@ import { UpdateCheck } from '@/core/update-check';
 import { UpdateBadge } from '@/modules/bots/presentation/update-badge/update-badge.component';
 
 describe('UpdateBadge', () => {
-  it('shows the glowing update pill when the host is ahead', () => {
+  it('checks published client releases without reloading or offering the gateway version', () => {
+    const update = {
+      start: vi.fn(),
+      available: signal(false),
+      latest: signal('0.236.8'),
+      deferred: signal(false),
+      freshness: signal('update-app'),
+      reload: vi.fn(),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: UpdateCheck, useValue: update }] });
+    const router = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const desktop = TestBed.inject(DesktopUpdates);
+    const check = vi.spyOn(desktop, 'check').mockResolvedValue();
+    const fixture = TestBed.createComponent(UpdateBadge);
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.querySelector('button')).toBeNull();
+    desktop.standalone.set(true);
+    fixture.detectChanges();
+    const button = host.querySelector('button');
+    if (!button) throw new Error('Missing client release check');
+    expect(button.textContent?.trim()).toBe('Check for updates');
+    expect(button.getAttribute('aria-label')).not.toContain('0.236.8');
+    button.click();
+    expect(check).toHaveBeenCalledOnce();
+    expect(router).toHaveBeenCalledWith('/settings?section=general#app-version');
+    expect(update.reload).not.toHaveBeenCalled();
+
+    desktop.clientCurrent.set(true);
+    fixture.detectChanges();
+    expect(host.querySelector('button')).toBeNull();
+    desktop.clientCurrent.set(false);
+    desktop.ready.set('0.236.9');
+    fixture.detectChanges();
+    expect(host.querySelector('button')).toBeNull();
+  });
+
+  it('shows the glowing update pill when a web reload is available', () => {
     TestBed.configureTestingModule({
       imports: [UpdateBadge],
       providers: [
@@ -73,7 +110,7 @@ describe('UpdateBadge', () => {
       const update = {
         start: vi.fn(),
         serverBehind: signal(false),
-        available: signal(true),
+        available: signal(false),
         latest: signal('9.9.9'),
         appVersion: '1.0.0',
         deferred: signal(false),
@@ -91,7 +128,7 @@ describe('UpdateBadge', () => {
       expect(host.textContent).toContain('The server runs a newer Fauve.');
       expect(host.textContent).not.toContain('is available');
       host.querySelector('button')?.click();
-      expect(router).toHaveBeenCalledWith('/settings');
+      expect(router).toHaveBeenCalledWith('/settings?section=general#app-version');
       expect(update.reload).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();
