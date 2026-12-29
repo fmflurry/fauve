@@ -1,6 +1,6 @@
 {
   "name": "@fauve/mobile",
-  "version": "0.236.6",
+  "version": "0.236.7",
   "private": true,
   "main": "index.ts",
   "scripts": {
