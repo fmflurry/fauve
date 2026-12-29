@@ -229,3 +229,32 @@ export function carve(stones: readonly Stone[], cut: Cut, map: FacetMap): Buffer
   geometry.computeBoundingSphere();
   return geometry;
 }
+
+/** A smooth sheet, sampled from 0 to 1 both ways, with how dark each point sits in a seam. */
+export function patch(
+  w: number,
+  h: number,
+  sample: (u: number, t: number) => [Vector3, number?],
+  flip = false,
+): BufferGeometry {
+  const a = [],
+    c = [],
+    idx = [];
+  for (let i = 0; i <= w; i++)
+    for (let j = 0; j <= h; j++) {
+      const [p, b = 0] = sample(i / w, j / h);
+      a.push(p.x, p.y, p.z);
+      c.push(b);
+      if (i < w && j < h) {
+        const n = i * (h + 1) + j,
+          m = n + h + 1;
+        idx.push(...(flip ? [n, n + 1, m, m, n + 1, m + 1] : [n, m, n + 1, m, m + 1, n + 1]));
+      }
+    }
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new Float32BufferAttribute(a, 3));
+  geo.setAttribute('occl', new Float32BufferAttribute(c, 1));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}

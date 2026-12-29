@@ -5,7 +5,7 @@ export type GuidePose = InstallMode | 'split' | 'head' | 'wake' | 'working' | 'r
 
 @Component({
   selector: 'fauve-assembly-guide',
-  // Six views of felineAppearance('fat-chaton') from the desktop stage (d711590).
+  // Six views of felineAppearance('fat-chaton') from the desktop stage. Take them again when it is redrawn.
   // Load every pose up front. The installer closes its HTTP listener at completion.
   template: `<span class="portrait">
     <img src="fat-chaton-guide.webp" alt="" width="1560" height="1040" draggable="false" />

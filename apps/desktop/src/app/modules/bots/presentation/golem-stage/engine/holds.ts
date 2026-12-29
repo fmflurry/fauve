@@ -41,13 +41,15 @@ export function holdsOf(
   left: Object3D,
   right: Object3D,
   legs: readonly Object3D[],
+  /** How much lower than planned the head sits. */
+  sink = 0,
 ): Hold[] {
   const holds: Hold[] = [
-    { part: null, on: torso, at: new Vector3(), size: plan.shell.size },
+    { part: null, on: torso, at: new Vector3(0, -sink, 0), size: plan.shell.size },
     {
       part: 'head',
       on: torso,
-      at: plan.crown.clone().add(new Vector3(0, 0.2, 0)),
+      at: plan.crown.clone().add(new Vector3(0, 0.2 - sink, 0)),
       size: new Vector3(0.36, 0.36, 0.36),
     },
   ];
