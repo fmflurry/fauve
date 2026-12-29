@@ -868,30 +868,54 @@ describe('routing an orchestrating golem', () => {
     expect(s.store.routeOf(first?.id ?? '')).toMatchObject({ mode: 'new', evidence: 'empty' });
   });
 
-  it('keeps a message behind a session whose turn does not take it, then answers it', async () => {
+  it('keeps the original and every follow-up together through successive interruptions', async () => {
     const s = await setup();
     await s.send('fix CI deaf hold:ci');
     await until(() => s.model.holding('ci'));
     const ci = s.session('fix CI deaf hold:ci');
-    const events = await s.send('also bump the cache', { explicit: ci.id });
-    expect(routed(events)).toMatchObject({ mode: 'queued', sessionId: ci.id });
-    const more = await s.send('and the docs', { explicit: ci.id });
-    expect(routed(more)).toMatchObject({ mode: 'queued' });
-    expect(s.model.turns).toHaveLength(1);
-    s.model.release('ci');
-    await until(() => s.model.turns.length === 2 && idle(s, 'fix CI deaf hold:ci'));
-    expect(s.model.turns[1]?.messages.at(-1)?.content).toBe(
-      'Message sent from: unknown origin\n\nand the docs',
-    );
-    expect(s.model.turns[1]?.agentSession?.missed?.map((row) => row.content)).toEqual([
-      'also bump the cache',
-    ]);
-    const reply = s.store.getChatRequest(botId, 'req-3')?.replyId;
-    expect(reply).not.toBeNull();
-    expect(s.store.getChatRequest(botId, 'req-2')).toMatchObject({
-      finished: true,
-      replyId: reply,
-    });
+    try {
+      const events = await s.send('also bump the cache deaf hold:cache', { explicit: ci.id });
+      expect(routed(events)).toMatchObject({ mode: 'steered', sessionId: ci.id });
+      await until(() => s.model.holding('cache'));
+      expect(s.model.holding('ci')).toBe(false);
+      const more = await s.send('and the docs', { explicit: ci.id });
+      expect(routed(more)).toMatchObject({ mode: 'steered', sessionId: ci.id });
+      await until(() => !s.turns.has(botId));
+      expect(s.model.turns).toHaveLength(3);
+      expect(s.model.turns[2]?.messages.map((row) => withoutOriginLine(row.content))).toEqual([
+        'fix CI deaf hold:ci',
+        'also bump the cache deaf hold:cache',
+        'and the docs',
+      ]);
+      const replyId = s.store.getChatRequest(botId, 'req-3')?.replyId;
+      expect(replyId).toBeTruthy();
+      for (const id of ['req-1', 'req-2']) {
+        expect(s.store.getChatRequest(botId, id)).toMatchObject({ finished: true, replyId });
+      }
+      expect(s.dispatcher.list(botId).queued).toBeUndefined();
+    } finally {
+      s.model.release('ci');
+      s.model.release('cache');
+    }
+  });
+
+  it('steers ordinary text with no quote, cue or session selection into the current worker', async () => {
+    const s = await setup({ maxRunning: 1 });
+    const id = routed(await s.send('fix CI hold:ci'))?.sessionId;
+    await until(() => s.model.holding('ci'));
+    try {
+      for (const text of [
+        'Include the latest log',
+        'Aussi configurer cet ordinateur',
+        'How far along are you?',
+      ]) {
+        expect(routed(await s.send(text))).toMatchObject({ mode: 'steered', sessionId: id });
+        expect(s.model.heard.at(-1)).toBe(text);
+        expect(s.dispatcher.list(botId).queued).toBeUndefined();
+      }
+    } finally {
+      s.model.release('ci');
+    }
   });
 
   it('holds a session that finds every working place taken, and starts it when one frees', async () => {
@@ -970,7 +994,7 @@ describe('routing an orchestrating golem', () => {
     );
   });
 
-  it('respects explicit deferral while a session is busy and resumes it when idle', async () => {
+  it('passes timing instructions to the worker immediately and resumes it when idle', async () => {
     const s = await setup();
     await s.send('fix CI hold:ci');
     await until(() => s.model.holding('ci'));
@@ -984,10 +1008,10 @@ describe('routing an orchestrating golem', () => {
     });
     s.routes.push(topic);
     const working = await s.send('maybe look at the cache too, whenever you can');
-    expect(routed(working)).toMatchObject({ mode: 'queued', sessionId: ci.id });
-    expect(s.model.heard).toEqual([]);
+    expect(routed(working)).toMatchObject({ mode: 'steered', sessionId: ci.id });
+    expect(s.model.heard).toEqual(['maybe look at the cache too, whenever you can']);
     s.model.release('ci');
-    await until(() => s.model.turns.length === 2 && idle(s, 'fix CI hold:ci'));
+    await until(() => s.model.turns.length === 1 && idle(s, 'fix CI hold:ci'));
     s.routes.push(topic);
     const resting = await s.send('maybe look at the cache again, whenever you can');
     expect(routed(resting)).toMatchObject({
@@ -996,7 +1020,7 @@ describe('routing an orchestrating golem', () => {
       sessionId: ci.id,
       ack: 'Adding that.',
     });
-    await until(() => s.model.turns.length === 3 && idle(s, 'fix CI hold:ci'));
+    await until(() => s.model.turns.length === 2 && idle(s, 'fix CI hold:ci'));
   });
 
   it('answers a side question from live status at capacity and still accepts a correction', async () => {
@@ -1013,7 +1037,7 @@ describe('routing an orchestrating golem', () => {
     });
     try {
       s.routes.push(topic);
-      const answer = await s.send('Can you access the build now?');
+      const answer = await s.send('/btw Can you access the build now?');
       expect(routed(answer)).toMatchObject({ mode: 'answered', sessionId: null });
       const turn = s.model.turns.at(-1)!;
       expect(turn.trigger).toBe('router');
@@ -1023,7 +1047,7 @@ describe('routing an orchestrating golem', () => {
       expect(s.dispatcher.working(botId)).toBe(1);
       expect(s.dispatcher.list(botId).queued).toBeUndefined();
       expect(s.model.holding('build')).toBe(true);
-      const again = await s.send('Can you access the build now?', { requestId: 'req-2' });
+      const again = await s.send('/btw Can you access the build now?', { requestId: 'req-2' });
       expect(again.at(-1)).toEqual(answer.at(-1));
       expect(s.model.turns).toHaveLength(2);
       s.routes.push(topic);
@@ -1055,7 +1079,7 @@ describe('routing an orchestrating golem', () => {
     }
   });
 
-  it('runs independent work on the same topic separately and preserves a real dependency', async () => {
+  it('runs independent work separately and sends dependencies to the right worker immediately', async () => {
     const s = await setup();
     await s.send('Check CI hold:build');
     await until(() => s.model.holding('build'));
@@ -1075,15 +1099,15 @@ describe('routing an orchestrating golem', () => {
       await until(() => s.model.holding('notes'));
       s.routes.push(topic);
       const later = await s.send('Once you finish, deploy it');
-      expect(routed(later)).toMatchObject({ mode: 'queued', sessionId });
-      expect(s.model.heard).toEqual([]);
+      expect(routed(later)).toMatchObject({ mode: 'steered', sessionId });
+      expect(s.model.heard).toEqual(['Once you finish, deploy it']);
       expect(s.dispatcher.working(botId)).toBe(2);
     } finally {
       s.model.release('notes');
       s.model.release('build');
       await until(() => s.dispatcher.working(botId) === 0);
     }
-    expect(s.model.turns.at(-1)?.messages.at(-1)?.content).toContain('deploy it');
+    expect(s.model.turns).toHaveLength(2);
   });
 
   it('does not hold the dispatch lock while answering /btw or duplicate an in-flight question', async () => {
