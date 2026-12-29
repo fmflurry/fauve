@@ -2,7 +2,7 @@ import { isUiSecretName, secretHost, splitInterfaces, type UiNode } from '@fauve
 import type { StatusLanguage } from './activity-status.js';
 import type { GolemPageRead } from './golem-browser.js';
 
-export const loginInstruction = `For a web action, try browser_open yourself even if the owner's Chrome extension is disconnected. If sign-in blocks the task, stay in your Fauve browser. Inspect the actual page and try the existing session and matching vault entries first. Never send the owner to Chrome or the side panel to finish a task you can do here. If a choice remains, ask now with fauve-ui send buttons for the methods actually shown (e.g. Google, X or password). Never choose an identity for the owner. For missing credentials use host-bound secret inputs. Also send a separate fauve-ui block containing {"type":"browser"} for Take control, without waiting to be asked. For a CAPTCHA, passkey or other human-only step, offer that component immediately. Include a send button to resume after release. Keep the page open and wait for release. After the owner reports signing in, use browser_read to verify the session, resume the original task without repeating completed actions and report the result.`;
+export const loginInstruction = `For a web action, try browser_open yourself even if the owner's Chrome extension is disconnected. If sign-in blocks the task, stay in your Fauve browser. Inspect the actual page and try the existing session and matching vault entries first. Never send the owner to Chrome or the side panel to finish a task you can do here. If a choice remains, ask now with fauve-ui send buttons for the methods actually shown (e.g. Google, X or password). Never choose an identity for the owner. For missing credentials use host-bound secret inputs. Also send a separate fauve-ui block containing {"type":"browser"} for Take control, without waiting to be asked. For a CAPTCHA, passkey or other human-only step, offer that component immediately. Include a send button to resume when the owner is done. Keep the page open and wait. If the owner asks to resume during manual control, call browser_reclaim and wait for approval first. After the owner reports signing in, use browser_read to verify the session, resume the original task without repeating completed actions and report the result.`;
 
 export type LoginPage = {
   host: string;
@@ -120,11 +120,18 @@ export function browserFollowUp(request: string, previous: string, draft: string
       request.trim(),
     );
   const resumeButton =
-    /^(?:J’ai rendu la main\. Vérifie la connexion à [a-z0-9.-]+ et reprends ma demande\.|I released the browser\. Check the sign-in on [a-z0-9.-]+ and resume my request\.)$/i.test(
+    /^(?:J’ai (?:terminé|rendu la main)\. Vérifie la connexion à [a-z0-9.-]+ et reprends ma demande\.|(?:I’m done|I released the browser)\. Check the sign-in on [a-z0-9.-]+ and resume my request\.)$/i.test(
       request.trim(),
     );
-  if ((released || resumeButton) && (sidePanel.test(previous) || controls(previous).browser))
-    return 'The owner reports signing in. Check your open page with browser_read now, then resume the original request. Verify existing results before acting and never repeat completed steps. Report the outcome.';
+  if ((released || resumeButton) && (sidePanel.test(previous) || controls(previous).browser)) {
+    const handoff = resumeButton
+      ? 'The owner asks to resume. If the browser is still taken over, call browser_reclaim and wait for approval before continuing.'
+      : 'The owner reports signing in.';
+    return (
+      handoff +
+      ' Check your open page with browser_read now, then resume the original request. Verify existing results before acting and never repeat completed steps. Report the outcome.'
+    );
+  }
   return null;
 }
 
@@ -230,15 +237,15 @@ export function loginReply(
     ? `Comment veux-tu te connecter à ${page.host} ?`
     : `How would you like to sign in to ${page.host}?`;
   const handover = fr
-    ? 'Pour te connecter toi-même, prends le contrôle ici, puis rends-moi la main.'
-    : 'To sign in yourself, take control here, then release the browser.';
+    ? 'Pour te connecter toi-même, prends le contrôle ici. Quand tu as terminé, demande-moi de reprendre.'
+    : 'To sign in yourself, take control here. When you’re done, ask me to resume.';
   const resume = block({
     type: 'button',
     label: fr ? 'J’ai terminé, reprendre' : 'I’m done, resume',
     action: {
       send: fr
-        ? `J’ai rendu la main. Vérifie la connexion à ${page.host} et reprends ma demande.`
-        : `I released the browser. Check the sign-in on ${page.host} and resume my request.`,
+        ? `J’ai terminé. Vérifie la connexion à ${page.host} et reprends ma demande.`
+        : `I’m done. Check the sign-in on ${page.host} and resume my request.`,
     },
   });
   const kept = reply
