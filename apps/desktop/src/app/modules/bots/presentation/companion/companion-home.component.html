@@ -105,7 +105,11 @@
               <span class="behind">{{ behind() }}</span>
             </button>
           }
-          <fauve-update-badge />
+          @if (side() === 'none') {
+            <fauve-update-badge home />
+          } @else {
+            <fauve-update-badge />
+          }
           @if (companion.jobs().length > 0) {
             <button
               type="button"

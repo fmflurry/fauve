@@ -1,12 +1,33 @@
-@if (available()) {
-  <button
-    type="button"
-    class="update-glow"
-    [attr.aria-label]="tr('Fauve {0} is available', latest())"
-    [attr.title]="tr('Fauve {0} is available', latest())"
-    (click)="open()"
-  >
-    <span class="dot" aria-hidden="true"></span>
-    {{ tr('Update {0}', latest()) }}
-  </button>
+@if (!desktop.ready() && !update.deferred()) {
+  @if (home()) {
+    @if (update.serverBehind()) {
+      <fauve-host-update [home]="true" />
+    } @else if (available() && update.freshness() !== 'current') {
+      <fauve-update-prompt
+        [label]="tr('Update')"
+        [heading]="
+          manual() ? tr('The server runs a newer Fauve.') : tr('Fauve {0} is available', latest())
+        "
+        [detail]="
+          manual()
+            ? tr('This app: Fauve {0}. Server: Fauve {1}.', update.appVersion, latest())
+            : tr('Reload Fauve')
+        "
+        [action]="manual() ? tr('Open the settings') : tr('Update now')"
+        (now)="open()"
+        (later)="update.later()"
+      />
+    }
+  } @else if (available()) {
+    <button
+      type="button"
+      class="update-glow"
+      [attr.aria-label]="tr('Fauve {0} is available', latest())"
+      [attr.title]="tr('Fauve {0} is available', latest())"
+      (click)="open()"
+    >
+      <span class="dot" aria-hidden="true"></span>
+      {{ tr('Update {0}', latest()) }}
+    </button>
+  }
 }

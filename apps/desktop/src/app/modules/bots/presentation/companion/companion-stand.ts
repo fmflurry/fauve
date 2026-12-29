@@ -69,7 +69,11 @@ export function golemSpot(at: {
     }
     case 'none':
       return standIn(
-        { from: top, to: room?.bottom ?? 0.68, x: phone && at.call === true ? 0.46 : 0.5 },
+        {
+          from: Math.max(top, room?.top ?? 0),
+          to: room?.bottom ?? 0.68,
+          x: phone && at.call === true ? 0.46 : 0.5,
+        },
         phone ? { tall: 0.46, wide: at.call === true ? 0.8 : 0.94 } : { tall: 0.54, wide: 0.6 },
       );
   }

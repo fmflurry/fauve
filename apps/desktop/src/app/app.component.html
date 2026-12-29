@@ -12,21 +12,14 @@
     {{ tr('Fauve updated') }}
   </div>
 } @else if (!arrival.phase() && updates.ready() && !updates.dismissed()) {
-  <aside class="update-notice" [attr.aria-label]="tr('Desktop update')">
-    <div role="status">
-      <strong>{{ tr('Fauve {0} is ready', updates.ready()) }}</strong>
-      <p>{{ updates.restartError() || tr('Restart now or install when you quit Fauve.') }}</p>
-    </div>
-    <button
-      #restart
-      type="button"
-      [disabled]="updates.restarting() || updates.saving()"
-      (click)="updates.restart(restart)"
-    >
-      {{ updates.restarting() ? tr('Restarting…') : tr('Restart now') }}
-    </button>
-    <button type="button" [disabled]="updates.restarting()" (click)="updates.dismissed.set(true)">
-      {{ tr('Later') }}
-    </button>
-  </aside>
+  <fauve-update-prompt
+    class="update-notice"
+    [label]="tr('Desktop update')"
+    [heading]="tr('Fauve {0} is ready', updates.ready())"
+    [detail]="updates.restartError() || tr('Restart now or install when you quit Fauve.')"
+    [action]="updates.restarting() ? tr('Restarting…') : tr('Update now')"
+    [busy]="updates.restarting() || updates.saving()"
+    (now)="updates.restart($event)"
+    (later)="updates.dismissed.set(true)"
+  />
 }

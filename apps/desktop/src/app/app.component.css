@@ -1,12 +1,10 @@
-.update-notice {
+.updated {
   position: fixed;
-  inset: auto 16px 16px auto;
   z-index: 100;
   display: flex;
   flex-wrap: wrap;
   gap: 12px 8px;
-  padding: 16px;
-  width: min(330px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
   border-radius: var(--slab);
   background: var(--metal);
   color: var(--text);
@@ -16,33 +14,7 @@
     0 8px 28px #0003;
   font-size: 14px;
   -webkit-app-region: no-drag;
-}
-.update-notice div {
-  width: 100%;
-}
-.update-notice p {
-  margin: 4px 0 0;
-  color: var(--muted);
-  line-height: 1.4;
-}
-.update-notice button {
-  padding: 7px 12px;
-}
-.update-notice button:first-of-type {
-  background: var(--stone-ember);
-  color: var(--on-accent);
-  font-weight: 600;
-  border-color: color-mix(in srgb, var(--stone-light) 65%, black);
-  box-shadow: var(--stone-glow);
-}
-.update-notice button:disabled {
-  opacity: 0.65;
-  cursor: default;
-}
-
-.updated {
   inset: auto max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) auto;
-  width: auto;
   align-items: center;
   padding: 10px 14px;
   pointer-events: none;
