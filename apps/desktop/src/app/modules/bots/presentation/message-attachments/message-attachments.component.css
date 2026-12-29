@@ -68,6 +68,8 @@
 }
 
 .attachment-preview {
+  /* Leave room for the action row if the message above reflows during the scroll. */
+  scroll-margin-block-end: 2.1rem;
   width: 100%;
   max-width: 46rem;
   height: 24rem;
