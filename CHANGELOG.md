@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.237.3
+
+- Choose how to sign in or take control of your agent’s browser from chat. After sign-in, the agent can resume the same task and recover from an empty reply.
+
 ## 0.237.2
 
 - Replying to a message in a running Vibe session now steers that task without requiring special wording.
