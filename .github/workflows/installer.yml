@@ -1,0 +1,107 @@
+name: installer
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/installer.yml'
+      - 'scripts/command.mjs'
+      - 'scripts/install*'
+      - 'scripts/node-shasums.txt'
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the published client before setting up any build tools
+        if: runner.os != 'Windows'
+        run: |
+          export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+          export FAUVE_DIR="$RUNNER_TEMP/unused-checkout"
+          cat scripts/install.sh | sh -s -- --yes
+          test ! -e "$FAUVE_DIR"
+          if [ "$RUNNER_OS" = macOS ]; then
+            codesign --verify --strict "$HOME/Applications/Fauve Client.app"
+          else
+            test -x "${XDG_DATA_HOME:-$HOME/.local/share}/fauve-client/AppRun"
+          fi
+      - name: Install the published client from Windows PowerShell
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:FAUVE_DIR = "$env:RUNNER_TEMP\unused-checkout"
+          & ([scriptblock]::Create((Get-Content -Raw scripts/install.ps1))) --yes
+          if (Test-Path $env:FAUVE_DIR) { throw 'Unexpected source checkout' }
+          if (!(Test-Path "$env:LOCALAPPDATA\Fauve Client\Fauve Client.exe")) { throw 'Missing client' }
+          $programs = [Environment]::GetFolderPath('Programs')
+          if (!(Test-Path "$programs\Fauve Client.lnk")) { throw 'Missing shortcut' }
+      # Clone the PR locally, with no preinstalled Node or package manager on PATH.
+      - name: Install from a shell
+        if: runner.os != 'Windows'
+        run: |
+          export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+          export FAUVE_REPO_URL="$GITHUB_WORKSPACE"
+          cat scripts/install.sh | sh -s -- --dir "$RUNNER_TEMP/Fauve test" --gateway-only --yes --no-service --no-pair
+      - name: Install from Windows PowerShell
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot;$env:ProgramFiles\Git\cmd"
+          $env:FAUVE_REPO_URL = $env:GITHUB_WORKSPACE
+          $installer = [scriptblock]::Create((Get-Content -Raw scripts/install.ps1))
+          & $installer --dir "$env:RUNNER_TEMP\Fauve test" --gateway-only --yes --no-service --no-pair
+      - name: Verify the gateway and web app
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/Fauve test"
+          test -s apps/gateway/dist/index.js
+          test -s apps/desktop/dist/desktop/browser/index.html
+
+  client:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      # Verify installation and packaging without expensive release optimization.
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux desktop prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: node scripts/install.mjs --client-only --yes
+      - name: Verify the native client without a gateway
+        shell: bash
+        run: |
+          test ! -e apps/gateway/dist/index.js
+          case "$RUNNER_OS" in
+            macOS) test -d "$HOME/Applications/Fauve Client.app" ;;
+            Windows) test -s "$LOCALAPPDATA/Fauve Client/Fauve Client.exe" ;;
+            Linux) test -x "$HOME/.local/bin/fauve-client" ;;
+          esac
+      - name: Verify first launch and restart
+        if: runner.os == 'Linux'
+        run: cargo test --release --manifest-path apps/desktop/src-tauri/Cargo.toml --features client-only --lib host::tests

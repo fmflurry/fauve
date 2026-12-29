@@ -1,6 +1,6 @@
 import { standIn, type Spot } from '@/modules/bots/presentation/golem-stage/stage-frame';
 
-export type Act = 'waiting' | 'rubble' | 'forge' | 'waking' | 'home';
+export type Act = 'waiting' | 'rubble' | 'agents' | 'forge' | 'waking' | 'home';
 
 /** What is beside the golem at home: nothing, its conversation, what it has in hand, or a place. */
 export type Side = 'none' | 'talk' | 'work' | 'place';
@@ -33,15 +33,20 @@ export function golemSpot(at: {
       return phone
         ? { x: 0.5, y: 0.34, tall: 0.46, wide: 0.95 }
         : { x: 0.5, y: 0.36, tall: 0.54, wide: 0.8 };
-    case 'forge':
-      if (at.near === true) {
-        return phone
-          ? { x: 0.5, y: 0.23, tall: 0.42, wide: 1.2 }
-          : { x: 0.3, y: 0.53, tall: 0.78, wide: 0.58 };
-      }
-      return phone
-        ? { x: 0.5, y: 0.21, tall: 0.31, wide: 0.8 }
-        : { x: 0.31, y: 0.5, tall: 0.72, wide: 0.54 };
+    case 'agents':
+      if (phone) return { x: 0.5, y: 0.105, tall: 0.19, wide: 0.7 };
+      return { x: 0.28, y: 0.5, tall: 0.72, wide: 0.5 };
+    case 'forge': {
+      const wide = room?.right ?? (phone ? 1 : 0.54);
+      const tall = room?.bottom ?? (phone ? 0.2 : 1);
+      const scale = at.near ? 1 : 0.92;
+      return {
+        x: wide / 2,
+        y: tall / 2,
+        tall: Math.min(tall, 0.78) * scale,
+        wide: wide * scale,
+      };
+    }
     case 'home':
       break;
   }
@@ -64,7 +69,11 @@ export function golemSpot(at: {
     }
     case 'none':
       return standIn(
-        { from: top, to: room?.bottom ?? 0.68, x: phone && at.call === true ? 0.46 : 0.5 },
+        {
+          from: Math.max(top, room?.top ?? 0),
+          to: room?.bottom ?? 0.68,
+          x: phone && at.call === true ? 0.46 : 0.5,
+        },
         phone ? { tall: 0.46, wide: at.call === true ? 0.8 : 0.94 } : { tall: 0.54, wide: 0.6 },
       );
   }

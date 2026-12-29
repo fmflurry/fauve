@@ -169,7 +169,7 @@ export function usageGolemChoices(
     if (!rows.some((row) => row.id === id)) {
       rows.push({
         id,
-        ...look(id, translate('A golem gone from this server')),
+        ...look(id, translate('An agent gone from this server')),
         turns: 0,
         total: 0,
         share: 0,
@@ -190,7 +190,7 @@ export function usageFilterSummary(
   const type =
     filter.type === 'all' ? translate('Sessions and routines') : usageTypeLabel(filter.type);
   const names = filter.golems.map(
-    (id) => choices.find((choice) => choice.id === id)?.name ?? 'a golem',
+    (id) => choices.find((choice) => choice.id === id)?.name ?? translate('an agent'),
   );
-  return names.length === 0 ? translate('{0} · All golems', type) : `${type} · ${names.join(', ')}`;
+  return names.length === 0 ? translate('{0} · All agents', type) : `${type} · ${names.join(', ')}`;
 }

@@ -127,7 +127,7 @@
 
 /* Let the report scroll before it can crowd out the golem, approvals or the composer. */
 .scene.delivered {
-  grid-template-rows: minmax(28dvh, 1fr) auto minmax(0, auto) auto auto auto;
+  grid-template-rows: minmax(28dvh, 1fr) auto minmax(0, auto) auto max-content auto;
 }
 
 .scene.reading {

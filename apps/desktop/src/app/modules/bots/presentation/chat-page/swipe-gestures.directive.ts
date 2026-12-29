@@ -1,4 +1,4 @@
-import { DestroyRef, Directive, ElementRef, inject, input, output } from '@angular/core';
+import { Directive, ElementRef, effect, inject, input, output } from '@angular/core';
 import {
   beginSwipe,
   endSwipe,
@@ -12,15 +12,7 @@ const keepsTouch =
   'input, textarea, select, [contenteditable], pre, table, fauve-chat-composer, .message-picker, .message-actions, fauve-approval-card';
 const keepsEdge = 'input, textarea, select, [contenteditable]';
 
-@Directive({
-  selector: '[fauveSwipeGestures]',
-  host: {
-    '(pointerdown)': 'down($event)',
-    '(pointermove)': 'move($event)',
-    '(pointerup)': 'up($event)',
-    '(pointercancel)': 'reset()',
-  },
-})
+@Directive({ selector: '[fauveSwipeGestures]' })
 export class SwipeGestures {
   readonly enabled = input(false, { alias: 'fauveSwipeGestures' });
   readonly swipeBack = output<void>();
@@ -33,12 +25,25 @@ export class SwipeGestures {
   private messageId: string | null = null;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.reset());
+    // A template listener would check the whole transcript on every pointer move.
+    // Only a completed gesture needs to notify the chat.
+    effect((cleanup) => {
+      if (!this.enabled()) return;
+      const listeners = new AbortController();
+      const options = { passive: true, signal: listeners.signal };
+      this.host.addEventListener('pointerdown', (event) => this.down(event), options);
+      this.host.addEventListener('pointermove', (event) => this.move(event), options);
+      this.host.addEventListener('pointerup', (event) => this.up(event), options);
+      this.host.addEventListener('pointercancel', () => this.reset(), options);
+      cleanup(() => {
+        listeners.abort();
+        this.reset();
+      });
+    });
   }
 
-  down(event: PointerEvent): void {
+  private down(event: PointerEvent): void {
     if (
-      !this.enabled() ||
       !event.isPrimary ||
       (event.pointerType !== 'touch' && event.pointerType !== 'pen') ||
       !(event.target instanceof Element)
@@ -64,7 +69,7 @@ export class SwipeGestures {
     this.messageId = track.kind === 'reply' ? (row?.dataset['messageId'] ?? null) : null;
   }
 
-  move(event: PointerEvent): void {
+  private move(event: PointerEvent): void {
     if (this.track === null || event.pointerId !== this.pointer) {
       return;
     }
@@ -86,7 +91,7 @@ export class SwipeGestures {
     }
   }
 
-  up(event: PointerEvent): void {
+  private up(event: PointerEvent): void {
     if (this.track === null || event.pointerId !== this.pointer) {
       return;
     }
@@ -106,7 +111,7 @@ export class SwipeGestures {
     }
   }
 
-  reset(): void {
+  private reset(): void {
     if (this.moved !== null) {
       this.moved.classList.remove('swiping', 'swipe-ready');
       this.moved.style.transform = '';

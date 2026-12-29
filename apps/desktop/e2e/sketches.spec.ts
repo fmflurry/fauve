@@ -119,7 +119,7 @@ test('keeps a sketch on its own, puts it on a card, tags it in a chat, and delet
   await page.goto('/');
   const views = page.getByRole('navigation', { name: 'Views' });
   await expect(views.getByRole('link', { name: 'Boards' })).toHaveAttribute('aria-current', 'page');
-  await views.getByRole('link', { name: 'Golems' }).click();
+  await views.getByRole('link', { name: 'Agents' }).click();
   await expect(page).toHaveURL(/\/$/);
 
   const name = 'Sketch Tester';

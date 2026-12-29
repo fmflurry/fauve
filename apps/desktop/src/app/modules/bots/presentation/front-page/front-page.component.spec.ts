@@ -14,7 +14,7 @@ import {
   companionPage,
 } from '@/modules/bots/presentation/front-page/front-page.component';
 
-@Component({ template: '<p class="golems">Golems</p>' })
+@Component({ template: '<p class="golems">Agents</p>' })
 class Golems {}
 @Component({ template: '<p class="boards">Boards</p>' })
 class Boards {}
@@ -26,6 +26,8 @@ const face = signal<{ id: string } | null>({ id: 'moss' });
 const connections = signal<{ id: string }[]>([{ id: 'mini' }]);
 
 async function open(url = '/', load = () => Promise.resolve<typeof Companion>(Companion)) {
+  // Another suite can leave the workshop selected in this worker's storage.
+  localStorage.removeItem(entryKey);
   TestBed.configureTestingModule({
     providers: [
       provideRouter([

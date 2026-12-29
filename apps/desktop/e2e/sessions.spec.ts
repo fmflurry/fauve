@@ -27,9 +27,9 @@ test('routes messages to sessions, shows them in the chat, and asks when it cann
 }) => {
   await connect(page);
   const name = `Forge ${Date.now()}`;
-  await page.getByRole('button', { name: 'Add golem' }).click();
-  await page.getByLabel('Golem name').fill(name);
-  await page.getByRole('button', { name: 'Create golem' }).click();
+  await page.getByRole('button', { name: 'Add agent' }).click();
+  await page.getByLabel('Agent name').fill(name);
+  await page.getByRole('button', { name: 'Create agent' }).click();
   await page.locator('aside').getByRole('button', { name, exact: true }).click();
   const listed = (await (await page.request.get(`${gatewayUrl}/v1/bots`)).json()) as {
     bots: { id: string; name: string }[];
@@ -42,7 +42,7 @@ test('routes messages to sessions, shows them in the chat, and asks when it cann
   expect(patched.ok()).toBe(true);
 
   const main = page.getByRole('main');
-  const strip = page.getByRole('group', { name: 'Sessions of this golem' });
+  const strip = page.getByRole('group', { name: 'Sessions of this agent' });
   await expect(strip).toHaveCount(0);
 
   await say(page, 'fix CI on #229');

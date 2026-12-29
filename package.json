@@ -1,7 +1,7 @@
 {
   "name": "fauve",
   "private": true,
-  "version": "0.231.0",
+  "version": "0.237.0",
   "type": "module",
   "packageManager": "pnpm@10.33.4",
   "engines": {
@@ -12,11 +12,12 @@
     "dev:gateway": "(pnpm --filter @fauve/desktop build || echo 'The web app did not build: the gateway serves the previous build.') && pnpm --filter @fauve/gateway dev",
     "dev:host": "(pnpm --filter @fauve/desktop build || echo 'The web app did not build: the gateway serves the previous build.') && concurrently -n gateway,desktop -c blue,magenta \"pnpm --filter @fauve/gateway dev\" \"pnpm --filter @fauve/desktop start\"",
     "dev:client": "pnpm --filter @fauve/desktop start",
-    "wizard": "sh scripts/install.sh",
-    "pair": "sh scripts/install.sh --pair",
+    "wizard": "node scripts/install.mjs",
+    "pair": "node scripts/install.mjs --pair",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "harness:install": "bash scripts/install-harness.sh",
     "typecheck": "node scripts/run-with-shared.mjs pnpm -r --if-present typecheck",
     "test": "node --test \"scripts/*.test.mjs\" && node scripts/run-with-shared.mjs pnpm -r --if-present test",
     "version:check": "node scripts/version.mjs check",

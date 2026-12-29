@@ -74,10 +74,10 @@ test.describe('a touch phone', () => {
     await createNamedBot(page, 'Zoom Tester');
     await doubleTap(page, page.locator('fauve-chat-page .transcript'));
     expect(await scale(page)).toBe(1);
-    await page.getByRole('button', { name: 'Back to golems' }).click();
+    await page.getByRole('button', { name: 'Back to agents' }).click();
     await doubleTap(
       page,
-      page.locator('aside').getByRole('heading', { name: 'Golems', level: 2, exact: true }),
+      page.locator('aside').getByRole('heading', { name: 'Agents', level: 2, exact: true }),
     );
     expect(await scale(page)).toBe(1);
   });

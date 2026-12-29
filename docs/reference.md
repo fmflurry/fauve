@@ -27,34 +27,79 @@ The desktop can create a cron routine or a local webhook. The gateway runs due c
 
 A user message records the device that sent it. `in local ` queues the rest on that device. A risky `/do` inside that prefix still waits for approval, and the node writes its own sandbox.
 
+## Provider quotas
+
+As the server owner, open **Behind the scenes → Usage** from the companion or **Settings → Usage**. Each gauge shows how much of a provider allowance you have used, how much is left and when it resets, when available. Use **Refresh provider usage** to bypass the gateway’s one-minute cache. The period and golem filters apply only to the local token history below the gauges.
+
+Claude Code, OpenCode Go and Codex report the limits of the account connected on the host. Antigravity CLI 1.5.22 or later can report separate limits for each model group through [`agy usage --json`](https://antigravity.google/docs/cli/commands/usage/). Mistral Vibe can report a monthly budget and a weekly limit through its ACP account interface. These readings depend on the installed version and plan. A signed-in account may have no reported quota.
+
 ## Requirements
 
-- macOS or Linux with Git installed
-- Node.js 22.22.3+ (22.x), 24.15+ (24.x) or 26+ for Angular. Run `nvm install` and `nvm use` in the checkout to use the 22.x LTS line.
-- pnpm 10.33.4. If pnpm is missing and Corepack is available, the wizard offers to enable it.
-- Rust stable 1.90 or newer, only for the Tauri shell
+Fauve Client connects to a gateway on another computer. The prebuilt client needs no developer tools.
 
-On Linux, the Tauri shell also needs `libwebkit2gtk-4.1-dev`, GTK 3, and the usual Tauri system packages. macOS uses the system web view.
+- **Windows x64** with PowerShell and the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/), included on Windows 11 and most Windows 10 systems.
+- **macOS** on Apple Silicon or Intel with the built-in terminal tools.
+- **Linux x64** with a graphical desktop, the EGL and OpenGL ES runtimes (`libegl1` and `libgles2` on Ubuntu), curl and sha256sum. The installer extracts the AppImage so you can run it without FUSE. If startup fails, check `~/.local/state/fauve-client/launch.log`.
 
 ## Install
 
-Run the wizard from the extracted Fauve folder or a local checkout. Keep this folder in place after setup. The background service runs from it.
+Paste the command for your platform. You can inspect the [PowerShell installer](../scripts/install.ps1) or [shell installer](../scripts/install.sh) before running it.
 
-```sh
-sh scripts/install.sh
+**Windows · PowerShell**
+
+```powershell
+Invoke-RestMethod https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/install.ps1 | Invoke-Expression
 ```
 
-Press **Enter** for **Gateway only** to use Fauve in a browser. Choose **Gateway + desktop app** if you also want the native app. The wizard checks prerequisites, installs dependencies, builds Fauve and starts the gateway as a background service. On Linux without a systemd user session, it prints the command to start the gateway manually.
+**macOS or Linux · Terminal**
 
-If you already have pnpm, `pnpm wizard` starts the same wizard. Use `sh scripts/install.sh --help` to see all options or `pnpm pair` to pair a phone later.
+```sh
+curl -fsSL https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/install.sh | sh
+```
+
+The installer verifies the SHA-256 checksum, installs **Fauve Client** for your user and launches it. The client lives in `%LOCALAPPDATA%\Fauve Client` on Windows, `~/Applications` on macOS, or `$XDG_DATA_HOME/fauve-client` (usually `~/.local/share/fauve-client`) on Linux. Windows adds a Start menu shortcut and Linux adds an applications menu entry. The builds have no publisher signature, so your OS may ask you to confirm the first launch.
+
+On the gateway, open **Settings → This server → Pair a device → Pair a computer**. Paste the pairing link into the client or enter the gateway’s HTTPS address and one-time code. The client leaves your gateway and its data alone.
+
+Quit the client and rerun the command to update it. Use `--yes` for installation without launching or `--dry-run` to see the download URL and destination. The older `--client-only` command also uses the prebuilt client and ignores the checkout location.
+
+### Install a gateway
+
+On the computer that will host your agents, run one of these commands to set up the gateway and [web app](http://127.0.0.1:4937) from source. Keep the terminal open during setup. On Windows and Linux without a systemd user session, keep it open while Fauve runs.
+
+**Windows · PowerShell**
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/install.ps1))) --gateway-only
+```
+
+**macOS or Linux · Terminal**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/install.sh | sh -s -- --gateway-only
+```
+
+### Source installation
+
+Replace `--gateway-only` above with `--source` to open the graphical installation wizard. Headless systems use terminal prompts. For a local build of just the desktop client use `--source --client-only`. Use `--with-client` to build both the gateway and the desktop app.
+
+- **Windows 10 or 11** with PowerShell and the built-in `tar.exe`.
+- **macOS** with curl and Apple’s Command Line Tools for the native helpers. If the tools are missing, the wizard opens the Apple installer. Choose **Install**, then press **Enter** in the terminal once it finishes.
+- **Linux** with curl, tar, gzip and sha256sum.
+
+The source installer uses a compatible Node.js (22.22.3+ on 22.x, 24.15+ on 24.x, or 26+) and pnpm 10. If needed, it downloads a checksum-verified Node.js 24 for x64 or ARM64 and uses npm to install the pinned pnpm version. These tools stay in `~/.fauve/tools`. Your system PATH stays unchanged.
+
+Building the desktop app from source needs Rust stable 1.90 or newer and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/), including the C++ build tools on Windows or WebKitGTK 4.1 on Linux.
+
+The installer clones the public repository into `~/fauve` (`$HOME\fauve` on Windows). Without Git, it downloads and extracts the source automatically. Git-based updates require a clone. Keep the folder in place. Running the command again reuses it without pulling changes or overwriting local edits. Set `FAUVE_DIR` to choose another folder or `FAUVE_REPO_URL` to clone a different repository with Git.
+
+From an existing checkout, run `sh scripts/install.sh --source` or `.\scripts\install.ps1 --source`. Both accept `--dir <path>` and `--help`. With Node.js on your PATH, `node scripts/install.mjs` runs the wizard directly and `node scripts/install.mjs --pair` pairs a phone with a running gateway. With pnpm installed, use `pnpm wizard` or `pnpm pair`.
 
 ### Service and pairing details
 
-The wizard uses your existing folder. If you run the standalone script outside a checkout, set `FAUVE_REPO_URL` so it can clone into `~/fauve` (override with `--dir` or `FAUVE_DIR`).
+For a gateway installation the wizard runs `pnpm install` and `pnpm build` (and `pnpm --filter @fauve/desktop tauri build` with `--with-client`), then writes the launchd agent `~/Library/LaunchAgents/com.fauve.gateway.plist` (logs in `~/Library/Logs/Fauve/gateway.log`) or the systemd user unit `~/.config/systemd/user/fauve-gateway.service`. The service runs `node --experimental-sqlite dist/index.js` in `apps/gateway` on `127.0.0.1:4937` (`--port`), with your `PATH` and no token. Restart it with `launchctl kickstart -k gui/$(id -u)/com.fauve.gateway` or `systemctl --user restart fauve-gateway.service`; after a `git pull`, run the wizard again. On Linux, `loginctl enable-linger` keeps it running after you log out. For unattended installation use `--gateway-only`, `--with-client` or `--client-only` with `--yes`. Add `--dry-run` to print the plan first. Unattended installs leave the desktop app closed.
 
-The wizard runs `pnpm install` and `pnpm build` (and `pnpm --filter @fauve/desktop tauri build` with `--with-client`), then writes the launchd agent `~/Library/LaunchAgents/com.fauve.gateway.plist` (logs in `~/Library/Logs/Fauve/gateway.log`) or the systemd user unit `~/.config/systemd/user/fauve-gateway.service`. The service runs `node --experimental-sqlite dist/index.js` in `apps/gateway` on `127.0.0.1:4937` (`--port`), with your `PATH` and no token. Restart it with `launchctl kickstart -k gui/$(id -u)/com.fauve.gateway` or `systemctl --user restart fauve-gateway.service`; after a `git pull`, run the wizard again. On Linux, `loginctl enable-linger` keeps it running after you log out. For an agent: `--gateway-only` or `--with-client`, `--yes`, and `--dry-run` to print the plan first.
-
-The pairing step reads the phone address from `--phone-url`, from `tailscale serve status`, or from `FAUVE_TLS_CERT` with `FAUVE_HOSTNAMES`, and asks the gateway for a code with the same `POST /v1/pairing` as Settings › This server › Pair a phone, on loopback. With `FAUVE_TRUST_LOOPBACK=false`, set `FAUVE_GATEWAY_TOKEN` in the shell that runs it.
+The terminal wizard’s phone pairing step reads the phone address from `--phone-url`, from `tailscale serve status`, or from `FAUVE_TLS_CERT` with `FAUVE_HOSTNAMES`, and asks the gateway for a code with the same `POST /v1/pairing` as Settings › This server › Pair a phone, on loopback. With `FAUVE_TRUST_LOOPBACK=false`, set `FAUVE_GATEWAY_TOKEN` in the shell that runs it.
 
 ### Manual installation for development
 
@@ -65,6 +110,27 @@ pnpm install
 ```
 
 Copy `.env.example` to `.env` on the host when you want to override the defaults. The sample file has empty secret fields on purpose.
+
+### Agent tooling
+
+Fauve uses the Monolith variant of [Harness Manifesto](https://github.com/fmflurry/harness-manifesto). With Bash, Git, Node.js, npm, jq and rsync available, run this once per checkout from the repository root.
+
+```bash
+pnpm harness:install
+```
+
+The [installer](../scripts/install-harness.sh) fetches a pinned commit and builds the project files locally. It leaves user profiles alone. If a target file already has different contents, the installer lists the conflicts and stops before copying anything. The generated files stay out of Git.
+
+Open a new session in Fauve and review the project hooks before enabling them. In Codex, use `/hooks`. The clients use these locations.
+
+| Client       | Project files                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Claude Code  | `.claude/` holds the rules, agents, commands and hooks. Your model and permission approvals stay under your control.    |
+| Codex        | `.agents/skills/` holds the shared skills. `.codex/hooks.json` calls the adapter in `.codex/harness-manifesto/plugin/`. |
+| Mistral Vibe | `.vibe/` holds the agents, prompts, skills and project configuration. Vibe follows the hook rules through instructions. |
+| Antigravity  | `.agents/plugins/fmflurry-harness/` holds the workspace plugin, including rules, skills and hooks.                      |
+
+Vibe and Antigravity include the upstream CodeMemory MCP configuration. It uses `uvx` to launch the server when enabled.
 
 ## Run the host
 
@@ -99,9 +165,16 @@ The shell spawns `node --experimental-sqlite` on that script when the saved URL 
 
 ### Parallel sessions
 
-In **Settings → This server → Behaviour & approvals**, turn on **Golems work in several sessions**. Set **Parallel sessions per golem** to a number from 1 to 12. The default is 3. Raising the limit starts waiting work immediately. Lowering it lets active sessions finish before new ones start.
+In **Settings → This server → Behaviour & approvals**, turn on **Agents work in several sessions**. Set **Parallel sessions per agent** to a number from 1 to 12. The default is 3. Raising the limit starts waiting work immediately. Lowering it lets active sessions finish before new ones start.
 
-For example, while a golem is waiting for you to choose a meeting time, you can ask it to draft release notes in a separate session. Reply directly to the original question to pick the time. If a message has to wait, the chat tells you whether all slots are in use or the same session is still busy.
+While your agent checks a build, you can keep talking to it.
+
+- “What failed so far?” gets a short answer using the current progress and recent messages.
+- “Actually, check the release branch instead” redirects the running task. Vibe cancels the current prompt and continues in the same session. If the agent cannot safely accept a change yet, the correction waits.
+- “Also draft the release notes” starts a separate task when a slot is free. Use `/new` to explicitly start a separate task.
+- “Once the build passes, publish the notes” waits for the build task to finish. The agent still needs to check the result before publishing.
+
+Choose **Quick Ask** on a queued message to ask about it without losing your draft or moving the task. You can also type `/btw What is this waiting for?` in chat, even when all slots are busy. Quick Ask uses the available context without running tools, so it cannot independently verify a live result. Each agent can answer one Quick Ask at a time.
 
 ### Source updates
 
@@ -308,6 +381,12 @@ The API answers `POST /v1/run`, `GET /v1/run/<id>`, `GET /v1/golems`, and `GET /
 The token has no owner rights. A run is an unattended turn of the golem, like a board card: it works with the golem's own workspace, skills, memory, MCP servers, and model. Through this API it cannot approve or answer an approval, change a setting, delete a golem, read the gateway token, or read any route of the main gateway. A golem shared with a member is refused.
 
 ## Desktop installers
+
+### Standalone client releases
+
+To publish the client, push a dedicated `client-vX.Y.Z` tag on the commit with that project version. The [client-release workflow](../.github/workflows/client-release.yml) uses the `client-only` Tauri configuration and creates a release with a Windows executable, a universal macOS app archive, a Linux AppImage and `SHA256SUMS`. Only the publish job can write releases. Once all assets are available, update the client tag in both install scripts. Keep the desktop updater’s `vX.Y.Z` tags separate.
+
+### Desktop with a bundled gateway
 
 The `desktop-bundle` workflow first runs `node scripts/stage-gateway.mjs`, then `tauri build --config src-tauri/tauri.bundle.conf.json`, on `macos-latest` (Apple silicon), `macos-15-intel` (Intel) and `windows-latest`. macOS gets one `.dmg` per CPU, since the bundled Node is per CPU. Windows gets an `.msi` and an NSIS `.exe`.
 

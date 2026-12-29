@@ -30,7 +30,7 @@
         <p class="quiet">
           {{
             tr(
-              'What should this computer do? The gateway runs your golems. The client lets you talk to them.'
+              'What should this computer do? The gateway runs your agents. The client lets you talk to them.'
             )
           }}
         </p>
@@ -59,10 +59,20 @@
         </div>
       }
       @case ('pair') {
-        <h2 tabindex="-1">{{ tr('Connect to your gateway') }}</h2>
-        <p class="quiet">
-          {{ tr('Your golems and files stay on the gateway. This computer connects as a client.') }}
-        </p>
+        <div class="pair-guide">
+          <fauve-assembly-guide [pose]="linked() || origin() ? 'rest' : 'client'" />
+          <div>
+            <h2 tabindex="-1">{{ tr('Connect to your gateway') }}</h2>
+            <p class="quiet">
+              {{
+                tr('Your agents and files stay on the gateway. This computer connects as a client.')
+              }}
+            </p>
+          </div>
+        </div>
+        @if (clientOnly()) {
+          <fauve-language-picker />
+        }
         <form (submit)="$event.preventDefault(); pair()" (paste)="paste($event)">
           <fauve-gateway-finder
             [result]="discovery()"
@@ -151,13 +161,15 @@
           }
 
           <div class="actions">
-            <button
-              type="button"
-              [disabled]="saving()"
-              (click)="step.set('mode'); linked.set(false); code.set(''); pairError.set('')"
-            >
-              {{ tr('Back') }}
-            </button>
+            @if (!clientOnly()) {
+              <button
+                type="button"
+                [disabled]="saving()"
+                (click)="step.set('mode'); linked.set(false); code.set(''); pairError.set('')"
+              >
+                {{ tr('Back') }}
+              </button>
+            }
             <button
               class="primary"
               type="submit"
@@ -293,211 +305,19 @@
         }
       }
       @case ('providers') {
-        <h2 tabindex="-1">{{ tr('Connect your providers') }}</h2>
-        <p class="quiet">
-          {{
-            tr(
-              'Sign in to at least one provider on this gateway. You can connect more now and choose which one your golems use by default.'
-            )
-          }}
-        </p>
-        @let busy = providers.busy() || saving() || providers.switched();
-        @let selected = providers.chosen();
-        @let session = providers.login.signIn();
-        <div class="station engine">
-          <fauve-workshop
-            scene="core"
-            [color]="crystal()"
-            [powered]="!!selected"
-            [charging]="!!installing() || providers.checking()"
-          />
-          <ul class="agents" [attr.aria-label]="tr('Gateway providers')">
-            @for (row of providers.rows(); track row.id) {
-              @let chosen = selected?.id === row.id;
-              <li [class.chosen]="chosen">
-                <div class="agent">
-                  <fauve-harness-logo [agent]="row.id" />
-                  <span>
-                    <strong class="name">{{ row.label }}</strong>
-                    <small [class.ok]="row.connected" class="quiet">
-                      @if (row.state === 'missing') {
-                        {{ tr('Not installed') }}
-                      } @else if (providers.checking()) {
-                        {{ tr('Checking…') }}
-                      } @else if (row.connected) {
-                        {{ tr('✓ Connected') }}
-                      } @else if (row.account?.state === 'signed-out') {
-                        {{ tr('Signed out') }}
-                      } @else {
-                        {{ tr('Connection unconfirmed') }}
-                      }
-                    </small>
-                  </span>
-                </div>
-                @if (row.state === 'missing') {
-                  @if (row.installable) {
-                    <button
-                      type="button"
-                      [disabled]="busy"
-                      [attr.aria-label]="tr('Install {0}', row.label)"
-                      (click)="install(row.id)"
-                    >
-                      {{ installing() === row.id ? tr('Installing…') : tr('Install') }}
-                    </button>
-                  } @else {
-                    <p class="quiet detail">
-                      {{ tr('Install manually with') }} <code>{{ row.hint }}</code>
-                    </p>
-                  }
-                } @else if (row.connected) {
-                  @if (chosen) {
-                    <strong class="default">{{ tr('Default') }}</strong>
-                  } @else {
-                    <button
-                      type="button"
-                      [disabled]="busy"
-                      [attr.aria-label]="tr('Make {0} the default', row.label)"
-                      (click)="providers.choose(row.id)"
-                    >
-                      {{ tr('Make default') }}
-                    </button>
-                  }
-                } @else if (session?.agent === row.id) {
-                  @if (session && !session.url) {
-                    <button type="button" (click)="providers.login.cancel()">
-                      {{ tr('Cancel') }}
-                    </button>
-                  }
-                  <fauve-host-sign-in class="detail" [agent]="row.id" />
-                } @else if (!providers.checking()) {
-                  @if (row.account?.canSignIn) {
-                    <button
-                      type="button"
-                      [disabled]="busy"
-                      [attr.aria-label]="tr('Sign in to {0}', row.label)"
-                      (click)="providers.login.start(row.id)"
-                    >
-                      {{ tr('Sign in') }}
-                    </button>
-                  } @else if (row.id === 'codex') {
-                    <button
-                      type="button"
-                      [attr.aria-label]="tr('Sign in to Codex')"
-                      [disabled]="busy || codexPending()"
-                      (click)="signInCodex()"
-                    >
-                      {{ codexPending() ? tr('Signing in…') : tr('Sign in') }}
-                    </button>
-                    @if (codexPending()) {
-                      <p class="quiet detail" role="status">
-                        {{ tr('Sign in with ChatGPT in your browser, then come back here.') }}
-                      </p>
-                    }
-                    @if (codexManual() || codexPending()) {
-                      <p class="quiet detail">
-                        {{ tr('If the browser didn’t open, run') }}
-                        <code>npx &#64;openai/codex login</code>
-                        {{ tr('in Terminal on this computer, then select Check again.') }}
-                      </p>
-                    }
-                  } @else if (row.id === 'opencode') {
-                    <form
-                      class="detail"
-                      (submit)="$event.preventDefault(); providers.submitKey(key)"
-                    >
-                      <div class="row">
-                        <input
-                          type="password"
-                          #key
-                          required
-                          minlength="8"
-                          maxlength="512"
-                          autocomplete="off"
-                          spellcheck="false"
-                          [attr.aria-label]="tr('OpenCode Go API key')"
-                          [placeholder]="tr('OpenCode Go API key')"
-                          [disabled]="busy"
-                        />
-                        <button
-                          type="submit"
-                          [disabled]="busy"
-                          [attr.aria-label]="tr('Sign in to OpenCode Go')"
-                        >
-                          {{ providers.savingKey() ? tr('Signing in…') : tr('Sign in') }}
-                        </button>
-                      </div>
-                      <a href="https://opencode.ai/go" (click)="openKeyPage($event)">{{
-                        tr('Get an OpenCode Go key')
-                      }}</a>
-                    </form>
-                  }
-                  @if (
-                    row.account?.message &&
-                    (row.account?.state === 'unavailable' || row.id === 'opencode')
-                  ) {
-                    <p class="quiet detail">{{ row.account?.message }}</p>
-                  }
-                }
-                @if (installing() === row.id) {
-                  <p class="quiet progress" role="status">
-                    <span class="spinner" aria-hidden="true"></span>{{ progressFor(row) }}
-                  </p>
-                } @else if (installResult(); as result) {
-                  @if (result.id === row.id && !result.ok) {
-                    <p class="error" role="alert">
-                      {{ tr('Install failed: {0}', result.message) }}
-                    </p>
-                  }
-                }
-              </li>
-            } @empty {
-              <li class="quiet">
-                {{
-                  providers.checking()
-                    ? tr('Reading the gateway’s providers…')
-                    : tr('No providers found. Check the gateway and try again.')
-                }}
-              </li>
-            }
-          </ul>
-        </div>
-        @if (providers.switched()) {
-          <p class="error" role="alert">
-            {{ tr('The active gateway changed. Reconnect to this computer to continue.') }}
-          </p>
-          <button type="button" (click)="useThisServer()">
-            {{ tr('Reconnect to this gateway') }}
-          </button>
-        } @else if (providers.error() || agentsError(); as problem) {
-          <p class="error" role="alert">{{ problem }}</p>
-        }
-        <div class="actions">
-          <span class="quiet count" role="status">
-            @if (providers.checking()) {
-              {{ tr('Checking accounts…') }}
-            } @else {
-              {{ tr('{0} connected', providers.connected().length) }}
-            }
-          </span>
-          <button type="button" [disabled]="busy" (click)="providers.retry()">
-            {{ tr('Check again') }}
-          </button>
-          <button
-            type="button"
-            class="primary"
-            [disabled]="!providers.ready() || saving()"
-            (click)="toTools()"
-          >
-            {{ saving() ? tr('Saving…') : tr('Continue') }}
-          </button>
-        </div>
+        <fauve-agent-setup
+          mode="installation"
+          (saved)="toTools()"
+          (later)="toTools(true)"
+          (reconnect)="useThisServer()"
+        />
       }
       @case ('tools') {
         <h2 tabindex="-1">{{ tr('Connect your tools') }}</h2>
         <p class="quiet">
           {{
             tr(
-              'Optional MCP connectors let golems use other apps. Switches apply immediately to this gateway. You can change them later in Settings.'
+              'Optional MCP connectors let agents use other apps. Switches apply immediately to this gateway. You can change them later in Settings.'
             )
           }}
         </p>
@@ -610,7 +430,7 @@
         <div class="team-layout" [class.editing]="editingTeam()">
           <button type="button" class="switch-pane" (click)="editingTeam.set(!editingTeam())">
             {{
-              editingTeam() ? tr('← Choose golems') : tr('Team options ({0}) →', chosen().length)
+              editingTeam() ? tr('← Choose agents') : tr('Team options ({0}) →', chosen().length)
             }}
           </button>
           <fauve-team-slate
@@ -678,12 +498,12 @@
                 </div>
               }
             } @empty {
-              <p class="quiet">{{ tr('Select a golem to personalize its name and options.') }}</p>
+              <p class="quiet">{{ tr('Select an agent to personalize its name and options.') }}</p>
             }
           </aside>
         </div>
         @if (invalid()) {
-          <p role="alert" class="error">{{ tr('Give each golem a different, non-empty name.') }}</p>
+          <p role="alert" class="error">{{ tr('Give each agent a different, non-empty name.') }}</p>
         }
         @if (createError(); as problem) {
           <p class="error" role="alert">{{ problem }}</p>
@@ -784,7 +604,7 @@
             }}
           </p>
           <label class="field">
-            <strong>{{ tr('What should your golems call you?') }}</strong>
+            <strong>{{ tr('What should your agents call you?') }}</strong>
             <input
               #nickname
               autocomplete="nickname"
@@ -817,12 +637,14 @@
                 {{ tr('· Verify from the other device.') }}
               }
             </span>
-            <strong>{{ tr('Providers') }}</strong>
+            <strong>{{ tr('Agents') }}</strong>
             <span>
               @for (provider of providers.connected(); track provider.id) {
                 <fauve-harness-logo [agent]="provider.id" /> {{ provider.label
-                }}{{ provider.id === providers.chosen()?.id ? tr(' · Default') : '' }}
+                }}{{ provider.id === providers.defaultAgent() ? tr(' · Default') : '' }}
                 <br />
+              } @empty {
+                {{ tr('Settings › This server › Agents') }}
               }
             </span>
             <strong>{{ tr('MCP tools') }}</strong
@@ -855,7 +677,7 @@
               >{{ tr('{0} · Required. Send', medicName()) }} <code>/health</code>
               {{ tr('in its chat for a checkup.') }}</span
             >
-            <strong>{{ tr('Extra golems') }}</strong>
+            <strong>{{ tr('Extra agents') }}</strong>
             <span>
               @for (item of created(); track item.template.id) {
                 {{ item.name }}

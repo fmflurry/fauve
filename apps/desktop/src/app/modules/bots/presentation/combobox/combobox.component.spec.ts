@@ -31,6 +31,23 @@ const key = (target: Element, name: string) =>
   target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
 
 describe('Combobox', () => {
+  it('accepts input before the first frame and restores the label on immediate dismissal', () => {
+    const { fixture, host, options } = render({ options: many, searchable: true, value: 'm1' });
+    const field = host.querySelector('input')!;
+    field.focus();
+    field.click();
+    field.value += 'kimi';
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(options().map(text)).toEqual(['Model 3']);
+    key(field, 'Escape');
+    fixture.detectChanges();
+    field.click();
+    expect(field.value).toBe('');
+    key(field, 'Escape');
+    expect(field.value).toBe('Model 1');
+  });
+
   it('shows a few matches at a time, and typing narrows them by label or keyword', () => {
     const { fixture, host, options } = render({ options: many, searchable: true, value: 'm1' });
     const field = host.querySelector<HTMLInputElement>('input[role="combobox"]')!;
@@ -53,7 +70,7 @@ describe('Combobox', () => {
 
   it('finds a word anywhere in the label, in any order and any accent, the best first', () => {
     const golems: ComboOption[] = [
-      { id: null, label: 'No golem' },
+      { id: null, label: 'No agent' },
       { id: 'g1', label: 'Fauve Dev' },
       { id: 'g2', label: 'Camille Durand' },
       { id: 'g3', label: 'Développeur' },
@@ -93,6 +110,76 @@ describe('Combobox', () => {
       'Subscription',
       'Pay per use',
     ]);
+  });
+
+  it('finds late top matches and counts all results across interleaved sections', () => {
+    const models = [
+      { id: 'first', label: 'My Dev', section: 'First' },
+      ...Array.from({ length: 2000 }, (_, i) => ({
+        id: String(i),
+        label: 'Redevelopment ' + i,
+        section: i % 2 ? 'Second' : 'Third',
+      })),
+      { id: 'last', label: 'Développeur', section: 'Third' },
+    ];
+    const { fixture, host, options, picks } = render({ options: models, searchable: true });
+    const field = host.querySelector('input')!;
+    field.focus();
+    fixture.detectChanges();
+    expect(options().slice(0, 3).map(text)).toEqual([
+      'My Dev',
+      'Redevelopment 0',
+      'Redevelopment 2',
+    ]);
+    field.value = 'dev';
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(options().map(text)).toEqual([
+      'My Dev',
+      'Développeur',
+      'Redevelopment 0',
+      'Redevelopment 2',
+      'Redevelopment 4',
+      'Redevelopment 6',
+      'Redevelopment 8',
+      'Redevelopment 10',
+    ]);
+    expect(text(host.querySelector('.note'))).toBe('1994 more, keep typing');
+    options()[1].dispatchEvent(new MouseEvent('mousemove'));
+    fixture.detectChanges();
+    expect(field.getAttribute('aria-activedescendant')).toBe(options()[1].id);
+    key(field, 'Enter');
+    expect(picks).toEqual(['last']);
+  });
+
+  it('reuses search text while typing and replaces it when the catalog changes', () => {
+    const keywords = vi.fn(() => 'Falcon');
+    const { fixture, host, options } = render({
+      options: [
+        {
+          id: 'a',
+          label: 'One',
+          get keywords() {
+            return keywords();
+          },
+        },
+      ],
+      searchable: true,
+    });
+    const field = host.querySelector('input')!;
+    field.focus();
+    fixture.detectChanges();
+    expect(keywords).not.toHaveBeenCalled();
+    for (const word of ['f', 'fa', 'fal']) {
+      field.value = word;
+      field.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(options().map(text)).toEqual(['One']);
+    }
+    expect(keywords).toHaveBeenCalledTimes(1);
+    fixture.componentRef.setInput('options', [{ id: 'b', label: 'Fall' }]);
+    fixture.detectChanges();
+    expect(options().map(text)).toEqual(['Fall']);
   });
 
   it('moves with the arrow keys, picks with Enter, and closes with Escape', () => {
@@ -162,12 +249,27 @@ describe('Combobox', () => {
     expect(picks).toEqual(['low']);
   });
 
+  it('keeps every choice keyboard-accessible when there is no search field', () => {
+    const { fixture, host, options, picks } = render({ options: many, value: 'm0' });
+    const button = host.querySelector<HTMLButtonElement>('button[role="combobox"]')!;
+    button.click();
+    fixture.detectChanges();
+    expect(options()).toHaveLength(many.length);
+    expect(host.querySelector('.note')).toBeNull();
+    key(button, 'ArrowUp');
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-activedescendant')).toBe(options().at(-1)?.id);
+    key(button, 'Enter');
+    fixture.detectChanges();
+    expect(picks).toEqual(['m11']);
+  });
+
   it('when disabled, cannot be used and hides a list that was open', () => {
     const { fixture, host, options } = render({ options: many, value: 'm0' });
     const button = host.querySelector<HTMLButtonElement>('button[role="combobox"]')!;
     button.click();
     fixture.detectChanges();
-    expect(options()).toHaveLength(8);
+    expect(options()).toHaveLength(many.length);
 
     fixture.componentRef.setInput('disabled', true);
     fixture.detectChanges();

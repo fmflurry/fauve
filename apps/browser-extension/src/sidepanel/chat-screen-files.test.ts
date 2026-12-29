@@ -109,7 +109,7 @@ describe('ChatScreen files', () => {
   it('says why when the tab cannot be captured', async () => {
     fakeChrome({
       ok: false,
-      error: 'The tab could not be captured: Golems can use only web pages (http and https).',
+      error: 'The tab could not be captured: Agents can use only web pages (http and https).',
     });
     const { client, sent } = recordingClient();
     await open(client);

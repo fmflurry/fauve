@@ -1226,7 +1226,7 @@ function readSignIns(payload: unknown): AgentSignIn[] {
 
 function readBots(payload: unknown): Bot[] {
   if (!isRecord(payload) || !Array.isArray(payload['bots'])) {
-    throw new GatewayRequestError('invalid_json', 'Golem list is invalid');
+    throw new GatewayRequestError('invalid_json', 'Agent list is invalid');
   }
   return payload['bots'].map(readBot);
 }
@@ -1234,7 +1234,7 @@ function readBots(payload: unknown): Bot[] {
 function readBot(payload: unknown): Bot {
   const parsed = parseBot(payload);
   if (!parsed.success) {
-    throw new GatewayRequestError('invalid_json', 'Golem payload is invalid');
+    throw new GatewayRequestError('invalid_json', 'Agent payload is invalid');
   }
   return parsed.data;
 }

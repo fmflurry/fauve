@@ -1,3 +1,4 @@
+import { AgentConnections } from '../first-run/agent-connections.component';
 import { HarnessLogo } from '../harness-logo.directive';
 import { translate } from '@/core/i18n';
 import { serverGroups, voicePanel, type ServerGroupId } from './server-groups';
@@ -37,6 +38,7 @@ import { VoiceSettings } from '@/modules/bots/presentation/voice-settings/voice-
 import { FallbackListEditor } from '@/modules/bots/presentation/fallback-list/fallback-list.component';
 import { groupModels } from '@/modules/bots/presentation/model-groups';
 import { GatewayConnection, isTauriRuntime } from '@/connection/gateway-connection';
+import { pairingOrigin } from '@/connection/pairing-address';
 import { ServerSettingsFacade } from '@/modules/bots/application/facades/server-settings.facade';
 import {
   ContextDetail,
@@ -54,6 +56,7 @@ import { HostUpdateCard } from '@/modules/bots/presentation/host-update/host-upd
 @Component({
   selector: 'fauve-server-settings',
   imports: [
+    AgentConnections,
     HarnessLogo,
     NgTemplateOutlet,
     HostUpdateCard,
@@ -81,6 +84,7 @@ export class ServerSettingsSection {
   private readonly connection = inject(GatewayConnection);
   private readonly images = inject(ServerIconImagePort);
 
+  readonly pairingAddress = linkedSignal(() => pairingOrigin(this.connection.url()) ?? '');
   readonly sessionLimits = Array.from({ length: sessionsOpenMax }, (_, i) => i + 1);
   readonly nameMax = botNameMaxLength;
   readonly minSeconds = approvalTimeoutMinMs / 1000;
@@ -155,7 +159,7 @@ export class ServerSettingsSection {
         return translate('Shared memory');
       },
       get summary() {
-        return translate('Notes every golem reads');
+        return translate('Notes every agent reads');
       },
       icon: partIcons.memory,
     },
@@ -165,7 +169,7 @@ export class ServerSettingsSection {
         return translate('Shared files');
       },
       get summary() {
-        return translate('Files every golem opens');
+        return translate('Files every agent opens');
       },
       icon: partIcons.workspace,
     },
@@ -175,7 +179,7 @@ export class ServerSettingsSection {
         return translate('Skill library');
       },
       get summary() {
-        return translate('Skills any golem can learn');
+        return translate('Skills any agent can learn');
       },
       icon: partIcons.skills,
     },
@@ -185,12 +189,13 @@ export class ServerSettingsSection {
         return translate('MCP servers');
       },
       get summary() {
-        return translate('Tools every golem can call');
+        return translate('Tools every agent can call');
       },
       icon: partIcons.mcp,
     },
   ];
   readonly detail = signal<ContextKind | null>(null);
+  readonly connectingAgents = signal(false);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly injector = inject(Injector);
   private readonly voiceCard = viewChild('voice', { read: ElementRef<HTMLElement> });
@@ -228,6 +233,11 @@ export class ServerSettingsSection {
     });
   }
 
+  closeAgents(): void {
+    this.connectingAgents.set(false);
+    focusRow(this.host, this.injector, 'agents');
+  }
+
   closeDetail(): void {
     const kind = this.detail();
     this.detail.set(null);
@@ -246,6 +256,7 @@ export class ServerSettingsSection {
       this.connection.url();
       this.connection.token();
       this.detail.set(null);
+      this.connectingAgents.set(false);
       this.facade.load();
     });
     effect(() => {

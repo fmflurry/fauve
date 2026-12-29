@@ -19,33 +19,8 @@ header {
 header span {
   margin-left: auto;
 }
-h1,
-h2,
-p {
-  margin: 0;
-}
-h1 {
-  font-size: 1.25rem;
-}
-h2 {
-  font-size: clamp(1.3rem, 4vw, 1.7rem);
-  line-height: 1.2;
-  letter-spacing: -0.03em;
-  outline: none;
-}
 .logo {
   border-radius: 0.6rem;
-}
-.quiet {
-  color: var(--muted);
-  font-size: 0.92rem;
-}
-.error {
-  color: var(--red);
-  font-size: 0.92rem;
-}
-.ok {
-  color: var(--green);
 }
 .card {
   display: flex;
@@ -83,27 +58,6 @@ summary {
 details p {
   margin-top: 0.6rem;
 }
-button {
-  font-size: 0.9rem;
-  padding: 0.6rem 1rem;
-}
-button.primary {
-  min-width: 8rem;
-}
-input {
-  accent-color: var(--accent);
-}
-form {
-  gap: 1rem;
-}
-.actions {
-  flex-wrap: wrap;
-  border-top: 1px solid var(--line);
-  padding-top: 1rem;
-}
-.actions.start {
-  border: 0;
-}
 @media (max-width: 46rem) {
   header span {
     font-size: 0.8rem;
@@ -118,70 +72,20 @@ form {
   font-size: 0.85rem;
 }
 
-.row {
+h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.pair-guide {
   display: flex;
-  flex-direction: row;
-  gap: 0.5rem;
+  gap: 1rem;
   align-items: center;
 }
-
-.row input:not([type='checkbox']),
-.field > input {
-  flex: 1;
-  min-width: 0;
-  padding: 0.55rem 0.75rem;
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.25rem;
-}
-
-.actions.start {
-  justify-content: flex-start;
-}
-
-button.link {
-  border: none;
-  background: none;
-  color: var(--muted);
-  padding: 0.5rem 0.25rem;
-  text-decoration: underline;
-}
-
-button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.status,
-.progress {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.spinner {
+.pair-guide fauve-assembly-guide {
   flex: none;
-  width: 0.9rem;
-  height: 0.9rem;
-  border: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 0.9s linear infinite;
+  width: min(26%, 6.5rem);
 }
-
-@keyframes spin {
-  to {
-    transform: rotate(1turn);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation: none;
-  }
+.pair-guide p {
+  margin-top: 0.4rem;
 }

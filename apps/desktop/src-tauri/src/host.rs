@@ -249,6 +249,10 @@ impl HostSetup {
         let setup = self.current();
         let client = setup.install_mode.as_deref() == Some("client");
         let bundled = self.kind == HostKind::Bundled && !client;
+        let unpaired = self.kind == HostKind::Client
+            && self.bundle.is_none()
+            && setup.install_mode.is_none()
+            && setup.data_dir.is_none();
         SetupState {
             install_mode: setup.install_mode.clone(),
             gateway_url: self.gateway_url.clone(),
@@ -263,7 +267,7 @@ impl HostSetup {
             data_dir: setup.data_dir.clone(),
             default_data_dir: self.default_data_dir.to_string_lossy().to_string(),
             needs_data_dir: bundled && setup.data_dir.is_none(),
-            wizard: bundled && setup.completed_at.is_none(),
+            wizard: (bundled || unpaired) && setup.completed_at.is_none(),
             log_file: self
                 .log_file
                 .as_ref()
@@ -336,7 +340,7 @@ impl HostSetup {
         match answer {
             Some((200, body)) => activity_warning(&body),
             _ if probe_health(&self.gateway_url, Duration::from_secs(2)) => Some(
-                "Fauve could not check whether a golem is working. A running turn or job would be cut off."
+                "Fauve could not check whether an agent is working. A running turn or job would be cut off."
                     .to_string(),
             ),
             _ => None,
@@ -359,7 +363,7 @@ struct ActivityGolem {
 pub fn activity_warning(body: &str) -> Option<String> {
     let Ok(activity) = serde_json::from_str::<Activity>(body) else {
         return Some(
-            "Fauve could not check whether a golem is working. A running turn or job would be cut off."
+            "Fauve could not check whether an agent is working. A running turn or job would be cut off."
                 .to_string(),
         );
     };
@@ -379,7 +383,7 @@ pub fn activity_warning(body: &str) -> Option<String> {
         .map(|golem| golem.name.as_str())
         .collect();
     let who = match names.as_slice() {
-        [] => "A golem is".to_string(),
+        [] => "An agent is".to_string(),
         [one] => format!("{one} is"),
         [first @ .., last] => format!("{} and {last} are", first.join(", ")),
     };
@@ -473,6 +477,35 @@ mod tests {
             root.join("logs"),
             |_| answers,
         )
+    }
+
+    #[test]
+    fn standalone_client_pairs_once_without_a_gateway() {
+        let root = scratch("standalone");
+        let launch = || {
+            HostSetup::resolve(
+                SupervisorConfig {
+                    fauve_mode: Some("client".into()),
+                    ..SupervisorConfig::default()
+                },
+                None,
+                root.join("config"),
+                root.join("data-home"),
+                root.join("logs"),
+                |_| panic!("a client must not probe a local gateway"),
+            )
+        };
+        let (host, config) = launch();
+        assert_eq!(config.mode(), Mode::Client);
+        assert_eq!(config.script_path, None);
+        assert_eq!(host.state().kind, "client");
+        assert!(host.state().wizard && !host.state().needs_data_dir);
+        assert!(!host.controls_gateway());
+        assert!(host.finish_wizard("server").is_err());
+        host.finish_wizard("client").unwrap();
+        let (again, _) = launch();
+        assert!(!again.state().wizard && !again.controls_gateway());
+        let _ = fs::remove_dir_all(root);
     }
 
     #[test]

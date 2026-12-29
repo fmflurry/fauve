@@ -1,3 +1,13 @@
+:host-context(fauve-root:has(fauve-update-prompt)):not(.placed, .talking) .room {
+  margin-top: min(calc(9.5rem + env(safe-area-inset-top)), 24dvh);
+}
+
+@media (max-width: 650px) {
+  :host-context(fauve-root:has(fauve-update-prompt)):not(.placed, .talking) .room {
+    margin-top: min(calc(14rem + env(safe-area-inset-top)), 34dvh);
+  }
+}
+
 .scene > .bar {
   position: absolute;
   z-index: 3;
@@ -119,6 +129,13 @@
 
 :host(.phone.placed) .side:first-child {
   margin-left: auto;
+}
+
+@media (max-height: 610px) {
+  /* Leave space for both the report controls and a multiline message. */
+  :host .scene.delivered {
+    row-gap: 0.35rem;
+  }
 }
 
 /* The smallest phones have no room for the name next to the work in hand. */

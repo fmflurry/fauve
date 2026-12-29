@@ -244,6 +244,19 @@ describe('the routing turn answer', () => {
       expect(parse(text)).toBeNull();
   });
 
+  it.each(['question', 'correction', 'dependency', 'parallel'])(
+    'keeps %s only for a valid working target',
+    (evidence) => {
+      const route = parse('ROUTE: ' + JSON.stringify({ to: 's2', evidence }));
+      expect(applyRoutePolicy(route, [{ ...ci, state: 'running' }], 'same topic')).toMatchObject({
+        kind: 'session',
+        sessionId: 'ci',
+        evidence,
+      });
+      expect(parse('ROUTE: ' + JSON.stringify({ to: 's9', evidence }))).toBeNull();
+    },
+  );
+
   it('reads a session route with its evidence', () => {
     expect(
       parse('ROUTE: {"to":"s2","evidence":"entity:#229","ack":"Adding that to Fix CI."}'),
@@ -645,7 +658,7 @@ describe('the views the routing turn reads', () => {
     expect(text).toContain('You are the router of Forge (builds things)');
     expect(text).toContain('ROUTE: {"to": "<id>"');
     expect(routerInstructions({ name: 'Forge', description: null })).toContain(
-      'You are the router of Forge, a golem',
+      'You are the router of Forge, an agent',
     );
   });
 });

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { Combobox } from '../combobox/combobox.component';
 import { translate, type Message } from '@/core/i18n';
 import {
   felineAppearance,
@@ -60,9 +61,10 @@ const fields = [
 /** The built-in looks only replace appearance. A saved companion also has a name and a manner. */
 @Component({
   selector: 'fauve-feline-picker',
+  imports: [Combobox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './feline-picker.component.html',
-  styleUrl: './feline-picker.component.css',
+  styleUrls: ['./feline-picker.component.css', './feline-colors.css', './feline-forge.css'],
 })
 export class FelinePicker {
   readonly look = input.required<BotAppearance>();
@@ -70,7 +72,13 @@ export class FelinePicker {
   // Apply edits to the parent's latest value, even if several events arrive in one frame.
   readonly edited = output<(current: BotAppearance) => BotAppearance>();
   protected readonly tr = translate;
-  protected readonly options = fields;
+  readonly menuBoundary = input<HTMLElement>();
+  protected readonly options = computed(() =>
+    fields.map((field) => ({
+      ...field,
+      options: field.options.map(({ id, label }) => ({ id, label: translate(label) })),
+    })),
+  );
   protected readonly cats = felineKinds.map((id) => ({ id, label: felineLooks[id].name }));
   protected readonly traits = computed(() => felineTraits(this.look()));
   protected select(species: FelineKind): void {
@@ -79,8 +87,8 @@ export class FelinePicker {
   protected classic(): void {
     this.edited.emit((current) => ({ ...current, species: undefined, traits: undefined }));
   }
-  protected edit(key: Trait, value: string): void {
-    const option = this.options
+  protected edit(key: Trait, value: string | null): void {
+    const option = fields
       .find((entry) => entry.key === key)
       ?.options.find((entry) => entry.id === value);
     if (option) this.patch({ [key]: option.id });
@@ -88,7 +96,18 @@ export class FelinePicker {
   protected patch(change: Partial<FelineTraits>): void {
     this.edited.emit((current) => ({ ...current, traits: { ...current.traits, ...change } }));
   }
-  protected color(key: 'eyes' | 'color' | 'moss', value: string): void {
+  protected readonly swatches = computed(
+    () =>
+      [
+        { key: 'color', label: 'Fur', value: this.look().color },
+        { key: 'accent', label: 'Paws', value: this.traits().accent },
+        { key: 'eyes', label: 'Eyes', value: this.look().eyes },
+        { key: 'moss', label: 'Moss', value: this.look().moss },
+      ] as const,
+  );
+
+  protected color(key: 'eyes' | 'color' | 'moss' | 'accent', value: string): void {
+    if (key === 'accent') return this.patch({ accent: value });
     this.edited.emit((current) => ({ ...current, [key]: value }));
   }
 }

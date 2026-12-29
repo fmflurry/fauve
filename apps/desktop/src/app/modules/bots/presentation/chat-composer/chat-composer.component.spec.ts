@@ -84,6 +84,8 @@ class ComposerFacade {
 }
 
 class ComposerSessions {
+  readonly filter = signal<string | null>(null);
+  readonly clearFilter = () => this.filter.set(null);
   readonly prepareDraft = vi.fn();
   readonly target = signal<string | null>(null);
 
@@ -140,6 +142,12 @@ describe('ChatComposer', () => {
       remove: { imports: [VoiceDictation] },
       add: { imports: [FakeDictation] },
     });
+  });
+
+  it('disables browser spelling and grammar checks in the message field', () => {
+    const fixture = TestBed.createComponent(ChatComposer);
+    fixture.detectChanges();
+    expect(editorOf(fixture.nativeElement).getAttribute('spellcheck')).toBe('false');
   });
 
   it('prepares a private agent at focus, coalesces typing, and refreshes a long draft', () => {
@@ -783,6 +791,17 @@ describe('ChatComposer', () => {
     expect(draftText(field)).toBe('hel\nlo');
   });
 
+  it('uses the filtered session for /btw and reveals its answer in the main chat', () => {
+    const fixture = TestBed.createComponent(ChatComposer);
+    fixture.detectChanges();
+    const field = editorOf(fixture.nativeElement);
+    sessions.filter.set('session-1');
+    type(field, '/btw What is still running?');
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(facade.aimed).toEqual(['session-1']);
+    expect(sessions.filter()).toBeNull();
+  });
+
   it('sends to the session picked above the composer, for that one message only', () => {
     const fixture = TestBed.createComponent(ChatComposer);
     fixture.detectChanges();
@@ -933,7 +952,7 @@ describe('ChatComposer', () => {
         'Board: Blog',
       ]);
       expect(host.querySelector('[role="listbox"]')?.getAttribute('aria-label')).toBe(
-        'Golems and boards to tag',
+        'Agents and boards to tag',
       );
       typeAt(field, 'review @bo');
       fixture.detectChanges();

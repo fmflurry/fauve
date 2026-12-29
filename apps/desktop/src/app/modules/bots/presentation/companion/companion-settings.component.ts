@@ -10,19 +10,19 @@ const doors: readonly { readonly id: Entry; readonly name: string; readonly abou
   {
     id: 'companion',
     get name() {
-      return translate('Your golem');
+      return translate('Your agent');
     },
     get about() {
-      return translate('One golem to talk to. The others work behind it.');
+      return translate('One agent to talk to. The others work behind it.');
     },
   },
   {
     id: 'workshop',
     get name() {
-      return translate('The golem list');
+      return translate('The agent list');
     },
     get about() {
-      return translate('Every golem, with its own chat.');
+      return translate('Every agent, with its own chat.');
     },
   },
 ];

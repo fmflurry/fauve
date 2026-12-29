@@ -52,11 +52,11 @@ describe('context sections (ADR 0186)', () => {
 
   it('sends a new section, and says which ones no longer apply', () => {
     const stored = contextHashes(sections);
-    const now = [sections[0]!, { key: 'golems', text: 'Existing golems: Iris' }];
+    const now = [sections[0]!, { key: 'golems', text: 'Existing agents: Iris' }];
     expect(changedContext(now, stored)).toBe(
       [
         header,
-        'Existing golems: Iris',
+        'Existing agents: Iris',
         'The skill weather given earlier in this session no longer applies.',
         'The instruction about attaching files given earlier in this session no longer applies.',
       ].join('\n\n'),

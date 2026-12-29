@@ -206,6 +206,7 @@ import { newDeviceToken, newPairingCode, sha256Text } from './device-crypto.js';
 import { isCronExpression, nextCron } from './cron.js';
 import { createDecisionGate, type DecisionGate } from './decision-gate.js';
 import { resolveDeviceOrigin } from './device-origin.js';
+import { quickCommand } from './live-followup.js';
 import { SessionDispatcher, publicSession } from './session-dispatch.js';
 import { converse } from './voice-companion.js';
 import { askRouter, mergeNotes, prepareRouter } from './orchestrator.js';
@@ -441,7 +442,7 @@ const invalidJson: ApiError = {
 const bodyTooLarge: ApiError = {
   error: { code: 'body_too_large', message: 'Request body is too large' },
 };
-const invalidBot: ApiError = { error: { code: 'invalid_bot', message: 'Golem name is invalid' } };
+const invalidBot: ApiError = { error: { code: 'invalid_bot', message: 'Agent name is invalid' } };
 const botBuiltIn: ApiError = {
   error: { code: 'bot_built_in', message: 'Medic is built in and cannot be deleted' },
 };
@@ -449,13 +450,13 @@ const invalidLayout: ApiError = {
   error: { code: 'invalid_layout', message: 'Sidebar layout is invalid' },
 };
 const invalidBotUpdate: ApiError = {
-  error: { code: 'invalid_bot', message: 'Golem update is invalid' },
+  error: { code: 'invalid_bot', message: 'Agent update is invalid' },
 };
 const invalidAgent: ApiError = {
   error: { code: 'invalid_agent', message: 'This agent is not known' },
 };
 const modelsUnsupported: ApiError = {
-  error: { code: 'models_unsupported', message: "This golem's provider cannot pick a model" },
+  error: { code: 'models_unsupported', message: "This agent's provider cannot pick a model" },
 };
 const modelsUnavailable = (catalog: ModelCatalog | undefined): ApiError => ({
   error: {
@@ -469,7 +470,7 @@ const unknownModel: ApiError = {
 const unknownEffort: ApiError = {
   error: { code: 'unknown_effort', message: 'The CLI does not offer this effort for the model' },
 };
-const botNotFound: ApiError = { error: { code: 'bot_not_found', message: 'Golem not found' } };
+const botNotFound: ApiError = { error: { code: 'bot_not_found', message: 'Agent not found' } };
 const notFound: ApiError = { error: { code: 'not_found', message: 'Not found' } };
 const messageNotFound: ApiError = {
   error: { code: 'message_not_found', message: 'Message not found' },
@@ -571,7 +572,7 @@ const tabCommandNotFound: ApiError = {
 const browserSignInCrossOrigin: ApiError = {
   error: {
     code: 'cross_origin_denied',
-    message: "A page from another origin cannot sign a golem's browser in",
+    message: "A page from another origin cannot sign an agent's browser in",
   },
 };
 const computerError = (code: string, message: string): ApiError => ({ error: { code, message } });
@@ -1172,7 +1173,7 @@ async function handle(
         cmd.allow &&
         (!options.store.getBot(cmd.botId) || options.store.golemShared(cmd.botId))
       )
-        return fail('Choisis un golem privé.');
+        return fail('Choisis un agent privé.');
       const error = plugins.change(cmd);
       if (error) return fail(error, 409);
     }
@@ -2676,7 +2677,7 @@ async function createBot(
 }
 
 const invalidCompanion: ApiError = {
-  error: { code: 'invalid_companion', message: 'This golem cannot be your companion' },
+  error: { code: 'invalid_companion', message: 'This agent cannot be your companion' },
 };
 
 async function postCompanion(
@@ -3455,9 +3456,13 @@ async function postMessage(
         ? calls.worker(sender.id, botId, callId, requestId)
         : undefined;
   if (
-    orchestrates(options, botId) &&
-    routable(parsed.data.content) &&
-    !shoppingIntent(parsed.data.content)
+    (options.dispatcher &&
+      !voiceCall &&
+      !followUpCallId &&
+      quickCommand.test(parsed.data.content.trim())) ||
+    (orchestrates(options, botId) &&
+      routable(parsed.data.content) &&
+      !shoppingIntent(parsed.data.content))
   ) {
     const picked = isRecord(body.value) ? body.value.sessionId : undefined;
     try {
@@ -3693,7 +3698,7 @@ async function streamDispatch(
 }
 
 const sessionNotFound: ApiError = {
-  error: { code: 'session_not_found', message: 'This golem has no such session' },
+  error: { code: 'session_not_found', message: 'This agent has no such session' },
 };
 const invalidSession: ApiError = {
   error: { code: 'invalid_session', message: 'Session update is invalid' },
@@ -3707,17 +3712,17 @@ const sessionRunning: ApiError = {
 const orchestrationOff: ApiError = {
   error: {
     code: 'orchestration_off',
-    message: 'This golem works in one session; turn sessions on for it first',
+    message: 'This agent works in one session; turn sessions on for it first',
   },
 };
 const sessionsFull: ApiError = {
   error: {
     code: 'sessions_full',
-    message: 'This golem has as many open sessions as it may; close one first',
+    message: 'This agent has as many open sessions as it may; close one first',
   },
 };
 const invalidRoute: ApiError = {
-  error: { code: 'invalid_route', message: 'Name one of the golem\'s sessions, or "new"' },
+  error: { code: 'invalid_route', message: 'Name one of the agent\'s sessions, or "new"' },
 };
 
 async function sessionRoutes(
@@ -3842,7 +3847,7 @@ async function sessionRoutes(
 }
 
 const notSteerable: ApiError = {
-  error: { code: 'not_steerable', message: 'No running turn of this golem takes a message now' },
+  error: { code: 'not_steerable', message: 'No running turn of this agent takes a message now' },
 };
 
 async function steerMessage(
@@ -3881,7 +3886,8 @@ async function steerMessage(
   }
   const supplied =
     isRecord(body.value) && typeof body.value.requestId === 'string' ? body.value.requestId : '';
-  if (shoppingIntent(parsed.data.content)) {
+  const quick = !voiceCallId(body.value) && quickCommand.test(parsed.data.content.trim());
+  if (!quick && shoppingIntent(parsed.data.content)) {
     writeJson(res, 409, notSteerable, options.corsOrigin);
     return;
   }
@@ -3892,8 +3898,7 @@ async function steerMessage(
   const viewing = viewingOf(options, botId, body.value);
   if (
     options.dispatcher !== undefined &&
-    orchestrates(options, botId) &&
-    routable(parsed.data.content) &&
+    (quick || (orchestrates(options, botId) && routable(parsed.data.content))) &&
     !(
       isRecord(body.value) &&
       (body.value.screenshotPng !== undefined ||
@@ -3983,7 +3988,7 @@ function listBotTurns(
 }
 
 const turnNotFound: ApiError = {
-  error: { code: 'turn_not_found', message: 'No running turn of this golem has that id' },
+  error: { code: 'turn_not_found', message: 'No running turn of this agent has that id' },
 };
 
 function stopBotTurn(
@@ -4997,7 +5002,7 @@ const mcpServerNotFound: ApiError = {
   error: { code: 'mcp_server_not_found', message: 'MCP server not found' },
 };
 const mcpServerLimit: ApiError = {
-  error: { code: 'mcp_server_limit', message: 'This golem has the most MCP servers it can have' },
+  error: { code: 'mcp_server_limit', message: 'This agent has the most MCP servers it can have' },
 };
 const secretsOwnerOnly: ApiError = {
   error: { code: 'secrets_owner_only', message: 'Only the owner can use a secret in a header' },
@@ -5010,7 +5015,7 @@ const secretRefusals = {
     status: 400,
     error: { code: 'secret_needs_value', message: 'A new secret needs a value' },
   },
-  unknown_golem: { status: 404, error: { code: 'bot_not_found', message: 'Golem not found' } },
+  unknown_golem: { status: 404, error: { code: 'bot_not_found', message: 'Agent not found' } },
   limit: {
     status: 409,
     error: { code: 'secret_limit', message: 'The vault holds the most secrets it can' },
@@ -5021,7 +5026,7 @@ const secretShared: ApiError = {
   error: {
     code: 'secret_shared',
     message:
-      'A secret of this name exists and is not granted to this golem; change it in Settings › Secrets',
+      'A secret of this name exists and is not granted to this agent; change it in Settings › Secrets',
   },
 };
 
@@ -6860,7 +6865,7 @@ function hostActivity(
   const ids = new Set([...turns.working(), ...jobCounts.keys()]);
   const golems = [...ids].map((id) => ({
     id,
-    name: options.store.getBot(id)?.name ?? 'A golem',
+    name: options.store.getBot(id)?.name ?? 'An agent',
     turns: turns.list(id).length,
     jobs: jobCounts.get(id) ?? 0,
   }));

@@ -1,8 +1,10 @@
 :host {
-  position: absolute;
   z-index: 2;
-  inset: 0 0 0 auto;
-  width: min(33rem, 100%);
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   background: linear-gradient(
     90deg,
     transparent,
@@ -14,9 +16,11 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 1.5rem;
+  gap: clamp(0.25rem, 5svh - 1.65rem, 1.75rem);
   height: 100%;
-  padding: 2rem 2.75rem 2rem 3.25rem;
+  max-height: 70rem;
+  margin-block: auto;
+  padding: clamp(0.5rem, 6svh - 1.75rem, 2.5rem) clamp(1.25rem, 2.5vw, 3rem);
   border: 0;
   background: none;
   animation: arrive 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -76,7 +80,8 @@ h1 {
 
 nav {
   display: flex;
-  gap: 1.4rem;
+  justify-content: space-between;
+  gap: 0.3rem;
 }
 
 nav button {
@@ -120,14 +125,20 @@ nav button[aria-current]::after {
 .choices {
   display: flex;
   flex-direction: column;
-  gap: 1.6rem;
-  height: 27.5rem;
+  flex: 1;
+  justify-content: safe center;
+  gap: clamp(0.5rem, 4svh - 1.1rem, 2rem);
   min-height: 0;
   margin: 0 -0.75rem;
-  padding: 0.4rem 0.75rem 1rem;
+  padding: 0.5rem 0.75rem;
   overflow: auto;
-  mask-image: linear-gradient(transparent, #000 0.5rem calc(100% - 1.5rem), transparent);
-  scrollbar-width: none;
+  scroll-padding-block: 0.65rem;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 20%, transparent) transparent;
+}
+
+.choices > * {
+  flex: none;
 }
 
 .error {
@@ -172,9 +183,6 @@ button:focus-visible {
 
 @media (max-width: 700px) {
   :host {
-    inset: auto 0 0;
-    width: 100%;
-    height: 60%;
     border-radius: 2rem 2rem 0 0;
     /* Not blurred glass: the phone would blur the golem again for each of its pictures. */
     background: color-mix(in srgb, var(--bg-raised) 90%, transparent);
@@ -183,45 +191,31 @@ button:focus-visible {
   }
 
   .bench {
-    justify-content: flex-start;
-    gap: 0.9rem;
-    padding: 1.2rem 1.25rem calc(1rem + env(safe-area-inset-bottom));
+    gap: 0;
+    padding: 0.5rem 0.9rem calc(0.5rem + env(safe-area-inset-bottom));
     animation: none;
   }
 
   .choices {
-    flex: 1;
-    gap: 1.25rem;
-    height: auto;
+    gap: 0.4rem;
+    padding-block: 0.35rem;
   }
 
   h1 {
     font-size: 1.32rem;
   }
 
-  nav {
-    justify-content: space-between;
-    gap: 0.3rem;
-  }
-
   nav button {
     font-size: clamp(0.82rem, 4vw, 1rem);
+  }
+
+  footer .primary {
+    padding-block: 0.6rem;
   }
 
   nav button,
   footer button {
     min-height: 44px;
-  }
-}
-
-@media (max-height: 760px) and (min-width: 701px) {
-  .bench {
-    gap: 1rem;
-    padding-block: 1.2rem;
-  }
-
-  .choices {
-    flex: 0 1 27.5rem;
   }
 }
 

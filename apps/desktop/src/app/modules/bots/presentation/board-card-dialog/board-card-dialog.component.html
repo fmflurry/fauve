@@ -103,7 +103,7 @@
                       (input)="onMessage($event)"
                       [maxLength]="messageMaxLength"
                       [attr.aria-busy]="sending()"
-                      [placeholder]="tr('It reaches the golem in this run')"
+                      [placeholder]="tr('It reaches the agent in this run')"
                     ></textarea>
                   </label>
                   <button type="submit" [disabled]="sending() || message().trim().length === 0">
@@ -380,7 +380,7 @@
               (input)="onDescription($event)"
               [maxLength]="descriptionMaxLength"
               [disabled]="card().column === 'running'"
-              [placeholder]="tr('What the golem should do, and how it knows it is done')"
+              [placeholder]="tr('What the agent should do, and how it knows it is done')"
             ></textarea>
           }
         </div>
@@ -412,11 +412,11 @@
         }
       </div>
       <div class="field">
-        <span class="field-label" aria-hidden="true">Golem</span>
+        <span class="field-label" aria-hidden="true">{{ tr('Agent') }}</span>
         <fauve-combobox
-          name="Golem"
+          [name]="tr('Agent')"
           [searchable]="true"
-          [placeholder]="tr('Search golems')"
+          [placeholder]="tr('Search agents')"
           [options]="golemOptions()"
           [value]="golemId()"
           [disabled]="card().column === 'running'"
@@ -578,7 +578,7 @@
               {{ tr('Start channel') }}
             </button>
             @if (card().golemId === null) {
-              <p class="quiet">{{ tr('Pick a golem and save to start a channel.') }}</p>
+              <p class="quiet">{{ tr('Pick an agent and save to start a channel.') }}</p>
             }
           }
         </section>

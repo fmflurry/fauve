@@ -31,6 +31,7 @@ import {
   ServerSettingsFacade,
   type AgentInstallResult,
 } from '@/modules/bots/application/facades/server-settings.facade';
+import { HomeViewState } from '@/modules/bots/core/rules/home-view';
 import { FirstRun } from '@/modules/bots/presentation/first-run/first-run.component';
 
 class FakeHost {
@@ -376,7 +377,7 @@ describe('FirstRun', () => {
     await settle(fixture);
     expect(connected).toEqual([{ url: 'http://127.0.0.1:4937', token: '', name: 'This computer' }]);
     expect(settings.loads).toBe(1);
-    expect(element(fixture).querySelector('h2')?.textContent).toContain('Connect your providers');
+    expect(element(fixture).querySelector('h2')?.textContent).toContain('Connect your agents');
   });
 
   it('keeps a server the owner already saved', async () => {
@@ -386,7 +387,7 @@ describe('FirstRun', () => {
     const fixture = await render();
     await settle(fixture);
     expect(connected).toEqual([]);
-    expect(element(fixture).querySelector('h2')?.textContent).toContain('Connect your providers');
+    expect(element(fixture).querySelector('h2')?.textContent).toContain('Connect your agents');
   });
 
   it('says why a folder is refused and stays on it', async () => {
@@ -407,7 +408,7 @@ describe('FirstRun', () => {
     phase.set('running');
     const fixture = await render();
     await settle(fixture);
-    expect(element(fixture).querySelector('h2')?.textContent).toContain('Connect your providers');
+    expect(element(fixture).querySelector('h2')?.textContent).toContain('Connect your agents');
   });
 
   it('installs an agent with the Settings flow, signs it in, and creates the first golem', async () => {
@@ -484,6 +485,27 @@ describe('FirstRun', () => {
     expect(navigated).toEqual(['/']);
   });
 
+  it('lets the owner defer connecting agents and finish without changing the gateway default', async () => {
+    host.state = { ...host.state, dataDir: '/data', needsDataDir: false };
+    phase.set('running');
+    settings.settings.set({ defaultAgent: 'codex' });
+    settings.agents.set([claude, codex]);
+    const fixture = await render();
+    await settle(fixture);
+    button(fixture, 'Later').click();
+    await settle(fixture);
+    button(fixture, 'Skip optional steps').click();
+    await settle(fixture);
+    expect(element(fixture).querySelector('.summary')?.textContent).toContain(
+      'Settings › This server › Agents',
+    );
+    button(fixture, 'Finish setup').click();
+    await settle(fixture);
+    expect(settings.settings().defaultAgent).toBe('codex');
+    expect(host.finished).toBe(1);
+    expect(TestBed.inject(HomeViewState).agentsReviewedOn()).toBe(activeId());
+  });
+
   it('only accepts installed providers confirmed on the gateway, even without quota data', async () => {
     host.state = { ...host.state, dataDir: '/data', needsDataDir: false };
     phase.set('running');
@@ -496,7 +518,6 @@ describe('FirstRun', () => {
     await settle(fixture);
     const vm = fixture.componentInstance;
     expect(button(fixture, 'Continue').disabled).toBe(true);
-    expect(element(fixture).textContent).not.toContain('Skip for now');
     vm.toTools();
     expect(vm.step()).toBe('providers');
     await vm.finish();
@@ -536,6 +557,31 @@ describe('FirstRun', () => {
     expect(button(fixture, 'Continue').disabled).toBe(true);
   });
 
+  it('keeps the original choice when installing another CLI with an existing sign-in', async () => {
+    host.state = { ...host.state, dataDir: '/data', needsDataDir: false };
+    phase.set('running');
+    settings.agents.set([claude, { ...codex, installed: true }]);
+    usage.providers.set([account('claude'), account('codex')]);
+    const fixture = await render();
+    await settle(fixture);
+    const providers = fixture.componentInstance.providers;
+    expect(providers.chosen()?.id).toBe('codex');
+    button(fixture, 'Install').click();
+    settings.installing.set(null);
+    settings.agents.set([
+      { ...claude, installed: true },
+      { ...codex, installed: true },
+    ]);
+    settings.installResult.set({ id: 'claude', ok: true, action: 'install' });
+    await settle(fixture);
+    expect(providers.connected()).toHaveLength(2);
+    expect(providers.chosen()?.id).toBe('codex');
+    button(fixture, 'Later').click();
+    await settle(fixture);
+    expect(fixture.componentInstance.step()).toBe('tools');
+    expect(settings.settings().defaultAgent).toBeNull();
+  });
+
   it('connects extra providers without switching the default and verifies again at finish', async () => {
     host.state = { ...host.state, dataDir: '/data', needsDataDir: false };
     phase.set('running');
@@ -557,7 +603,15 @@ describe('FirstRun', () => {
     const fixture = await render();
     await settle(fixture);
     const vm = fixture.componentInstance;
+    expect(vm.step()).toBe('providers');
+    expect(element(fixture).querySelector('[aria-current="step"]')?.textContent).toContain(
+      'Agents',
+    );
+    expect(element(fixture).textContent).toContain('Connecting agents to Fauve is free.');
+    expect(element(fixture).textContent).toContain('Settings › This server › Agents');
     expect(vm.providers.chosen()?.id).toBe('codex');
+    element(fixture).querySelector<HTMLButtonElement>('[aria-label="Sign in to vibe"]')!.click();
+    expect(usage.start).toHaveBeenCalledWith('vibe');
     usage.signIn.set({
       agent: 'vibe',
       phase: 'waiting',
@@ -791,6 +845,32 @@ describe('FirstRun', () => {
     expect(root.textContent).not.toContain('Join an existing gateway');
   });
 
+  it('keeps Le Fat Chaton in sync with the selected installation role', async () => {
+    const fixture = await render();
+    const root = element(fixture);
+    const guide = root.querySelector('fauve-assembly-guide')!;
+    expect(guide.querySelector('img')?.getAttribute('src')).toBe('fat-chaton-guide.webp');
+    expect(root.querySelector('.hint')?.textContent).toContain('Le Fat Chaton');
+    for (const role of ['server', 'client', 'both']) {
+      root.querySelector<HTMLInputElement>(`input[value="${role}"]`)!.click();
+      await settle(fixture);
+      expect(guide.getAttribute('data-pose')).toBe(role);
+    }
+  });
+
+  it('opens a standalone client at pairing without offering host setup', async () => {
+    host.state = { ...host.state, kind: 'client', needsDataDir: false };
+    const fixture = await render();
+    const root = element(fixture);
+    expect(fixture.componentInstance.steps()).toEqual(['pair', 'summary']);
+    expect(root.querySelector('fauve-assembly-guide')?.getAttribute('data-pose')).toBe('client');
+    expect(root.querySelector('input[autocomplete=one-time-code]')).toBeTruthy();
+    expect(root.querySelector('fauve-installation-choice')).toBeNull();
+    expect(root.textContent).not.toContain('Back');
+    expect(host.chosen).toEqual([]);
+    expect(settings.loads).toBe(0);
+  });
+
   it('only pairs an HTTPS client, retries a rejected code and never starts a gateway', async () => {
     const fixture = await render();
     const root = element(fixture);
@@ -810,6 +890,7 @@ describe('FirstRun', () => {
     expect(button(fixture, 'Connect').disabled).toBe(true);
     fill('input[type=url]', 'https://gateway.test/');
     await settle(fixture);
+    expect(root.querySelector('fauve-assembly-guide')?.getAttribute('data-pose')).toBe('rest');
     pairNewServer.mockRejectedValueOnce(new Error('Code expired')).mockResolvedValueOnce(undefined);
     button(fixture, 'Connect').click();
     await settle(fixture);

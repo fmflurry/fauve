@@ -56,7 +56,7 @@ test('pick the new provider’s effort before the current turn finishes', async 
   await page.getByRole('button', { name: 'Connect', exact: true }).tap();
   await expect(page.locator('.dot.live')).toHaveAttribute('aria-label', 'Connected');
   await page.goto('/?bot=' + bot.id);
-  await page.getByRole('button', { name: /Golem: Effort test/ }).tap();
+  await page.getByRole('button', { name: /Agent: Effort test/ }).tap();
   await page.locator('.golem-menu button').filter({ hasText: 'Settings' }).tap();
   await page
     .locator('fauve-bot-panel')

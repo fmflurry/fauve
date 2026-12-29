@@ -1145,7 +1145,7 @@ describe('ACP session between turns', () => {
     const first = await say(store, 'SHOW one');
     const wire = [{ ...fetch, name: 'fauve-fetch', env: [] }];
     expect((first.shown as { mcpServers: unknown }).mcpServers).toEqual(wire);
-    expect(first.shown.prompt).toContain('a golem in Fauve');
+    expect(first.shown.prompt).toContain('an agent in Fauve');
     expect(first.shown.prompt).toContain('Your MCP servers now: fetch uvx mcp-server-fetch;');
     const second = await say(store, 'SHOW two');
     expect(second.shown.loaded).toBe(first.shown.sessionId);
@@ -1452,6 +1452,41 @@ describe('ACP steering', () => {
     }
     return { reply, taken, after: steering.send };
   }
+
+  it('applies Vibe corrections in the same session after cancelling only the old prompt', async () => {
+    const steering: NonNullable<ModelTurn['steering']> = { send: null };
+    const output = provider({ redirectCorrections: true, maxTurnMs: 3000 }).complete(
+      turn('WAIT_CORRECTION', { steering }),
+    );
+    let answer = '';
+    let original = '';
+    for await (const chunk of output) {
+      if (typeof chunk !== 'string') continue;
+      if (chunk.startsWith('Working in ')) {
+        original = chunk.slice('Working in '.length);
+        expect(steering.send).toBeNull();
+        expect(await steering.correct?.('SHOW Use the updated build settings')).toBe(true);
+      } else answer += chunk;
+    }
+    expect(JSON.parse(answer)).toMatchObject({
+      sessionId: original,
+      prompt: expect.stringContaining('Use the updated build settings'),
+    });
+    expect(steering.correct).toBeUndefined();
+  });
+
+  it('gives the Quick Ask provider a blank session without tools or a permission grant', async () => {
+    const answer = await collect(
+      provider().complete(turn('SHOW', { quickAsk: true, trigger: 'router' })),
+    );
+    expect(JSON.parse(answer)).toMatchObject({
+      mcpServers: [],
+      sessionMeta: { disableBuiltInTools: true },
+    });
+    expect(
+      await collect(provider().complete(turn('ASK', { quickAsk: true, trigger: 'router' }))),
+    ).toBe('permission: cancelled');
+  });
 
   it('sends a message into the running turn of an agent that advertises steering', async () => {
     const result = await steered({ FAKE_ACP_STEER: '1' }, 'by train');

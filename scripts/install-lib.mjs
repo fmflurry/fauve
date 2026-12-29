@@ -12,34 +12,37 @@ export const systemdUnitName = 'fauve-gateway.service';
 export const pairingRequest = Object.freeze({ name: 'Phone', platform: 'ios' });
 const pairingCodePattern = /^[A-Z2-9]{8}$/;
 
-export const usage = `Usage: install.sh [options]
+export const usage = `Usage: install.sh --source [options]
+       install.ps1 --source [options]
        pnpm wizard [options]
 
-Installs Fauve on this computer: the gateway alone, or the gateway and the desktop app.
-With no option it asks. With --yes it asks nothing and takes the defaults.
+Choose a role in the graphical installer or in the terminal on headless computers.
 
+  --cli               Use the terminal instead of the graphical installer
+  --client-only       Install the desktop client and pair with another gateway (needs Rust)
   --gateway-only      Install the gateway (it also serves the web app to phones and browsers)
   --watchdog-only     Monitor an existing macOS gateway without rebuilding it
   --with-client       Install the gateway and build the native desktop app (needs Rust)
   --pair              Only pair a phone with the gateway already running here
-  --yes, -y           Ask nothing: take the defaults (gateway only unless --with-client)
+  --yes, -y           Ask nothing: take the defaults (gateway only unless a role is specified)
   --dir <path>        Where Fauve is cloned (default: this checkout, or ~/fauve)
   --port <port>       The gateway port (default ${defaultPort}, env FAUVE_PORT)
   --phone-url <url>   The gateway address your phone opens (default: found from tailscale serve)
-  --no-service        Do not set up the background service
+  --no-service        Install without starting the gateway
   --no-pair           Skip the phone pairing step
   --dry-run           Print what would be done, change nothing
   --help, -h          Show this help
 
 From your Fauve checkout
-  sh scripts/install.sh
-  sh scripts/install.sh --gateway-only --yes`;
+  node scripts/install.mjs
+  node scripts/install.mjs --gateway-only --yes`;
 
 const valueFlags = new Set(['--dir', '--port', '--phone-url']);
 
 export function parseArgs(argv, env = {}) {
   const options = {
     mode: null,
+    cli: false,
     pairOnly: false,
     watchdogOnly: false,
     yes: false,
@@ -66,11 +69,19 @@ export function parseArgs(argv, env = {}) {
       return { ok: false, error: `${flag} takes no value` };
     }
     switch (flag) {
+      case '--cli':
+        options.cli = true;
+        break;
       case '--gateway-only':
+      case '--client-only':
       case '--with-client': {
-        const mode = flag === '--gateway-only' ? 'gateway' : 'client';
+        const mode =
+          flag === '--gateway-only' ? 'server' : flag === '--client-only' ? 'client' : 'both';
         if (options.mode !== null && options.mode !== mode) {
-          return { ok: false, error: 'pick one of --gateway-only and --with-client' };
+          return {
+            ok: false,
+            error: 'pick one of --gateway-only, --client-only and --with-client',
+          };
         }
         options.mode = mode;
         break;
@@ -128,7 +139,7 @@ export function parseArgs(argv, env = {}) {
     return { ok: false, error: '--watchdog-only requires an existing macOS service' };
   }
   if (options.pairOnly && options.mode !== null) {
-    return { ok: false, error: '--pair pairs a phone only; drop --gateway-only or --with-client' };
+    return { ok: false, error: '--pair pairs a phone only; drop the installation role' };
   }
   if (options.pairOnly && !options.pair) {
     return { ok: false, error: '--pair and --no-pair cannot go together' };
@@ -176,7 +187,7 @@ export function atLeast(found, minimum) {
 }
 
 // The gateway also builds the Angular web client.
-function supportsBuildNode(version) {
+export function supportsBuildNode(version) {
   const major = parseVersion(version)?.[0];
   return (
     (major === 22 && atLeast(version, '22.22.3')) ||
@@ -185,20 +196,24 @@ function supportsBuildNode(version) {
   );
 }
 
-export function checkPrerequisites({ platform, mode, versions }) {
+export function checkPrerequisites({ platform, mode, versions, checkout = true }) {
   const results = [];
   const macHint = (brew) => (platform === 'darwin' ? ` (or: brew install ${brew})` : '');
   results.push(
-    versions.git === null
-      ? {
-          name: 'git',
-          ok: false,
-          fix:
-            platform === 'darwin'
-              ? 'Install git: xcode-select --install'
-              : 'Install git with your package manager, e.g. sudo apt install git',
-        }
-      : { name: 'git', ok: true, found: parseVersion(versions.git)?.join('.') ?? versions.git },
+    versions.git === null && !checkout
+      ? { name: 'git', ok: true, skipped: true, found: 'source archive, no Git updates' }
+      : versions.git === null
+        ? {
+            name: 'git',
+            ok: false,
+            fix:
+              platform === 'darwin'
+                ? 'Install git: xcode-select --install'
+                : platform === 'win32'
+                  ? 'Install Git for Windows from https://git-scm.com/download/win'
+                  : 'Install git with your package manager, e.g. sudo apt install git',
+          }
+        : { name: 'git', ok: true, found: parseVersion(versions.git)?.join('.') ?? versions.git },
   );
   results.push(
     versions.node === null
@@ -219,7 +234,7 @@ export function checkPrerequisites({ platform, mode, versions }) {
   const pnpm = parseVersion(versions.pnpm);
   results.push(
     pnpm === null
-      ? { name: 'pnpm', ok: false, fix: 'Run: corepack enable  (it comes with Node.js)' }
+      ? { name: 'pnpm', ok: false, fix: 'Install npm or run: corepack enable' }
       : pnpm[0] === pnpmMajor
         ? { name: 'pnpm', ok: true, found: pnpm.join('.') }
         : {
@@ -229,7 +244,7 @@ export function checkPrerequisites({ platform, mode, versions }) {
             fix: `pnpm ${pnpmMajor} is needed. Run: corepack enable  (the repository pins its pnpm)`,
           },
   );
-  if (mode === 'client') {
+  if (mode === 'client' || mode === 'both') {
     results.push(
       versions.cargo === null
         ? {
@@ -569,7 +584,7 @@ export async function setupPreferredName({ fetch, port, token, ask }) {
   const current = await settings().catch(() => null);
   if (current?.preferredName !== null) return;
   const preferredName = (
-    await ask('What should your golems call you? (first name or nickname, optional)', '')
+    await ask('What should your agents call you? (first name or nickname, optional)', '')
   ).trim();
   if (!preferredName) return;
   const saved = await settings({ preferredName }).catch(() => null);

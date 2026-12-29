@@ -10,6 +10,8 @@ import {
   computed,
   effect,
   inject,
+  input,
+  type OnInit,
   signal,
   viewChild,
 } from '@angular/core';
@@ -20,23 +22,19 @@ import {
   type ProviderSignIn,
 } from '@/modules/bots/application/facades/provider-usage.facade';
 import {
-  percentLabel,
-  resetLabel,
-  valueLabel,
+  meterLabels,
+  providerMessage,
   windowLabel,
 } from '@/modules/bots/core/rules/provider-usage-view';
 
 const popoverWidthRem = 17;
 const popoverInsetRem = 4.25;
 
-type MeterRow = {
+type MeterRow = ReturnType<typeof meterLabels> & {
   readonly key: string;
   readonly label: string;
-  readonly percent: string;
-  readonly reset: string;
   readonly usedPercent: number;
   readonly name: string;
-  readonly valueText: string;
 };
 
 type ProviderRow = {
@@ -45,18 +43,19 @@ type ProviderRow = {
   readonly state: ProviderUsage['state'];
   readonly message: string | null;
   readonly canSignIn: boolean;
-  readonly meters: MeterRow[];
+  readonly groups: { label: string | null; meters: MeterRow[] }[];
 };
 
 @Component({
   imports: [HarnessLogo],
   selector: 'fauve-provider-usage',
   templateUrl: './provider-usage.component.html',
-  styleUrl: './provider-usage.component.css',
+  styleUrls: ['./provider-usage.component.css', './provider-usage.inline.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:resize)': 'onResize()' },
 })
-export class ProviderUsagePanel {
+export class ProviderUsagePanel implements OnInit {
+  readonly inline = input(false);
   protected readonly tr = translate;
 
   private static nextId = 0;
@@ -78,9 +77,15 @@ export class ProviderUsagePanel {
       id: provider.id,
       label: provider.label,
       state: provider.state,
-      message: provider.message,
+      message: providerMessage(provider),
       canSignIn: provider.canSignIn,
-      meters: provider.windows.map((window) => meterRow(provider, window, now)),
+      groups: [
+        ...(provider.windows.length ? [{ label: null, windows: provider.windows }] : []),
+        ...(provider.groups ?? []),
+      ].map(({ label, windows }) => ({
+        label,
+        meters: windows.map((window) => meterRow(provider, window, now, label)),
+      })),
     }));
   });
 
@@ -88,7 +93,6 @@ export class ProviderUsagePanel {
   private readonly injector = inject(Injector);
 
   constructor() {
-    this.facade.load();
     const timer = setInterval(() => this.nowState.set(Date.now()), 60_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
     let before: ProviderSignIn | null = null;
@@ -102,6 +106,11 @@ export class ProviderUsagePanel {
         this.focusSoon(current.needsCode ? '.sign-in .code' : '.sign-in .done');
       }
     });
+  }
+
+  ngOnInit(): void {
+    if (this.inline()) this.facade.reload();
+    else this.facade.load();
   }
 
   place(): void {
@@ -127,6 +136,7 @@ export class ProviderUsagePanel {
     const open = event.newState === 'open';
     this.openState.set(open);
     if (open) {
+      this.nowState.set(Date.now());
       this.facade.reload();
     }
   }
@@ -170,14 +180,18 @@ export class ProviderUsagePanel {
   }
 }
 
-function meterRow(provider: ProviderUsage, window: ProviderUsageWindow, now: number): MeterRow {
+function meterRow(
+  provider: ProviderUsage,
+  window: ProviderUsageWindow,
+  now: number,
+  group: string | null,
+): MeterRow {
+  const label = windowLabel(window.id);
   return {
     key: window.id,
-    label: windowLabel(window.id),
-    percent: percentLabel(window),
-    reset: resetLabel(window, now),
+    label,
+    ...meterLabels(window, now),
     usedPercent: window.usedPercent,
-    name: `${provider.label} ${windowLabel(window.id)}`,
-    valueText: valueLabel(window, now),
+    name: [provider.label, group, label].filter(Boolean).join(' '),
   };
 }

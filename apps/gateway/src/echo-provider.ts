@@ -30,6 +30,7 @@ export type ModelTurn = {
   /** The worker's assignment. The coordinator's report also uses the ask_bot trigger. */
   readonly delegated?: boolean;
   readonly prepareRouter?: boolean;
+  readonly quickAsk?: boolean;
   readonly voiceCall?: boolean;
   readonly companion?: 'prepare' | 'reply';
   readonly selectedModel?: (model: string) => void;
@@ -112,6 +113,7 @@ export type TurnUsage = {
 };
 
 export type TurnSteering = {
+  correct?: (text: string) => Promise<boolean>;
   send: ((text: string) => Promise<boolean>) | null;
 };
 
@@ -157,9 +159,9 @@ export function botIntro(
   turn: Pick<ModelTurn, 'botName' | 'botDescription' | 'mcpServers' | 'autonomous' | 'routine'>,
   ui: string = interfaceInstruction,
 ): string {
-  const intro = `You are ${turn.botName}, a golem in Fauve, a personal multi-golem assistant app. You run on a private host and chat through the desktop or phone app. Reply in a natural, conversational way.\n\n${deviceOriginInstruction}`;
+  const intro = `You are ${turn.botName}, an agent in Fauve, a personal multi-agent assistant app. You run on a private host and chat through the desktop or phone app. Reply in a natural, conversational way.\n\n${deviceOriginInstruction}`;
   const description = printable(turn.botDescription ?? '').trim();
-  const about = description.length > 0 ? `\n\nAbout you from Golem settings: ${description}` : '';
+  const about = description.length > 0 ? `\n\nAbout you from Agent settings: ${description}` : '';
   const autonomous = turn.autonomous === true;
   const quiet = turn.routine === 'quiet';
   const learning =

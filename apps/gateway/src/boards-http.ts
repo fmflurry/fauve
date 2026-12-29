@@ -65,7 +65,7 @@ const invalidCard = failure('invalid_card', 'The card request is invalid');
 const boardLimit = failure('board_limit', 'This server has the most boards it can have');
 const cardRunning = failure('card_running', 'The card is running; stop it first');
 const cardNotRunning = failure('card_not_running', 'The card is not running');
-const runUnavailable = failure('run_unavailable', 'This gateway cannot run a golem turn');
+const runUnavailable = failure('run_unavailable', 'This gateway cannot run an agent turn');
 const attachmentNotFound = failure('attachment_not_found', 'Attachment not found');
 const attachmentLimit = failure('attachment_limit', 'This card has the most files it can have');
 const attachmentTooLarge = failure(
@@ -75,15 +75,15 @@ const attachmentTooLarge = failure(
 const attachmentEmpty = failure('invalid_attachment', 'The file is empty');
 const notSteerable = failure(
   'not_steerable',
-  'The golem cannot take a message in this run now; try again in a moment or stop the card',
+  'The agent cannot take a message in this run now; try again in a moment or stop the card',
 );
 
 const cardRefusals: Record<CardRefusal, { status: number; body: ApiError }> = {
   invalid: { status: 400, body: invalidCard },
-  unknown_golem: { status: 400, body: failure('unknown_golem', 'The golem does not exist') },
+  unknown_golem: { status: 400, body: failure('unknown_golem', 'The agent does not exist') },
   sealed_golem: {
     status: 400,
-    body: failure('sealed_golem', 'A golem shared with a member cannot take board cards'),
+    body: failure('sealed_golem', 'An agent shared with a member cannot take board cards'),
   },
   unknown_dependency: {
     status: 400,
@@ -101,11 +101,11 @@ const boardRefusals: Record<BoardRefusal, { status: number; body: ApiError }> = 
 };
 
 const runRefusals = {
-  no_golem: { status: 409, body: failure('card_unassigned', 'Pick a golem for the card first') },
-  unknown_golem: { status: 409, body: failure('unknown_golem', 'The golem does not exist') },
+  no_golem: { status: 409, body: failure('card_unassigned', 'Pick an agent for the card first') },
+  unknown_golem: { status: 409, body: failure('unknown_golem', 'The agent does not exist') },
   sealed_golem: {
     status: 409,
-    body: failure('sealed_golem', 'A golem shared with a member cannot take board cards'),
+    body: failure('sealed_golem', 'An agent shared with a member cannot take board cards'),
   },
   blocked: {
     status: 409,
@@ -462,7 +462,7 @@ function openProjectChannel(http: BoardsHttp, boardId: string): void {
   if (outcome === null) {
     http.write(
       409,
-      failure('project_no_golem', 'Give a card of this board a golem, or add one in Edit board'),
+      failure('project_no_golem', 'Give a card of this board an agent, or add one in Edit board'),
     );
     return;
   }

@@ -741,6 +741,69 @@ describe('an orchestrating golem over HTTP', () => {
     );
   });
 
+  it('keeps /btw isolated even when parallel sessions are disabled', async () => {
+    const { baseUrl, model } = await start({ orchestrationOn: false });
+    model.routes.push(() => 'No changes were made.');
+    const answer = await send(baseUrl, { content: '/btw What changed?' });
+    expect(answer.at(-1)).toMatchObject({
+      type: 'chat.done',
+      assistantMessage: { content: 'No changes were made.' },
+    });
+    expect(model.routerTurns.at(-1)?.quickAsk).toBe(true);
+    expect(model.workerTurns).toHaveLength(0);
+  });
+
+  it('uses a semantic decision to answer a side question without punctuation', async () => {
+    const { baseUrl, model } = await start({ sessionsRunningMax: 1 });
+    await send(baseUrl, { content: 'Read logs hold:logs', sessionId: 'new' });
+    await until(() => model.holding('logs'), 'log reader');
+    try {
+      model.routes.push(
+        () => 'ROUTE: {"to":"s1","evidence":"question"}',
+        () => 'Still reading the logs.',
+      );
+      const events = await send(baseUrl, { content: 'Dime cómo va' });
+      expect(events.at(-1)).toMatchObject({
+        type: 'chat.done',
+        assistantMessage: { content: 'Still reading the logs.' },
+      });
+      expect(model.routerTurns.at(-1)?.quickAsk).toBe(true);
+      expect(model.holding('logs')).toBe(true);
+      expect((await sessions(baseUrl)).queued).toBeUndefined();
+    } finally {
+      model.release('logs');
+    }
+  });
+
+  it('answers Quick Ask beside a queued task without consuming it or leaking another topic', async () => {
+    const { baseUrl, model, store } = await start({ sessionsRunningMax: 1 });
+    await send(baseUrl, { content: 'Unrelated work hold:one', sessionId: 'new' });
+    await until(() => model.holding('one'), 'first worker');
+    try {
+      await send(baseUrl, { content: 'Prepare the roadmap', sessionId: 'new' });
+      const queued = store.listMessages(botId)!.at(-1)!;
+      model.routes.push(() => 'It is waiting for a slot.');
+      const events = await send(baseUrl, {
+        content: '/btw What is blocking this?',
+        replyToId: queued.id,
+      });
+      expect(events.at(-1)).toMatchObject({
+        type: 'chat.done',
+        assistantMessage: { content: 'It is waiting for a slot.' },
+      });
+      expect(model.routerTurns.at(-1)?.context).toContain('Prepare the roadmap');
+      expect(model.routerTurns.at(-1)?.context).not.toContain('Unrelated work');
+      expect((await sessions(baseUrl)).queued).toEqual([
+        { reason: 'capacity', limit: 1, messageId: queued.id },
+      ]);
+      expect(model.workerTurns).toHaveLength(1);
+    } finally {
+      model.release('one');
+    }
+    await until(() => model.workerTurns.length === 2, 'queued work');
+    expect(model.workerTurns[1]?.messages.at(-1)?.content).toContain('Prepare the roadmap');
+  });
+
   it('reports the live queue and applies a changed per-golem limit without interrupting work', async () => {
     const { baseUrl, model, store } = await start();
     const setLimit = async (sessionsRunningMax: number | null) => {

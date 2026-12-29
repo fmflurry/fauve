@@ -1,3 +1,4 @@
+import { felineLooks } from '@fauve/shared/mascot';
 import { translate } from '@/core/i18n';
 import { AssemblyGuide } from './assembly-guide.component';
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
@@ -13,14 +14,16 @@ import type { InstallMode } from '@/connection/host-setup';
 export class InstallationChoice {
   protected readonly tr = translate;
 
+  protected readonly guide = felineLooks['fat-chaton'];
   readonly mode = model.required<InstallMode>();
+  readonly sourceInstall = input(false);
   readonly gateways = input<readonly string[]>([]);
   readonly roles = [
     {
       id: 'both',
       name: 'Gateway + client',
       get description() {
-        return translate('Run your golems and chat with them here.');
+        return translate('Run your agents and chat with them here.');
       },
       get help() {
         return translate(
@@ -50,7 +53,7 @@ export class InstallationChoice {
         return translate('Gateway only');
       },
       get description() {
-        return translate('Host golems for your other devices.');
+        return translate('Host agents for your other devices.');
       },
       get help() {
         return translate(

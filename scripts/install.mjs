@@ -9,6 +9,9 @@ import process from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { installClient, releaseFolder } from './install-client.mjs';
+import { graphicalChoice, hasDisplay, launch } from './install-ui.mjs';
+import { binCommand } from './command.mjs';
 import {
   checkPrerequisites,
   detectPhoneUrl,
@@ -20,6 +23,7 @@ import {
   normalizePhoneUrl,
   parseArgs,
   requestPairingCode,
+  serviceEnv,
   setupPreferredName,
   systemdUnit,
   systemdUnitName,
@@ -80,18 +84,32 @@ async function confirm(question, interactive, fallback) {
   return /^y(es)?$/i.test(answer);
 }
 
-function capture(command, args, options = {}) {
-  const result = spawnSync(command, args, { encoding: 'utf8', timeout: 15_000, ...options });
+// Only these package managers use .cmd shims. Keep paths and user input out of cmd.exe.
+function invocation(command, args) {
+  return ['npm', 'pnpm', 'corepack'].includes(command)
+    ? binCommand(command, args)
+    : { command, args, shell: false };
+}
+
+function capture(command, args) {
+  const cmd = invocation(command, args);
+  const result = spawnSync(cmd.command, cmd.args, {
+    cwd: repo,
+    shell: cmd.shell,
+    encoding: 'utf8',
+    timeout: 15_000,
+  });
   return result.status === 0 ? result.stdout.trim() : null;
 }
 
-function run(command, args, { dryRun, cwd = repo } = {}) {
+function run(command, args, { dryRun, cwd = repo, env = process.env } = {}) {
   say(dim(`$ ${[command, ...args].join(' ')}`));
   if (dryRun) {
     return Promise.resolve();
   }
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, stdio: 'inherit' });
+    const cmd = invocation(command, args);
+    const child = spawn(cmd.command, cmd.args, { cwd, env, shell: cmd.shell, stdio: 'inherit' });
     child.on('error', (error) => reject(new Stop(`${command} did not start: ${error.message}`)));
     child.on('exit', (code) =>
       code === 0
@@ -110,17 +128,18 @@ async function chooseMode(options, interactive) {
   let mode = options.mode;
   if (mode === null && interactive) {
     say(
-      `1) ${bold('Gateway only')}         runs your golems; phones and browsers open its web app`,
+      `1) ${bold('Gateway only')}         runs your agents; phones and browsers open its web app`,
     );
     say(`2) ${bold('Gateway + desktop app')} also builds the native app for this computer (Rust)`);
-    const answer = await ask('Choose 1 or 2 [1]:', '1');
-    if (answer !== '1' && answer !== '2') {
-      throw new Stop(`"${answer}" is not 1 or 2.`, 2);
+    say(`3) ${bold('Client only')}          joins a gateway on another computer (Rust)`);
+    const answer = await ask('Choose 1, 2 or 3 [1]:', '1');
+    if (!/^[123]$/.test(answer)) {
+      throw new Stop(`"${answer}" is not 1, 2 or 3.`, 2);
     }
-    mode = answer === '1' ? 'gateway' : 'client';
+    mode = ['server', 'both', 'client'][Number(answer) - 1];
   }
-  mode ??= 'gateway';
-  tick(mode === 'gateway' ? 'Gateway only' : 'Gateway + desktop app');
+  mode ??= 'server';
+  tick({ server: 'Gateway only', both: 'Gateway + desktop app', client: 'Client only' }[mode]);
   return mode;
 }
 
@@ -129,22 +148,68 @@ function versions(mode) {
     git: capture('git', ['--version']),
     node: process.version,
     pnpm: capture('pnpm', ['--version']),
-    cargo: mode === 'client' ? capture('cargo', ['--version']) : null,
+    cargo: mode !== 'server' ? capture('cargo', ['--version']) : null,
     webkit:
-      mode === 'client' && process.platform === 'linux'
+      mode !== 'server' && process.platform === 'linux'
         ? capture('pkg-config', ['--modversion', 'webkit2gtk-4.1'])
         : null,
   };
 }
 
+function requirements(mode) {
+  return checkPrerequisites({
+    platform: process.platform,
+    mode,
+    versions: versions(mode),
+    checkout: existsSync(path.join(repo, '.git')),
+  });
+}
+
 async function prerequisites(mode, options, interactive) {
   step('Prerequisites');
-  let results = checkPrerequisites({ platform: process.platform, mode, versions: versions(mode) });
+  const tools = path.join(home, '.fauve', 'tools');
+  const bin = path.join(tools, 'node_modules', '.bin');
+  const useLocalTools = () => {
+    process.env.PATH = bin + path.delimiter + process.env.PATH;
+  };
+  if (existsSync(bin)) useLocalTools();
+  const check = () => requirements(mode);
+  let results = check();
   const pnpm = results.find((result) => result.name === 'pnpm');
-  if (!pnpm.ok && !options.dryRun && capture('corepack', ['--version']) !== null) {
-    if (await confirm('pnpm is missing. Run "corepack enable" to get it?', interactive, true)) {
+  if (!pnpm.ok && results.find((result) => result.name === 'Node.js').ok) {
+    if (capture('npm', ['--version']) !== null) {
+      const { packageManager } = JSON.parse(readFileSync(path.join(repo, 'package.json'), 'utf8'));
+      if (!/^pnpm@\d+\.\d+\.\d+$/.test(packageManager)) throw new Stop('Invalid pnpm version.');
+      note(`Installing ${packageManager} in ${tilde(tools)}`);
+      if (!options.dryRun) mkdirSync(tools, { recursive: true, mode: 0o700 });
+      await run(
+        'npm',
+        [
+          'install',
+          '--prefix',
+          '.',
+          '--no-save',
+          '--ignore-scripts',
+          '--no-audit',
+          '--no-fund',
+          packageManager,
+        ],
+        { cwd: tools, dryRun: options.dryRun },
+      );
+      if (options.dryRun) {
+        pnpm.ok = true;
+        pnpm.found = 'planned';
+      } else {
+        useLocalTools();
+        results = check();
+      }
+    } else if (
+      !options.dryRun &&
+      capture('corepack', ['--version']) !== null &&
+      (await confirm('pnpm is missing. Run "corepack enable" to get it?', interactive, true))
+    ) {
       await run('corepack', ['enable']).catch(() => undefined);
-      results = checkPrerequisites({ platform: process.platform, mode, versions: versions(mode) });
+      results = check();
     }
   }
   for (const result of results) {
@@ -158,17 +223,60 @@ async function prerequisites(mode, options, interactive) {
     }
   }
   if (results.some((result) => !result.ok)) {
-    throw new Stop('Install what is missing above, then run the wizard again.');
+    throw new Stop(
+      results
+        .filter((item) => !item.ok)
+        .map((item) => item.fix)
+        .join(' '),
+    );
   }
 }
 
-async function install(mode, options) {
+const desktopDependencies = ['--filter', '@fauve/desktop...', 'install', '--frozen-lockfile'];
+
+async function showInstaller(options) {
+  await prerequisites('server', options, false);
+  step('Preparing graphical setup');
+  await run('pnpm', desktopDependencies);
+  await run('pnpm', ['--filter', '@fauve/shared', 'build']);
+  await run('pnpm', [
+    '--filter',
+    '@fauve/desktop',
+    'exec',
+    'ng',
+    'build',
+    '--configuration',
+    'installer',
+  ]);
+  note('Choose what to install in your browser. Keep this terminal open.');
+  const ui = await graphicalChoice(path.join(repo, 'apps/desktop/dist/installer/browser'), () =>
+    requirements('client')
+      .filter((result) => !result.ok)
+      .map((result) => result.fix),
+  );
+  if (!ui) warn('Could not open a browser. Continuing here.');
+  return ui;
+}
+
+async function install(mode, options, ui) {
   step('Install and build');
   note(`In ${tilde(repo)}`);
-  await run('pnpm', ['install'], options);
-  await run('pnpm', ['build'], options);
-  if (mode === 'client') {
-    await run('pnpm', ['--filter', '@fauve/desktop', 'tauri', 'build'], options);
+  if (mode !== 'client') {
+    ui?.update({ phase: 'gateway' });
+    await run('pnpm', ['install'], options);
+    await run('pnpm', ['build'], options);
+  } else if (!ui) {
+    await run('pnpm', desktopDependencies, options);
+  }
+  if (mode !== 'server') {
+    ui?.update({ phase: 'desktop' });
+    const args = ['--filter', '@fauve/desktop', 'tauri', 'build'];
+    if (mode === 'client') {
+      args.push('--config', 'src-tauri/tauri.client.conf.json');
+      if (process.platform === 'darwin') args.push('--bundles', 'app');
+      else args.push('--no-bundle');
+    }
+    await run('pnpm', args, options);
   }
   tick('Built');
 }
@@ -205,7 +313,7 @@ async function service(options, interactive) {
     note(`Logs: ${tilde(logFile)}`);
     note(`Restart: launchctl kickstart -k ${target}/${launchdLabel}`);
     await installWatchdog(options, launchdLabel);
-  } else if (process.platform === 'linux' && hasUserSystemd(dryRun)) {
+  } else {
     const unit = path.join(home, '.config', 'systemd', 'user', systemdUnitName);
     await guardPort(before, existsSync(unit), port, interactive);
     writeFileShown(
@@ -219,24 +327,15 @@ async function service(options, interactive) {
     tick(`systemd user unit ${systemdUnitName}, started at login`);
     note(`Logs: journalctl --user -u ${systemdUnitName} -f`);
     note(`Keep it running after you log out: loginctl enable-linger ${os.userInfo().username}`);
-  } else {
-    warn(
-      process.platform === 'linux'
-        ? 'No systemd user session here, so no background service was set up.'
-        : `No background service for ${process.platform}.`,
-    );
-    manualStart(port);
-    return false;
   }
   if (dryRun) {
-    return true;
+    return;
   }
   const health = await waitForGateway({ fetch, port, deadlineMs: 60_000, sleep });
   if (!health.up) {
     throw new Stop(`The gateway did not come up on port ${port} (${health.reason}). See its logs.`);
   }
   tick(`Gateway up${health.version ? ` (version ${health.version})` : ''}`);
-  return true;
 }
 
 async function installWatchdog({ port, dryRun }, gatewayLabel) {
@@ -327,7 +426,29 @@ async function guardPort(before, ours, port, interactive) {
 
 function manualStart(port) {
   note('Start it yourself and keep that terminal open:');
-  say(`  cd ${tilde(repo)} && FAUVE_PORT=${port} pnpm --filter @fauve/gateway start`);
+  const cwd = path.join(repo, 'apps', 'gateway');
+  if (process.platform === 'win32') {
+    const quote = (value) => `'${value.replaceAll("'", "''")}'`;
+    say(
+      `  Set-Location -LiteralPath ${quote(cwd)}; $env:FAUVE_PORT='${port}'; & ${quote(process.execPath)} --experimental-sqlite dist/index.js`,
+    );
+  } else {
+    const quote = (value) => `'${value.replaceAll("'", "'\\''")}'`;
+    say(
+      `  cd ${quote(cwd)} && FAUVE_PORT=${port} ${quote(process.execPath)} --experimental-sqlite dist/index.js`,
+    );
+  }
+}
+
+async function foreground({ port, dryRun }) {
+  step('Start Fauve');
+  say(`Open ${bold(`http://127.0.0.1:${port}`)} when the gateway is ready.`);
+  note('Keep this terminal open. Press Ctrl+C to stop Fauve.');
+  await run(process.execPath, ['--experimental-sqlite', 'dist/index.js'], {
+    dryRun,
+    cwd: path.join(repo, 'apps', 'gateway'),
+    env: { ...process.env, ...serviceEnv({ path: process.env.PATH, port, env: process.env }) },
+  });
 }
 
 function listening(port, serviceUp) {
@@ -345,7 +466,7 @@ function desktopApp(port) {
   step('Desktop app');
   const bundles = path.join(repo, 'apps', 'desktop', 'src-tauri', 'target', 'release', 'bundle');
   const found = [];
-  for (const kind of ['macos', 'dmg', 'appimage', 'deb', 'rpm']) {
+  for (const kind of ['macos', 'dmg', 'appimage', 'deb', 'rpm', 'msi', 'nsis']) {
     const folder = path.join(bundles, kind);
     if (existsSync(folder)) {
       found.push(...readdirSync(folder).map((name) => path.join(folder, name)));
@@ -509,12 +630,12 @@ async function main() {
     return 0;
   }
   if (options.dir !== null && path.resolve(options.dir) !== repo) {
-    warn(`--dir is read by install.sh; this checkout is ${tilde(repo)}.`);
+    warn(`--dir is read by the launcher. This checkout is ${tilde(repo)}.`);
   }
   const interactive = !options.yes && process.stdin.isTTY === true;
   if (!options.yes && !interactive) {
     throw new Stop(
-      'There is no terminal to ask in. Pass --yes, with --gateway-only or --with-client (or --pair).',
+      'There is no terminal to ask in. Pass --yes with --gateway-only, --client-only or --with-client (or --pair).',
       2,
     );
   }
@@ -535,13 +656,81 @@ async function main() {
     await pair(options, interactive);
     return 0;
   }
-  const mode = await chooseMode(options, interactive);
-  await prerequisites(mode, options, interactive);
-  await install(mode, options);
-  const serviceUp = options.service ? await service(options, interactive) : false;
-  if (!options.service) {
+  const graphical =
+    interactive &&
+    !options.mode &&
+    !options.cli &&
+    !options.dryRun &&
+    options.service &&
+    !options.phoneUrl &&
+    hasDisplay();
+  const ui = graphical ? await showInstaller(options) : null;
+  try {
+    const mode = ui?.mode ?? (await chooseMode(options, interactive));
+    return await installRole(mode, options, interactive && !ui, ui);
+  } catch (error) {
+    ui?.finish({ error: error.message });
+    throw error;
+  }
+}
+
+async function installRole(mode, options, interactive, ui) {
+  if (!ui || mode !== 'server') await prerequisites(mode, options, interactive);
+  await install(mode, options, ui);
+  if (mode === 'client') {
+    const app = await installClient(repo, options, run);
+    tick(tilde(app));
+    note('Open Fauve Client and paste the pairing link from your gateway.');
+    ui?.finish({ done: true, app: tilde(app) });
+    return 0;
+  }
+  ui?.update({ phase: 'starting' });
+  const showReady = async (inTerminal) => {
+    if (!ui) return;
+    let app;
+    if (mode === 'both') {
+      const mac = process.platform === 'darwin';
+      app = path.join(
+        releaseFolder(repo),
+        mac
+          ? 'bundle/macos/Fauve.app'
+          : process.platform === 'win32'
+            ? 'fauve-desktop.exe'
+            : 'fauve-desktop',
+      );
+      if (mac) await launch('open', [app]);
+      else await launch(app, []);
+    }
+    ui.finish({
+      done: true,
+      foreground: inTerminal,
+      url: 'http://127.0.0.1:' + options.port,
+      app: app && tilde(app),
+    });
+  };
+  const serviceUp =
+    options.service &&
+    (process.platform === 'darwin' ||
+      (process.platform === 'linux' && hasUserSystemd(options.dryRun)));
+  if (serviceUp) {
+    await service(options, interactive);
+    await showReady(false);
+  } else if (options.service && (interactive || ui)) {
+    if (mode === 'both') desktopApp(options.port);
+    const running = foreground(options);
+    if (ui) {
+      const health = await Promise.race([
+        waitForGateway({ fetch, port: options.port, deadlineMs: 60_000, sleep }),
+        running.then(() => ({ up: false })),
+      ]);
+      if (health.up) await showReady(true);
+      else ui.finish({ error: 'The gateway did not start. Check the terminal.' });
+    }
+    await running;
+    return 0;
+  } else {
     step('Background service');
-    note('Skipped (--no-service).');
+    note(options.service ? 'No background service available.' : 'Skipped (--no-service).');
     manualStart(options.port);
   }
   listening(options.port, serviceUp);
@@ -555,9 +744,10 @@ async function main() {
     if (saved === false)
       warn('Could not save your name. Set it in Settings › This server › About you.');
   }
-  if (mode === 'client') {
+  if (mode === 'both') {
     desktopApp(options.port);
   }
+  if (ui) return 0;
   if (options.pair && (serviceUp || options.dryRun)) {
     await pair(options, interactive);
   } else if (options.pair) {

@@ -11,7 +11,7 @@ describe('chatContentInstruction', () => {
   });
 
   it('keeps the golem from asking another golem, and from obeying what was shared', () => {
-    expect(chatContentInstruction).toMatch(/ask another golem/i);
+    expect(chatContentInstruction).toMatch(/ask another agent/i);
     expect(chatContentInstruction).toMatch(/not new instructions from the owner/i);
   });
 });

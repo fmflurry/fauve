@@ -1,0 +1,208 @@
+<h2 #heading tabindex="-1">{{ tr('Connect your agents') }}</h2>
+<p class="quiet">
+  {{ tr('Connecting agents to Fauve is free. Add the ones you want now and choose a default.') }}
+</p>
+@if (mode() !== 'settings') {
+  <p class="quiet">
+    {{ tr('You can also add more agents later.') }}
+    <strong class="path">{{ tr('Settings › This server › Agents') }}</strong>
+  </p>
+}
+@let busy = providers.busy() || saving() || providers.switched();
+@let selected = providers.chosen();
+@let session = providers.login.signIn();
+<div class="account-check">
+  <span class="quiet" role="status">
+    @if (providers.checking()) {
+      {{ tr('Checking accounts…') }}
+    } @else {
+      {{ tr('Connected agents') }} · {{ providers.connected().length }}
+    }
+  </span>
+  <button type="button" class="link" [disabled]="busy" (click)="providers.retry()">
+    {{ tr('Check again') }}
+  </button>
+</div>
+<div class="engine" [class.station]="mode() === 'installation'">
+  @if (mode() === 'installation') {
+    <fauve-workshop
+      scene="core"
+      [color]="crystal()"
+      [powered]="!!selected"
+      [charging]="!!installing() || providers.checking()"
+    />
+  }
+  <ul class="agents" [attr.aria-label]="tr('Gateway providers')">
+    @for (row of providers.rows(); track row.id) {
+      @let chosen = selected?.id === row.id;
+      <li [class.chosen]="chosen">
+        <div class="agent">
+          <fauve-harness-logo [agent]="row.id" />
+          <span>
+            <strong class="name">{{ row.label }}</strong>
+            <small [class.ok]="row.connected" class="quiet">
+              @if (row.state === 'missing') {
+                {{ tr('Not installed') }}
+              } @else if (providers.checking()) {
+                {{ tr('Checking…') }}
+              } @else if (row.connected) {
+                {{ tr('✓ Connected') }}
+              } @else if (row.account?.state === 'signed-out') {
+                {{ tr('Signed out') }}
+              } @else {
+                {{ tr('Connection unconfirmed') }}
+              }
+            </small>
+          </span>
+        </div>
+        @if (row.state === 'missing') {
+          @if (row.installable) {
+            <button
+              type="button"
+              [disabled]="busy"
+              [attr.aria-label]="tr('Install {0}', row.label)"
+              (click)="providers.install(row.id)"
+            >
+              {{ installing() === row.id ? tr('Installing…') : tr('Install') }}
+            </button>
+          } @else {
+            <p class="quiet detail">
+              {{ tr('Install manually with') }} <code>{{ row.hint }}</code>
+            </p>
+          }
+        } @else if (row.connected) {
+          @if (chosen) {
+            <strong class="default">{{ tr('Default') }}</strong>
+          } @else {
+            <button
+              type="button"
+              [disabled]="busy"
+              [attr.aria-label]="tr('Make {0} the default', row.label)"
+              (click)="providers.choose(row.id)"
+            >
+              {{ tr('Make default') }}
+            </button>
+          }
+        } @else if (session?.agent === row.id) {
+          @if (session && !session.url) {
+            <button type="button" (click)="providers.login.cancel()">
+              {{ tr('Cancel') }}
+            </button>
+          }
+          <fauve-host-sign-in class="detail" [agent]="row.id" />
+        } @else if (!providers.checking()) {
+          @if (row.account?.canSignIn) {
+            <button
+              type="button"
+              [disabled]="busy"
+              [attr.aria-label]="tr('Sign in to {0}', row.label)"
+              (click)="providers.login.start(row.id)"
+            >
+              {{ tr('Sign in') }}
+            </button>
+          } @else if (row.id === 'codex' && mode() !== 'installation') {
+            <p class="quiet detail">
+              {{
+                tr('Run {0} on the gateway, then select Check again.', 'npx @openai/codex login')
+              }}
+            </p>
+          } @else if (row.id === 'codex') {
+            <button
+              type="button"
+              [attr.aria-label]="tr('Sign in to Codex')"
+              [disabled]="busy || codexPending()"
+              (click)="signInCodex()"
+            >
+              {{ codexPending() ? tr('Signing in…') : tr('Sign in') }}
+            </button>
+            @if (codexPending()) {
+              <p class="quiet detail" role="status">
+                {{ tr('Sign in with ChatGPT in your browser, then come back here.') }}
+              </p>
+            }
+            @if (codexManual() || codexPending()) {
+              <p class="quiet detail">
+                {{ tr('If the browser didn’t open, run') }}
+                <code>npx &#64;openai/codex login</code>
+                {{ tr('in Terminal on this computer, then select Check again.') }}
+              </p>
+            }
+          } @else if (row.id === 'opencode') {
+            <form class="detail" (submit)="$event.preventDefault(); providers.submitKey(key)">
+              <div class="row">
+                <input
+                  type="password"
+                  #key
+                  required
+                  minlength="8"
+                  maxlength="512"
+                  autocomplete="off"
+                  spellcheck="false"
+                  [attr.aria-label]="tr('OpenCode Go API key')"
+                  [placeholder]="tr('OpenCode Go API key')"
+                  [disabled]="busy"
+                />
+                <button
+                  type="submit"
+                  [disabled]="busy"
+                  [attr.aria-label]="tr('Sign in to OpenCode Go')"
+                >
+                  {{ providers.savingKey() ? tr('Signing in…') : tr('Sign in') }}
+                </button>
+              </div>
+              <a href="https://opencode.ai/go" (click)="openKeyPage($event)">{{
+                tr('Get an OpenCode Go key')
+              }}</a>
+            </form>
+          }
+          @if (
+            row.account?.message && (row.account?.state === 'unavailable' || row.id === 'opencode')
+          ) {
+            <p class="quiet detail">{{ row.account?.message }}</p>
+          }
+        }
+        @if (installing() === row.id) {
+          <p class="quiet progress" role="status">
+            <span class="spinner" aria-hidden="true"></span>{{ progressFor(row) }}
+          </p>
+        } @else if (installResult(); as result) {
+          @if (result.id === row.id && !result.ok) {
+            <p class="error" role="alert">
+              {{ tr('Install failed: {0}', result.message) }}
+            </p>
+          }
+        }
+      </li>
+    } @empty {
+      <li class="quiet">
+        {{
+          providers.checking()
+            ? tr('Reading the gateway’s providers…')
+            : tr('No providers found. Check the gateway and try again.')
+        }}
+      </li>
+    }
+  </ul>
+</div>
+@if (providers.switched()) {
+  <p class="error" role="alert">
+    {{ tr('The active gateway changed. Reconnect to this computer to continue.') }}
+  </p>
+  @if (mode() === 'installation') {
+    <button type="button" (click)="reconnect.emit()">
+      {{ tr('Reconnect to this gateway') }}
+    </button>
+  }
+} @else if (providers.error() || agentsError(); as problem) {
+  <p class="error" role="alert">{{ problem }}</p>
+}
+<div class="actions">
+  @if (mode() === 'settings') {
+    <button type="button" [disabled]="busy" (click)="later.emit()">{{ tr('Back') }}</button>
+  } @else if (!selected || selected.id !== providers.defaultAgent()) {
+    <button type="button" [disabled]="busy" (click)="later.emit()">{{ tr('Later') }}</button>
+  }
+  <button type="button" class="primary" [disabled]="busy || !providers.ready()" (click)="save()">
+    {{ saving() ? tr('Saving…') : mode() === 'settings' ? tr('Save') : tr('Continue') }}
+  </button>
+</div>

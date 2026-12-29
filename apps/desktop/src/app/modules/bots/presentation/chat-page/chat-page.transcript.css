@@ -238,28 +238,6 @@ fauve-handoff-button + .rich {
   --actor-size: 3.75rem;
 }
 
-.session-queue {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.4rem;
-  margin-top: 0.4rem;
-  max-width: min(32rem, 100%);
-  color: var(--muted);
-  font-size: 0.85rem;
-  line-height: 1.45;
-}
-
-.session-queue svg {
-  flex: 0 0 1rem;
-  width: 1rem;
-  height: 1rem;
-  margin-top: 0.1rem;
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}
-
 .session-limit {
   color: var(--accent);
   font-size: 0.81rem;

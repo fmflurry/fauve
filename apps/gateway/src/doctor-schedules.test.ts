@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { ServerEvent } from '@fauve/shared';
+import { chefGolemId, type ServerEvent } from '@fauve/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   findReachableBot,
@@ -111,7 +111,7 @@ describe('Medic schedules for every golem (ADR 0101)', () => {
     expect(context).toContain('Only Medic schedules work.');
     expect(context).toContain('Never tell the owner you cannot schedule');
     expect(context).toContain(
-      'Manages plugins, gateway, golems, channels, sessions, boards and schedules',
+      'Manages plugins, gateway, agents, channels, sessions, boards and schedules',
     );
   });
 
@@ -124,6 +124,22 @@ describe('Medic schedules for every golem (ADR 0101)', () => {
     expect(turns.some((turn) => turn.botId === doctorGolemId)).toBe(true);
     store.createBot({ id: crypto.randomUUID(), name: 'Docteur Golem', createdAt });
     expect(findReachableBot(store, 'Docteur Golem')).toMatchObject({ name: 'Docteur Golem' });
+  });
+
+  it('keeps existing coordinator mentions working without overriding a real name', async () => {
+    const store = await setup();
+    store.createBot({ id: chefGolemId, name: 'Chef des Golems', createdAt });
+    ensureDoctorGolem(store, clock);
+    expect(store.getBot(chefGolemId)?.name).toBe('Chef');
+    expect(findReachableBot(store, 'Chef des Golems')).toMatchObject({ id: chefGolemId });
+    const { turns } = await say(store, scout.id, {
+      [scout.id]: '@Chef des Golems check the schedule.',
+    });
+    expect(turns.some((turn) => turn.botId === chefGolemId)).toBe(true);
+    const id = crypto.randomUUID();
+    store.createBot({ id, name: 'Chef des Golems', createdAt });
+    ensureDoctorGolem(store, clock);
+    expect(findReachableBot(store, 'Chef des Golems')).toMatchObject({ id });
   });
 
   it('names Medic by the name the owner gave it', async () => {
@@ -145,14 +161,14 @@ describe('Medic schedules for every golem (ADR 0101)', () => {
     const store = await setup();
     const { turns } = await say(store, doctorGolemId, {});
     const context = contextOf(turns, doctorGolemId);
-    expect(context).toContain('You are the only golem that schedules.');
+    expect(context).toContain('You are the only agent that schedules.');
     expect(context).toContain('Now is 2026-11-17T17:52:00.000Z (UTC)');
     expect(context).toContain('"once": false');
     expect(context).not.toContain('Only Medic schedules work.');
   });
 
   const cleanUpRule =
-    'On every turn, remove with removeRoutines each one-time routine whose next run is none in Golem health, without being asked.';
+    'On every turn, remove with removeRoutines each one-time routine whose next run is none in Agent health, without being asked.';
   const webhookException = 'Leave webhook routines alone: they also show next none.';
 
   it('tells Medic to remove spent one-time routines on its own, but no webhook', async () => {
@@ -243,7 +259,7 @@ describe('Medic schedules for every golem (ADR 0101)', () => {
     expect(gate.cards).toEqual([]);
     expect(store.listRoutines(mail.id)).toEqual([]);
     const chat = (store.listMessages(scout.id) ?? []).map((message) => message.content).join('\n');
-    expect(chat).toContain('A golem may ask for a routine on itself only');
+    expect(chat).toContain('An agent may ask for a routine on itself only');
   });
 
   it('refuses a routine that a routine run asks for, with no card', async () => {
@@ -279,7 +295,7 @@ describe('Medic schedules for every golem (ADR 0101)', () => {
     expect(gate.cards).toEqual([]);
     expect(store.listBots().some((bot) => bot.name === 'Mail Pump')).toBe(false);
     const chat = (store.listMessages(scout.id) ?? []).map((message) => message.content).join('\n');
-    expect(chat).toContain('Only the owner asks for a new golem with a routine.');
+    expect(chat).toContain('Only the owner asks for a new agent with a routine.');
   });
 
   it('lets the owner have Medic put a routine on any golem', async () => {

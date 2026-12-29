@@ -92,7 +92,7 @@ async function say(
 }
 
 const notChanged = (name: string): string =>
-  `Ok.\n\nSkill ${name} is not one this golem learned; it was not changed.`;
+  `Ok.\n\nSkill ${name} is not one this agent learned; it was not changed.`;
 
 describe('a bot learning a skill when the owner corrects it', () => {
   it('saves the trailing lesson as a skill enabled for this bot only, with no card', async () => {
@@ -245,7 +245,7 @@ describe('a bot learning a skill when the owner corrects it', () => {
     await say(store, `Ok.\n${lesson('no_emoji', 'Never use emoji.')}`);
     store.disableSkill(bot.id, 'nimbus__no_emoji');
     expect((await say(store, `Ok.\n${lesson('no_emoji', 'No emoji at all.')}`)).content).toBe(
-      'Ok.\n\nSkill nimbus__no_emoji is switched off for this golem; it was not changed.',
+      'Ok.\n\nSkill nimbus__no_emoji is switched off for this agent; it was not changed.',
     );
     expect(store.listEnabledSkills(bot.id)).toEqual([]);
     expect(store.listSkills()[0]?.body).toBe('Never use emoji.');

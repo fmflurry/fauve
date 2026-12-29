@@ -27,6 +27,7 @@
 </div>
 
 <div
+  #panel
   role="tabpanel"
   [id]="'style-panel-' + tab()"
   [attr.aria-labelledby]="'style-tab-' + tab()"
@@ -34,7 +35,11 @@
 >
   @switch (tab()) {
     @case ('shape') {
-      <fauve-feline-picker [look]="draft()" (edited)="draft.update($event)" />
+      <fauve-feline-picker
+        [menuBoundary]="panel"
+        [look]="draft()"
+        (edited)="draft.update($event)"
+      />
       <fieldset class="tiles">
         <legend class="visually-hidden">{{ tr('Shape') }}</legend>
         @for (tile of shapeTiles(); track tile.shape) {

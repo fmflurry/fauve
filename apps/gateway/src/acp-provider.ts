@@ -104,6 +104,7 @@ export type AcpOptions = {
   readonly reuseConfig?: boolean;
   readonly prewarm?: boolean;
   readonly briefQuestions?: boolean;
+  readonly redirectCorrections?: boolean;
   readonly definitionMeta?: Readonly<Record<string, unknown>>;
   readonly routerEnv?: Readonly<Record<string, string>>;
   readonly sessionMeta?: Readonly<Record<string, unknown>>;
@@ -1153,7 +1154,7 @@ export class AcpModelProvider implements ModelProvider {
         processes: turn.processes,
         context: question?.context ?? turn.definitionContext,
         instructions: [
-          `You are ${turn.botName}, a golem in Fauve.`,
+          `You are ${turn.botName}, an agent in Fauve.`,
           printable(turn.botDescription ?? ''),
           deviceOriginInstruction,
           question ? questionInstructions(question) : '',
@@ -1163,7 +1164,11 @@ export class AcpModelProvider implements ModelProvider {
       };
     }
     const uiSkill =
-      !definition && !turn.companion && this.options.uiSkill === true && writeUiSkill(cwd);
+      !definition &&
+      !turn.quickAsk &&
+      !turn.companion &&
+      this.options.uiSkill === true &&
+      writeUiSkill(cwd);
     const startedAt = performance.now();
     let promptAt: number | null = null;
     let firstWordAt: number | null = null;
@@ -1529,7 +1534,7 @@ export class AcpModelProvider implements ModelProvider {
           send({ id, error: { code: -32602, message: 'Invalid params' } });
           return;
         }
-        if (definition || question) {
+        if (definition || question || turn.quickAsk) {
           send({ id, result: { outcome: { outcome: 'cancelled' } } });
           return;
         }
@@ -1644,7 +1649,15 @@ export class AcpModelProvider implements ModelProvider {
         turn = { ...turn, ...turn.greetingContext };
         uiText = '';
       }
-      const sessionMeta = definition ? this.options.definitionMeta : this.options.sessionMeta;
+      const sessionMeta = turn.quickAsk
+        ? {
+            ...this.options.sessionMeta,
+            disableBuiltInTools: true,
+            claudeCode: { options: { tools: [], persistSession: false, settingSources: [] } },
+          }
+        : definition
+          ? this.options.definitionMeta
+          : this.options.sessionMeta;
       const meta = sessionMeta === undefined ? {} : { _meta: sessionMeta };
       let sessionId: string | null = warmed?.agent.sessionId ?? null;
       hold(sessionId);
@@ -1853,6 +1866,7 @@ export class AcpModelProvider implements ModelProvider {
         activeSessionId = sessionId;
         confirmedOptions = isRecord(options) ? options['configOptions'] : undefined;
         const steerSession = sessionId;
+        const corrections: string[] = [];
         if (steerable && turn.steering !== undefined) {
           turn.steering.send = async (steerText) => {
             const reply = await request('_session/steering', {
@@ -1861,6 +1875,16 @@ export class AcpModelProvider implements ModelProvider {
               _meta: { steering: { idleBehavior: 'promptRequired' } },
             });
             return isRecord(reply) && reply['outcome'] === 'injected';
+          };
+        } else if (turn.steering && this.options.redirectCorrections && !question && !definition) {
+          // Vibe can cancel one prompt without discarding the ACP session.
+          // Wait for that prompt to settle before starting its replacement.
+          turn.steering.correct = async (change) => {
+            if (!running || limitHit !== null || approvalsOpen || signal?.aborted) return false;
+            if (!corrections.length)
+              send({ method: 'session/cancel', params: { sessionId: steerSession } });
+            corrections.push(change);
+            return true;
           };
         }
         try {
@@ -1871,6 +1895,7 @@ export class AcpModelProvider implements ModelProvider {
         } finally {
           if (turn.steering !== undefined) {
             turn.steering.send = null;
+            delete turn.steering.correct;
           }
         }
         const used = promptUsage(
@@ -1887,6 +1912,21 @@ export class AcpModelProvider implements ModelProvider {
           }
         }
         const stopReason = isRecord(result) ? result['stopReason'] : undefined;
+        if (
+          corrections.length &&
+          running &&
+          !signal?.aborted &&
+          limitHit === null &&
+          (stopReason === 'cancelled' || stopReason === 'end_turn')
+        ) {
+          text = joined([
+            'Continue the interrupted task with the following corrections. Check what already happened before retrying anything. Do not repeat completed actions.',
+            ...corrections,
+          ]);
+          promptImages = [];
+          turnCost = null;
+          continue;
+        }
         if (typeof stopReason !== 'string' || !finishedTurn.includes(stopReason)) {
           throw new Error(`ACP agent stopped: ${String(stopReason)}`);
         }

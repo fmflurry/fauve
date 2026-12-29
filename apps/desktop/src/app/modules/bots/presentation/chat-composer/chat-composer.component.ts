@@ -296,7 +296,7 @@ export class ChatComposer {
           ? others === 1
             ? translate('{0} Only this job stops; the other one keeps running.', named)
             : translate('{0} Only this job stops; the other {1} keep running.', named, others)
-          : translate('{0} The golem drops this work now and does not pick it up again.', named),
+          : translate('{0} The agent drops this work now and does not pick it up again.', named),
     };
   });
   private readonly imageReads = signal(0);
@@ -1445,7 +1445,8 @@ export class ChatComposer {
       });
       return;
     }
-    const target = this.sessions.target() ?? undefined;
+    const quick = /^\/btw(?:\s|$)/iu.test(text.trimStart());
+    const target = this.sessions.target() ?? (quick ? this.sessions.filter() : null) ?? undefined;
     const [only] = waiting;
     const photo = waiting.length === 1 && only?.kind === 'image' ? only.dataBase64 : undefined;
     if (
@@ -1460,6 +1461,7 @@ export class ChatComposer {
       return;
     }
     this.sessions.takeTarget();
+    if (quick) this.sessions.clearFilter();
     this.prepared = undefined;
     this.clearDraft();
   }

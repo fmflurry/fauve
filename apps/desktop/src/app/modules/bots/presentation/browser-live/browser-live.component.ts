@@ -112,7 +112,7 @@ export class BrowserLive {
     const reason = this.live.reason();
     switch (this.live.state()) {
       case 'connecting':
-        return translate("Connecting to the golem's browser…");
+        return translate("Connecting to the agent's browser…");
       case 'reconnecting':
         return reason === null
           ? translate('Reconnecting…')

@@ -52,7 +52,7 @@ export class TransferDialog {
   readonly error = computed(() => this.transferError() || this.api.error());
   readonly max = channelParticipantsMax;
   readonly author = computed(
-    () => this.bots().find((b) => b.id === this.first().botId)?.name ?? 'Golem',
+    () => this.bots().find((b) => b.id === this.first().botId)?.name ?? translate('Agent'),
   );
   readonly messages = computed(() => this.rows().filter((row) => row.botId === this.first().botId));
   constructor() {

@@ -186,9 +186,7 @@ const computerControls = createComputerControls({
 if (agentRootMoved || restored) {
   note(`agent root: ${store.forgetAgentSessions()} agent session(s) restart fresh`);
 }
-seedTeam(store, () => new Date());
-if (store.getBot(tabPilotId) && !store.getBot(tabPilotId)?.templateId)
-  ensureTabPilot(store, () => new Date());
+// Recognize legacy coordinator names before the bundled team is updated.
 migrateGolemCapabilities({
   store,
   agentRoots: [acpRoot(process.env), legacyAcpRoot()],
@@ -196,6 +194,9 @@ migrateGolemCapabilities({
   profilesRoot: listen.profilesRoot,
   log: note,
 });
+seedTeam(store, () => new Date());
+if (store.getBot(tabPilotId) && !store.getBot(tabPilotId)?.templateId)
+  ensureTabPilot(store, () => new Date());
 startSkillSweep(
   store,
   () => new Date(),
@@ -231,25 +232,17 @@ const agentHost =
     : listen.host.includes(':')
       ? `[${listen.host}]`
       : listen.host;
+const loginOptions = {
+  entries: knownAgents,
+  resolve: (command: string) => resolveOnPath(command, agentSearchPath(process.env)),
+  root: acpRoot(process.env),
+  onSignedIn: () => clearProviderUsageCache(),
+};
+const acpAccounts = acpLogins(loginOptions);
 const logins = combinedLogins([
-  agentLogins({
-    entries: knownAgents,
-    resolve: (command) => resolveOnPath(command, agentSearchPath(process.env)),
-    root: acpRoot(process.env),
-    onSignedIn: () => clearProviderUsageCache(),
-  }),
-  acpLogins({
-    entries: knownAgents,
-    resolve: (command) => resolveOnPath(command, agentSearchPath(process.env)),
-    root: acpRoot(process.env),
-    onSignedIn: () => clearProviderUsageCache(),
-  }),
-  antigravityLogins({
-    entries: knownAgents,
-    resolve: (command) => resolveOnPath(command, agentSearchPath(process.env)),
-    root: acpRoot(process.env),
-    onSignedIn: () => clearProviderUsageCache(),
-  }),
+  agentLogins(loginOptions),
+  acpAccounts,
+  antigravityLogins(loginOptions),
 ]);
 const prWatchSettings = prWatchConfig(process.env);
 const agents = agentCatalog(process.env, acpRoot(process.env), undefined, liveSessions);
@@ -310,6 +303,7 @@ const server = createGatewayServer({
     readProviderUsage(fresh, {
       ...defaultUsageDeps(),
       renewClaude: () => logins.renew('claude'),
+      vibeAccount: acpAccounts.vibeAccount,
     }),
   corsOrigin: listen.corsOrigin,
   ids: () => crypto.randomUUID(),

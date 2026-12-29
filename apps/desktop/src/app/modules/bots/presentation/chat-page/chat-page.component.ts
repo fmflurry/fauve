@@ -31,6 +31,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import {
+  messageMaxLength,
   shoppingReply,
   mascotAppearance,
   sessionStateLabel,
@@ -242,6 +243,7 @@ const boardTagStart = boardTag('');
     './chat-page.component.css',
     './chat-page.tabs.css',
     './chat-page.transcript.css',
+    './chat-page.queue.css',
     './chat-page.solo.css',
     './chat-page.loading.css',
   ],
@@ -299,6 +301,24 @@ export class ChatPage implements AttachmentView {
     const all = this.facade.messages();
     return only === null ? all : all.filter((message) => message.sessionId === only);
   });
+  readonly quickLength = messageMaxLength - '/btw '.length;
+  readonly quickFor = signal<string | null>(null);
+  private readonly quickField = viewChild<ElementRef<HTMLInputElement>>('quickField');
+
+  openQuickAsk(id: string): void {
+    this.quickFor.set(id);
+    afterNextRender(() => this.quickField()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  askNow(event: Event, message: ChatMessage, text: string): void {
+    event.preventDefault();
+    const question = text.trim();
+    if (question && this.facade.send('/btw ' + question, undefined, message)) {
+      this.quickFor.set(null);
+      this.sessions.clearFilter();
+    }
+  }
+
   readonly sessionMarks = computed(() => {
     const known = this.sessions.byId();
     const marks = new Map<string, GolemSession>();
@@ -371,6 +391,7 @@ export class ChatPage implements AttachmentView {
   readonly modelLabel = this.facade.botModelLabel;
   readonly models = this.facade.models;
   readonly modelsLoaded = this.facade.modelsLoaded;
+  readonly loadingEfforts = this.facade.loadingEfforts;
   readonly modelsError = this.facade.modelsError;
   readonly modelsSignedOut = this.facade.modelsSignedOut;
   readonly hostSignIn = this.providerSignIn.signIn;
@@ -419,7 +440,7 @@ export class ChatPage implements AttachmentView {
       (total === 1
         ? translate('1 message waiting to send')
         : translate('{0} messages waiting to send', total)) +
-      (elsewhere > 0 ? translate(' ({0} for other golems)', elsewhere) : '')
+      (elsewhere > 0 ? translate(' ({0} for other agents)', elsewhere) : '')
     );
   });
   readonly picker = signal<{
@@ -821,7 +842,12 @@ export class ChatPage implements AttachmentView {
     effect((onCleanup) => {
       const list = this.transcript()?.nativeElement;
       if (list !== undefined) {
-        onCleanup(watchReaderScroll(list, this.stick));
+        onCleanup(
+          watchReaderScroll(list, this.stick, () => {
+            this.measureEdges(list);
+            if (list.scrollTop < showEarlierPx) this.showEarlier();
+          }),
+        );
       }
     });
     effect((onCleanup) => {
@@ -946,16 +972,6 @@ export class ChatPage implements AttachmentView {
 
   setModel(model: string | null): void {
     this.facade.setModel(model);
-  }
-
-  onTranscriptScroll(): void {
-    const list = this.transcript()?.nativeElement;
-    if (list !== undefined) {
-      this.measureEdges(list);
-      if (list.scrollTop < showEarlierPx) {
-        this.showEarlier();
-      }
-    }
   }
 
   showEarlier(): void {

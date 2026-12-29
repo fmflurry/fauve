@@ -59,7 +59,7 @@ export class ChannelEditDialog {
       const golem = byId.get(id) ?? null;
       return {
         id,
-        name: golem?.name ?? translate('Deleted golem'),
+        name: golem?.name ?? translate('Deleted agent'),
         golem,
         ...golemChoice(draft, channel.bearerId, id),
       };
@@ -78,7 +78,7 @@ export class ChannelEditDialog {
 
   protected readonly leaving = computed(() => {
     const names = new Map(this.rows().map((row) => [row.id, row.name]));
-    return this.facade.editLeaving().map((id) => names.get(id) ?? 'A golem');
+    return this.facade.editLeaving().map((id) => names.get(id) ?? translate('An agent'));
   });
 
   constructor() {

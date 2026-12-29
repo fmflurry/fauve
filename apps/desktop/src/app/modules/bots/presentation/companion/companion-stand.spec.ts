@@ -11,6 +11,15 @@ describe('golemSpot', () => {
     expect(spot.y + spot.tall / 2).toBeLessThanOrEqual(0.6 + 1e-9);
   });
 
+  it('leaves the top of the home screen free for an update prompt', () => {
+    const belowPrompt = { ...room, top: 0.34, bottom: 0.68 };
+    for (const phone of [false, true]) {
+      const spot = golemSpot({ ...at, phone, room: belowPrompt });
+      expect(spot.y - spot.tall / 2).toBeCloseTo(belowPrompt.top, 12);
+      expect(spot.y + spot.tall / 2).toBeCloseTo(belowPrompt.bottom, 12);
+    }
+  });
+
   it('steps aside for a place, inside the room that is left to it', () => {
     const spot = golemSpot({ ...at, side: 'place', room });
     expect(spot.x).toBeCloseTo(0.14);
@@ -37,6 +46,19 @@ describe('golemSpot', () => {
     const spot = golemSpot({ ...at, phone: true, side: 'talk' });
     expect(spot.y - spot.tall / 2).toBeGreaterThan(0);
     expect(spot.y + spot.tall / 2).toBeLessThan(0.135);
+  });
+
+  it('fits the preview beside the selectors or above the phone sheet', () => {
+    const desktop = { left: 0, right: 0.4, top: 0, bottom: 1 };
+    const phone = { left: 0, right: 1, top: 0, bottom: 0.23 };
+    for (const near of [false, true]) {
+      const beside = golemSpot({ ...at, act: 'forge', room: desktop, near });
+      expect(beside.x).toBeCloseTo(desktop.right / 2);
+      expect(beside.wide).toBeLessThanOrEqual(desktop.right);
+      const above = golemSpot({ ...at, act: 'forge', room: phone, phone: true, near });
+      expect(above.y).toBeCloseTo(phone.bottom / 2);
+      expect(above.tall).toBeLessThanOrEqual(phone.bottom);
+    }
   });
 
   it('comes closer while the owner works on its face', () => {

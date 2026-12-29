@@ -5,14 +5,14 @@ export type GolemCapability = (typeof golemCapabilities)[number];
 export const defaultGolemCapabilities: readonly GolemCapability[] = ['bots'];
 
 export const golemCapabilityLabels: Readonly<Record<GolemCapability, string>> = {
-  bots: 'Other golems',
+  bots: 'Other agents',
   browser: 'Its own browser',
   computer: "Owner's computers",
   board: 'Boards',
 };
 
 export const golemCapabilityHints: Readonly<Record<GolemCapability, string>> = {
-  bots: 'Ask another golem with ask_bot and recall its closed sessions',
+  bots: 'Ask another agent with ask_bot and recall its closed sessions',
   browser: 'Open, read, and click web pages in a headless browser on the host',
   computer: 'See and use your Mac and the host computer',
   board: 'Read, add and move board cards and link GitHub pull requests',

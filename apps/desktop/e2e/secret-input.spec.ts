@@ -52,9 +52,9 @@ async function open(page: Page, golem: string): Promise<void> {
   await page.getByLabel('Gateway URL').fill(gatewayUrl);
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.locator('.server-status')).toContainText(gatewayHost);
-  await page.getByRole('button', { name: 'Add golem' }).click();
-  await page.getByLabel('Golem name').fill(golem);
-  await page.getByRole('button', { name: 'Create golem' }).click();
+  await page.getByRole('button', { name: 'Add agent' }).click();
+  await page.getByLabel('Agent name').fill(golem);
+  await page.getByRole('button', { name: 'Create agent' }).click();
   await page.locator('aside').getByRole('button', { name: golem, exact: true }).last().click();
   await page.getByLabel('Message', { exact: true }).fill(message);
   await page.getByRole('button', { name: 'Send' }).click();
@@ -103,7 +103,7 @@ test('a secret input stores to the vault, and the chat gets only the reference',
   await ui.getByRole('button', { name: 'Save to vault' }).click();
   const sent = 'Saved {{secrets.TASKBOARD_EMAIL}} and {{secrets.TASKBOARD_PASSWORD}}';
   await expect(page.locator('.rich', { hasText: sent }).first()).toBeVisible();
-  await expect(ui.getByText("Stored in this golem's vault as TASKBOARD_PASSWORD")).toBeVisible();
+  await expect(ui.getByText("Stored in this agent's vault as TASKBOARD_PASSWORD")).toBeVisible();
   await expect(passwordField).toHaveValue('');
   await expect(emailField).toHaveValue('');
   expect(await page.content()).not.toContain(password);

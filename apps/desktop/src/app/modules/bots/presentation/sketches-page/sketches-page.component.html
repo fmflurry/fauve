@@ -2,7 +2,7 @@
   @if (!staged && (sidebar.open() || sidebar.phone())) {
     <nav id="fauve-side-panel" class="side" [attr.aria-label]="tr('Sketches')">
       @if (!inHome && sidebar.phone()) {
-        <a class="back" routerLink="/" (click)="homeView.select('golems')">{{ tr('← Golems') }}</a>
+        <a class="back" routerLink="/" (click)="homeView.select('golems')">{{ tr('← Agents') }}</a>
       }
       <fauve-workspace-switch active="sketches" />
       <ul>
@@ -47,7 +47,7 @@
               'Pages you drew by hand. A sketch stands alone, or sits on a board or a card. Tag one in a chat with'
             )
           }}
-          <code>&#64;sketch/</code> {{ tr('and its title to show it to a golem.') }}
+          <code>&#64;sketch/</code> {{ tr('and its title to show it to an agent.') }}
         </p>
       </div>
       <button type="button" class="primary" (click)="newSketch()">
@@ -128,7 +128,7 @@
         <p>
           {{
             tr(
-              'Write meeting notes or draw a schema with the Apple Pencil, a finger, or the mouse. Keep it as it is, put it on a board or a card, or send it to a golem that turns it into action cards or a clean diagram.'
+              'Write meeting notes or draw a schema with the Apple Pencil, a finger, or the mouse. Keep it as it is, put it on a board or a card, or send it to an agent that turns it into action cards or a clean diagram.'
             )
           }}
         </p>

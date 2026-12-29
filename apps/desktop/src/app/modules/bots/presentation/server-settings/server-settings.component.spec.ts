@@ -154,6 +154,7 @@ describe('ServerSettingsSection', () => {
   let facade: FakeFacade;
   let images: FakeImages;
   const activeId = signal('a');
+  const gatewayUrl = signal('x');
   let attached: HTMLElement[] = [];
   const attach = (host: HTMLElement): HTMLElement => {
     document.body.append(host);
@@ -166,6 +167,7 @@ describe('ServerSettingsSection', () => {
   });
 
   beforeEach(() => {
+    gatewayUrl.set('x');
     facade = new FakeFacade();
     images = new FakeImages();
     TestBed.configureTestingModule({
@@ -208,7 +210,7 @@ describe('ServerSettingsSection', () => {
             activeId,
             prepare: async () => undefined,
             current: () => '',
-            url: signal('x'),
+            url: gatewayUrl,
             token: () => '',
             connections: signal([{ id: 'a', name: 'Mac mini', url: 'x' }]),
           },
@@ -251,7 +253,7 @@ describe('ServerSettingsSection', () => {
     expect(open()).toEqual([]);
     fixture.componentRef.setInput('query', 'mcp');
     fixture.detectChanges();
-    expect(host.querySelector('.disclosure')?.textContent).toContain('Shared by every golem');
+    expect(host.querySelector('.disclosure')?.textContent).toContain('Shared by every agent');
     expect(open()).toEqual([]);
     fixture.componentRef.setInput('query', 'private network');
     fixture.detectChanges();
@@ -391,7 +393,7 @@ describe('ServerSettingsSection', () => {
       (current) => current && { ...current, name: 'Studio', preferredName: 'Sam' },
     );
     const host = render();
-    const nickname = field<HTMLInputElement>(host, 'What should your golems call you?');
+    const nickname = field<HTMLInputElement>(host, 'What should your agents call you?');
     expect(nickname.value).toBe('Sam');
     nickname.value = '  Zoé ';
     nickname.dispatchEvent(new Event('change'));
@@ -638,6 +640,38 @@ describe('ServerSettingsSection', () => {
     expect(document.activeElement).toBe(elsewhere);
   });
 
+  it('suggests the connected HTTPS server for pairing and keeps edits until the server changes', () => {
+    gatewayUrl.set('https://one.example.com:4938/');
+    const fixture = TestBed.createComponent(ServerSettingsSection);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const field = host.querySelector<HTMLInputElement>('fauve-phone-setup input[type=url]')!;
+    const scan = host.querySelector<HTMLButtonElement>('fauve-phone-setup .primary')!;
+    expect(field.value).toBe('https://one.example.com:4938');
+    expect(scan.disabled).toBe(false);
+    expect(facade.pairing()).toBeNull();
+
+    field.value = 'https://other.example.com';
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(field.value).toBe('https://other.example.com');
+    expect(gatewayUrl()).toBe('https://one.example.com:4938/');
+
+    gatewayUrl.set('https://two.example.com');
+    fixture.detectChanges();
+    expect(field.value).toBe('https://two.example.com');
+    for (const url of [
+      'http://127.0.0.1:4937',
+      'https://localhost',
+      'https://two.example.com/#code',
+    ]) {
+      gatewayUrl.set(url);
+      fixture.detectChanges();
+      expect(field.value).toBe('');
+      expect(scan.disabled).toBe(true);
+    }
+  });
+
   it('makes a one-time pairing code for a phone', () => {
     const fixture = TestBed.createComponent(ServerSettingsSection);
     fixture.detectChanges();
@@ -707,14 +741,14 @@ describe('ServerSettingsSection', () => {
     autonomous.dispatchEvent(new Event('change'));
     expect(facade.updates.at(-1)).toEqual({ autonomous: false });
     expect(autonomous.checked).toBe(true);
-    const sessions = field<HTMLInputElement>(host, 'Golems work in several sessions');
+    const sessions = field<HTMLInputElement>(host, 'Agents work in several sessions');
     expect(sessions.checked).toBe(false);
     expect(sessions.getAttribute('aria-describedby')).toBe('fauve-orchestration-hint');
     sessions.checked = true;
     sessions.dispatchEvent(new Event('change'));
     expect(facade.updates.at(-1)).toEqual({ orchestration: true });
     expect(sessions.checked).toBe(false);
-    const limit = field<HTMLSelectElement>(host, 'Parallel sessions per golem');
+    const limit = field<HTMLSelectElement>(host, 'Parallel sessions per agent');
     expect(limit.options).toHaveLength(12);
     expect(limit.value).toBe('3');
     limit.value = '6';
@@ -727,7 +761,7 @@ describe('ServerSettingsSection', () => {
     fallback.dispatchEvent(new Event('change'));
     expect(facade.updates.at(-1)).toEqual({ providerFallback: false });
     expect(fallback.checked).toBe(true);
-    const agent = field<HTMLSelectElement>(host, 'Default agent');
+    const agent = field<HTMLSelectElement>(host, 'Default provider');
     expect([...agent.options].map((option) => option.textContent?.trim())).toEqual([
       'Server provider',
       'Claude Code',
@@ -748,7 +782,7 @@ describe('ServerSettingsSection', () => {
       { id: 'antigravity', label: 'Antigravity', installed: true, installHint: null },
       { id: 'vibe', label: 'Mistral Vibe', installed: false, installHint: 'Install Vibe' },
     ]);
-    const agent = field<HTMLSelectElement>(render(), 'Default agent');
+    const agent = field<HTMLSelectElement>(render(), 'Default provider');
     expect([...agent.options].map((option) => option.textContent?.trim())).toEqual([
       'Server provider',
       'Claude Code',
@@ -771,7 +805,7 @@ describe('ServerSettingsSection', () => {
 
   it('picks the golem browser, and puts a refused pick back (ADR 0242)', () => {
     const host = render();
-    const backend = field<HTMLSelectElement>(host, 'Golem browser');
+    const backend = field<HTMLSelectElement>(host, 'Agent browser');
     expect(backend.value).toBe('auto');
     expect(backend.getAttribute('aria-describedby')).toBe('fauve-browser-backend-hint');
     expect([...backend.options].map((option) => option.value)).toEqual([
@@ -833,7 +867,7 @@ describe('ServerSettingsSection', () => {
     const model = field<HTMLSelectElement>(host, 'Default model');
     expect(model.disabled).toBe(true);
     expect(model.getAttribute('aria-describedby')).toBe('fauve-models-unavailable');
-    expect(host.textContent).toContain("The default agent's model list is unavailable");
+    expect(host.textContent).toContain("The default provider's model list is unavailable");
   });
   it('puts focus back on the row that opened a shared view', async () => {
     const fixture = TestBed.createComponent(ServerSettingsSection);

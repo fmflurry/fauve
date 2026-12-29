@@ -32,7 +32,7 @@ export class Tour {
       },
       get text() {
         return translate(
-          'Open Chef des Golems and ask for a project plan. Use @ to bring in another golem. Medic can create a specialist.',
+          'Open Chef and ask for a project plan. Use @ to bring in another agent. Medic can create a specialist.',
         );
       },
     },
@@ -65,7 +65,7 @@ export class Tour {
       },
       get text() {
         return translate(
-          'Open a golem’s Routines tab and choose a schedule. Review its runs and follow background work from the running badge.',
+          'Open an agent’s Routines tab and choose a schedule. Review its runs and follow background work from the running badge.',
         );
       },
     },

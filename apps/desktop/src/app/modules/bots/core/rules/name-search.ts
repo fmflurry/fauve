@@ -28,9 +28,12 @@ function wordPlace(name: string, word: string): number | null {
 }
 
 export function nameMatch(text: string, query: string): number | null {
-  const name = foldText(text);
+  return foldedNameMatch(foldText(text), searchWords(query));
+}
+
+export function foldedNameMatch(name: string, words: readonly string[]): number | null {
   let rank = 0;
-  for (const word of searchWords(query)) {
+  for (const word of words) {
     const place = wordPlace(name, word);
     if (place === null) {
       return null;
@@ -49,8 +52,10 @@ export function rankedByName<T>(
   query: string,
   textOf: (item: T) => string,
 ): T[] {
+  const words = searchWords(query);
+  if (words.length === 0) return [...items];
   return items
-    .map((item, index) => ({ item, index, rank: nameMatch(textOf(item), query) }))
+    .map((item, index) => ({ item, index, rank: foldedNameMatch(foldText(textOf(item)), words) }))
     .filter((entry): entry is { item: T; index: number; rank: number } => entry.rank !== null)
     .sort((left, right) => left.rank - right.rank || left.index - right.index)
     .map((entry) => entry.item);

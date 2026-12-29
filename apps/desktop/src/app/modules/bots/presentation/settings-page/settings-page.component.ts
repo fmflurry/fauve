@@ -79,16 +79,16 @@ const sections: readonly {
     get label() {
       return translate('General');
     },
-    keywords: `language locale deutsch english español français italiano nederlands português appearance theme colour color dark ${themes.map((theme) => theme.name).join(' ')} interface size zoom text conversations send shortcut shortcuts hotkey global screen capture selection side panel search keyboard enter code block long lines wrap scroll image images picture photo small full size hidden golem activity animations discreet motion vim keys normal insert mode mail app email outlook apple mail web link about version update reload automatic desktop updates`,
+    keywords: `language locale deutsch english español français italiano nederlands português appearance theme colour color dark ${themes.map((theme) => theme.name).join(' ')} interface size zoom text conversations send shortcut shortcuts hotkey global screen capture selection side panel search keyboard enter code block long lines wrap scroll image images picture photo small full size hidden agent activity animations discreet motion vim keys normal insert mode mail app email outlook apple mail web link about version update reload automatic desktop updates`,
     icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1-1.9 1.9-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V20h-2.7v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1-1.9-1.9.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H4v-2.7h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1 1.9-1.9.1.1a1.7 1.7 0 0 0 1.8.3 1.7 1.7 0 0 0 1-1.5V4h2.7v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1 1.9 1.9-.1.1a1.7 1.7 0 0 0-.3 1.8 1.7 1.7 0 0 0 1.5 1h.1v2.7h-.1a1.7 1.7 0 0 0-1.5 1z',
   },
   {
     id: 'companion',
     get label() {
-      return translate('Your golem');
+      return translate('Your agent');
     },
     keywords:
-      'companion golem character look name manner personality avatar entry home opens single one contact',
+      'companion agent character look name manner personality avatar entry home opens single one contact',
     icon: 'M7 9q0-3 3-3h4q3 0 3 3v4q0 3-3 3h-4q-3 0-3-3zM10.5 10v2M13.5 10v2M8 16l-1 4h4v-4M16 16l1 4h-4v-4M12 6V3',
   },
   {
@@ -114,7 +114,7 @@ const sections: readonly {
     get label() {
       return translate('Marketplace');
     },
-    keywords: 'golems templates connectors MCP install share tour',
+    keywords: 'agents templates connectors MCP install share tour',
     icon: 'M3 10v11h18V10M2 10l2-7h16l2 7q-2 4-5 0-3 4-5 0-3 4-5 0-3 4-5 0M9 21v-6h6v6',
   },
   {
@@ -129,7 +129,7 @@ const sections: readonly {
       return translate('Usage');
     },
     keywords:
-      'usage tokens token spend cost consumption input output cache provider golem session daily analytics',
+      'usage tokens token spend cost consumption input output cache provider agent session daily analytics quota limits limites consommation fournisseur',
     icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   },
   {
@@ -156,7 +156,7 @@ const sections: readonly {
       return translate('Members');
     },
     keywords:
-      'members accounts users people friend invite share golems permissions access disable remove pair device',
+      'members accounts users people friend invite share agents permissions access disable remove pair device',
     icon: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.1a4 4 0 0 1 0 7.8M22 21v-1a6 6 0 0 0-4-5.7',
   },
   {
@@ -164,7 +164,7 @@ const sections: readonly {
     get label() {
       return translate('Secrets');
     },
-    keywords: 'secrets vault keys api key token password header mcp grant golems',
+    keywords: 'secrets vault keys api key token password header mcp grant agents',
     icon: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4M12 15v2',
   },
   {
@@ -187,7 +187,7 @@ function generalTerms(): string {
     translate('Send shortcut'),
     translate('Long lines in code'),
     translate('Chat images'),
-    translate('Golem activity'),
+    translate('Agent activity'),
     translate('Keyboard'),
     translate('About'),
     translate('Automatic desktop updates'),

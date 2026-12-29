@@ -11,7 +11,7 @@ import type { BotStore } from './store.js';
 const contextExcerpt = 2000;
 const cardsMax = 40;
 const golem = (store: BotStore, card: BoardCard): string =>
-  card.golemId === null ? 'no golem' : (store.getBot(card.golemId)?.name ?? 'a deleted golem');
+  card.golemId === null ? 'no agent' : (store.getBot(card.golemId)?.name ?? 'a deleted agent');
 
 const columnLabels: Record<BoardColumn, string> = {
   backlog: 'Backlog',

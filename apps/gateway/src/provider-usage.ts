@@ -3,13 +3,18 @@ import { readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { ProviderUsage, ProviderUsageWindow, ProviderUsageWindowId } from '@fauve/shared';
-import { providerUsageWindowIds } from '@fauve/shared';
+import { agentVersionPattern, compareVersions, providerUsageWindowIds } from '@fauve/shared';
+import type { VibeAccount } from './acp-login.js';
+import { allowlistedEnv, prepareGatewayFolder } from './acp-provider.js';
+import { isolatedAgentEnv } from './agent-catalog.js';
 import { agentSearchPath, envHome, resolveOnPath, spawnTarget } from './path-lookup.js';
+import { acpRoot } from './select-provider.js';
 
 export type CommandRunner = (
   file: string,
   args: readonly string[],
   env?: NodeJS.ProcessEnv,
+  cwd?: string,
 ) => Promise<string>;
 
 export type ProviderUsageDeps = {
@@ -20,6 +25,7 @@ export type ProviderUsageDeps = {
   readonly command: CommandRunner;
   readonly timeoutMs: number;
   readonly renewClaude?: () => Promise<unknown>;
+  readonly vibeAccount?: () => Promise<VibeAccount>;
 };
 
 const commandTimeoutMs = 8_000;
@@ -28,7 +34,7 @@ const usageCacheMs = 60_000;
 const maxBodyBytes = 256 * 1024;
 const windowOrder = providerUsageWindowIds;
 
-const runCommand: CommandRunner = (file, args, env) =>
+const runCommand: CommandRunner = (file, args, env, cwd) =>
   new Promise((resolve, reject) => {
     let target: ReturnType<typeof spawnTarget>;
     try {
@@ -37,18 +43,20 @@ const runCommand: CommandRunner = (file, args, env) =>
       reject(error);
       return;
     }
-    execFile(
+    const child = execFile(
       target.command,
       [...target.args],
       {
         timeout: commandTimeoutMs,
         maxBuffer: 2 * 1024 * 1024,
         env,
+        cwd,
         ...(target.windowsHide === true ? { windowsHide: true } : {}),
         ...(target.windowsVerbatimArguments === true ? { windowsVerbatimArguments: true } : {}),
       },
       (error, stdout) => (error === null ? resolve(stdout) : reject(error)),
     );
+    child.stdin?.end();
   });
 
 export function defaultUsageDeps(env: NodeJS.ProcessEnv = process.env): ProviderUsageDeps {
@@ -105,26 +113,28 @@ export function clearProviderUsageCache(): void {
 
 export async function collectProviderUsage(deps: ProviderUsageDeps): Promise<ProviderUsage[]> {
   const searchPath = agentSearchPath(deps.env);
+  const agy = resolveOnPath('agy', searchPath);
   return Promise.all([
     readOne('claude', 'Claude Code', () => claudeUsage(deps)),
     readOne('opencode', 'OpenCode', () => openCodeUsage(deps, searchPath)),
     readOne('codex', 'Codex', () => codexUsage(deps)),
-    ...(resolveOnPath('agy', searchPath) === null
+    ...(agy === null
       ? []
-      : [readOne('antigravity', 'Antigravity', () => Promise.resolve(vibeUsage))]),
+      : [readOne('antigravity', 'Antigravity', () => antigravityUsage(agy, deps))]),
     ...(resolveOnPath('vibe-acp', searchPath) === null
       ? []
-      : [readOne('vibe', 'Mistral Vibe', () => Promise.resolve(vibeUsage))]),
+      : [readOne('vibe', 'Mistral Vibe', () => vibeUsage(deps))]),
   ]);
 }
 
-const vibeUsage: ProviderRead = {
+// The HTTP layer verifies the host login when the CLI cannot report a quota.
+const checkLogin: ProviderRead = {
   state: 'signed-out',
   windows: [],
   message: 'Not signed in on the host',
 };
 
-type ProviderRead = Pick<ProviderUsage, 'state' | 'windows' | 'message' | 'signedIn'>;
+type ProviderRead = Pick<ProviderUsage, 'state' | 'windows' | 'groups' | 'message' | 'signedIn'>;
 
 async function readOne(
   id: string,
@@ -149,6 +159,89 @@ function result(windows: ProviderUsageWindow[]): ProviderRead {
   return windows.length > 0
     ? { state: 'ok', windows, message: null }
     : { state: 'unavailable', signedIn: true, windows: [], message: 'No limit reported' };
+}
+
+async function vibeUsage(deps: ProviderUsageDeps): Promise<ProviderRead> {
+  const account = await deps.vibeAccount?.();
+  if (account?.signedIn !== true) {
+    return account?.signedIn === false ? { ...checkLogin, signedIn: false } : checkLogin;
+  }
+  const budget = record(account.budget);
+  const windows = budget?.['windows'];
+  const week = Array.isArray(windows)
+    ? record(windows.find((entry) => record(entry)?.['name'] === 'week'))
+    : null;
+  return result(
+    ordered([
+      meter('week', week, week?.['resets_at'] ?? week?.['resetsAt']),
+      meter('month', budget, budget?.['reset_at'] ?? budget?.['resetAt']),
+    ]),
+  );
+}
+
+async function antigravityUsage(binary: string, deps: ProviderUsageDeps): Promise<ProviderRead> {
+  const root = acpRoot(deps.env);
+  const cwd = prepareGatewayFolder(root, '_models');
+  const env = {
+    ...allowlistedEnv(deps.env, deps.platform),
+    ...isolatedAgentEnv(root, { isolated: true, isolatedHome: 'agy' }),
+    PWD: cwd,
+    AGY_CLI_DISABLE_AUTO_UPDATE: 'true',
+    NO_BROWSER: 'true',
+    BROWSER: deps.platform === 'win32' ? 'none' : '/usr/bin/true',
+  };
+  try {
+    // Older releases do not support the non-interactive usage subcommand.
+    const version = (await deps.command(binary, ['--version'], env, cwd)).trim().replace(/^v/i, '');
+    if (!agentVersionPattern.test(version) || compareVersions(version, '1.5.22') < 0) {
+      return checkLogin;
+    }
+    const output = await deps.command(binary, ['usage', '--json'], env, cwd);
+    const groups = antigravityUsageGroups(JSON.parse(output));
+    if (groups.length) return { state: 'ok', windows: [], groups, message: null };
+  } catch {
+    // Never pass through CLI diagnostics, which may contain a sign-in URL.
+  }
+  return checkLogin;
+}
+
+export function antigravityUsageGroups(input: unknown): NonNullable<ProviderUsage['groups']> {
+  const root = record(input);
+  if (!root || (root['status'] !== undefined && root['status'] !== 'SUCCESS')) return [];
+  const command = record(root['command']);
+  if (
+    root['command'] !== undefined &&
+    (root['status'] !== 'SUCCESS' || command?.['name'] !== 'usage')
+  )
+    return [];
+  const groups = (command ? record(command['data']) : root)?.['groups'];
+  if (!Array.isArray(groups)) return [];
+  return groups
+    .flatMap((item) => {
+      const group = record(item);
+      const name = group?.['name'] ?? group?.['displayName'];
+      const buckets = group?.['buckets'];
+      if (typeof name !== 'string' || !name.trim() || !Array.isArray(buckets)) return [];
+      const windows = ordered(buckets.map(antigravityWindow));
+      return windows.length ? [{ label: name.trim().slice(0, 80), windows }] : [];
+    })
+    .slice(0, 16);
+}
+
+function antigravityWindow(input: unknown): ProviderUsageWindow | null {
+  const bucket = record(input);
+  if (!bucket || bucket['disabled'] === true) return null;
+  const fraction = number(bucket['remaining_fraction'] ?? bucket['remainingFraction']);
+  if (fraction === null || fraction < 0 || fraction > 1) return null;
+  const window = bucket['window'] ?? String(bucket['id']).split('-').at(-1);
+  const id = window === 'weekly' ? 'week' : window === '5h' ? '5h' : null;
+  if (!id) return null;
+  const reset = isoTime(bucket['reset_time'] ?? bucket['resetTime']);
+  return {
+    id,
+    usedPercent: Math.round((1 - fraction) * 1000) / 10,
+    resetsAt: reset && Date.parse(reset) > 0 ? reset : null,
+  };
 }
 
 async function claudeUsage(deps: ProviderUsageDeps): Promise<ProviderRead> {
@@ -499,7 +592,13 @@ function meter(
   body: Record<string, unknown> | null,
   resetsAt: unknown,
 ): ProviderUsageWindow | null {
-  const usedPercent = percent(body?.['utilization'] ?? body?.['percent'] ?? body?.['used_percent']);
+  const usedPercent = percent(
+    body?.['utilization'] ??
+      body?.['percent'] ??
+      body?.['used_percent'] ??
+      body?.['usage_percentage'] ??
+      body?.['usagePercentage'],
+  );
   return usedPercent === null ? null : { id, usedPercent, resetsAt: isoTime(resetsAt) };
 }
 

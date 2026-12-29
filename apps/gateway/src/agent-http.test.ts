@@ -314,7 +314,7 @@ describe('per-bot agents', () => {
     expect(events.at(-1)).toEqual({
       type: 'chat.error',
       requestId: 'req-1',
-      message: "This golem's agent is not available on the host",
+      message: "This agent's provider is not available on the host",
     });
     expect(logs.some((line) => line.includes('custom') && line.includes('unknown'))).toBe(true);
   });
@@ -382,7 +382,7 @@ describe('per-bot agents', () => {
       'approval.required',
       'chat.error',
     ]);
-    expect(events.at(-1)).toMatchObject({ message: "Stopped: this golem's agent was changed" });
+    expect(events.at(-1)).toMatchObject({ message: "Stopped: this agent's provider was changed" });
     expect(store.listApprovals({ botId: bot.id, status: 'pending' })).toEqual([]);
     const approval = (await (await fetch(`${baseUrl}/v1/approvals?botId=${bot.id}`)).json()) as {
       approvals: { id: string; status: string }[];

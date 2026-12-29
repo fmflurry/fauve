@@ -151,6 +151,41 @@ describe('UpdateCheck', () => {
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
   });
 
+  it('defers a web update across visibility checks only for the chosen version', async () => {
+    servedByGateway();
+    const reload = vi.fn();
+    const update = service(reload, { server: ownGateway() });
+    const guard = TestBed.inject(ReloadGuard);
+    guard.hold('composer', true);
+    health('9.9.8');
+    await update.refresh();
+    update.later();
+    guard.hold('composer', false);
+    await update.refresh();
+    expect(reload).not.toHaveBeenCalled();
+    expect(update.deferred()).toBe(true);
+    health('9.9.9');
+    await update.refresh();
+    expect(update.deferred()).toBe(false);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('remembers the selected server even when session storage is blocked', async () => {
+    const update = service();
+    health('0.1.0');
+    await update.refresh();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+    });
+    update.later();
+    expect(update.deferred()).toBe(true);
+    activeServer.set('b');
+    expect(update.deferred()).toBe(false);
+  });
+
   it('keeps the newest answer when an older check lands late', async () => {
     const answers: ((version: string) => void)[] = [];
     vi.stubGlobal(

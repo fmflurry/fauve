@@ -1,18 +1,40 @@
-import { doctorGolemId, golemTemplates } from '@fauve/shared';
+import { chefGolemId, doctorGolemId, golemTemplates } from '@fauve/shared';
 import { expect, it } from 'vitest';
 import { seedTeam, templateSkill } from './doctor-golem.js';
 import { openBotStore } from './store.js';
 
-it('seeds the two base golems with approvals only on an empty installation', () => {
+it('seeds the two base agents with approvals only on an empty installation', () => {
   const store = openBotStore(':memory:');
   seedTeam(store, () => new Date());
-  expect(store.listBots().map((bot) => bot.name)).toEqual(['Chef des Golems', 'Medic']);
+  expect(store.listBots().map((bot) => bot.name)).toEqual(['Chef', 'Medic']);
   expect(store.listBots()[0]?.orchestration).toBe(true);
   expect(store.readSettings().autonomous).toBe(false);
   store.writeSettings({ autonomous: true });
   seedTeam(store, () => new Date());
   expect(store.listBots()).toHaveLength(2);
   expect(store.readSettings().autonomous).toBe(true);
+  store.close();
+});
+
+it('updates the bundled coordinator without taking a name or overwriting personal edits', () => {
+  const store = openBotStore(':memory:');
+  const clock = () => new Date();
+  const createdAt = clock().toISOString();
+  const other = crypto.randomUUID();
+  store.createBotWithSkill(
+    { id: chefGolemId, name: 'Chef des Golems', createdAt },
+    { name: 'team_coordinator', body: 'Coordinate my team.' },
+  );
+  store.createBot({ id: other, name: 'chef', createdAt });
+  seedTeam(store, clock);
+  expect(store.getBot(chefGolemId)?.name).toBe('Chef des Golems');
+  store.updateBot(other, { name: 'Scout' });
+  seedTeam(store, clock);
+  expect(store.getBot(chefGolemId)?.name).toBe('Chef');
+  expect(store.listEnabledSkills(chefGolemId)[0]?.body).toBe('Coordinate my team.');
+  store.updateBot(chefGolemId, { name: 'Captain' });
+  seedTeam(store, clock);
+  expect(store.getBot(chefGolemId)?.name).toBe('Captain');
   store.close();
 });
 

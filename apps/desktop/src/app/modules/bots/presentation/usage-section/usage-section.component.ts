@@ -44,6 +44,7 @@ import {
   usageFilterSummary,
   usageGolemChoices,
 } from '@/modules/bots/core/rules/usage-filter';
+import { ProviderUsagePanel } from '../provider-usage/provider-usage.component';
 import { UsageFilterBar } from '@/modules/bots/presentation/usage-filter-bar/usage-filter-bar.component';
 import { UsageGolemFilter } from '@/modules/bots/presentation/usage-golem-filter/usage-golem-filter.component';
 import { UsageComposition } from '@/modules/bots/presentation/usage-composition/usage-composition.component';
@@ -54,17 +55,16 @@ import { UsageSessionEntry } from '@/modules/bots/presentation/usage-session-ent
 import { UsageSessionsDialog } from '@/modules/bots/presentation/usage-sessions-dialog/usage-sessions-dialog.component';
 import { UsageTimeline } from '@/modules/bots/presentation/usage-timeline/usage-timeline.component';
 
-const periodLabels: Record<TokenUsagePeriod, string> = {
-  '7d': '7 days',
-  '30d': '30 days',
-  get all() {
-    return translate('All time');
-  },
-};
+function periodLabel(period: TokenUsagePeriod): string {
+  if (period === '7d') return translate('7 days');
+  if (period === '30d') return translate('30 days');
+  return translate('All time');
+}
 
 @Component({
   selector: 'fauve-usage-section',
   imports: [
+    ProviderUsagePanel,
     UsageComposition,
     UsageFilterBar,
     UsageGolemFilter,
@@ -87,7 +87,9 @@ export class UsageSection {
   private readonly facade = inject(TokenUsageFacade);
   readonly golemLooks = input<readonly ChipBot[]>([]);
 
-  readonly periods = tokenUsagePeriods.map((id) => ({ id, label: periodLabels[id] }));
+  readonly periods = computed(() =>
+    tokenUsagePeriods.map((id) => ({ id, label: periodLabel(id) })),
+  );
   readonly period = this.facade.period;
   readonly report = this.facade.report;
   readonly loading = this.facade.loading;
@@ -109,7 +111,7 @@ export class UsageSection {
   readonly showAll = signal(false);
 
   readonly totals = computed(() => this.report()?.totals ?? null);
-  readonly periodLabel = computed(() => periodLabels[this.period()]);
+  readonly periodLabel = computed(() => periodLabel(this.period()));
   readonly note = computed(() => {
     const totals = this.totals();
     return totals === null ? null : unknownNote(totals);

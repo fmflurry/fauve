@@ -1,6 +1,6 @@
 .options {
   display: grid;
-  gap: 0.55rem;
+  gap: clamp(0.25rem, 0.6vw, 0.75rem);
 }
 
 .three {
@@ -24,7 +24,7 @@
   display: grid;
   place-items: center;
   min-width: 0;
-  height: 4.4rem;
+  height: clamp(3rem, 10svh - 0.75rem, 5.5rem);
   padding: 0;
   border: 0;
   border-radius: 1.4rem;
@@ -34,8 +34,14 @@
     box-shadow 0.25s;
 }
 
-.tall button {
-  height: 6.1rem;
+.shapes {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  --preview-size: clamp(2.5rem, 10svh - 1.25rem, min(8vw, 5.25rem));
+}
+
+.shapes button {
+  height: calc(var(--preview-size) + 1.55rem);
+  border-radius: 1rem;
 }
 
 .eight button {
@@ -70,8 +76,8 @@
 }
 
 .options svg.body {
-  width: 6rem;
-  height: 4.3rem;
+  width: min(80%, 6rem);
+  height: var(--preview-size);
 }
 
 .body polygon {
@@ -123,7 +129,7 @@
 
 .options svg.aura {
   width: 3.2rem;
-  height: 3.2rem;
+  height: min(3.2rem, 90%);
 }
 
 .aura path {
@@ -150,18 +156,13 @@
     grid-template-columns: repeat(4, 1fr);
   }
 
-  .options button {
-    height: 3.9rem;
+  .options:not(.shapes) button {
+    height: 2.75rem;
+    border-radius: 0.9rem;
   }
 
-  .tall button {
-    height: 4.9rem;
-    --preview-size: 3.05rem;
-  }
-
-  .options svg.body {
-    width: 4.8rem;
-    height: 3.5rem;
+  .shapes {
+    --preview-size: 2rem;
   }
 }
 
@@ -172,8 +173,8 @@
 }
 
 .options fauve-bot-avatar {
-  width: var(--preview-size, 3.85rem);
-  height: var(--preview-size, 3.85rem);
+  width: var(--preview-size);
+  height: var(--preview-size);
 }
 .options button span {
   font-size: 0.77rem;

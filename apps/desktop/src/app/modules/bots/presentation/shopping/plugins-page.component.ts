@@ -193,7 +193,7 @@ import { followShopping } from './plugin-connection';
           <fauve-plugin-skeleton />
           @if (!shop.connected()) {
             <p>{{ tr('Connecting to the gateway…') }}</p>
-            <a routerLink="/" (click)="home.select('golems')">{{ tr('Back to golems') }}</a>
+            <a routerLink="/" (click)="home.select('golems')">{{ tr('Back to agents') }}</a>
           }
         }
       </div>

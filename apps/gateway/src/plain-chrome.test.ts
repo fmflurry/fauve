@@ -65,11 +65,19 @@ describe('the plain Chrome of a sign-in', () => {
     try {
       const plain = await launchPlainChrome(dir, `${site.url}login`, {
         allowPrivate: true,
-        // Chromium does not start as root, as in a container, while its sandbox is on.
-        extraArgs: ['--headless=new', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])],
+        // Exit normally after loading the page so the browser can persist the test session.
+        extraArgs: [
+          '--headless=new',
+          '--dump-dom',
+          ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
+        ],
       });
-      await expect.poll(() => site.logins, { timeout: 15_000 }).toBe(1);
-      await plain.close();
+      try {
+        await expect.poll(() => site.logins, { timeout: 15_000 }).toBe(1);
+        await plain.closed;
+      } finally {
+        await plain.close();
+      }
 
       const driven = await launchChromiumPage(dir, { allowPrivate: true });
       try {

@@ -175,7 +175,7 @@ describe('fauve run', () => {
 
   it('exits 2 on a refusal: unknown golem, rate limit, bad token', async () => {
     for (const [status, body] of [
-      [404, { error: { code: 'golem_not_found', message: 'No golem has this name or id' } }],
+      [404, { error: { code: 'golem_not_found', message: 'No agent has this name or id' } }],
       [
         429,
         { error: { code: 'golem_rate_limited', message: 'Nimbus already ran 30' }, retryAfter: 60 },
@@ -284,7 +284,7 @@ describe('fauve follow, golems, help, and version', () => {
         : send(res, 404, {}),
     );
     const c = capture();
-    expect(await main(['golems', '--url', api.url], {}, c.io)).toBe(exitDone);
+    expect(await main(['agents', '--url', api.url], {}, c.io)).toBe(exitDone);
     expect(c.out()).toBe(`Nimbus\t${golem.id}\nLedger\tx\n`);
     const j = capture();
     await main(['golems', '--json', '--url', api.url], {}, j.io);
@@ -298,7 +298,7 @@ describe('fauve follow, golems, help, and version', () => {
   it('prints the usage and the version', async () => {
     const help = capture();
     expect(await main(['--help'], {}, help.io)).toBe(exitDone);
-    expect(help.out()).toContain('fauve run "<golem>" "<task>"');
+    expect(help.out()).toContain('fauve run "<agent>" "<task>"');
     const version = capture();
     expect(await main(['--version'], {}, version.io)).toBe(exitDone);
     expect(version.out()).toBe('9.9.9\n');

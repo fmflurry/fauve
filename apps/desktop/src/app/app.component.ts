@@ -7,12 +7,13 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { KeyboardViewport } from '@/core/keyboard-viewport';
 import { Preferences } from '@/core/preferences';
+import { UpdatePrompt } from './update-prompt.component';
 import { UpdateArrival } from '@/core/update-arrival';
 import { VisualFrameWatch } from '@/core/visual-viewport';
 import { ContextMenuHost } from '@/context-menu/context-menu-host.component';
 
 @Component({
-  imports: [RouterOutlet, ContextMenuHost],
+  imports: [RouterOutlet, ContextMenuHost, UpdatePrompt],
   selector: 'fauve-root',
   styleUrl: './app.component.css',
   templateUrl: './app.component.html',
