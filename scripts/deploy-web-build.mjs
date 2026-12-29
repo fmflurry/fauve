@@ -1,3 +1,4 @@
+import { assertSafeBundle } from './bundle-safety.mjs';
 import { strictBuild } from './strict-build.mjs';
 import { mkdir, mkdtemp, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -65,6 +66,7 @@ export async function deployWebBuild({ distDir, build }) {
     if (!(await isFile(path.join(next, 'index.html')))) {
       throw new Error('the build wrote no browser/index.html; the previous build stays in place');
     }
+    assertSafeBundle(next);
     await mkdir(distDir, { recursive: true });
     const live = path.join(distDir, 'browser');
     const previous = path.join(staging, 'previous-browser');

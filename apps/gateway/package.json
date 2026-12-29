@@ -2,6 +2,9 @@
   "name": "@fauve/gateway",
   "version": "0.238.0",
   "private": true,
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "scripts": {
     "predev": "pnpm --filter @fauve/shared build && node scripts/build-live-desktop.mjs",
