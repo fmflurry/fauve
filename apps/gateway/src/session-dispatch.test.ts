@@ -654,6 +654,38 @@ describe('routing an orchestrating golem', () => {
     expect(s.rows(id)).toContain('user: Corrige ça !');
   });
 
+  it('labels written work from the prompt when the router names the session Voice call', async () => {
+    const s = await setup();
+    await s.send('Review the changelog');
+    await until(() => !s.turns.has(botId));
+    s.routes.push(() => ({ kind: 'new', title: 'Voice call', intent: '', ack: '' }));
+    const events = await s.send('Ask Medic hold:medic');
+    await until(() => s.model.holding('medic'));
+    const turns = s.turns.list(botId);
+    s.model.release('medic');
+    await until(() => !s.turns.has(botId));
+    expect(routed(events)).toMatchObject({ title: 'Voice call', by: 'orchestrator' });
+    expect(turns).toMatchObject([{ label: 'Ask Medic hold:medic' }]);
+  });
+
+  it('keeps speech private and labels a later written turn in the same session', async () => {
+    const s = await setup();
+    const labels: string[] = [];
+    s.turns.onWorking((_id, working, turns) => {
+      if (working) labels.push(...turns.map((turn) => turn.label));
+    });
+    await s.send('Private details', {
+      voiceCallId: crypto.randomUUID(),
+      sourceDeviceId: crypto.randomUUID(),
+    });
+    await until(() => !s.turns.has(botId));
+    const session = s.session('Voice call');
+    await s.send('Check the results', { explicit: session.id });
+    await until(() => !s.turns.has(botId));
+    expect(labels).toEqual(['Voice call', 'Check the results']);
+    expect(s.store.getSession(session.id)?.title).toBe('Voice call');
+  });
+
   it('pins overlapping phrases per call and device, respecting a deliberate session change', async () => {
     const s = await setup();
     const voice = { voiceCallId: crypto.randomUUID(), sourceDeviceId: crypto.randomUUID() };
