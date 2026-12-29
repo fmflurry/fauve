@@ -15,9 +15,10 @@ function volume(geo: BufferGeometry): number {
 }
 
 describe('the French touch', () => {
+  // The limit of the bandana sits just under its volume: one knot turned over is enough to fail.
   it.each([
     ['beret', beret, 0.3],
-    ['bandana', bandana, 0.2],
+    ['bandana', bandana, 0.315],
     ['baguette', baguette, 0.1],
   ])('turns the %s the right way out', (_, make, least) => {
     const piece = make();

@@ -2,7 +2,10 @@ const base = 'fauve-portraits';
 const shelf = 'pictures';
 const most = 60;
 
-/** Raise it when a figure is redrawn: the pictures kept on a device would still show the old one. */
+/**
+ * Raise it when a figure is redrawn: the pictures kept on a device would still show the old one.
+ * Never lower it, not even to undo a drawing: a browser refuses to open an older store.
+ */
 export const drawing = 2;
 
 /** Pictures of the golems, kept on this device, since it takes a graphics card to draw them. */

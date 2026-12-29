@@ -288,7 +288,10 @@ const loafRings: readonly Ring[] = [
   (a) => 2.6 + 0.04 * sin(a * 5),
 ];
 
-/** Build one seeded stone animal. The generator is local to this model. */
+/**
+ * Build one seeded stone animal. The generator is local to this model.
+ * After a redraw, raise `drawing` in portrait-shelf.ts, or the saved portraits keep the old one.
+ */
 export function createFeline(look: MascotAppearance, species: FelineKind, glowMap: T.Texture) {
   const preset = felineLooks[species];
   const rand = seededRandom(852 + preset.seed * 47 + look.seed);

@@ -236,7 +236,7 @@ export function patch(
   h: number,
   sample: (u: number, t: number) => [Vector3, number?],
   flip = false,
-) {
+): BufferGeometry {
   const a = [],
     c = [],
     idx = [];
