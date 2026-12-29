@@ -1,8 +1,12 @@
 # Changelog
 
-## 0.238.0
+## 0.239.0
 
 - Drag the divider to widen the chat beside a board. Update the gateway to record new conversations and activity against the open board. Each board shows only its own activity. Older conversations remain on Home.
+
+## 0.238.0
+
+- Ask your agent to take back its browser in chat. Approve once to continue on the same tab.
 
 ## 0.237.4
 

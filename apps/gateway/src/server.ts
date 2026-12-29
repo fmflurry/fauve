@@ -3178,9 +3178,13 @@ function expireAgentCards(options: GatewayHttpOptions, gate: DecisionGate, botId
 
 // A later share must never grant access to the owner's destination or decision.
 function seesApproval(access: MemberAccess, approval: Approval): boolean {
-  return ['board_coder', 'plugin_proposal', 'agenda_invite', 'app_settings'].includes(
-    approval.action,
-  )
+  return [
+    'board_coder',
+    'plugin_proposal',
+    'agenda_invite',
+    'app_settings',
+    'agent_browser_reclaim',
+  ].includes(approval.action)
     ? access.owner
     : seesGolem(access, approval.botId);
 }

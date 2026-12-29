@@ -23,6 +23,7 @@ export type GolemPageRead = {
 
 export type GolemBrowser = {
   backendFor?(botId: string): BackendName;
+  prepareReclaim?(botId: string): (() => void) | null;
   currentUrl(botId: string): string | null;
   navigate(
     botId: string,
@@ -208,6 +209,18 @@ export function createGolemBrowser(deps: {
     backendFor(botId) === 'extension' ? deps.extension : deps.playwright;
   return {
     backendFor,
+    prepareReclaim: (botId) => {
+      const backend = on(botId);
+      if (!backend.prepareReclaim) {
+        throw new Error('Manual control is unavailable in the Chrome extension.');
+      }
+      const reclaim = backend.prepareReclaim(botId);
+      if (!reclaim) return null;
+      return () => {
+        if (on(botId) !== backend) throw new Error('The active browser changed during approval.');
+        reclaim();
+      };
+    },
     currentUrl: (botId) => on(botId).currentUrl(botId),
     navigate: async (botId, url, options) => {
       const backend =

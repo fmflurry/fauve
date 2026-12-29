@@ -421,7 +421,7 @@ describe('members over HTTP', () => {
     expect(owner.computers).toHaveLength(2);
   });
 
-  it.each(['board_coder', 'plugin_proposal', 'agenda_invite'])(
+  it.each(['board_coder', 'plugin_proposal', 'agenda_invite', 'agent_browser_reclaim'])(
     'keeps %s approvals owner-only after a golem is shared',
     async (action) => {
       const { baseUrl, store } = await start();
