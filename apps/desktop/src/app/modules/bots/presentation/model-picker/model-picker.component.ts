@@ -221,7 +221,8 @@ export class ModelPicker {
 
   readonly modelLabel = computed(() => {
     const list = this.list();
-    const fallback = this.companion() && list?.models.length ? translate('Default') : this.label();
+    const fallback =
+      this.companion() && (this.current() || this.effort()) ? translate('Default') : this.label();
     return runningModelLabel(list, this.value(), fallback);
   });
 

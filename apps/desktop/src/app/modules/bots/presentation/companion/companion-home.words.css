@@ -194,7 +194,11 @@ h1 {
   min-height: 40px;
 }
 
-:host(.phone.talking) {
+:host(.phone.talking) .scene {
+  --golem-row: max(calc(env(safe-area-inset-top) + 4.8rem), 15%);
+}
+
+:host(.phone.talking) .scene:has(.words > *) {
   --golem-row: max(calc(env(safe-area-inset-top) + 4.8rem), 18%);
 }
 

@@ -23,7 +23,7 @@
   --room: 30dvh;
 }
 
-:host(.companion) .menu:has(.sign-in, .error) {
+:host(.companion) .menu:has(.sign-in, .error):not(:has([aria-expanded='true'])) {
   overflow-y: auto;
 }
 
