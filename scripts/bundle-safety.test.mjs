@@ -64,6 +64,7 @@ test('rejects private files at every depth, including database sidecars and back
     assert.throws(() => assertSafeBundle(root), /unsafe bundle/i, name);
     rmSync(file);
   }
+  writeFileSync(path.join(nested, 'process.env.js'), 'export default process.env;');
   writeFileSync(path.join(nested, 'key-settings.js'), 'const db = "fauve.sqlite";');
   assert.doesNotThrow(() => assertSafeBundle(root));
 });
