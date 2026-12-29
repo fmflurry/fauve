@@ -1,11 +1,32 @@
 import type { Locator } from '@playwright/test';
 
+// A reply can scroll the transcript between Playwright computing the crop and
+// capturing it. Discard only moved crops, before measuring any contrast.
+async function buttonSurface(button: Locator) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const before = await button.boundingBox();
+    const surface = await button.screenshot({
+      animations: 'disabled',
+      style: 'button, button * { color: transparent !important; }',
+    });
+    const after = await button.boundingBox();
+    if (
+      before &&
+      after &&
+      before.x === after.x &&
+      before.y === after.y &&
+      before.width === after.width &&
+      before.height === after.height
+    ) {
+      return surface;
+    }
+  }
+  throw new Error('Button moved during every contrast capture');
+}
+
 /** WCAG contrast between a button's text color and the surface drawn behind the text. */
 export async function labelContrast(button: Locator): Promise<number> {
-  const surface = await button.screenshot({
-    animations: 'disabled',
-    style: 'button, button * { color: transparent !important; }',
-  });
+  const surface = await buttonSurface(button);
   return button.evaluate(async (element, png) => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;

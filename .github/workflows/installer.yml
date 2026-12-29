@@ -6,6 +6,7 @@ on:
       - '.github/workflows/installer.yml'
       - 'scripts/command.mjs'
       - 'scripts/install*'
+      - 'scripts/client-update.txt'
       - 'scripts/node-shasums.txt'
 
 permissions:
@@ -16,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest, ubuntu-latest]
+        os: [macos-15-intel, windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -70,7 +71,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest, ubuntu-latest]
+        os: [macos-15-intel, windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     env:
       # Verify installation and packaging without expensive release optimization.
