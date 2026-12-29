@@ -992,6 +992,72 @@ describe('an orchestrating golem over HTTP', () => {
     expect((await request(baseUrl, 'DELETE', `sessions/${id}/archive`)).status).toBe(204);
   });
 
+  it.each([false, true])(
+    'redirects a quoted instruction when the worker only accepts corrections (explicit target: %s)',
+    async (explicit) => {
+      const { baseUrl, model, store } = await start();
+      const original = 'Trouve des comptes à suivre hold:search';
+      await send(baseUrl, { content: original });
+      await until(() => model.holding('search'), 'the search');
+      try {
+        const { id: replyToId, sessionId } = store.listMessages(botId)![0]!;
+        await send(baseUrl, { content: 'Read logs hold:logs', sessionId: 'new' });
+        await until(() => model.holding('logs'), 'the other worker');
+        const changes: string[] = [];
+        model.workerTurns[0]!.steering!.correct = async (text) => {
+          changes.push(text);
+          return true;
+        };
+        const content = 'Fais une liste et classe-les par sujet';
+        const reply = await send(baseUrl, {
+          content,
+          replyToId,
+          sessionId: explicit ? sessionId : undefined,
+          requestId: 'follow',
+        });
+        expect(reply[1]).toMatchObject({ type: 'chat.routed', mode: 'steered', sessionId });
+        expect(changes).toEqual([expect.stringContaining(`> ${original}\n\n${content}`)]);
+        expect((await sessions(baseUrl)).queued).toBeUndefined();
+        expect(model.holding('logs')).toBe(true);
+      } finally {
+        model.release('search');
+        model.release('logs');
+      }
+      await until(() => !!store.getChatRequest(botId, 'follow')?.finished, 'the shared reply');
+      expect(model.workerTurns).toHaveLength(2);
+    },
+  );
+
+  it('keeps other sessions’ quotes and dependent work out of a running prompt', async () => {
+    const { baseUrl, model, store } = await start();
+    await send(baseUrl, { content: 'Read logs hold:logs' });
+    await until(() => model.holding('logs'), 'the log reader');
+    try {
+      const { id: replyToId, sessionId } = store.listMessages(botId)![0]!;
+      await send(baseUrl, { content: 'Review changes', sessionId: 'new' });
+      await until(() => settled(baseUrl, 'Review changes'), 'the review');
+      const other = store.listMessages(botId)!.at(-1)!;
+      const changes: string[] = [];
+      model.workerTurns[0]!.steering!.correct = async (text) => {
+        changes.push(text);
+        return true;
+      };
+      for (const body of [
+        { content: 'Include the errors', replyToId: other.id, sessionId },
+        { content: 'Once you finish, send the summary', replyToId },
+      ]) {
+        expect((await send(baseUrl, body))[1]).toMatchObject({ mode: 'queued', sessionId });
+      }
+      const queued = store.listMessages(botId)!.at(-1)!;
+      const follow = await send(baseUrl, { content: 'Use plain text', replyToId: queued.id });
+      expect(follow[1]).toMatchObject({ mode: 'queued', sessionId });
+      expect(changes).toEqual([]);
+    } finally {
+      model.release('logs');
+    }
+    await until(() => model.workerTurns.length === 3, 'the queued follow-ups');
+  });
+
   it('takes the session the owner picked in the composer, and an older client that steers', async () => {
     const { baseUrl, model } = await start();
     await send(baseUrl, { content: 'fix CI hold:ci' });
