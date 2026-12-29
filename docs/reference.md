@@ -196,14 +196,15 @@ The shell spawns `node --experimental-sqlite` on that script when the saved URL 
 
 New gateways enable **Agents work in several sessions** with a limit of 3 sessions per agent. In **Settings → This server → Behaviour & approvals**, you can turn it off or set **Parallel sessions per agent** to a number from 1 to 12. Individual agents can override the server switch. Raising the limit starts waiting work immediately. Lowering it lets active sessions finish before new ones start.
 
-While your agent checks a build, you can keep talking to it.
+Type a follow-up while a session is running to steer the task immediately. Select a session in the composer or reply to one of its messages to choose the worker. Auto can still start a separate task for independent work. Use **+ New** or `/new` to start one explicitly. Separate tasks wait when all session slots are in use.
 
-- “What failed so far?” gets a short answer using the current progress and recent messages.
-- “Actually, check the release branch instead” redirects the running task. Vibe cancels the current prompt and continues in the same session. If the agent cannot safely accept a change yet, the correction waits.
-- “Also draft the release notes” starts a separate task when a slot is free. Use `/new` to explicitly start a separate task.
-- “Once the build passes, publish the notes” waits for the build task to finish. The agent still needs to check the result before publishing.
+- “What failed so far?” goes to the running worker. Use `/btw What failed so far?` for a separate, tool-free Quick Ask.
+- “Also check the release branch” changes the task even without a quote or a correction keyword.
+- “Once the build passes, publish the notes” reaches the worker immediately. The worker must check the result before publishing.
 
-Choose **Quick Ask** on a queued message to ask about it without losing your draft or moving the task. You can also type `/btw What is this waiting for?` in chat, even when all slots are busy. Quick Ask uses the available context without running tools, so it cannot independently verify a live result. Each agent can answer one Quick Ask at a time.
+Agents that support live messages receive the update directly. Vibe can cancel its current prompt and continue in the same session. If the agent cannot take a live change or you include a file or screenshot, Fauve interrupts the prompt and restarts it with the updated conversation in the same session. A pending permission request expires when its prompt is interrupted.
+
+Choose **Quick Ask** on a waiting task to ask about it without losing your draft or moving the task. Quick Ask uses the available context without running tools, so it cannot independently verify a live result. Each agent can answer one Quick Ask at a time.
 
 ### Source updates
 

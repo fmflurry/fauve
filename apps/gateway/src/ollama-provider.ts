@@ -93,6 +93,7 @@ export class OllamaModelProvider implements ModelProvider {
     try {
       response = await this.options.fetchImpl(`${baseUrl}/api/chat`, {
         method: 'POST',
+        signal: turn.signal,
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           model: this.options.model,
