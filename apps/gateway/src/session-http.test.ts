@@ -3,10 +3,15 @@ import { withoutOriginLine } from './echo-provider.js';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { AcpModelProvider } from './acp-provider.js';
+import { createBrowserDriver } from './browser-driver.js';
+import { createBrowserMcp } from './browser-mcp.js';
 import {
   consumeSseBuffer,
   parseBotStreamEvent,
   parseSessionList,
+  splitInterfaces,
   type BotStreamEvent,
   type ServerEvent,
   type SessionList,
@@ -170,6 +175,129 @@ const settled = async (baseUrl: string, title: string): Promise<boolean> =>
   );
 
 describe('an orchestrating golem over HTTP', () => {
+  it('offers sign-in in the agent browser, then recovers a silent reply in the same session', async () => {
+    const root = await mkdtemp(path.join(tmpdir(), 'fauve-login-'));
+    dirs.push(root);
+    let signedIn = false;
+    const browser = createBrowserDriver(
+      root,
+      async () => ({
+        goto: async () => undefined,
+        click: async () => undefined,
+        fill: async () => undefined,
+        close: async () => undefined,
+        url: () => (signedIn ? 'https://x.com/home' : 'https://x.com/i/flow/login?token=private'),
+        title: async () => (signedIn ? 'Accueil' : 'Se connecter à X'),
+        text: async () =>
+          signedIn ? 'Mon fil' : 'Se connecter avec Google\nIdentifiant\nMot de passe',
+      }),
+      async () => false,
+    );
+    const browserMcp = createBrowserMcp(browser, 'http://127.0.0.1:0');
+    const seen: string[] = [];
+    const result = 'Connexion vérifiée, les douze comptes sont suivis.';
+    const { baseUrl, store } = await start({
+      browser,
+      browserMcp,
+      provider: {
+        id: 'acp',
+        async *complete(turn) {
+          const name = signedIn ? 'browser_read' : 'browser_open';
+          const record = await browserMcp.answer(
+            botId,
+            {
+              id: 1,
+              method: 'tools/call',
+              params: { name, arguments: { url: 'https://x.com/home' } },
+            },
+            turn.browserMcp?.url.split('/').at(-1),
+          );
+          seen.push(JSON.stringify(record));
+          const replies = signedIn
+            ? ['STATUS: Vérification\nSESSION: {"done":true}', result + '\nSESSION: {"done":true}']
+            : [
+                'Ouvre le panneau latéral Fauve dans Chrome.',
+                'Liste vérifiée.\n\nJe suis sur la page de connexion. Ouvre le panneau latéral Fauve dans Chrome.\nSESSION: {"done":true}',
+              ];
+          yield* new AcpModelProvider({
+            root,
+            command: process.execPath,
+            args: [fileURLToPath(new URL('../fixtures/fake-acp-agent.mjs', import.meta.url))],
+            env: {
+              FAKE_ACP_HTTP_MCP: '1',
+              FAKE_ACP_REPLIES: JSON.stringify(replies.map((reply) => ({ reply }))),
+            },
+            log: () => undefined,
+          }).complete(turn);
+        },
+      },
+    });
+    store.updateBot(botId, { capabilities: ['browser'] });
+    try {
+      await send(baseUrl, { content: 'Suis les douze comptes sur X', sessionId: 'new' });
+      await until(() => store.listMessages(botId).length === 2, 'login');
+      const first = store.listMessages(botId)[1]!;
+      expect(seen[0]).toContain('Take control');
+      expect(first.content).toContain('Liste vérifiée.');
+      expect(first.content).not.toMatch(/latéral|Chrome|token=private|SESSION:/);
+      const nodes = splitInterfaces(first.content).flatMap((part) =>
+        part.kind === 'ui' ? (part.spec?.nodes ?? []) : [],
+      );
+      expect(nodes.filter((node) => node.type === 'browser')).toHaveLength(1);
+      expect(nodes[0]?.props['action']).toMatchObject({ send: expect.stringContaining('Google') });
+      expect(nodes.filter((node) => node.type === 'input').map((node) => node.props)).toMatchObject(
+        [
+          { secret: 'WEB_X_COM_LOGIN', host: ['x.com'] },
+          { secret: 'WEB_X_COM_PASSWORD', host: ['x.com'], kind: 'password' },
+        ],
+      );
+      expect(store.getSession(first.sessionId!)).toMatchObject({
+        state: 'waiting',
+        done: false,
+        openQuestion: expect.stringContaining('x.com'),
+      });
+      expect((await request(baseUrl, 'POST', 'browser/takeover')).ok).toBe(true);
+      signedIn = true;
+      expect((await request(baseUrl, 'POST', 'browser/release')).ok).toBe(true);
+      const followUp = {
+        content: 'C’est bon je t’ai connecté',
+        requestId: crypto.randomUUID(),
+        replyToId: first.id,
+      };
+      await send(baseUrl, followUp);
+      await until(() => store.listMessages(botId).length === 4, 'resumed task');
+      expect(store.listMessages(botId)[3]).toMatchObject({
+        sessionId: first.sessionId,
+        content: result,
+      });
+      expect(store.getSession(first.sessionId!)).toMatchObject({ state: 'idle', done: true });
+      expect((await send(baseUrl, followUp)).at(-1)).toMatchObject({
+        type: 'chat.done',
+        assistantMessage: { content: result },
+      });
+      expect(seen).toHaveLength(2);
+      expect(seen[1]).toContain('Mon fil');
+    } finally {
+      await browser.close();
+    }
+  });
+
+  it('keeps an actionable durable answer if the worker has no visible result', async () => {
+    const { baseUrl, model, store } = await start();
+    model.replies.push('STATUS: Vérification');
+    const body = {
+      content: 'C’est bon je t’ai connecté',
+      requestId: crypto.randomUUID(),
+      sessionId: 'new',
+    };
+    await send(baseUrl, body);
+    await until(() => store.listMessages(botId).length === 2, 'reply');
+    const reply = store.listMessages(botId)[1]!;
+    expect(reply.content).toContain('Vérifier et reprendre');
+    expect(store.getChatRequest(botId, body.requestId)?.replyId).toBe(reply.id);
+    expect(store.getSession(reply.sessionId!)).toMatchObject({ state: 'waiting', done: false });
+  });
+
   it('runs two autonomous sessions for a new agent on a fresh install', async () => {
     const { baseUrl, model } = await start({ freshInstall: true });
     expect(await (await fetch(baseUrl + '/v1/settings')).json()).toMatchObject({

@@ -127,7 +127,11 @@ export type AcpOptions = {
 type AgentEvent =
   | { readonly kind: 'text'; readonly text: string }
   | ModelStatus
-  | { readonly kind: 'review'; readonly answer: (prompt: string | null) => void }
+  | {
+      readonly kind: 'review';
+      readonly browser: boolean;
+      readonly answer: (prompt: string | null) => void;
+    }
   | { readonly kind: 'permission'; readonly permission: ModelPermission }
   | { readonly kind: 'end'; readonly error: Error | null };
 
@@ -1399,6 +1403,7 @@ export class AcpModelProvider implements ModelProvider {
     let replaying = false;
     let lastStatus: string | null = null;
     let said = '';
+    let tailStart = 0;
     const signInRefused = new Map<string, number>();
     let signInStop: string | null = null;
     const refusedNotice = (): string =>
@@ -1992,14 +1997,13 @@ export class AcpModelProvider implements ModelProvider {
           }
           break;
         }
+        const browser = !!(turn.browserMcp && hasServer(turn.browserMcp.url));
         if (
           stopReason === 'end_turn' &&
           running &&
           events.length < maxQueuedEvents &&
           reviewedSession === null &&
-          (turn.delegated
-            ? !toolAttempted
-            : turn.reviewVisual && turn.browserMcp && hasServer(turn.browserMcp.url)) &&
+          (turn.delegated ? !toolAttempted : turn.reviewReply || (turn.reviewVisual && browser)) &&
           limitHit === null &&
           approvalsOpen === 0 &&
           !permissionDenied &&
@@ -2008,7 +2012,7 @@ export class AcpModelProvider implements ModelProvider {
         ) {
           reviewedSession = sessionId;
           const correction = await new Promise<string | null>((answer) => {
-            push({ kind: 'review', answer });
+            push({ kind: 'review', browser, answer });
           });
           if (
             correction &&
@@ -2103,8 +2107,10 @@ export class AcpModelProvider implements ModelProvider {
           said += event.text;
           yield event.text;
         } else if (event.kind === 'status' || event.kind === 'compaction') {
+          if (event.text !== reasoningStatus) tailStart = said.length;
           yield event;
         } else if (event.kind === 'permission') {
+          tailStart = said.length;
           yield event.permission;
         } else if (event.kind === 'review') {
           let correction: string | null = null;
@@ -2112,7 +2118,9 @@ export class AcpModelProvider implements ModelProvider {
             // Read the complete stream here, after even the last buffered text chunk.
             correction = turn.delegated
               ? delegationReminder(said)
-              : ((await turn.reviewVisual?.()) ?? null);
+              : (turn.reviewReply?.(said.slice(tailStart), toolAttempted, event.browser) ??
+                (event.browser ? await turn.reviewVisual?.() : null) ??
+                null);
             if (correction) yield { kind: 'status', text: reasoningStatus };
           } finally {
             event.answer(correction);

@@ -15,7 +15,7 @@ export const uiGuideToolName = 'ui_guide';
 export const uiSkillName = 'fauve-ui';
 
 const uiWhen =
-  'places (a map, one url per place), options to compare, numbers the owner may adjust, steps to tick off, a calculation, a chart, a quiz, a phone number (a tel: call link), a flagged email (a mail button), an email to open in a mail app, or the owner driving your browser';
+  'places (a map, one url per place), options to compare, numbers the owner may adjust, steps to tick off, a calculation, a chart, a quiz, a phone number (a tel: call link), a flagged email (a mail button), an email to open, a website sign-in, or the owner driving your browser';
 
 export const uiSkillDescription = `Use on your own, without being asked, whenever your reply has ${uiWhen}: how to write the fauve-ui block the Fauve app draws as an interactive interface, and a fauve-app block for anything its components cannot do.`;
 

@@ -8,7 +8,13 @@ import {
   browserTabTitleMaxLength,
 } from '@fauve/shared';
 import { overrideChildTargets, type TargetWire } from './browser-child-targets.js';
-import type { BrowserPage, BrowserTabList, BrowserTabs, LiveFrame } from './browser-driver.js';
+import type {
+  BrowserPage,
+  BrowserTabList,
+  BrowserTabs,
+  LiveFrame,
+  LoginFields,
+} from './browser-driver.js';
 import {
   browserChannels,
   headlessShellChannel,
@@ -435,6 +441,21 @@ export async function launchChromiumPage(
           ([heading, urls]) => `Image links — ${heading}\n${[...urls].join('\n')}`,
         ),
       ].join('\n\n');
+    },
+    // Field placeholders and the Google button iframe are absent from innerText.
+    // Return only presence flags, never values, account names or frame URLs.
+    async loginFields() {
+      return current().evaluate<LoginFields>(`(() => {
+        const visible = selector => Array.from(document.querySelectorAll(selector)).some(
+          el => el.getClientRects().length && getComputedStyle(el).visibility === 'visible'
+        );
+        return {
+          identifier: visible('input[autocomplete~="username"],input[autocomplete~="email"],input[type="email"],input[name="username"]'),
+          password: visible('input[type="password"]:not([autocomplete~="new-password"])'),
+          oneTime: visible('input[autocomplete~="one-time-code"]'),
+          google: visible('iframe[src^="https://accounts.google.com/gsi/button"]')
+        };
+      })()`);
     },
     async screenshotTargets() {
       return current().evaluate<string>(`(() => {
