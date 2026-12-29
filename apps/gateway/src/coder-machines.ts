@@ -106,6 +106,8 @@ export function supports(
 export class ClientMachines {
   private clients = new Map<string, Client>();
   private jobs = new Map<string, Pending>();
+  // Survives forget(), to tell a sleeping desktop from one that never had a worker.
+  private lastPolls = new Map<string, number>();
   constructor(
     private trusted: (id: string) => boolean,
     private clock = Date.now,
@@ -115,6 +117,13 @@ export class ClientMachines {
     this.clients.get(id)?.folder?.finish(false);
     this.clients.delete(id);
     for (const pending of this.jobs.values()) if (pending.device === id) pending.finish(null);
+  }
+  eligible(id: string) {
+    return this.trusted(id);
+  }
+  workerSeenAt(id: string) {
+    const at = this.lastPolls.get(id);
+    return at === undefined ? undefined : new Date(at).toISOString();
   }
   online(id: string) {
     const c = this.clients.get(id);
@@ -196,6 +205,7 @@ export class ClientMachines {
     }
     c ??= { id: device, instance: data.instance, name: data.name, seen: 0, refresh: false };
     c.seen = this.clock();
+    this.lastPolls.set(device, c.seen);
     c.name = data.name;
     c.verifiedSettings = data.verifiedSettings === true;
     c.cardWorktrees = data.cardWorktrees === true;
