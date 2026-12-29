@@ -5,7 +5,7 @@ import {
   tailKinds,
   type BotAppearance,
 } from '@fauve/shared';
-import { Box3, Mesh, Texture, Vector3 } from 'three';
+import { Box3, Mesh, PlaneGeometry, Raycaster, ShaderMaterial, Texture, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createFeline } from './feline';
 
@@ -60,10 +60,38 @@ describe('Le Fat Chaton', () => {
     feline.dispose();
   });
 
+  it.each(['idle', 'waving'])('keeps its face and its heart in view when %s', (pose) => {
+    const feline = sculpt(chaton);
+    feline.animate(1.3, 0, 0, pose === 'waving' ? 0.9 : 0);
+    feline.group.updateMatrixWorld(true);
+    const solids: Mesh[] = [];
+    feline.group.traverse((part) => {
+      if (part instanceof Mesh) solids.push(part);
+    });
+    const seenAt = (x: number, y: number) => {
+      const ray = new Raycaster(new Vector3(x, y, 6), new Vector3(0, 0, -1));
+      const seen = ray.intersectObjects(solids, false)[0]?.object;
+      return seen instanceof Mesh ? seen : undefined;
+    };
+    for (const [x, y] of [
+      [-0.4, 1.9],
+      [0.4, 1.9],
+      [0, 1.65],
+    ] as const)
+      expect(seenAt(x, y)?.material).toBeInstanceOf(ShaderMaterial);
+    for (const [x, y] of [
+      [-0.16, 0.8],
+      [0.16, 0.8],
+      [0, 0.55],
+    ] as const)
+      expect(seenAt(x, y)?.geometry).toBeInstanceOf(PlaneGeometry);
+    feline.dispose();
+  });
+
   it.each(tailKinds)('shows its %s tail beside the body', (tail) => {
     const { box } = sizeOf({ ...chaton, traits: { tail } });
-    // The tail grows on one side only.
-    expect(box.max.x).toBeGreaterThan(-box.min.x + 0.25);
+    // The flank ends at 1.66, and the tail is alone on this side.
+    expect(box.max.x).toBeGreaterThan(1.9);
   });
 
   it('keeps its lower head to itself, even when another feline borrows its proportions', () => {

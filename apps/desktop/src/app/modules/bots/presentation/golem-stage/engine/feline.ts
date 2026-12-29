@@ -9,7 +9,8 @@ import {
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crown, mossTufts } from './crown';
-import { boulder, carve, cuts, FacetMap, seededRandom } from './stones';
+import { baguette, bandana, beret } from './frenchie';
+import { boulder, carve, cuts, FacetMap, patch, seededRandom } from './stones';
 import { drawSigil, stoneRecipes } from './palette';
 
 const PI = Math.PI,
@@ -223,33 +224,6 @@ function skin(
   };
   return mat;
 }
-function patch(
-  w: number,
-  h: number,
-  sample: (u: number, t: number) => [T.Vector3, number?],
-  flip = false,
-) {
-  const a = [],
-    c = [],
-    idx = [];
-  for (let i = 0; i <= w; i++)
-    for (let j = 0; j <= h; j++) {
-      const [p, b = 0] = sample(i / w, j / h);
-      a.push(p.x, p.y, p.z);
-      c.push(b);
-      if (i < w && j < h) {
-        const n = i * (h + 1) + j,
-          m = n + h + 1;
-        idx.push(...(flip ? [n, n + 1, m, m, n + 1, m + 1] : [n, m, n + 1, m, m + 1, n + 1]));
-      }
-    }
-  const geo = new T.BufferGeometry();
-  geo.setAttribute('position', new T.Float32BufferAttribute(a, 3));
-  geo.setAttribute('occl', new T.Float32BufferAttribute(c, 1));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return geo;
-}
 // The paws stay on the ground as the chest, head and shoulders change proportions.
 const felineBuilds = {
   round: { width: 1, height: 1, depth: 1, head: 1, face: 1 },
@@ -318,7 +292,9 @@ const loafRings: readonly Ring[] = [
 export function createFeline(look: MascotAppearance, species: FelineKind, glowMap: T.Texture) {
   const preset = felineLooks[species];
   const rand = seededRandom(852 + preset.seed * 47 + look.seed);
-  const dark = skin('#30262b', 'bare', 0.52);
+  const dark = skin('#30262b', 'bare', 0.52),
+    dressed = skin('white', 'bare', 0.88);
+  dressed.vertexColors = true;
   const traits = felineTraits({ ...look, species });
   const chunky = look.shape === 'chunky';
   const loaf = chunky && species === 'fat-chaton';
@@ -513,6 +489,15 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
       mesh(parent, cap(surface, rings[3]), mat);
     }
     const c = group(parent, -0.07, 0.88, 0.04);
+    if (loaf) {
+      // The sprout grows from the beret, as its stem.
+      const hat = group(parent, -0.04, 0.79, 0.05);
+      hat.rotation.set(0.12, 0, 0.16);
+      mesh(hat, beret(), dressed);
+      hat.add(c);
+      c.position.set(-0.03, 0.47, 0);
+      c.scale.setScalar(0.6);
+    }
     const foliage = crown(opt.look.sprout, { moss, eyes: C(opt.glow) }, glowMap, opt.seed + 4);
     c.add(foliage);
     foliage.scale.set(0.86, 0.78, 0.85);
@@ -974,6 +959,9 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
         true,
       );
       mesh(shell, bib, pad);
+      mesh(body, bandana(), dressed);
+      const bread = mesh(body, baguette(), dressed, -1.06, 0.98, 0.84);
+      bread.rotation.set(0, -0.42, -0.58);
     } else if (chunky) {
       // A low, broad belly, a cream bib and tiny tucked paws.
       const belly = new T.SphereGeometry(1, 36, 23);
@@ -1131,7 +1119,7 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
     paws: [...arms, ...m.feet],
     animate,
     dispose() {
-      const mats = new Set<T.Material>([dark]);
+      const mats = new Set<T.Material>([dark, dressed]);
       g.traverse((p) => {
         if (p instanceof T.Mesh) p.geometry.dispose();
         if (p instanceof T.InstancedMesh) p.dispose();
