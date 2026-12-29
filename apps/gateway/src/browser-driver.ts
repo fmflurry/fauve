@@ -15,6 +15,13 @@ export type BrowserStatus = {
   readonly lastUrl: string | null;
 };
 
+export type LoginFields = {
+  identifier: boolean;
+  password: boolean;
+  oneTime: boolean;
+  google: boolean;
+};
+
 export type BrowserPage = {
   goto(url: string): Promise<void>;
   ready?(selector: string): Promise<void>;
@@ -27,6 +34,7 @@ export type BrowserPage = {
   reload?(): Promise<void>;
   settle?(): Promise<void>;
   text(options?: { readonly includeLinks: boolean }): Promise<string>;
+  loginFields?(): Promise<LoginFields>;
   snapshot?(): Promise<string>;
   screenshotTargets?(): Promise<string>;
   screenshot?(selector?: string): Promise<Buffer>;
@@ -688,7 +696,13 @@ export function createBrowserDriver(
     async read(
       botId: string,
       options: { readonly settled?: boolean; readonly forScreenshot?: boolean } = {},
-    ): Promise<{ url: string; title: string; text: string; targets?: string }> {
+    ): Promise<{
+      url: string;
+      title: string;
+      text: string;
+      targets?: string;
+      loginFields?: LoginFields;
+    }> {
       if (options.settled === true) {
         await readablePage(botId)
           .settle?.()
@@ -697,11 +711,15 @@ export function createBrowserDriver(
       const page = readablePage(botId);
       const targets = options.forScreenshot ? await page.screenshotTargets?.().catch(() => '') : '';
       const text = await page.text({ includeLinks: options.settled === true });
+      const loginFields = options.settled
+        ? await page.loginFields?.().catch(() => undefined)
+        : undefined;
       return {
         url: page.url(),
         title: await page.title(),
         text,
         ...(targets ? { targets } : {}),
+        ...(loginFields ? { loginFields } : {}),
       };
     },
     takeover(botId: string): void {

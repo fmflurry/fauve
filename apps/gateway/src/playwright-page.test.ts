@@ -35,6 +35,36 @@ const hostHasScreen = process.platform !== 'linux' || (process.env['DISPLAY'] ??
 const botId = '6f1c1e3a-7b2d-4c8e-9a10-11b2c3d4e5f6';
 
 describe('playwright browser profile', () => {
+  it('reports only visible sign-in fields without reading their values', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'fauve-sign-in-fields-'));
+    const site = await listen(`<body>
+      <input autocomplete="username" value="private-user">
+      <input type="password" value="private-password">
+      <input autocomplete="one-time-code" hidden>
+      <input autocomplete="email" hidden>
+    </body>`);
+    const driver = createBrowserDriver(
+      dir,
+      (profile) => launchChromiumPage(profile, { allowPrivate: true }),
+      async () => false,
+    );
+    try {
+      await driver.navigate(botId, site.url);
+      const read = await driver.read(botId, { settled: true });
+      expect(read.loginFields).toEqual({
+        identifier: true,
+        password: true,
+        oneTime: false,
+        google: false,
+      });
+      expect(JSON.stringify(read)).not.toContain('private-');
+    } finally {
+      await driver.close();
+      await site.close();
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
+
   it('frames a map below the fold and attaches a circle on the exact captured pixels', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'fauve-map-'));
     const site = await listen(`<body style="margin:0;padding-top:1500px">

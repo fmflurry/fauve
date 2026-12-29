@@ -4,7 +4,12 @@ import {
   type BrowserBackend,
   type GolemTabCommand,
 } from '@fauve/shared';
-import { PageError, parseBrowserUrl, privateTargetMessage } from './browser-driver.js';
+import {
+  PageError,
+  parseBrowserUrl,
+  privateTargetMessage,
+  type LoginFields,
+} from './browser-driver.js';
 import type { TabHub } from './browser-tabs.js';
 import { isPrivateHost } from './private-target.js';
 
@@ -13,9 +18,11 @@ export type GolemPageRead = {
   readonly title: string;
   readonly text: string;
   readonly targets?: string;
+  readonly loginFields?: LoginFields;
 };
 
 export type GolemBrowser = {
+  backendFor?(botId: string): BackendName;
   currentUrl(botId: string): string | null;
   navigate(
     botId: string,

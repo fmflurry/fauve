@@ -6,6 +6,7 @@ import {
   stripHiddenText,
   sessionIntentMaxLength,
   sessionLine,
+  sessionQuestionMaxLength,
   sessionTitleMaxLength,
   sessionsOpenMax,
   sessionsRunningMax,
@@ -1107,8 +1108,11 @@ export class SessionDispatcher {
         ]
           .filter((part) => part.length > 0)
           .join('\n\n'),
-      finish: (card, reply) => {
-        const clean = cleanCard(card, reply);
+      finish: (card, reply, question) => {
+        const parsed = cleanCard(card, reply);
+        const clean = question
+          ? { ...parsed, question: sessionLine(question, sessionQuestionMaxLength), done: false }
+          : parsed;
         const nowIso = this.options.deps().clock().toISOString();
         store.updateSessionCard(session.id, clean, nowIso);
         const state = clean.question === null ? 'idle' : 'waiting';

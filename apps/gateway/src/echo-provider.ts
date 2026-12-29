@@ -55,6 +55,7 @@ export type ModelTurn = {
   readonly mcpServers?: readonly McpServer[];
   readonly mcpAsksEachTool?: (server: string) => boolean;
   readonly browserMcp?: HttpMcpServer;
+  readonly reviewReply?: (tail: string, toolAttempted: boolean, browser: boolean) => string | null;
   readonly reviewVisual?: () => Promise<string | null>;
   readonly botsMcp?: HttpMcpServer;
   /** Whether `botsMcp` has the tools that look back: an agent reads the list of tools once. */

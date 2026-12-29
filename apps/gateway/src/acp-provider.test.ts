@@ -810,6 +810,33 @@ describe('ACP session between turns', () => {
   const streamed = (events: ServerEvent[]): string =>
     events.map((event) => (event.type === 'chat.delta' ? event.delta : '')).join('');
 
+  it('continues a silent owner turn at most once and streams the same recovery it stores', async () => {
+    const store = freshStore();
+    const events: ServerEvent[] = [];
+    const requestId = crypto.randomUUID();
+    const replies = [{ reply: '' }, { reply: 'STATUS: Vérification' }, { reply: 'Third attempt' }];
+    try {
+      for await (const event of runChatTurn(
+        {
+          store,
+          ids: ids(),
+          clock: () => new Date(),
+          provider: provider({ env: { FAKE_ACP_REPLIES: JSON.stringify(replies) } }),
+        },
+        { botId: bot.id, requestId, content: 'C’est bon je t’ai connecté', durable: true },
+      ))
+        events.push(event);
+      expect(reply(events)).toContain('Vérifier et reprendre');
+      expect(streamed(events)).toBe(reply(events));
+      expect(store.listMessages(bot.id)).toHaveLength(2);
+      expect(store.getChatRequest(bot.id, requestId)?.replyId).toBe(
+        store.listMessages(bot.id)[1]?.id,
+      );
+    } finally {
+      store.close();
+    }
+  });
+
   it('updates and clears the preferred name in an existing session', async () => {
     const store = freshStore();
     const first = await say(store, 'SHOW one');
