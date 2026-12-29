@@ -62,21 +62,6 @@
   pointer-events: none;
 }
 
-.message-companion {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  max-width: 100%;
-  margin-inline: auto;
-  color: var(--accent);
-}
-
-.message-companion span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .said {
   font-size: 1.22rem;
   font-weight: 550;
