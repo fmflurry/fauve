@@ -32,6 +32,8 @@ describe('website sign-in during a browser task', () => {
         part.kind === 'ui' ? (part.spec?.nodes.map((node) => node.props['action']) ?? []) : [],
       );
       const action = actions.at(-1) as { send: string };
+      expect(action.send).not.toMatch(/rendu la main|released the browser/);
+      expect(browserFollowUp(action.send, reply, 'OK')).toContain('browser_reclaim');
       expect(browserFollowUp(action.send, reply, 'OK')).toContain('browser_read');
       expect(browserFollowUp(action.send + ' Stop.', reply, 'OK')).toBeNull();
     },

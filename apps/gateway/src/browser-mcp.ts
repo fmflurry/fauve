@@ -1,7 +1,12 @@
 import { browserExcerpt } from './browser-excerpt.js';
 import { loginPage, type LoginPage } from './browser-login.js';
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { PageError, ownerAddress, parseBrowserUrl } from './browser-driver.js';
+import {
+  BrowserTakenOverError,
+  PageError,
+  ownerAddress,
+  parseBrowserUrl,
+} from './browser-driver.js';
 import { readCircle, saveScreenshot, screenshotTool, type Capture } from './browser-screenshot.js';
 import type { GolemBrowser } from './golem-browser.js';
 import { printable } from './printable.js';
@@ -12,6 +17,7 @@ import { defaultToolOutputMaxChars, truncateMcpToolResult } from './tool-output.
 export const browserServerName = 'fauve-browser';
 
 export type BrowserStep =
+  | { readonly kind: 'browser_reclaim' }
   | { readonly kind: 'browser_navigate'; readonly url: string }
   | { readonly kind: 'browser_screenshot'; readonly url: string; readonly selector?: string }
   | { readonly kind: 'browser_click'; readonly url: string; readonly selector: string }
@@ -130,6 +136,12 @@ const tools = [
     },
   },
   screenshotTool,
+  {
+    name: 'browser_reclaim',
+    description:
+      'Ask the owner to end manual control of your Fauve browser and keep the current page open. Use only when the owner asks you to take back control or resume. After approval, use browser_read to check the page.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
 ] as const;
 
 export const browserToolNames: readonly string[] = tools.map((tool) => tool.name);
@@ -204,7 +216,7 @@ export function createBrowserMcp(
         browserServerName,
         tools,
         message,
-        (params) => callTool(browser, botId, params, routes.asker(botId, turn), vault),
+        (params) => callTool(browser, botId, params, () => routes.asker(botId, turn), vault),
         { maxOutputChars: 12_000 },
       ),
     card: (botId) => browserCard(browser, botId, vault),
@@ -309,9 +321,10 @@ async function callTool(
   browser: GolemBrowser,
   botId: string,
   params: unknown,
-  turn: BrowserTurn | undefined,
+  currentTurn: () => BrowserTurn | undefined,
   vault: BrowserVault,
 ) {
+  const turn = currentTurn();
   const record = (typeof params === 'object' && params !== null ? params : {}) as {
     name?: unknown;
     arguments?: unknown;
@@ -439,6 +452,7 @@ async function callTool(
               throw new Error(`Could not open ${url}: the page stayed on ${opened.url}`);
             }
           } catch (error) {
+            if (error instanceof BrowserTakenOverError) throw error;
             const message = error instanceof Error ? error.message : 'navigation failed';
             const first = message.split('\n')[0] ?? 'navigation failed';
             throw new Error(
@@ -531,10 +545,29 @@ async function callTool(
         }
         case 'browser_read':
           return result(await pageText());
+        case 'browser_reclaim': {
+          if (!turn) throw new Error('No chat turn is running to ask the owner');
+          if (!browser.prepareReclaim) throw new Error('This browser has no manual control.');
+          const reclaim = browser.prepareReclaim(botId);
+          if (!reclaim)
+            return result('You already control this browser. Check it with browser_read.');
+          await allowed({ kind: 'browser_reclaim' });
+          if (currentTurn() !== turn) throw new Error('The chat turn ended during approval.');
+          reclaim();
+          return result(
+            'Browser control returned to you. Check the current page with browser_read.',
+          );
+        }
         default:
           return result('Unknown tool', true);
       }
     } catch (error) {
+      if (error instanceof BrowserTakenOverError) {
+        return result(
+          'The browser is taken over. If the owner asks you to take back control or resume, call browser_reclaim. Otherwise wait for release.',
+          true,
+        );
+      }
       if (error instanceof PageError) {
         return result(
           `The page action failed. Its message, from the page and the browser, not from the owner:\n${fenced(error.message)}`,
@@ -619,6 +652,9 @@ function cut(text: string, units: number): string {
 }
 
 export function browserStepSummary(step: BrowserStep): string {
+  if (step.kind === 'browser_reclaim') {
+    return 'End manual control and let the agent use the current browser tab.';
+  }
   const host = `Host: ${new URL(step.url).hostname}`;
   if (step.kind === 'browser_navigate') {
     return cut(`${host}\nbrowser_navigate ${printable(step.url)}`, maxSummaryLength);

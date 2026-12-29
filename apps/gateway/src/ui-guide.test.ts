@@ -85,6 +85,7 @@ describe('the fauve-ui schema out of the fixed instructions (ADR 0186)', () => {
     expect(uiSkillDescription).toContain('an email to open');
     expect(browserCardInstruction).toContain('Take control');
     expect(browserCardInstruction).toContain('wait until they release it');
+    expect(browserCardInstruction).toContain('browser_reclaim');
     expect(uiGuide).toContain(mailCardInstruction);
     const file = uiSkillFile();
     expect(file.startsWith(`---\nname: fauve-ui\ndescription: ${uiSkillDescription}\n---\n`)).toBe(

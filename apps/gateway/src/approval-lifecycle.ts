@@ -23,6 +23,7 @@ const oneShotActions = new Set([
   'agent_browser_click',
   'agent_browser_type',
   'agent_browser_screenshot',
+  'agent_browser_reclaim',
   'agent_computer_screenshot',
   'agent_computer_click',
   'agent_computer_move',

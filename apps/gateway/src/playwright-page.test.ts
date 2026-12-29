@@ -146,10 +146,10 @@ describe('playwright browser profile', () => {
     }
   }, 30_000);
 
-  it('keeps a persistent profile per bot and blocks navigation after takeover', async () => {
+  it('keeps the same profile and page across takeover and approved reclaim', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'fauve-chromium-'));
     const page = await listen(
-      '<title>Fauve page</title><button id="go">Go</button><input id="box" />',
+      '<title>Fauve page</title><button id="go" onclick="this.textContent=\'Clicked\'">Go</button><input id="box" />',
     );
     const allowAll = async (): Promise<boolean> => false;
     const driver = createBrowserDriver(
@@ -166,6 +166,11 @@ describe('playwright browser profile', () => {
       expect(driver.status(botId).profilePath).toBe(path.join(dir, botId));
       driver.takeover(botId);
       await expect(driver.navigate(botId, page.url)).rejects.toThrow('The browser is taken over');
+      const mcp = createBrowserMcp(driver, 'http://127.0.0.1:9');
+      const { turn } = mcp.attach(botId, async () => true);
+      expect((await callTool(mcp, turn, 'browser_read')).isError).toBe(true);
+      expect((await callTool(mcp, turn, 'browser_reclaim')).isError).toBe(false);
+      expect((await callTool(mcp, turn, 'browser_read')).text).toContain('Clicked');
     } finally {
       await driver.close();
       await page.close();

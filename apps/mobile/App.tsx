@@ -195,6 +195,7 @@ export default function App() {
       approvals[0]?.action !== 'agenda_invite' &&
       approvals[0]?.action !== 'plugin_proposal' &&
       approvals[0]?.action !== 'app_settings' &&
+      approvals[0]?.action !== 'agent_browser_reclaim' &&
       approvals[0]?.action !== 'board_coder' ? (
         <Pressable
           accessibilityRole="button"
