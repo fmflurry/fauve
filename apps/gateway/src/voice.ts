@@ -8,18 +8,48 @@ import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as WebStream } from 'node:stream/web';
 import { voiceMaxBytes, type VoiceStatus } from '@fauve/shared';
 
-export type VoiceAsset = {
+type Download = {
   readonly url: string;
   readonly sha256: string;
   readonly bytes: number;
+};
+
+export type VoiceAsset = Download & {
+  readonly fallback?: Readonly<Record<string, Download>>;
   readonly folder: string;
   readonly files: readonly string[];
 };
 
+// The release URL can be republished. This revision has a self-contained encoder.
+const parakeetRevision =
+  'https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/1b9656b62082e659d631466eedad15e7fa75b2e0/';
+
 export const parakeetAsset: VoiceAsset = {
   url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2',
-  sha256: '1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9',
-  bytes: 487_211_443,
+  sha256: '45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d',
+  bytes: 488_140_948,
+  fallback: {
+    'tokens.txt': {
+      url: parakeetRevision + 'tokens.txt',
+      bytes: 93_939,
+      sha256: 'd58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d',
+    },
+    'decoder.int8.onnx': {
+      url: parakeetRevision + 'decoder.int8.onnx',
+      bytes: 11_845_274,
+      sha256: '0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5',
+    },
+    'joiner.int8.onnx': {
+      url: parakeetRevision + 'joiner.int8.onnx',
+      bytes: 6_355_277,
+      sha256: 'cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98',
+    },
+    'encoder.int8.onnx': {
+      url: parakeetRevision + 'encoder.int8.onnx',
+      bytes: 653_312_901,
+      sha256: '75746d7d8c3c386eb12e4a853f97bc821c577f2635aba078777ed3466c5dfd2f',
+    },
+  },
   folder: 'sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8',
   files: ['encoder.int8.onnx', 'decoder.int8.onnx', 'joiner.int8.onnx', 'tokens.txt'],
 };
@@ -109,7 +139,12 @@ export function createSpeechModel<Model>(options: ModelOptions<Model>) {
     return { state: 'missing', progress: null, message: null };
   }
 
-  async function download(archive: string): Promise<void> {
+  async function download(
+    source: Download,
+    target: string,
+    offset = 0,
+    total = source.bytes,
+  ): Promise<void> {
     const stalled = new AbortController();
     let quiet = setTimeout(() => stalled.abort(), stallMs);
     const heard = (): void => {
@@ -117,9 +152,19 @@ export function createSpeechModel<Model>(options: ModelOptions<Model>) {
       quiet = setTimeout(() => stalled.abort(), stallMs);
     };
     try {
-      const response = await fetchFile(asset.url, { signal: stalled.signal });
+      const response = await fetchFile(source.url, { signal: stalled.signal });
       if (!response.ok || response.body === null) {
+        await response.body?.cancel();
         throw new InstallError('The model could not be downloaded');
+      }
+      const length = response.headers.get('content-length');
+      if (
+        length !== null &&
+        !response.headers.has('content-encoding') &&
+        Number(length) !== source.bytes
+      ) {
+        await response.body.cancel();
+        throw new InstallError('The downloaded model is not the expected file');
       }
       const hash = createHash('sha256');
       let received = 0;
@@ -127,25 +172,25 @@ export function createSpeechModel<Model>(options: ModelOptions<Model>) {
         transform(chunk: Buffer, _encoding, done) {
           heard();
           received += chunk.length;
-          if (received > asset.bytes) {
+          if (received > source.bytes) {
             done(new InstallError('The downloaded model is not the expected file'));
             return;
           }
           hash.update(chunk);
-          progress = received / asset.bytes;
+          progress = (offset + received) / total;
           done(null, chunk);
         },
       });
       await pipeline(
         Readable.fromWeb(response.body as WebStream),
         counted,
-        createWriteStream(archive),
+        createWriteStream(target),
       );
-      if (hash.digest('hex') !== asset.sha256) {
+      if (received !== source.bytes || hash.digest('hex') !== source.sha256) {
         throw new InstallError('The downloaded model is not the expected file');
       }
     } catch (error) {
-      if (stalled.signal.aborted) {
+      if (stalled.signal.aborted || error instanceof TypeError) {
         throw new InstallError('The model could not be downloaded');
       }
       throw error;
@@ -154,15 +199,36 @@ export function createSpeechModel<Model>(options: ModelOptions<Model>) {
     }
   }
 
+  async function fetchModel(archive: string, unpacked: string): Promise<void> {
+    try {
+      await download(asset, archive);
+    } catch (error) {
+      if (!(error instanceof InstallError) || !asset.fallback) throw error;
+      await rm(archive, { force: true });
+      options.log?.('voice: ' + error.message + '. Trying the pinned model revision.');
+      progress = 0;
+      const folder = path.join(unpacked, asset.folder);
+      await mkdir(folder, { recursive: true });
+      const files = Object.entries(asset.fallback);
+      const total = files.reduce((sum, [, source]) => sum + source.bytes, 0);
+      let offset = 0;
+      for (const [name, source] of files) {
+        await download(source, path.join(folder, name), offset, total);
+        offset += source.bytes;
+      }
+      return;
+    }
+    await mkdir(unpacked);
+    await extract(archive, unpacked);
+  }
+
   async function runInstall(): Promise<void> {
     const archive = path.join(options.root, 'model.tar.bz2.part');
     const unpacked = path.join(options.root, 'unpacking');
     try {
       await mkdir(options.root, { recursive: true });
       await rm(unpacked, { recursive: true, force: true });
-      await download(archive);
-      await mkdir(unpacked);
-      await extract(archive, unpacked);
+      await fetchModel(archive, unpacked);
       const folder = path.join(unpacked, asset.folder);
       if (!asset.files.every((file) => existsSync(path.join(folder, file)))) {
         throw new InstallError('The downloaded model is incomplete');
