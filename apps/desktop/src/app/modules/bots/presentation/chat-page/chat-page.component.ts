@@ -1227,6 +1227,11 @@ export class ChatPage implements AttachmentView {
   addRegion(file: File) {
     this.composer()?.addRegion(file);
   }
+
+  focusComposer(): void {
+    this.composer()?.focusDraft();
+  }
+
   prefill(text: string): void {
     this.composer()?.restoreText(text);
   }

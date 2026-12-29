@@ -1537,10 +1537,14 @@ export class ChatComposer {
     if (!editor) return;
     editor.append(document.createTextNode((draftEmpty(editor) ? '' : '\n') + text));
     this.afterEdit();
-    if (focus) {
-      editor.focus();
-      placeDraftCaret(editor, draftLength(editor));
-    }
+    if (focus) this.focusDraft();
+  }
+
+  focusDraft(): void {
+    const editor = this.field()?.nativeElement;
+    if (!editor) return;
+    editor.focus({ preventScroll: true });
+    placeDraftCaret(editor, draftLength(editor));
   }
   private saveDraft(): void {
     if (!this.binding) return;

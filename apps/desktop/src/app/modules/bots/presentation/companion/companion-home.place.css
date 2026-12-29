@@ -157,10 +157,10 @@
   padding-bottom: 0;
 }
 
-/* Plugins use the conversation button and keep their prompts in the menu.
-   Keep the chat mounted so a draft survives opening a plugin. */
+/* On phones the header opens the conversation. Its settings panel lives inside .talk. */
 :host(.phone-plugins) .talk,
-:host(.phone.placed.threaded) :is(.talk, .ideas) {
+:host(.phone.threaded:not(.paneled)) .talk,
+:host(.phone.threaded) .ideas {
   display: none;
 }
 

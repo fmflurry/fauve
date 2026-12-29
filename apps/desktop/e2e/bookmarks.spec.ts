@@ -64,6 +64,7 @@ test('save either side of the chat, jump back after reload and revisit one linke
   const channelUrl = page.url();
   const channel = page.getByRole('region', { name: 'Voyage à vélo' });
   await expect(channel).toContainText('Echo: ' + question);
+  await expect(page.getByRole('textbox', { name: 'Message' })).toHaveCount(1);
   const draft = channel.getByRole('textbox');
   await draft.fill('Choose a route');
   await draft.blur();
@@ -75,6 +76,9 @@ test('save either side of the chat, jump back after reload and revisit one linke
   await expect(draft).toContainText('Choose a route');
   await page.getByRole('link', { name: 'Back to threads' }).click();
   await expect(page).toHaveURL(/\/threads$/);
+  await expect(
+    page.locator('fauve-chat-page').getByRole('textbox', { name: 'Message' }),
+  ).toBeVisible();
   const threadLink = page.getByRole('link', { name: /Voyage à vélo/ }).filter({ hasText: name });
   await expect(threadLink).toBeVisible();
   await button('Channels').click();
