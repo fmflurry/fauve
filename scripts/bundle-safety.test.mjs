@@ -12,6 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { URL } from 'node:url';
 import { assertSafeBundle, stageBundle } from './bundle-safety.mjs';
 
 function scratch(t) {
@@ -107,11 +108,11 @@ test('only exposes a completed, checked gateway bundle and removes failed stagin
   assert.equal(readFileSync(path.join(out, 'bundle.json'), 'utf8'), '{}');
 });
 
-test('blocks embedded credentials in the standalone worker without requiring a source .env file', t=>{
-  const root=scratch(t);
-  const worker=path.join(root,'coder-client.cjs');
-  writeFileSync(worker,'let config = { apiKey: "' + 'example'.repeat(5) + '" };');
-  assert.throws(()=>assertSafeBundle(worker,{}),/unsafe bundle/i);
-  writeFileSync(worker,'let config = { apiKey: process.env.MISTRAL_API_KEY };');
-  assert.doesNotThrow(()=>assertSafeBundle(worker,{}));
+test('blocks embedded credentials in the standalone worker without requiring a source .env file', (t) => {
+  const root = scratch(t);
+  const worker = path.join(root, 'coder-client.cjs');
+  writeFileSync(worker, 'let config = { apiKey: "' + 'example'.repeat(5) + '" };');
+  assert.throws(() => assertSafeBundle(worker, {}), /unsafe bundle/i);
+  writeFileSync(worker, 'let config = { apiKey: process.env.MISTRAL_API_KEY };');
+  assert.doesNotThrow(() => assertSafeBundle(worker, {}));
 });
