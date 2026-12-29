@@ -65,6 +65,31 @@ describe('DesktopUpdates', () => {
     ]);
   });
 
+  it('activates native updates after first-run setup and retries a failed check', async () => {
+    invoke
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce('app.fauve.client')
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(null)
+      .mockRejectedValueOnce('Network unavailable')
+      .mockResolvedValueOnce('0.236.10');
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    await updates.start();
+    expect(updates.standalone()).toBe(true);
+    await updates.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(updates.standalone()).toBe(false);
+    expect(updates.clientCurrent()).toBe(true);
+    await updates.check();
+    expect(updates.clientCurrent()).toBe(false);
+    expect(updates.ready()).toBe('');
+    await updates.check();
+    expect(updates.ready()).toBe('0.236.10');
+    expect(fetch).not.toHaveBeenCalled();
+    expect(updates.release()).toBe('');
+  });
+
   it('only checks standalone releases on request and never stages an unsigned package', async () => {
     invoke.mockResolvedValueOnce(null).mockResolvedValueOnce('app.fauve.client');
     const release = (tag_name: string) => ({

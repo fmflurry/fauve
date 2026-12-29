@@ -8,21 +8,22 @@ type Call = { readonly command: string; readonly at: number };
 async function openShell(
   page: Page,
   refusals: Record<string, string> = {},
-  standalone = false,
+  shell: 'desktop' | 'source' | 'client' = 'desktop',
 ): Promise<void> {
   await page.setViewportSize({ width: 960, height: 720 });
   await page.addInitScript(
-    ({ url, refusals, standalone }) => {
+    ({ url, refusals, shell }) => {
       const id = crypto.randomUUID();
       localStorage.setItem(
         'fauve.connections',
         JSON.stringify({ activeId: id, connections: [{ id, name: 'Studio', url }] }),
       );
       const calls: Call[] = [];
+      let checks = 0;
       const answers: Record<string, unknown> = {
-        desktop_update_settings: standalone ? null : true,
-        desktop_update_check: standalone ? null : '9.9.9',
-        'plugin:app|identifier': standalone ? 'app.fauve.client' : 'app.fauve.desktop',
+        desktop_update_settings: shell === 'source' ? null : true,
+        desktop_update_check: shell === 'source' ? null : '9.9.9',
+        'plugin:app|identifier': shell !== 'desktop' ? 'app.fauve.client' : 'app.fauve.desktop',
         connection_defaults: { mode: 'client', gatewayUrl: url },
         host_setup_state: { kind: 'client', wizard: false, needsDataDir: false },
         gateway_supervisor_status: { phase: 'external' },
@@ -35,6 +36,10 @@ async function openShell(
           metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main' } },
           transformCallback: () => 1,
           invoke: async (command: string) => {
+            if (command === 'desktop_update_check' && shell === 'client') {
+              if (++checks === 1) throw 'Network unavailable';
+              return '2.3.4';
+            }
             if (command.startsWith('desktop_update_restart')) {
               calls.push({ command, at: performance.now() });
             }
@@ -44,7 +49,7 @@ async function openShell(
         },
       });
     },
-    { url: gatewayUrl, refusals, standalone },
+    { url: gatewayUrl, refusals, shell },
   );
   await page.goto('/');
 }
@@ -88,7 +93,7 @@ test('a newer gateway lets the standalone client check its own releases without 
       ],
     });
   });
-  await openShell(page, {}, true);
+  await openShell(page, {}, 'source');
   const badge = page.locator('fauve-companion-home header.bar fauve-update-badge');
   await badge.getByRole('button', { name: 'Check for updates' }).click();
   await expect(page).toHaveURL(/settings\?section=general#app-version$/);
@@ -109,6 +114,38 @@ test('a newer gateway lets the standalone client check its own releases without 
   await about.screenshot({ path: test.info().outputPath('client-release.png') });
   expect(documents).toBe(1);
   expect(await calls(page)).toEqual([]);
+});
+
+test('a signed client retries at home, stages its own version and requests a native restart', async ({
+  page,
+  request,
+}) => {
+  const { bots } = await (await request.get(gatewayUrl + '/v1/bots')).json();
+  const settings = await (await request.get(gatewayUrl + '/v1/settings')).json();
+  await page.route('**/v1/settings', (route) =>
+    route.fulfill({ json: { ...settings, companionId: bots[0].id } }),
+  );
+  await page.addInitScript(() => localStorage.removeItem('fauve.entry'));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  let documents = 0;
+  page.on('request', (request) => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents++;
+  });
+  await page.route('**/health', (route) => route.fulfill({ json: { ok: true, version: '9.9.9' } }));
+  await openShell(page, {}, 'client');
+  const badge = page.locator('fauve-companion-home header.bar fauve-update-badge');
+  await badge.getByRole('button', { name: 'Check for updates' }).click();
+  const about = page.locator('#app-version');
+  await expect(about).toContainText('Server: Fauve 9.9.9');
+  await expect(about).toContainText('Fauve 2.3.4 will install when you quit.');
+  await expect(about.getByRole('button', { name: /Open GitHub/ })).toHaveCount(0);
+  await about.screenshot({ path: test.info().outputPath('signed-client.png') });
+  const notice = page.getByRole('complementary', { name: 'Desktop update' });
+  await notice.getByRole('button', { name: 'Update now' }).click();
+  await expect
+    .poll(async () => (await calls(page)).map((c) => c.command))
+    .toEqual(['desktop_update_restart_check', 'desktop_update_restart']);
+  expect(documents).toBe(1);
 });
 
 type Light = {

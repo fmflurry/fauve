@@ -28,7 +28,7 @@ export class UpdateBadge {
   protected readonly desktop = inject(DesktopUpdates);
   protected readonly clientCheck = computed(
     () =>
-      this.desktop.standalone() &&
+      (this.desktop.standalone() || this.desktop.enabled() === true) &&
       !this.desktop.clientCurrent() &&
       this.update.freshness() === 'update-app',
   );

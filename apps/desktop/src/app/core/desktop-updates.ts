@@ -20,7 +20,7 @@ export class DesktopUpdates {
   readonly checking = signal(false);
   readonly standalone = signal(false);
   readonly clientCurrent = signal(false);
-  // Standalone downloads are manual. Only verified native packages belong in ready.
+  // Only source builds without the native updater need the manual release link.
   readonly release = signal('');
   readonly ready = signal('');
   readonly dismissed = signal(false);
@@ -54,13 +54,16 @@ export class DesktopUpdates {
   }
 
   async start(): Promise<void> {
-    if (!isTauriRuntime() || this.enabled() !== null || this.standalone()) return;
+    if (!isTauriRuntime() || this.enabled() !== null) return;
     try {
       const enabled = await invoke<boolean | null>('desktop_update_settings');
       if (this.destroy.destroyed) return;
       if (enabled === null) {
         this.standalone.set((await getIdentifier()) === 'app.fauve.client');
       } else {
+        // The native updater becomes available after completing the setup wizard.
+        this.standalone.set(false);
+        this.release.set('');
         this.schedule(enabled);
       }
     } catch {
@@ -87,6 +90,7 @@ export class DesktopUpdates {
   private schedule(enabled: boolean): void {
     this.stop();
     this.enabled.set(enabled);
+    this.clientCurrent.set(false);
     this.checkAgain = enabled && this.checking();
     this.ready.set('');
     this.restartError.set('');
@@ -163,6 +167,7 @@ export class DesktopUpdates {
       }
       const version = await invoke<string | null>('desktop_update_check');
       if (!this.enabled() || this.checkAgain) return;
+      this.clientCurrent.set(!version);
       if (version) {
         this.ready.set(version);
         this.stop();
@@ -172,6 +177,7 @@ export class DesktopUpdates {
       }
     } catch (error) {
       if ((this.enabled() || this.standalone()) && !this.checkAgain) {
+        this.clientCurrent.set(false);
         this.status.set(
           typeof error === 'string' ? error : translate('Could not check for desktop updates.'),
         );
