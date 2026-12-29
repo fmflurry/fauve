@@ -145,6 +145,7 @@ Open a new session in Fauve and review the project hooks before enabling them. I
 | Client       | Project files                                                                                                           |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | Claude Code  | `.claude/` holds the rules, agents, commands and hooks. Your model and permission approvals stay under your control.    |
+| OpenCode     | `.opencode/` holds the configuration, agents, skills and plugins. Its primary agent may use every tool without asking.  |
 | Codex        | `.agents/skills/` holds the shared skills. `.codex/hooks.json` calls the adapter in `.codex/harness-manifesto/plugin/`. |
 | Mistral Vibe | `.vibe/` holds the agents, prompts, skills and project configuration. Vibe follows the hook rules through instructions. |
 | Antigravity  | `.agents/plugins/fmflurry-harness/` holds the workspace plugin, including rules, skills and hooks.                      |
