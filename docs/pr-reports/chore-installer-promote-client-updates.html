@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>One version across all three installers</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #faf6ee;
+        color: #302f27;
+        font:
+          17px/1.49 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1072px;
+        margin: 0 auto;
+        padding: 52px 44px;
+      }
+      header {
+        border-top: 4px solid #18584c;
+        padding-top: 17px;
+      }
+      small,
+      b {
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        font: 700 13px/1.5 system-ui;
+        color: #18584c;
+        letter-spacing: 0.11em;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, serif;
+        font-weight: 500;
+        line-height: 1.08;
+        letter-spacing: -0.03em;
+      }
+      h1 {
+        font-size: clamp(36px, 4.2vw, 56px);
+        margin: 18px 0 12px;
+      }
+      p {
+        margin: 0;
+      }
+      header p {
+        max-width: 850px;
+        font-size: 20px;
+        color: #62584a;
+      }
+      section {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin: 32px 0;
+      }
+      article {
+        padding: 21px;
+        border-radius: 16px;
+        background: #fffcf6;
+        border: 1px solid #ded5c7;
+      }
+      article:nth-child(2) {
+        background: #e2eee7;
+        border-color: #cddfd6;
+      }
+      h2 {
+        font-size: 27px;
+        margin: 12px 0;
+      }
+      article p {
+        font-size: 16px;
+      }
+      figure {
+        margin: 0 0 24px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      img {
+        border-radius: 11px;
+        width: 100%;
+      }
+      figcaption {
+        grid-column: 1/-1;
+        color: #746957;
+        font-size: 14px;
+      }
+      aside {
+        border-top: 1px solid #cfc5b7;
+        padding: 15px 0;
+        display: grid;
+        grid-template-columns: 145px 1fr;
+        gap: 12px;
+      }
+      aside b {
+        color: #92572b;
+      }
+      code {
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      footer {
+        color: #665b4c;
+        font-size: 14px;
+        margin-top: 8px;
+      }
+      @media (max-width: 740px) {
+        main {
+          padding: 24px 18px;
+        }
+        section,
+        aside,
+        figure {
+          grid-template-columns: 1fr;
+        }
+        section {
+          margin: 22px 0;
+        }
+        header p {
+          font-size: 17px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <small>Fauve Client &nbsp; / &nbsp; 0.236.9 &nbsp; / &nbsp; Client distribution</small>
+        <h1>One version across all three installers</h1>
+        <p>
+          The public downloads and signed update feed now point to the same Fauve Client release.
+          The upgrade test downloads the real package and asks the installed binary to confirm its
+          version.
+        </p>
+      </header>
+      <section>
+        <article>
+          <small>01 &nbsp; / &nbsp; macOS</small>
+          <h2>Universal archive</h2>
+          <p>
+            Intel and Apple Silicon are both present. A copy of the 0.235.0 app was upgraded to
+            0.236.9 in an isolated home.
+          </p>
+        </article>
+        <article>
+          <small>02 &nbsp; / &nbsp; Windows</small>
+          <h2>Portable executable</h2>
+          <p>
+            The x64 client keeps the Start menu shortcut and the existing per-user install location.
+            The native test replaces a running executable.
+          </p>
+        </article>
+        <article>
+          <small>03 &nbsp; / &nbsp; Linux</small>
+          <h2>AppImage</h2>
+          <p>
+            The x64 client retains its extracted layout. The release test launches the installed
+            client without requiring FUSE.
+          </p>
+        </article>
+      </section>
+
+      <aside>
+        <b>Release checks</b>
+        <p>
+          All three SHA-256 hashes match the published artifacts. The signature on the version and
+          hashes was verified with the production public key. The Mac passed 12 native update tests.
+        </p>
+      </aside>
+      <aside>
+        <b>Regression tests</b>
+        <p>
+          The installer test first failed on the old 0.235.0 links. It now requires both launchers
+          to agree with the signed release. The native test checks the promoted download and
+          confirms an updated client stops offering it.
+        </p>
+      </aside>
+      <aside>
+        <b>For existing users</b>
+        <p>
+          Quit the pre-updater client and run the installer once. Future signed versions install on
+          quit or when the user chooses Update now.
+        </p>
+      </aside>
+      <footer>
+        Release &nbsp; / &nbsp; client-v0.236.9 &nbsp; · &nbsp; Windows x64, macOS universal and
+        Linux x64.
+      </footer>
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve chore/installer-promote-client-updates pr n/a. Status: partial. Coverage:
+          no session events for branch.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">29m22s</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              2s (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+        </table>
+        <p style="margin: 10px 0 0">Tools: N/A</p>
+        <p style="margin: 4px 0 0">Skills: N/A</p>
+        <p style="margin: 4px 0 0">Agents: N/A</p>
+        <p style="margin: 4px 0 0">Failure tools: N/A. Durations: n/a.</p>
+      </section>
+    </main>
+  </body>
+</html>
