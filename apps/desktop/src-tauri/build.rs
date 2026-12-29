@@ -1,4 +1,24 @@
 fn main() {
+    if std::env::var_os("CARGO_FEATURE_CLIENT_ONLY").is_some() {
+        let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+        for path in [
+            "../build-coder.mjs",
+            "../../gateway/src",
+            "../../../packages/shared/dist",
+            "../../../pnpm-lock.yaml",
+        ] {
+            println!("cargo:rerun-if-changed={path}");
+        }
+        let bundled = std::process::Command::new("node")
+            .arg("../build-coder.mjs")
+            .arg(out.join("coder-client.cjs"))
+            .status()
+            .expect("Node is required to build the standalone Coder worker");
+        assert!(
+            bundled.success(),
+            "Failed to bundle the standalone Coder worker"
+        );
+    }
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
         tauri_build::AppManifest::new().commands(&[
             "desktop_update_settings",

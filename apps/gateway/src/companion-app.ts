@@ -8,9 +8,18 @@ import {
 } from '@fauve/shared';
 import { builtInAgenda } from './viewing.js';
 import { fenced } from './browser-mcp.js';
+import { coderSettings } from './companion-coder.js';
+import { hostDeviceId } from './store.js';
 import { companionOf } from './companion.js';
 import type { AppCall } from './companion-mcp.js';
-import { editable, propose, type InstallTemplate, type Proposal } from './companion-settings.js';
+import {
+  editable,
+  propose,
+  serverChange,
+  type PrepareSettings,
+  type InstallTemplate,
+  type Proposal,
+} from './companion-settings.js';
 import { appUsage, usageGuide } from './companion-usage.js';
 import { pluginCatalog } from './plugin-catalog.js';
 import type { GatewayHttpOptions } from './server.js';
@@ -30,7 +39,8 @@ const areas = {
     'Installed plugins and activation with approval. Use Medic for grants or removal. Use plugin_catalog and plugin_read for accessible records.',
   usage:
     'Token consumption, trends and peaks. Start with this area for questions about normal use.',
-  coder: 'Projects and machines',
+  coder:
+    'Projects and machines. Add or edit destinations, switch board target and configure Harness with approval.',
   computers: 'Computer status',
   members: 'Permissions and sharing',
   secrets: 'Vault metadata only',
@@ -65,13 +75,32 @@ export function createCompanionApp(
   now: () => Date,
   install: InstallTemplate,
   requestId: string,
+  signal: AbortSignal | undefined,
+  prepare: PrepareSettings,
 ): CompanionApp {
   const { store } = options;
   // A named local sender and a paired owner both have UUIDs. Only the authenticated actor establishes host rights.
   const host = options.preferences?.isHost(botId, deviceId, requestId) === true;
-  const allowed = () => !!store.memberAccess(deviceId)?.owner && companionOf(store)?.id === botId;
+  const companion = companionOf(store)?.id === botId;
+  const index = companion
+    ? areas
+    : { server: areas.server, agents: areas.agents, coder: areas.coder };
+  const allowed = () =>
+    !signal?.aborted &&
+    !!store.memberAccess(deviceId)?.owner &&
+    !!store.getBot(botId) &&
+    !store.golemShared(botId) &&
+    (companionOf(store)?.id === botId) === companion;
+  const coder = coderSettings(
+    options,
+    host || deviceId === hostDeviceId ? 'gateway' : deviceId,
+    now,
+    allowed,
+  );
+  const applied = new Set<Proposal>();
   const pending: Proposal[] = [];
   const seen = new Set<string>();
+  let server: ServerSettings | undefined;
   let catalog: readonly UserPluginManifest[] = [];
   const privateBots = () => store.listBots().filter((b) => !store.golemShared(b.id));
 
@@ -126,7 +155,7 @@ export function createCompanionApp(
     }
     const { offset = 0, limit = 10 } = query;
     if (
-      Object.keys(query).some((k) => k !== 'offset' && k !== 'limit') ||
+      (area !== 'coder' && Object.keys(query).some((k) => k !== 'offset' && k !== 'limit')) ||
       typeof offset !== 'number' ||
       !Number.isSafeInteger(offset) ||
       offset < 0 ||
@@ -144,7 +173,7 @@ export function createCompanionApp(
     });
     switch (area) {
       case 'index':
-        return areas;
+        return index;
       case 'general':
         return { local: await local(area) };
       case 'servers':
@@ -162,43 +191,17 @@ export function createCompanionApp(
         };
       }
       case 'server': {
-        const {
-          name,
-          preferredName,
-          icon,
-          defaultModel,
-          defaultAgent,
-          defaultEffort,
-          routineModel,
-          providerFallbacks,
-          orchestration,
-          orchestratorModel,
-          approvalTimeoutMs,
-          scheduler,
-          autonomous,
-          browserBackend,
-          usageRetentionDays,
-          speech,
-        } = settings();
+        server = settings();
+        const current = server;
+        const fields = Object.fromEntries(editable.map((key) => [key, current[key]]));
         return {
-          name,
-          preferredName,
-          hasIcon: !!icon,
-          defaultModel,
-          defaultAgent,
-          defaultEffort,
-          routineModel,
-          providerFallbacks,
-          orchestration,
-          orchestratorModel,
-          approvalTimeoutMs,
-          scheduler,
-          autonomous,
-          browserBackend,
-          usageRetentionDays,
-          speech,
-          changeFields: editable,
-          more: ['agents', 'skills', 'connectors', 'devices'],
+          ...fields,
+          hasIcon: !!server.icon,
+          autonomous: server.autonomous,
+          changeFields: store.settingsIntact() ? editable : [],
+          change:
+            'Patch only requested fields. Use exact installed defaultAgent and model IDs. Null resets a field where supported. sessionsRunningMax is the parallel session limit (1-12). Use coder for per-project destinations.',
+          more: companion ? ['agents', 'skills', 'connectors', 'devices'] : ['agents'],
         };
       }
       case 'agents':
@@ -277,31 +280,8 @@ export function createCompanionApp(
           ]),
         };
       }
-      case 'coder': {
-        const state = options.codeSessions?.snapshot(
-          host ? 'gateway' : deviceId,
-          options.agents,
-          options.models,
-        );
-        return state
-          ? {
-              harness: state.useHarness,
-              autoUpdate: state.harnessUpdate?.auto,
-              machines: page(
-                state.machines.map(({ name, online, location }) => ({ name, online, location })),
-              ),
-              targets: page(
-                state.targets.map(({ project, agent, model, available, busy }) => ({
-                  project,
-                  agent,
-                  model,
-                  available,
-                  busy,
-                })),
-              ),
-            }
-          : { unavailable: true };
-      }
+      case 'coder':
+        return coder.read(query, page);
       case 'computers':
         return page(
           (options.computers?.list() ?? []).map(({ name, enabled, online }) => ({
@@ -390,6 +370,7 @@ export function createCompanionApp(
       !allowed() ||
       Object.keys(args).some((k) => !['area', 'query', 'change'].includes(k)) ||
       typeof area !== 'string' ||
+      (area !== 'index' && !Object.hasOwn(index, area)) ||
       !object(query)
     )
       return refusal(unavailable);
@@ -403,9 +384,23 @@ export function createCompanionApp(
           pending.length >= 5
         )
           return refusal(unavailable);
-        const plan = propose(store, settings, install, area, change, catalog);
+        const plan =
+          area === 'coder'
+            ? coder.propose(change)
+            : area === 'server'
+              ? await serverChange(
+                  prepare,
+                  settings,
+                  server,
+                  change,
+                  () => allowed() && store.settingsIntact(),
+                )
+              : propose(store, install, area, change, catalog);
+        if (typeof plan === 'string') return refusal(plan);
         if (
           !plan ||
+          !allowed() ||
+          pending.length >= 5 ||
           plan.summary.length > argsSummaryMaxLength ||
           safeJson(plan.summary) !== JSON.stringify(plan.summary) ||
           pending.some((p) => p.summary === plan.summary)
@@ -434,6 +429,8 @@ export function createCompanionApp(
     allowed,
     async apply(plan) {
       try {
+        if (applied.has(plan)) return 'Settings unchanged.';
+        applied.add(plan);
         return allowed() &&
           pending.includes(plan) &&
           safeJson(plan.summary) === JSON.stringify(plan.summary)

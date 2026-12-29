@@ -204,9 +204,18 @@ importers:
       '@types/three':
         specifier: ^0.188.0
         version: 0.188.0
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+      htmlparser2:
+        specifier: 12.0.0
+        version: 12.0.0
       jsdom:
         specifier: ^30.0.0
         version: 30.1.3
+      pngjs:
+        specifier: 7.0.0
+        version: 7.0.0
       typescript:
         specifier: ~6.0.2
         version: 6.0.3

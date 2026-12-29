@@ -102,6 +102,11 @@ test(
       assert.equal(existsSync(join(home, 'built')), scenario !== 'failed');
       assert.equal(existsSync(join(home, 'published')), scenario === 'success');
       if (scenario === 'success') {
+        assert.ok(
+          readFileSync(join(home, 'published'), 'utf8').includes(
+            'https://github.com/examples/fauve/blob/abc123/CHANGELOG.md',
+          ),
+        );
         assert.match(
           readFileSync(join(home, 'published'), 'utf8'),
           /create v0\.191\.0 .*--target abc123 .*latest\.json/,

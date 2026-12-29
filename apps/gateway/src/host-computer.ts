@@ -1,7 +1,13 @@
-import { execFile } from 'node:child_process';
+import { runHostCommand, type HostExec } from './host-command.js';
+export {
+  runHostCommand,
+  macComputerName,
+  type HostExec,
+  type HostExecResult,
+} from './host-command.js';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { hostname, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   computerScreenshotMaxWidth,
@@ -23,13 +29,6 @@ export type HostComputerDriver = {
   status(): Promise<HostStatus>;
   perform(action: ComputerAction): Promise<Buffer>;
 };
-
-export type HostExecResult = { code: number; stdout: string; stderr: string };
-export type HostExec = (
-  file: string,
-  args: readonly string[],
-  stdin?: string,
-) => Promise<HostExecResult>;
 
 export type HostInputStep =
   | {
@@ -322,21 +321,6 @@ const panes = {
 
 export class HostComputerError extends Error {}
 
-export const runHostCommand: HostExec = (file, args, stdin) =>
-  new Promise((resolve) => {
-    const child = execFile(
-      file,
-      [...args],
-      { timeout: 20_000, maxBuffer: 1024 * 1024, encoding: 'utf8' },
-      (error, stdout, stderr) => {
-        const code = error === null ? 0 : typeof error.code === 'number' ? error.code : 1;
-        resolve({ code, stdout: String(stdout), stderr: String(stderr).slice(0, 500) });
-      },
-    );
-    child.stdin?.on('error', () => undefined);
-    child.stdin?.end(stdin ?? '');
-  });
-
 export function createMacHostDriver(
   options: { exec?: HostExec; settleMs?: number } = {},
 ): HostComputerDriver {
@@ -444,12 +428,6 @@ export function createMacHostDriver(
       return screenshot(points.width);
     },
   };
-}
-
-export async function macComputerName(exec: HostExec = runHostCommand): Promise<string> {
-  const named = await exec('/usr/sbin/scutil', ['--get', 'ComputerName']);
-  const name = named.code === 0 ? named.stdout.trim() : '';
-  return name.length > 0 ? name : hostname();
 }
 
 function actionSentence(action: ComputerAction): string {

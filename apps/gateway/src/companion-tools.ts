@@ -76,7 +76,7 @@ export const companionTools = [
   {
     name: 'app',
     description:
-      'Fauve settings, Usage and app data. Omit area for an index. Use query.view guide for Usage filters. Read an area before proposing an explicit owner change.',
+      'Fauve settings and app data. Use area coder to inspect machines and create or edit coding destinations. Omit area for your index. Use query.view guide for Usage filters. Read an area before proposing an explicit owner change.',
     inputSchema: {
       type: 'object',
       properties: {

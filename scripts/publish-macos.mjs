@@ -186,6 +186,8 @@ function publish({ sha, version }) {
       sha,
       '--title',
       'Fauve ' + tag,
+      '--notes',
+      `[What's new in Fauve ${version}](https://github.com/${repo}/blob/${sha}/CHANGELOG.md)`,
       '--generate-notes',
       '--latest',
       ...files,

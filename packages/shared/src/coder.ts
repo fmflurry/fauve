@@ -178,6 +178,7 @@ export const coderSnapshot = z.object({
       location,
       online: z.boolean(),
       boardReady: z.boolean().optional(),
+      folderChecks: z.boolean().optional(),
       agents: inventory,
     }),
   ),
@@ -195,7 +196,11 @@ export type CoderEdit = z.infer<typeof coderEdit>;
 export const coderEfforts = z.array(effort).max(64);
 const effortQuery = z.strictObject({ id: z.uuid(), agent, model: model.nullable() });
 export type EffortQuery = z.infer<typeof effortQuery>;
+const folderQuery = z.strictObject({ id: z.uuid(), directory, git: z.boolean() });
+export type FolderQuery = z.infer<typeof folderQuery>;
 export const coderPoll = z.strictObject({
+  folderChecks: z.literal(true).optional(),
+  folderReply: z.strictObject({ id: z.uuid(), valid: z.boolean() }).optional(),
   effortReply: z.strictObject({ id: z.uuid(), levels: coderEfforts }).optional(),
   verifiedSettings: z.literal(true).optional(),
   cardWorktrees: z.literal(true).optional(),
@@ -219,6 +224,8 @@ export const coderJob = z.strictObject({
 });
 export type CoderJob = z.infer<typeof coderJob>;
 export const coderDispatch = z.object({
+  folderChecks: z.literal(true).optional(),
+  folderQuery: folderQuery.optional(),
   effortQuery: effortQuery.optional(),
   verifiedSettings: z.literal(true).optional(),
   cardWorktrees: z.literal(true).optional(),

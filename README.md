@@ -3,7 +3,7 @@
 <p align="center">
   <strong>English</strong> · <a href="README.fr.md" lang="fr">Français</a>
   &nbsp;&nbsp;|&nbsp;&nbsp;
-  <a href="#quick-start">Quick start</a> · <a href="#features">Features</a> · <a href="docs/reference.md">Docs</a>
+  <a href="#quick-start">Quick start</a> · <a href="#features">Features</a> · <a href="docs/reference.md">Docs</a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 **Fauve is a self-hosted workspace for your AI agents.** Coordinate projects, research your next trip and bring work and personal plans together in one calendar.

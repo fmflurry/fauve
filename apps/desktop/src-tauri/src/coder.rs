@@ -8,6 +8,7 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
 struct Client {
     child: Child,
+    _worker: Option<tempfile::TempPath>,
     input: Arc<Mutex<ChildStdin>>,
     url: String,
     token: String,
@@ -59,9 +60,10 @@ pub async fn coder_connect(
     if token.is_empty() || url.is_empty() {
         return Ok(());
     }
-    let mut child = host
+    let (mut command, worker) = host
         .coder_command()
-        .ok_or("Update the desktop app to use Coder discovery.")?
+        .ok_or("Update the desktop app to use Coder discovery.")?;
+    let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -74,6 +76,7 @@ pub async fn coder_connect(
     let input = Arc::new(Mutex::new(pipe));
     *slot = Some(Client {
         child,
+        _worker: worker,
         input: input.clone(),
         url: url.clone(),
         token,

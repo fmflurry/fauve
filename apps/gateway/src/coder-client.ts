@@ -4,9 +4,9 @@ import {
   planWorktree,
   prepareWorktree,
   worktreeInstructions,
+  validProjectFolder,
 } from './coder-worktrees.js';
 import { randomUUID } from 'node:crypto';
-import { realpathSync, statSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
 import { coderDispatch, type CoderJob } from '@fauve/shared';
@@ -15,10 +15,9 @@ import { profileWorker } from './coder-profiles.js';
 import { acpRoot, acpArgs } from './select-provider.js';
 import { agentSearchPath, resolveOnPath } from './path-lookup.js';
 import { agentModelCatalogs, modelCatalog } from './model-catalog.js';
-
 import { CodeChoiceError } from './coder-choices.js';
 import { LocalInventory, supports } from './coder-machines.js';
-import { macComputerName } from './host-computer.js';
+import { macComputerName } from './host-command.js';
 import { machineName } from './coder.js';
 import type { TurnUsage } from './echo-provider.js';
 
@@ -81,12 +80,7 @@ async function connect(url: string, token: string) {
     const send = (event: unknown) => post('jobs/' + job.id, event, signal);
     let release: (() => void) | null = null;
     try {
-      if (
-        !supports(inventory.agents, job) ||
-        realpathSync(job.directory) !== job.directory ||
-        !statSync(job.directory).isDirectory()
-      )
-        throw Error();
+      if (!supports(inventory.agents, job) || !validProjectFolder(job.directory)) throw Error();
       const tree = job.card ? await planWorktree(job.directory, job.card) : null;
       const directory = tree?.directory ?? job.directory;
       let updates = Promise.resolve(true);
@@ -116,8 +110,7 @@ async function connect(url: string, token: string) {
           JSON.stringify({ id, project, agent, model, effort, directory }) + '\n',
         );
       });
-      if (!accepted || signal.aborted || realpathSync(job.directory) !== job.directory)
-        throw Error();
+      if (!accepted || signal.aborted || !validProjectFolder(job.directory)) throw Error();
       const found = agents?.resolve(job.agent);
       const worker = job.agent.startsWith('local-')
         ? profileWorker(root, job.agent)
@@ -183,6 +176,8 @@ async function connect(url: string, token: string) {
   // Old gateways reject unknown poll fields. Advertise only after negotiation.
   let verified = false;
   let cardWorktrees = false;
+  let folderChecks = false;
+  let folderReply: { id: string; valid: boolean } | undefined;
   let latestQuery: string | undefined;
   let effortReply: { id: string; levels: string[] } | undefined;
   while (!stopping) {
@@ -197,6 +192,7 @@ async function connect(url: string, token: string) {
           {
             name,
             instance,
+            ...(folderChecks ? { folderChecks: true, folderReply } : {}),
             ...(reply ? { effortReply: reply } : {}),
             ...(verified ? { verifiedSettings: true } : {}),
             ...(cardWorktrees ? { cardWorktrees: true } : {}),
@@ -207,6 +203,13 @@ async function connect(url: string, token: string) {
         ),
       );
       if (stopping) return;
+      folderChecks = answer.folderChecks === true;
+      folderReply = undefined;
+      if (folderChecks && answer.folderQuery) {
+        const { id, directory, git } = answer.folderQuery;
+        folderReply = { id, valid: validProjectFolder(directory, git) };
+        wait = 120;
+      }
       if (effortReply === reply) effortReply = undefined;
       if (answer.effortQuery) {
         const { id, agent, model } = answer.effortQuery;
@@ -235,6 +238,8 @@ async function connect(url: string, token: string) {
       latestQuery = undefined;
       effortReply = undefined;
       verified = false;
+      folderChecks = false;
+      folderReply = undefined;
       cardWorktrees = false;
       wait = 8000;
     }

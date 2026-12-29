@@ -93,9 +93,12 @@ async function gitWithin(timeout: number, cwd: string, ...args: string[]) {
   }
 }
 
-function validDirectory(folder: string) {
+export function validProjectFolder(folder: string, git = false) {
   try {
-    return realpathSync(folder) === folder && statSync(folder).isDirectory();
+    if (realpathSync(folder) !== folder || !statSync(folder).isDirectory()) return false;
+    if (!git) return true;
+    const marker = lstatSync(path.join(folder, '.git'));
+    return marker.isFile() || marker.isDirectory();
   } catch {
     return false;
   }
@@ -134,7 +137,9 @@ async function registered(root: string, directory: string) {
     .find((entry) => entry.startsWith('worktree ' + directory + '\0'));
   if (!record) return null;
   const branch = record.split('\0').find((field) => field.startsWith('branch refs/heads/'));
-  check(branch && validDirectory(directory) && lstatSync(path.join(directory, '.git')).isFile());
+  check(
+    branch && validProjectFolder(directory) && lstatSync(path.join(directory, '.git')).isFile(),
+  );
   check((await git(directory, 'rev-parse', '--show-toplevel')) === directory);
   const common = ['rev-parse', '--path-format=absolute', '--git-common-dir'];
   check((await git(root, ...common)) === (await git(directory, ...common)));
@@ -142,7 +147,7 @@ async function registered(root: string, directory: string) {
 }
 
 export async function planWorktree(root: string, card: CardCheckout, saved?: Worktree) {
-  check(validDirectory(root));
+  check(validProjectFolder(root));
   const metadata = lstatSync(path.join(root, '.git'), { throwIfNoEntry: false });
   if (!metadata) {
     check(!saved && !card.existing);
@@ -175,9 +180,9 @@ export async function planWorktree(root: string, card: CardCheckout, saved?: Wor
 // the reservation after approval, before writing anything or starting ACP.
 export async function prepareWorktree(tree: Worktree) {
   const { root, directory, branch, managed } = tree;
-  check(validDirectory(root) && (await git(root, 'rev-parse', '--show-toplevel')) === root);
+  check(validProjectFolder(root) && (await git(root, 'rev-parse', '--show-toplevel')) === root);
   const parent = path.dirname(directory);
-  if (lstatSync(parent, { throwIfNoEntry: false })) check(validDirectory(parent));
+  if (lstatSync(parent, { throwIfNoEntry: false })) check(validProjectFolder(parent));
   const current = await registered(root, directory);
   if (current === null) {
     check(managed && !lstatSync(directory, { throwIfNoEntry: false }));
@@ -223,7 +228,7 @@ export async function removeMergedWorktree(tree: Worktree, cardId: string) {
   const { root, directory, branch } = tree;
   const expected = automated(root, cardId);
   if (!tree.managed || expected.directory !== directory || expected.branch !== branch) return;
-  if (!validDirectory(root) || (await registered(root, directory)) !== branch) return;
+  if (!validProjectFolder(root) || (await registered(root, directory)) !== branch) return;
   if (await git(directory, 'status', '--porcelain', '--ignored', '--untracked-files=all')) return;
   await git(root, 'merge-base', '--is-ancestor', 'refs/heads/' + branch, 'HEAD');
   await git(root, 'worktree', 'remove', directory);

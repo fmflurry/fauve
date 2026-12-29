@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fauve 0.237.0 · Coding destinations</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #302f27;
+        background: #faf6ee;
+        font:
+          17px/1.49 system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(1080px, 93%);
+        margin: 38px auto 46px;
+      }
+      header,
+      .label,
+      footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      header,
+      footer {
+        color: #665747;
+        font-size: 14px;
+        border-block-end: 1px solid #d5cbbb;
+        padding: 12px 0;
+      }
+      header b,
+      .kicker {
+        font:
+          700 13px/1.45 ui-monospace,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.11em;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Georgia, serif;
+        font-weight: 400;
+        line-height: 1.07;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(38px, 5.4vw, 70px);
+        letter-spacing: -0.037em;
+        margin: 28px 0 16px;
+      }
+      h2 {
+        font-size: 32px;
+        margin: 12px 0;
+      }
+      h3 {
+        font-size: 24px;
+        margin: 9px 0 12px;
+      }
+      p {
+        margin: 0 0 12px;
+      }
+      .lead {
+        max-width: 855px;
+        font-size: 20px;
+        line-height: 1.45;
+        color: #65574b;
+      }
+      .flow,
+      .two {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 15px;
+        margin-top: 27px;
+      }
+      article {
+        border: 1px solid #dfd4c3;
+        border-radius: 16px;
+        background: #fffdf7;
+        padding: 22px 24px;
+        min-width: 0;
+      }
+      article p {
+        font-size: 16px;
+        color: #564e43;
+        margin: 0;
+      }
+      .kicker {
+        color: #824629;
+      }
+      .route {
+        margin: 23px 0 0;
+        background: #274f46;
+        color: #fffbef;
+        padding: 26px 30px 28px;
+        border-radius: 18px;
+      }
+      .route .kicker {
+        color: #c4ddbd;
+      }
+      .route p {
+        color: #f2efe1;
+      }
+      .two {
+        grid-template-columns: 1fr 1fr;
+        margin-top: 18px;
+      }
+      .route .two div {
+        background: #386359;
+        border: 1px solid #67887b;
+        padding: 17px 19px;
+        border-radius: 10px;
+      }
+      .route .two b {
+        display: block;
+        color: #fffae8;
+        font-size: 16px;
+        margin-bottom: 8px;
+      }
+      code {
+        font:
+          500 15px/1.45 ui-monospace,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      .route code {
+        color: #fff3bc;
+      }
+      .note {
+        font-size: 15px;
+        line-height: 1.44;
+        margin: 16px 0 0;
+      }
+      footer {
+        margin-top: 22px;
+        border-top: 1px solid #d5cbbb;
+        border-bottom: 0;
+        flex-wrap: wrap;
+      }
+      footer code {
+        font-size: 13px;
+      }
+      @media (max-width: 750px) {
+        .flow,
+        .two {
+          grid-template-columns: 1fr;
+        }
+        main {
+          margin-top: 12px;
+        }
+        article,
+        .route {
+          padding: 18px;
+        }
+        header {
+          flex-wrap: wrap;
+        }
+        .label {
+          flex-wrap: wrap;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>Fauve · 0.237.0</b><span>Owner settings &nbsp; / &nbsp; Coding sessions</span>
+      </header>
+      <h1>One project, two machines</h1>
+      <p class="lead">
+        Ask a private agent to add the laptop. Keep the existing gateway shortcut and decide where
+        each task runs.
+      </p>
+      <section class="flow">
+        <article>
+          <div class="kicker">01 &nbsp; Discover</div>
+          <h3>Find the machine</h3>
+          <p>
+            The companion, Medic or Coder reads the paired machines and installed agents. It asks
+            for the project path if needed.
+          </p>
+        </article>
+        <article>
+          <div class="kicker">02 &nbsp; Approve</div>
+          <h3>Review the change</h3>
+          <p>
+            The owner checks the shortcut, device and folder. A board default changes only on
+            explicit request.
+          </p>
+        </article>
+        <article>
+          <div class="kicker">03 &nbsp; Save</div>
+          <h3>Check the folder</h3>
+          <p>
+            The desktop confirms the path. The gateway rechecks the settings and saves the
+            destination and board together.
+          </p>
+        </article>
+      </section>
+      <section class="route">
+        <div class="kicker">Example &nbsp; / &nbsp; Shop</div>
+        <h2>Two independent tasks can run in parallel</h2>
+        <div class="two">
+          <div>
+            <b>Gateway · Existing checkout</b><code>/code [shop-gateway] Run the tests</code>
+          </div>
+          <div>
+            <b>Paired laptop · Local checkout</b><code>/code [shop-laptop] Update the docs</code>
+          </div>
+        </div>
+        <p class="note">
+          The laptop asks before each run. If it disconnects, its task stops. The gateway continues
+          its own work.
+        </p>
+      </section>
+      <section class="two">
+        <article>
+          <div class="kicker">Verification</div>
+          <h3>Three roles, one approval</h3>
+          <p>
+            Scripted chat tests cover the follow-up request and the owner decision. Seven reviews
+            exercise 28 cases. Model choice still needs live evaluation.
+          </p>
+        </article>
+        <article>
+          <div class="kicker">Release history</div>
+          <h3>A note with every update</h3>
+          <p>
+            The version command starts the new section. CI checks the note and preserves previous
+            releases. Published links point to the exact build commit.
+          </p>
+        </article>
+      </section>
+      <footer>
+        <code>companion-coder.ts</code><code>coder-client.ts</code><code>scripts/version.mjs</code
+        ><code>CHANGELOG.md</code>
+      </footer>
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve feat/coder-settings-and-changelog pr n/a. Status: partial. Coverage: empty
+          selection.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+        </table>
+        <p style="margin: 10px 0 0">Tools: N/A</p>
+        <p style="margin: 4px 0 0">Skills: N/A</p>
+        <p style="margin: 4px 0 0">Agents: N/A</p>
+        <p style="margin: 4px 0 0">Failure tools: N/A. Durations: n/a.</p>
+      </section>
+    </main>
+  </body>
+</html>

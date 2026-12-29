@@ -3,7 +3,7 @@
 <p align="center">
   <a href="README.md" lang="en">English</a> · <strong>Français</strong>
   &nbsp;&nbsp;|&nbsp;&nbsp;
-  <a href="#démarrage-rapide">Démarrage rapide</a> · <a href="#fonctionnalités">Fonctionnalités</a> · <a href="docs/reference.md">Documentation</a>
+  <a href="#démarrage-rapide">Démarrage rapide</a> · <a href="#fonctionnalités">Fonctionnalités</a> · <a href="docs/reference.md">Documentation</a> · <a href="CHANGELOG.md">Historique des versions</a>
 </p>
 
 **Fauve réunit tes agents IA dans un espace de travail que tu héberges chez toi.** Pilote tes projets, prépare tes prochaines escapades et retrouve tes rendez-vous pro et perso dans le même agenda.

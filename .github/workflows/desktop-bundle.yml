@@ -91,7 +91,9 @@ jobs:
           merge-multiple: true
       - run: |
           mapfile -t files < <(find bundles -type f)
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "Fauve $TAG" --generate-notes "${files[@]}"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "Fauve $TAG" \
+            --notes "[What's new in Fauve $TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/CHANGELOG.md)" \
+            --generate-notes "${files[@]}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}

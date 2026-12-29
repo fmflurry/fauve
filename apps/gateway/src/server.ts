@@ -2575,8 +2575,11 @@ async function saveLayout(
   writeJson(res, 200, { sections: options.store.listSections() }, options.corsOrigin);
 }
 
-function companionAppFor(options: GatewayHttpOptions): ChatTurnDeps['companionApp'] {
-  return (botId, deviceId, requestId) =>
+function companionAppFor(
+  options: GatewayHttpOptions,
+  gate: DecisionGate,
+): ChatTurnDeps['companionApp'] {
+  return (botId, deviceId, requestId, signal) =>
     createCompanionApp(
       options,
       botId,
@@ -2585,6 +2588,18 @@ function companionAppFor(options: GatewayHttpOptions): ChatTurnDeps['companionAp
       () => moment(options),
       (request) => installTemplate(options, request),
       requestId,
+      signal,
+      async (value) => {
+        const plan = await prepareSettings(options, value);
+        const actor = options.store.getDevice(deviceId);
+        if ('error' in plan || !actor) return null;
+        return {
+          patch: plan.patch,
+          agentChanged: plan.agentChanged,
+          listChanged: plan.listChanged,
+          apply: () => plan.apply(gate, turnsByGate.get(gate) ?? new BotTurns(), actor, signal),
+        };
+      },
     );
 }
 
@@ -2718,10 +2733,19 @@ async function updateSettings(
     writeJson(res, body.status, body.error, options.corsOrigin);
     return;
   }
-  const parsed = parseUpdateServerSettingsRequest(body.value);
-  if (!parsed.success) {
-    writeJson(res, 400, invalidSettings, options.corsOrigin);
+  const plan = await prepareSettings(options, body.value);
+  if (plan.error) {
+    writeJson(res, plan.status, plan.error, options.corsOrigin);
     return;
+  }
+  writeJson(res, 200, plan.apply(gate, turns, actor), options.corsOrigin);
+}
+
+// Preview and commit use the same catalog checks and derived resets for HTTP and MCP.
+async function prepareSettings(options: GatewayHttpOptions, value: unknown) {
+  const parsed = parseUpdateServerSettingsRequest(value);
+  if (!parsed.success) {
+    return { status: 400, error: invalidSettings };
   }
   const companionId = parsed.data.companionId;
   if (
@@ -2730,14 +2754,12 @@ async function updateSettings(
       isSpecialist(options.store.getBot(companionId)!) ||
       options.store.golemShared(companionId))
   ) {
-    writeJson(res, 400, invalidSettings, options.corsOrigin);
-    return;
+    return { status: 400, error: invalidSettings };
   }
   const agent = parsed.data.defaultAgent;
   const installed = options.agents?.list().find((entry) => entry.id === agent)?.installed === true;
   if (typeof agent === 'string' && !installed) {
-    writeJson(res, 400, invalidSettings, options.corsOrigin);
-    return;
+    return { status: 400, error: invalidSettings };
   }
   const before = serverSettings(options);
   const nextAgent = agent !== undefined ? agent : before.defaultAgent;
@@ -2756,12 +2778,10 @@ async function updateSettings(
     }
     const list = (await catalog?.list()) ?? null;
     if (list === null) {
-      writeJson(res, 503, modelsUnavailable(catalog), options.corsOrigin);
-      return;
+      return { status: 503, error: modelsUnavailable(catalog) };
     }
     if (!list.models.some((entry) => entry.id === picked)) {
-      writeJson(res, 400, unknownModel, options.corsOrigin);
-      return;
+      return { status: 400, error: unknownModel };
     }
   }
   const effort = parsed.data.defaultEffort;
@@ -2769,12 +2789,10 @@ async function updateSettings(
   if (typeof effort === 'string') {
     const list = (await catalog?.list(false, nextModel)) ?? null;
     if (list === null) {
-      writeJson(res, 503, modelsUnavailable(catalog), options.corsOrigin);
-      return;
+      return { status: 503, error: modelsUnavailable(catalog) };
     }
     if (!target || !chatEfforts(target, list.efforts).some((entry) => entry.id === effort)) {
-      writeJson(res, 400, unknownEffort, options.corsOrigin);
-      return;
+      return { status: 400, error: unknownEffort };
     }
   }
   const patch = {
@@ -2788,27 +2806,35 @@ async function updateSettings(
       : {}),
     ...fallbackPatch(parsed.data),
   };
-  const wasAutonomous = serverSettings(options).autonomous;
-  if (agentChanged) {
-    for (const botId of options.store.writeDefaultAgent(patch, listChanged)) {
-      for (const turn of turns.get(botId) ?? []) {
-        turn.abort(agentChangedReason);
+  return {
+    patch,
+    agentChanged,
+    listChanged,
+    apply(gate: DecisionGate, turns: BotTurns, actor: Device, approving?: AbortSignal) {
+      const wasAutonomous = serverSettings(options).autonomous;
+      if (agentChanged) {
+        for (const botId of options.store.writeDefaultAgent(patch, listChanged)) {
+          for (const turn of turns.get(botId) ?? []) {
+            if (turn.signal !== approving) turn.abort(agentChangedReason);
+          }
+          options.agents?.forget?.(botId);
+          expireAgentCards(options, gate, botId);
+        }
+      } else {
+        options.store.writeSettings(patch);
       }
-      options.agents?.forget?.(botId);
-      expireAgentCards(options, gate, botId);
-    }
-  } else {
-    options.store.writeSettings(patch);
-  }
-  const after = serverSettings(options);
-  if (after.sessionsRunningMax !== before.sessionsRunningMax) options.dispatcher?.limitChanged();
-  if (after.autonomous !== wasAutonomous) {
-    const state = (on: boolean): string => (on ? 'on' : 'off');
-    options.log?.(
-      `settings: autonomous ${state(wasAutonomous)} -> ${state(after.autonomous)} by device ${actor.id} (${printable(actor.name)})`,
-    );
-  }
-  writeJson(res, 200, after, options.corsOrigin);
+      const after = serverSettings(options);
+      if (after.sessionsRunningMax !== before.sessionsRunningMax)
+        options.dispatcher?.limitChanged();
+      if (after.autonomous !== wasAutonomous) {
+        const state = (on: boolean): string => (on ? 'on' : 'off');
+        options.log?.(
+          `settings: autonomous ${state(wasAutonomous)} -> ${state(after.autonomous)} by device ${actor.id} (${printable(actor.name)})`,
+        );
+      }
+      return after;
+    },
+  };
 }
 
 function fallbackPatch(
@@ -3557,7 +3583,7 @@ async function postMessage(
         codeSessions: options.codeSessions,
         boardMcp: options.boardMcp,
         companionMcp: options.companionMcp,
-        companionApp: companionAppFor(options),
+        companionApp: companionAppFor(options, gate),
         stage: options.stage,
         pluginsMcp: options.pluginsMcp,
         computerMcp: options.computerMcp,
@@ -4556,7 +4582,7 @@ function chatDeps(
     codeSessions: options.codeSessions,
     boardMcp: options.boardMcp,
     companionMcp: options.companionMcp,
-    companionApp: companionAppFor(options),
+    companionApp: companionAppFor(options, gate),
     stage: options.stage,
     pluginsMcp: options.pluginsMcp,
     computerMcp: options.computerMcp,
