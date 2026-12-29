@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.240.0
+
+- See and change the harness, model and thinking effort above the companion message box. Open Usage beside it to check provider limits and token history.
+
 ## 0.239.2
 
 - When a paired computer is missing from the coding machines, private agents now name it and explain what to check. Standalone Fauve Client before 0.237.0 cannot run coding sessions, so update it first.
