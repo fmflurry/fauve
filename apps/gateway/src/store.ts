@@ -252,6 +252,7 @@ export type BotStore = StoreParts & {
   readSharedMemory(): { text: string; updatedAt: string | null };
   writeSharedMemory(text: string, updatedAt: string): void;
   readSettings(): UpdateServerSettingsRequest;
+  settingsIntact(): boolean;
   writeSettings(patch: UpdateServerSettingsRequest): void;
   readCoderTargets(): unknown;
   writeCoderTargets(value: unknown): void;
@@ -2822,6 +2823,23 @@ export function openBotStore(dbPath: string): BotStore {
       upsertHostMcp.run(JSON.stringify(servers));
     },
     readSettings,
+    // The tolerant reader can recover individual fields from a damaged row.
+    // Agents must not rewrite that partial view and discard the original.
+    settingsIntact() {
+      const row = selectSettings.get();
+      if (!row) return true;
+      try {
+        const value: unknown = JSON.parse(text(row, 'value'));
+        return (
+          !!value &&
+          typeof value === 'object' &&
+          !Array.isArray(value) &&
+          (Object.keys(value).length === 0 || parseUpdateServerSettingsRequest(value).success)
+        );
+      } catch {
+        return false;
+      }
+    },
     writeSettings(patch) {
       upsertSettings.run(JSON.stringify({ ...readSettings(), ...patch }));
     },

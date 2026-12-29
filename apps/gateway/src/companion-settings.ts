@@ -6,11 +6,11 @@ import {
   golemTemplates,
   parseCreateBotRequest,
   parseShoppingChange,
-  parseUpdateServerSettingsRequest,
   pluginCommand,
   type Bot,
   type CreateBotRequest,
   type ServerSettings,
+  type UpdateServerSettingsRequest,
   type UserPluginManifest,
 } from '@fauve/shared';
 import { agendaRequest } from './agenda.js';
@@ -20,7 +20,7 @@ export type Proposal = { readonly summary: string; apply(): string | Promise<str
 export type InstallTemplate = (request: CreateBotRequest) => Bot | 'installed' | null;
 type Args = Record<string, unknown>;
 const stale = 'Target changed or unavailable. No change made.';
-export const editable = [
+export const editable: readonly (keyof ServerSettings)[] = [
   'name',
   'preferredName',
   'scheduler',
@@ -28,27 +28,73 @@ export const editable = [
   'orchestration',
   'browserBackend',
   'speech',
+  'defaultAgent',
+  'defaultModel',
+  'defaultEffort',
+  'routineModel',
+  'orchestratorModel',
+  'providerFallbacks',
+  'sessionsRunningMax',
+  'usageRetentionDays',
+  'companionManner',
 ];
 
-function serverChange(store: BotStore, settings: () => ServerSettings, change: Args) {
-  const keys = Object.keys(change);
-  if (!keys.every((k) => editable.includes(k))) return null;
-  const parsed = parseUpdateServerSettingsRequest(change);
-  if (!parsed.success) return null;
-  const current = () => {
-    const values = settings();
-    return Object.fromEntries(keys.map((k) => [k, Reflect.get(values, k)]));
-  };
-  const before = current();
+export type PrepareSettings = (value: Args) => Promise<{
+  patch: UpdateServerSettingsRequest;
+  agentChanged: boolean;
+  listChanged: boolean;
+  apply(): ServerSettings;
+} | null>;
+
+export async function serverChange(
+  prepare: PrepareSettings,
+  settings: () => ServerSettings,
+  discovered: ServerSettings | undefined,
+  change: Args,
+  allowed: () => boolean,
+): Promise<Proposal | null> {
+  if (!discovered || !Object.keys(change).every((k) => editable.some((field) => k === field)))
+    return null;
+  const plan = await prepare(change);
+  if (!plan) return null;
+  const keys = new Set(Object.keys(plan.patch));
+  if (['defaultAgent', 'defaultModel', 'defaultEffort', 'routineModel'].some((k) => keys.has(k))) {
+    keys.add('defaultAgent');
+    keys.add('defaultModel');
+    keys.add('defaultEffort');
+  }
+  const pick = (values: ServerSettings) =>
+    Object.fromEntries([...keys].map((k) => [k, Reflect.get(values, k)]));
+  const before = pick(discovered);
+  const unchanged = () => allowed() && isDeepStrictEqual(before, pick(settings()));
+  if (!unchanged()) return null;
   return {
-    summary:
-      'Change this server?\nCurrent ' +
-      JSON.stringify(before) +
-      '\nRequested ' +
-      JSON.stringify(parsed.data),
-    apply() {
-      if (!isDeepStrictEqual(before, current())) return stale;
-      store.writeSettings(parsed.data);
+    summary: [
+      'Change this server?',
+      'Current ' + JSON.stringify(before),
+      'Requested ' + JSON.stringify(plan.patch),
+      ...(plan.agentChanged
+        ? ['Switching the default agent stops affected turns and clears their approval rules.']
+        : []),
+      ...(plan.listChanged
+        ? ['This resets model and effort overrides on agents inheriting the default.']
+        : []),
+      ...(plan.patch.usageRetentionDays !== undefined
+        ? ['Older usage records may be deleted.']
+        : []),
+    ].join('\n'),
+    async apply() {
+      if (!unchanged()) return stale;
+      const fresh = await prepare(change);
+      if (
+        !fresh ||
+        !unchanged() ||
+        !isDeepStrictEqual(fresh.patch, plan.patch) ||
+        plan.agentChanged !== fresh.agentChanged ||
+        plan.listChanged !== fresh.listChanged
+      )
+        return stale;
+      fresh.apply();
       return 'Updated server settings.';
     },
   };
@@ -111,14 +157,12 @@ function pluginChange(store: BotStore, { id, enabled }: Args) {
 
 export function propose(
   store: BotStore,
-  settings: () => ServerSettings,
   install: InstallTemplate,
   area: string,
   change: Args,
   catalog: readonly UserPluginManifest[],
 ): Proposal | null {
   const keys = Object.keys(change);
-  if (area === 'server') return serverChange(store, settings, change);
   if (area === 'plugins' && keys.length === 2) return pluginChange(store, change);
   if (area !== 'marketplace' || keys.length !== 1) return null;
   if (typeof change['installGolem'] === 'string') {

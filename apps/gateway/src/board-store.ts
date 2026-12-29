@@ -125,7 +125,12 @@ export type BoardStore = {
   listBoards(): BoardSummary[];
   getBoard(id: string): Board | null;
   createBoard(board: NewBoard, nowIso: string): Board | 'limit' | BoardRefusal;
-  updateBoard(id: string, patch: BoardPatch, nowIso: string): Board | BoardRefusal | null;
+  updateBoard(
+    id: string,
+    patch: BoardPatch,
+    nowIso: string,
+    saveDestination?: () => void,
+  ): Board | BoardRefusal | null;
   deleteBoard(id: string): boolean;
   hasWorkItemTasks(boardId: string): boolean;
   workItemSyncBoards(retry: boolean): string[];
@@ -1052,7 +1057,7 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
       }
       return created;
     },
-    updateBoard(id, patch, nowIso) {
+    updateBoard(id, patch, nowIso, saveDestination) {
       const parsed = parseUpdateBoardRequest(patch);
       if (!parsed.success) return 'invalid';
       patch = parsed.data;
@@ -1119,6 +1124,8 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
         if (patch.golemIds !== undefined) {
           writeManualGolems(id, patch.golemIds);
         }
+        // A newly created destination and its first board binding must commit together.
+        saveDestination?.();
       });
       boardChanged(id);
       return getBoard(id);
