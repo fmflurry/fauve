@@ -122,10 +122,39 @@ async function setup(setting: { value: BrowserBackend }) {
   const playwright = createBrowserDriver(dir, playwrightLog(log), async () => false);
   const extension = createExtensionBrowser(hub, () => 'Scout', isPrivate);
   const router = createGolemBrowser({ playwright, extension, backend: () => setting.value });
-  return { hub, log, extension, router };
+  return { hub, log, extension, router, playwright };
 }
 
 describe('golem browser backend choice (ADR 0242)', () => {
+  it('reclaims the active private browser without disturbing an extension tab', async () => {
+    const setting = { value: 'auto' as BrowserBackend };
+    const { hub, playwright, router } = await setup(setting);
+    await router.navigate(botId, 'https://example.com/');
+    playwright.takeover(botId);
+    const chrome = fakeExtension(hub);
+    const mcp = createBrowserMcp(router, 'http://127.0.0.1:9');
+    const { turn } = mcp.attach(botId, async () => true);
+    const reclaim = () =>
+      mcp.answer(
+        botId,
+        {
+          id: 1,
+          method: 'tools/call',
+          params: { name: 'browser_reclaim' },
+        },
+        turn,
+      );
+    expect(await reclaim()).toMatchObject({ result: { isError: false } });
+    expect((await router.read(botId)).url).toBe('https://example.com/');
+    playwright.takeover(botId);
+    setting.value = 'extension';
+    expect(await reclaim()).toMatchObject({ result: { isError: true } });
+    expect(playwright.status(botId).phase).toBe('taken_over');
+    expect(chrome.events).toEqual([]);
+    chrome.leave();
+    await playwright.close();
+  });
+
   it('uses the private browser for screenshots in Auto and honors an explicit extension preference', async () => {
     const setting = { value: 'auto' as BrowserBackend };
     const { hub, router, log } = await setup(setting);
