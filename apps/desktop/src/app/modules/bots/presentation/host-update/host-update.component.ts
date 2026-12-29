@@ -9,17 +9,17 @@ import {
   ElementRef,
   inject,
   input,
-  signal,
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GatewayConnection } from '@/connection/gateway-connection';
+import { UpdatePrompt } from '@/update-prompt.component';
 import { HostUpdateService } from '@/core/host-update';
 import { UpdateCheck } from '@/core/update-check';
 
 @Component({
   selector: 'fauve-host-update',
-  imports: [Vignette, RouterLink, NgTemplateOutlet],
+  imports: [Vignette, RouterLink, NgTemplateOutlet, UpdatePrompt],
   templateUrl: './host-update.component.html',
   styleUrl: './host-update.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,25 +27,21 @@ import { UpdateCheck } from '@/core/update-check';
 export class HostUpdateCard {
   protected readonly tr = translate;
 
+  readonly home = input(false);
   readonly compact = input(false);
   readonly serverName = input('');
   readonly host = inject(HostUpdateService);
   readonly update = inject(UpdateCheck);
-  private readonly connection = inject(GatewayConnection);
   private readonly card = viewChild<ElementRef<HTMLElement>>('card');
-  private readonly dismissed = signal('');
-  private readonly key = computed(
-    () =>
-      `fauve.updateLater.${this.connection.activeId()}.${this.update.latest()}.${this.update.appVersion}`,
-  );
-  readonly hidden = computed(() => {
-    const key = this.key();
-    if (this.dismissed() === key) return true;
-    try {
-      return sessionStorage.getItem(key) === '1';
-    } catch {
-      return false;
-    }
+  private readonly connection = inject(GatewayConnection);
+  protected readonly restartWarning = computed(() => {
+    const active = this.connection
+      .connections()
+      .find((entry) => entry.id === this.connection.activeId());
+    return translate(
+      'Restarting {0} briefly disconnects everyone.',
+      active?.name.trim() || translate('this server'),
+    );
   });
 
   constructor() {
@@ -58,15 +54,6 @@ export class HostUpdateCard {
           follow.destroy();
         }
       });
-    }
-  }
-
-  later(): void {
-    this.dismissed.set(this.key());
-    try {
-      sessionStorage.setItem(this.key(), '1');
-    } catch {
-      // The banner stays dismissed until this view closes.
     }
   }
 }

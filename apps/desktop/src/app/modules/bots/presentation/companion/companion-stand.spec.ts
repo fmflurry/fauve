@@ -11,6 +11,15 @@ describe('golemSpot', () => {
     expect(spot.y + spot.tall / 2).toBeLessThanOrEqual(0.6 + 1e-9);
   });
 
+  it('leaves the top of the home screen free for an update prompt', () => {
+    const belowPrompt = { ...room, top: 0.34, bottom: 0.68 };
+    for (const phone of [false, true]) {
+      const spot = golemSpot({ ...at, phone, room: belowPrompt });
+      expect(spot.y - spot.tall / 2).toBeCloseTo(belowPrompt.top, 12);
+      expect(spot.y + spot.tall / 2).toBeCloseTo(belowPrompt.bottom, 12);
+    }
+  });
+
   it('steps aside for a place, inside the room that is left to it', () => {
     const spot = golemSpot({ ...at, side: 'place', room });
     expect(spot.x).toBeCloseTo(0.14);

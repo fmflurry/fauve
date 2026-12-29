@@ -2216,6 +2216,7 @@
   "Restart server": "Server herstarten",
   "Restart the gateway using the method you used to install it.": "Herstart de gateway op dezelfde manier als waarop je die hebt geïnstalleerd.",
   "Restart the server to go back to {0}": "Herstart de server om terug te gaan naar {0}",
+  "Restarting {0} briefly disconnects everyone.": "Als je {0} opnieuw opstart, verliest iedereen even de verbinding.",
   "Restarting…": "Herstarten…",
   "Restore": "Herstellen",
   "Restore at next restart": "Herstellen bij volgende herstart",

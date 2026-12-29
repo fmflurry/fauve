@@ -2216,6 +2216,7 @@
   "Restart server": "Redémarrer le serveur",
   "Restart the gateway using the method you used to install it.": "Redémarre la gateway avec la méthode utilisée pour l’installer.",
   "Restart the server to go back to {0}": "Redémarrer le serveur pour revenir à {0}",
+  "Restarting {0} briefly disconnects everyone.": "Le redémarrage de {0} déconnecte brièvement tout le monde.",
   "Restarting…": "Redémarrage…",
   "Restore": "Restaurer",
   "Restore at next restart": "Restaurer au prochain redémarrage",
