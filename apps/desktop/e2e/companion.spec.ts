@@ -286,7 +286,10 @@ test('home and settings share one brain picker', async ({ page, request }) => {
     bots: { id: string; name: string }[];
   };
   const golem = bots.find((bot) => bot.name === 'Onyx');
+  if (!golem) throw new Error('Missing companion Onyx');
   const changes: unknown[] = [];
+  // List refreshes and reloads must see the same saved choices as the PATCH response.
+  await page.route('**/v1/bots', (route) => route.fulfill({ json: { bots } }));
   await page.route('**/v1/agents', (route) =>
     route.fulfill({ json: { agents: [agent('claude', 'Claude Code'), agent('codex', 'Codex')] } }),
   );
@@ -297,11 +300,12 @@ test('home and settings share one brain picker', async ({ page, request }) => {
   await page.route('**/v1/models?agent=codex*', (route) =>
     route.fulfill({ json: models('codex', 'gpt', 'GPT') }),
   );
-  await page.route(`**/v1/bots/${golem?.id}`, (route) => {
+  await page.route(`**/v1/bots/${golem.id}`, (route) => {
     const change = route.request().method() === 'PATCH' ? route.request().postDataJSON() : null;
     if (change === null || change.read !== undefined) return route.continue();
     changes.push(change);
-    return route.fulfill({ json: { ...golem, ...change } });
+    Object.assign(golem, change);
+    return route.fulfill({ json: golem });
   });
 
   await connect(page);
@@ -317,6 +321,8 @@ test('home and settings share one brain picker', async ({ page, request }) => {
   await expect(chip).toHaveAttribute('title', 'Claude Code · Opus · Low');
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
+  await page.reload();
+  await expect(chip).toHaveAttribute('title', 'Claude Code · Opus · Low');
   await expect(menu).toHaveCount(1);
   await expect(page.locator('fauve-chat-page .tabbar .tab')).toBeHidden();
   await page.getByRole('button', { name: 'Behind the scenes' }).click();
