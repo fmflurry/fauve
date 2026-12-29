@@ -34,8 +34,6 @@
   "coverage": {
     "collected": false,
     "reason": "no session events for branch",
-    "warnings": [
-      "no session events for branch"
-    ]
+    "warnings": ["no session events for branch"]
   }
 }
