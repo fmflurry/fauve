@@ -52,6 +52,8 @@ function routes(): { method: string; path: string }[] {
     { method: 'GET', path: '/v1/tailscale' },
     { method: 'GET', path: '/v1/devices' },
     { method: 'POST', path: '/v1/pairing' },
+    { method: 'GET', path: `/v1/pairing/${id}` },
+    { method: 'DELETE', path: `/v1/pairing/${id}` },
     { method: 'POST', path: `/v1/devices/${hostDeviceId}/heartbeat` },
     { method: 'GET', path: `/v1/devices/${hostDeviceId}/commands` },
     { method: 'POST', path: `/v1/devices/${hostDeviceId}/commands/${id}` },
