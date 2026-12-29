@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -100,6 +100,75 @@ describe('the speech model', () => {
     expect(parakeetAsset.url).toMatch(/^https:\/\/github\.com\/k2-fsa\/sherpa-onnx\//);
     expect(parakeetAsset.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(parakeetAsset.bytes).toBeGreaterThan(0);
+    expect(Object.keys(parakeetAsset.fallback ?? {}).sort()).toEqual(
+      [...parakeetAsset.files].sort(),
+    );
+    for (const [file, pin] of Object.entries(parakeetAsset.fallback ?? {})) {
+      expect(pin.url).toMatch(
+        /^https:\/\/huggingface\.co\/csukuangfj\/[^/]+\/resolve\/[0-9a-f]{40}\//,
+      );
+      expect(pin.url.endsWith('/' + file)).toBe(true);
+      expect(pin.sha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(pin.bytes).toBeGreaterThan(0);
+    }
+  });
+
+  const fallback = Object.fromEntries(
+    asset.files.map((file) => [
+      file,
+      {
+        url: 'https://mirror.example/' + file,
+        bytes: file.length,
+        sha256: createHash('sha256').update(file).digest('hex'),
+      },
+    ]),
+  );
+
+  it.each(['resized', 'replaced', 'removed', 'offline'])(
+    'installs verified files if the upstream archive is %s',
+    async (reason) => {
+      const extract = vi.fn(unpack);
+      const cancel = vi.fn();
+      const fetchFile = vi.fn<typeof fetch>(async (url) => {
+        if (url === asset.url) {
+          if (reason === 'offline') throw new TypeError('fetch failed');
+          if (reason === 'removed') return new Response(null, { status: 404 });
+          if (reason === 'resized')
+            return new Response(new ReadableStream({ cancel }), {
+              headers: { 'content-length': String(asset.bytes + 1) },
+            });
+          return new Response(new Uint8Array(archive.length));
+        }
+        return new Response(String(url).split('/').pop());
+      });
+      const made = await installed({ asset: { ...asset, fallback }, fetch: fetchFile, extract });
+      if (reason === 'resized') expect(cancel).toHaveBeenCalledOnce();
+      expect(extract).not.toHaveBeenCalled();
+      expect(fetchFile).toHaveBeenCalledTimes(3);
+      for (const file of asset.files) {
+        expect(await readFile(path.join(root, 'voice', asset.folder, file), 'utf8')).toBe(file);
+      }
+      expect(await readdir(path.join(root, 'voice'))).toEqual([asset.folder]);
+      expect(made.voice.install().state).toBe('ready');
+    },
+  );
+
+  it('never promotes a partial fallback or unverified file', async () => {
+    const fetchFile: typeof fetch = async (url) =>
+      url === asset.url
+        ? new Response(null, { status: 404 })
+        : new Response(String(url).endsWith('tokens.txt') ? 'bad-tokens' : 'encoder.onnx');
+    const made = await voice({ asset: { ...asset, fallback }, fetch: fetchFile });
+    made.voice.install();
+    await settled(made.voice);
+    expect(made.voice.status().message).toBe('The downloaded model is not the expected file');
+    expect(await readdir(path.join(root, 'voice'))).toEqual([]);
+  });
+
+  it('never requests a fallback when the archive matches', async () => {
+    const fetched = vi.fn(serves(archive));
+    await installed({ asset: { ...asset, fallback }, fetch: fetched });
+    expect(fetched).toHaveBeenCalledTimes(1);
   });
 
   it('is missing until someone installs it', async () => {
