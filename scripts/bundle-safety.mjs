@@ -11,8 +11,10 @@ import path from 'node:path';
 import process from 'node:process';
 
 const privateName =
-  /(?:\.(?:env|sqlite\d*|db\d*|sql|stt-key|key|pem|p8|p12|pfx|jks|keystore|mobileprovision|npmrc|netrc)|^id_(?:rsa|dsa|ecdsa|ed25519)|^credentials\.json)(?:$|[.~-])/i;
+  /(?:\.(?:env(?:rc)?|sqlite\d*|db\d*|sql|(?:stt|api|private)-key|key|pem|p8|p12|pfx|jks|keystore|mobileprovision|npmrc|netrc)|^id_(?:rsa|dsa|ecdsa|ed25519)|^credentials\.json)(?:$|[.~-])/i;
 const privateKey = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----\s+[A-Za-z0-9+/]{20}/;
+
+const literalKey = /\b(?:[a-z0-9]+_)*api[_-]?key["'`]?\s*[:=]\s*["'`][a-z0-9_+./=-]{16,}["'`]/i;
 
 export function assertSafeBundle(root, env = process.env) {
   const secrets = Object.entries(env)
@@ -23,7 +25,7 @@ export function assertSafeBundle(root, env = process.env) {
     .map(([, value]) => value);
 
   function check(file) {
-    const relative = path.relative(root, file);
+    const relative = path.relative(root, file) || path.basename(file);
     const info = lstatSync(file);
     if (secrets.some((value) => relative.includes(value))) throw new Error('Unsafe bundle path');
     if (privateName.test(path.basename(file)) || (!info.isFile() && !info.isDirectory())) {
@@ -37,6 +39,7 @@ export function assertSafeBundle(root, env = process.env) {
     if (
       data.toString('latin1', 0, 16) === 'SQLite format 3\0' ||
       (data.includes('PRIVATE KEY-----') && privateKey.test(data.toString('latin1'))) ||
+      (!data.subarray(0, 2048).includes(0) && literalKey.test(data.toString('latin1'))) ||
       secrets.some((value) => data.includes(value))
     ) {
       throw new Error('Unsafe bundle contents: ' + relative);

@@ -3,6 +3,7 @@ fn main() {
         let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
         for path in [
             "../build-coder.mjs",
+            "../../../scripts/bundle-safety.mjs",
             "../../gateway/src",
             "../../../packages/shared/dist",
             "../../../pnpm-lock.yaml",

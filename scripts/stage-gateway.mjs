@@ -12,7 +12,6 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
-  statSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
@@ -154,7 +153,7 @@ async function fetchNode(version, target, out) {
   cpSync(path.join(source, 'LICENSE'), path.join(node, 'LICENSE'));
 }
 
-function dropSymlinks(folder) {
+function cleanDeployment(folder) {
   let dropped = 0;
   for (const entry of readdirSync(folder)) {
     const full = path.join(folder, entry);
@@ -162,8 +161,10 @@ function dropSymlinks(folder) {
     if (info.isSymbolicLink()) {
       rmSync(full, { force: true });
       dropped += 1;
+    } else if (entry === '.env.example' || /\.test\.(js|d\.ts|js\.map)$/.test(entry)) {
+      rmSync(full, { force: true });
     } else if (info.isDirectory()) {
-      dropped += dropSymlinks(full);
+      dropped += cleanDeployment(full);
     }
   }
   return dropped;
@@ -173,7 +174,7 @@ function folderBytes(folder) {
   let total = 0;
   for (const entry of readdirSync(folder)) {
     const full = path.join(folder, entry);
-    const info = statSync(full);
+    const info = lstatSync(full);
     total += info.isDirectory() ? folderBytes(full) : info.size;
   }
   return total;
@@ -219,11 +220,8 @@ async function populateGateway(out, { web, gatewayDist, version, target, macCpu 
     '--prod',
     app,
   ]);
-  // Some dependencies ship example environment files. Keep them out of the resources.
-  rmSync(path.join(app, 'node_modules', '@softeria', 'ms-365-mcp-server', '.env.example'), {
-    force: true,
-  });
-  const dropped = dropSymlinks(app);
+  const dropped = cleanDeployment(app);
+  if (!existsSync(path.join(app, 'dist', 'index.js'))) throw new Error('Missing deployed gateway');
   cpSync(web, path.join(out, 'web'), { recursive: true });
   await fetchNode(version, target, out);
   const npmDir = target.startsWith('win-') ? 'node' : 'node/lib';
