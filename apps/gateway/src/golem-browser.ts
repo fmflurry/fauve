@@ -23,6 +23,7 @@ export type GolemPageRead = {
 
 export type GolemBrowser = {
   backendFor?(botId: string): BackendName;
+  prepareReclaim?(botId: string): (() => void) | null;
   currentUrl(botId: string): string | null;
   navigate(
     botId: string,

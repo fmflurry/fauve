@@ -5317,7 +5317,8 @@ async function* gateBrowserStep(
           argsSummary: browserStepSummary(ask.step),
         },
         input.signal,
-        ask.step.kind === 'browser_type' && secretRefs(ask.step.text).length > 0,
+        ask.step.kind === 'browser_reclaim' ||
+          (ask.step.kind === 'browser_type' && secretRefs(ask.step.text).length > 0),
       );
       allowed = outcome === 'approved' || outcome === 'always';
     }
