@@ -34,6 +34,8 @@ The [prebuilt client](docs/reference.md#install) supports Windows x64, macOS on 
 2. [Open Fauve](http://127.0.0.1:4937), click **Connect**, then choose **Create my agent**.
 3. At **Connect your agents**, add the agents you want and choose a default. To start without an agent, select **Later**.
 
+New gateways enable **Autonomous** mode by default. Each agent can act without asking for approval and run up to three sessions in parallel. You can change both settings in **Settings → This server → Behaviour & approvals**.
+
 Connecting agents to Fauve is free. Your provider may charge for model usage.
 
 If Fauve repeats your messages or you want to add more agents, open **Settings → This server → Agents → Connect your agents**.
@@ -71,7 +73,7 @@ Choose **Still to do** to hide finished work. Tap **Show me the launch email** t
 
 - **Organize each project.** Give Atlas and Studio their own boards. Filter by tag, open the project channel or turn a sketch of the checkout flow into a Mermaid diagram.
 - **Delegate a sequence of tasks.** Assign the test to Pixel and make the launch card depend on it. Run the ready cards together and review each agent’s report on its card.
-- **Keep conversations moving.** Ask for a demo outline while Pixel waits to hear which phone to test. Reply to the original question to pick up that thread. With [parallel sessions](docs/reference.md#parallel-sessions) enabled, each agent can run up to 12 at once.
+- **Keep conversations moving.** Ask for a demo outline while Pixel waits to hear which phone to test. Reply to the original question to pick up that thread. You can raise the limit to 12 [parallel sessions](docs/reference.md#parallel-sessions) per agent.
 - **Share decisions.** Keep “The beta is invite-only” in shared memory so the agents writing the FAQ and launch email use the same rule.
 
 #### The Atlas board

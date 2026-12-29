@@ -21,11 +21,11 @@ The model sits behind `ModelProvider` (`apps/gateway/src/echo-provider.ts:16`). 
 
 If a Claude model is missing, choose **Update** next to Claude Code in Settings on the connected gateway. This updates both the adapter and a private copy of Claude Code under `~/.fauve/claude-code`. Your shell’s `claude` installation stays separate. If the gateway sets `CLAUDE_CODE_EXECUTABLE`, update that binary directly. The picker lists only models offered by the signed-in account.
 
-A golem can also be asked to write a workspace file, a shared file, memory, or a skill, to call a host MCP tool, to drive a browser, or to post `send_message` into its own chat. Each of those pauses for approval. Host MCP is a list. `FAUVE_MCP_COMMAND` and `FAUVE_MCP_ARGS` still start the one local stdio server (its name defaults to `local`). `FAUVE_MCP_SERVERS` adds more, including Streamable HTTP on the tailnet, for example `http://pi.tailnet.ts.net:8080/mcp`, or on a network listed in `FAUVE_PRIVATE_NETWORKS`, for example `http://192.168.1.50:8080/mcp`. Off the tailnet, a server that takes a token needs an `https` address, so the token never crosses the network in clear text. A token, when a server needs one, is the value of an `FAUVE_MCP_TOKEN_*` variable in the gateway's environment. It is never stored. Settings › This server can add an HTTP server without a restart. A stdio command stays in the environment. Tools are named `server.tool`, and a bare name still works when only one server is configured. The sidebar shows a status dot for each server. The browser goes through one driver interface. The local driver is Playwright, with one Chromium profile per golem. Set `FAUVE_BROWSER_DRIVER=fake` to record the actions without launching Chromium. The user can take the browser over and release it. Taking over opens it full screen, with back, forward, reload, and an address bar, as in a browser of his own.
+A golem can also be asked to write a workspace file, a shared file, memory, or a skill, to call a host MCP tool, to drive a browser, or to post `send_message` into its own chat. With **Autonomous** on, the gateway approves eligible actions automatically. Actions that require the owner’s approval still pause. Host MCP is a list. `FAUVE_MCP_COMMAND` and `FAUVE_MCP_ARGS` still start the one local stdio server (its name defaults to `local`). `FAUVE_MCP_SERVERS` adds more, including Streamable HTTP on the tailnet, for example `http://pi.tailnet.ts.net:8080/mcp`, or on a network listed in `FAUVE_PRIVATE_NETWORKS`, for example `http://192.168.1.50:8080/mcp`. Off the tailnet, a server that takes a token needs an `https` address, so the token never crosses the network in clear text. A token, when a server needs one, is the value of an `FAUVE_MCP_TOKEN_*` variable in the gateway's environment. It is never stored. Settings › This server can add an HTTP server without a restart. A stdio command stays in the environment. Tools are named `server.tool`, and a bare name still works when only one server is configured. The sidebar shows a status dot for each server. The browser goes through one driver interface. The local driver is Playwright, with one Chromium profile per golem. Set `FAUVE_BROWSER_DRIVER=fake` to record the actions without launching Chromium. The user can take the browser over and release it. Taking over opens it full screen, with back, forward, reload, and an address bar, as in a browser of his own.
 
 The desktop can create a cron routine or a local webhook. The gateway runs due cron rows every 15 seconds while Settings has Run scheduled routines on. `FAUVE_SCHEDULER=off` only turns it off by default. A webhook is `POST /v1/hooks/<routine id>` on this gateway. A quiet routine asks the model to reply `NO_REPLY` and then drops that turn.
 
-A user message records the device that sent it. `in local ` queues the rest on that device. A risky `/do` inside that prefix still waits for approval, and the node writes its own sandbox.
+A user message records the device that sent it. `in local ` queues the rest on that device. A risky `/do` inside that prefix follows the same approval settings, and the node writes to its own sandbox.
 
 ## Provider quotas
 
@@ -142,13 +142,13 @@ FAUVE_PROVIDER=echo pnpm dev:host
 
 That builds the web app the gateway serves to phones, then starts the gateway on `http://127.0.0.1:4937` and the Angular app on `http://127.0.0.1:4200`. Connect, then the sidebar names that server and shows a connected dot. Create a golem, select it, and send a message. The reply is `Echo: ` plus your text, and a reload shows the same transcript.
 
-A sandbox write is a chat command:
+New gateways enable **Autonomous** by default. The following command writes a file in the agent’s sandbox without asking for approval. To try the approval flow, first turn off **Autonomous** in **Settings → This server → Behaviour & approvals**. You can also start the gateway with `FAUVE_AUTONOMOUS=off`. A saved setting takes precedence.
 
 ```text
 /do write_file notes/hello.txt hello from fauve
 ```
 
-The gateway pauses and the desktop shows an approval card. Approve once writes the file under `FAUVE_DATA_DIR/sandbox/<bot id>/`. Deny leaves the file unwritten. Always allow remembers that golem and `write_file`, so the next write skips the card. The wait defaults to 60 seconds (`FAUVE_APPROVAL_TIMEOUT_MS`) and then the approval expires. Paths must stay inside that golem's sandbox. The path is a single token, so spaces in the path are not supported.
+With **Autonomous** off, the gateway pauses and the desktop shows an approval card. Approve once writes the file under `FAUVE_DATA_DIR/sandbox/<bot id>/`. Deny leaves the file unwritten. Always allow remembers that golem and `write_file`, so the next write skips the card. The wait defaults to 60 seconds (`FAUVE_APPROVAL_TIMEOUT_MS`) and then the approval expires. Paths must stay inside that golem's sandbox. The path is a single token, so spaces in the path are not supported.
 
 The gateway writes `data/fauve.sqlite`. Change the directory with `FAUVE_DATA_DIR`. The gateway scripts set `NODE_OPTIONS=--experimental-sqlite` because Node 22 still marks `node:sqlite` experimental.
 
@@ -165,7 +165,7 @@ The shell spawns `node --experimental-sqlite` on that script when the saved URL 
 
 ### Parallel sessions
 
-In **Settings → This server → Behaviour & approvals**, turn on **Agents work in several sessions**. Set **Parallel sessions per agent** to a number from 1 to 12. The default is 3. Raising the limit starts waiting work immediately. Lowering it lets active sessions finish before new ones start.
+New gateways enable **Agents work in several sessions** with a limit of 3 sessions per agent. In **Settings → This server → Behaviour & approvals**, you can turn it off or set **Parallel sessions per agent** to a number from 1 to 12. Individual agents can override the server switch. Raising the limit starts waiting work immediately. Lowering it lets active sessions finish before new ones start.
 
 While your agent checks a build, you can keep talking to it.
 

@@ -3461,7 +3461,7 @@ async function postMessage(
       !followUpCallId &&
       quickCommand.test(parsed.data.content.trim())) ||
     (orchestrates(options, botId) &&
-      routable(parsed.data.content) &&
+      routable(botId, parsed.data.content) &&
       !shoppingIntent(parsed.data.content))
   ) {
     const picked = isRecord(body.value) ? body.value.sessionId : undefined;
@@ -3652,8 +3652,8 @@ function voiceCallId(body: unknown): string | undefined {
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function routable(content: string): boolean {
-  return isPlainChat(content.trim().replace(/^\/new\s+(?=\S)/, ''));
+function routable(botId: string, content: string): boolean {
+  return isPlainChat(content.trim().replace(/^\/new\s+(?=\S)/, ''), botId);
 }
 
 async function streamDispatch(
@@ -3898,7 +3898,7 @@ async function steerMessage(
   const viewing = viewingOf(options, botId, body.value);
   if (
     options.dispatcher !== undefined &&
-    (quick || (orchestrates(options, botId) && routable(parsed.data.content))) &&
+    (quick || (orchestrates(options, botId) && routable(botId, parsed.data.content))) &&
     !(
       isRecord(body.value) &&
       (body.value.screenshotPng !== undefined ||
@@ -3936,7 +3936,7 @@ async function steerMessage(
     return;
   }
   const steerable =
-    isPlainChat(parsed.data.content) &&
+    isPlainChat(parsed.data.content, botId) &&
     !(
       isRecord(body.value) &&
       (body.value.screenshotPng !== undefined ||

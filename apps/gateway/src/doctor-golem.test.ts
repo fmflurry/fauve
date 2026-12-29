@@ -3,16 +3,25 @@ import { expect, it } from 'vitest';
 import { seedTeam, templateSkill } from './doctor-golem.js';
 import { openBotStore } from './store.js';
 
-it('seeds the two base agents with approvals only on an empty installation', () => {
+it('enables parallel sessions on first run and leaves autonomy to the gateway default', () => {
   const store = openBotStore(':memory:');
   seedTeam(store, () => new Date());
   expect(store.listBots().map((bot) => bot.name)).toEqual(['Chef', 'Medic']);
   expect(store.listBots()[0]?.orchestration).toBe(true);
-  expect(store.readSettings().autonomous).toBe(false);
-  store.writeSettings({ autonomous: true });
+  expect(store.readSettings().orchestration).toBe(true);
+  expect(store.readSettings().autonomous).toBeUndefined();
+  store.writeSettings({ autonomous: false, orchestration: false });
   seedTeam(store, () => new Date());
   expect(store.listBots()).toHaveLength(2);
-  expect(store.readSettings().autonomous).toBe(true);
+  expect(store.readSettings()).toMatchObject({ autonomous: false, orchestration: false });
+  store.close();
+});
+
+it('respects existing settings even when there are no agents yet', () => {
+  const store = openBotStore(':memory:');
+  store.writeSettings({ autonomous: true, orchestration: false });
+  seedTeam(store, () => new Date());
+  expect(store.readSettings()).toMatchObject({ autonomous: true, orchestration: false });
   store.close();
 });
 

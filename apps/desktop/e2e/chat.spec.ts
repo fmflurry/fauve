@@ -684,10 +684,12 @@ test('golem tags far up a long chat never make the window scroll', async ({ page
   await createNamedBot(page, 'Sorrel');
   await createNamedBot(page, 'Yarrow');
   const field = page.getByRole('textbox', { name: 'Message' });
+  // Delegation reports can quote the tag again after the direct reply.
+  const turns = page.locator('.transcript p').filter({ hasText: /^(?:Echo: )?tour \d+\b/ });
   for (let turn = 0; turn < 5; turn += 1) {
     await field.fill(`tour ${turn} @Sorrel\n${'ligne\n'.repeat(8)}`);
     await page.getByRole('button', { name: 'Send' }).click();
-    await expect(page.locator('.transcript .golem-tag')).toHaveCount(2 * (turn + 1));
+    await expect(turns.locator('.golem-tag')).toHaveCount(2 * (turn + 1));
   }
   const windowScroll = (): Promise<number[]> =>
     page.evaluate(() => [
@@ -1319,7 +1321,7 @@ test('keeps a message sent while the server is offline and sends it when it is b
     timeout: 15_000,
   });
   await expect(main.getByText('Not sent yet: waiting for the server')).toHaveCount(0);
-  await expect(main.getByText('hello later', { exact: true })).toHaveCount(1);
+  await expect(main.getByRole('paragraph').filter({ hasText: /^hello later$/ })).toHaveCount(1);
 });
 
 test('edits the server settings, which hold what every bot shares', async ({ page }) => {

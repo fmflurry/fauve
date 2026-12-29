@@ -22,9 +22,7 @@ async function say(page: Page, text: string): Promise<void> {
   await page.getByRole('button', { name: 'Send' }).click();
 }
 
-test('routes messages to sessions, shows them in the chat, and asks when it cannot tell', async ({
-  page,
-}) => {
+test('routes messages to sessions by default and asks when it cannot tell', async ({ page }) => {
   await connect(page);
   const name = `Forge ${Date.now()}`;
   await page.getByRole('button', { name: 'Add agent' }).click();
@@ -36,11 +34,6 @@ test('routes messages to sessions, shows them in the chat, and asks when it cann
   };
   const botId = listed.bots.find((bot) => bot.name === name)?.id ?? '';
   expect(botId).not.toBe('');
-  const patched = await page.request.patch(`${gatewayUrl}/v1/bots/${botId}`, {
-    data: { orchestration: true },
-  });
-  expect(patched.ok()).toBe(true);
-
   const main = page.getByRole('main');
   const strip = page.getByRole('group', { name: 'Sessions of this agent' });
   await expect(strip).toHaveCount(0);

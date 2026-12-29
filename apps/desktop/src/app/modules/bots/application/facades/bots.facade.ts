@@ -2085,6 +2085,8 @@ export class BotsFacade {
     );
     if (ended.length > 0) {
       this.announceSessionReplies(botId, ended);
+      // A routed send finishes before its worker can update memory or skills.
+      if (this.selected() === botId) this.loadContext(botId);
     }
     this.gatewayTurnsState.update((all) => {
       if (all.get(botId) === turns || (turns.length === 0 && !all.has(botId))) {

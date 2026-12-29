@@ -398,7 +398,10 @@ function upgradeTemplateSkills(store: BotStore): void {
 export function seedTeam(store: BotStore, clock: () => Date): void {
   upgradeTemplateSkills(store);
   if (store.listBots().length === 0) {
-    store.writeSettings({ autonomous: false });
+    // Leave autonomy unset so the gateway default and FAUVE_AUTONOMOUS=off still apply.
+    if (store.readSettings().orchestration === undefined) {
+      store.writeSettings({ orchestration: true });
+    }
     const id = chefGolemId;
     store.createBotWithSkill(
       {

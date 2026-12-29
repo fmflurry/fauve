@@ -14,6 +14,7 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 import { createBotsMcp } from './bots-mcp.js';
 import { runChatTurn, type ChatTurnDeps, type ChatTurnInput } from './chat-turn.js';
+import { seedTeam } from './doctor-golem.js';
 import type { ModelChunk, ModelProvider, ModelTurn } from './echo-provider.js';
 import {
   askRouter,
@@ -97,12 +98,18 @@ function agent() {
   };
 }
 
-async function start(
-  extra: Partial<GatewayHttpOptions> = {},
-): Promise<{ baseUrl: string; store: BotStore; model: ReturnType<typeof agent> }> {
+async function start({
+  freshInstall,
+  ...extra
+}: Partial<GatewayHttpOptions> & { freshInstall?: boolean } = {}): Promise<{
+  baseUrl: string;
+  store: BotStore;
+  model: ReturnType<typeof agent>;
+}> {
   const dir = await mkdtemp(path.join(tmpdir(), 'fauve-session-http-'));
   dirs.push(dir);
   const store = openBotStore(path.join(dir, 'fauve.sqlite'));
+  if (freshInstall) seedTeam(store, () => new Date(at));
   store.createBot({ id: botId, name: 'Forge', createdAt: at });
   const model = agent();
   const server = createGatewayServer({
@@ -116,7 +123,7 @@ async function start(
     bodyLimitBytes: 64 * 1024,
     steerTimeoutMs: 100,
     sessionPruneMs: 0,
-    orchestrationOn: true,
+    orchestrationOn: freshInstall ? undefined : true,
     ...extra,
   });
   servers.push(server);
@@ -163,6 +170,27 @@ const settled = async (baseUrl: string, title: string): Promise<boolean> =>
   );
 
 describe('an orchestrating golem over HTTP', () => {
+  it('runs two autonomous sessions for a new agent on a fresh install', async () => {
+    const { baseUrl, model } = await start({ freshInstall: true });
+    expect(await (await fetch(baseUrl + '/v1/settings')).json()).toMatchObject({
+      autonomous: true,
+      orchestration: true,
+      sessionsRunningMax: 3,
+    });
+    try {
+      await send(baseUrl, { content: 'Audit hold:a' });
+      await until(() => model.holding('a'), 'first worker');
+      await send(baseUrl, { content: 'Report hold:b', sessionId: 'new' });
+      await until(() => model.holding('b'), 'second worker');
+      expect(model.holding('a')).toBe(true);
+      expect(model.workerTurns.map((turn) => turn.autonomous)).toEqual([true, true]);
+      expect((await sessions(baseUrl)).sessions).toHaveLength(2);
+    } finally {
+      model.release('a');
+      model.release('b');
+    }
+  });
+
   it.each([
     { previous: '', expected: 'Demande transmise à Cuisine. Le résultat arrivera ici.' },
     { previous: 'Je demande à Cuisine.', expected: 'Je demande à Cuisine.' },
