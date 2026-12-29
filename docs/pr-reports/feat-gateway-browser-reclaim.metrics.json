@@ -2,11 +2,11 @@
   "feature": {
     "repo": "fmflurry/fauve",
     "branch": "feat/gateway-browser-reclaim",
-    "pr": null
+    "pr": 30
   },
-  "prs": [],
-  "wall_ms": 0,
-  "active_ms": 0,
+  "prs": [30],
+  "wall_ms": 6955000,
+  "active_ms": 71000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": null,
@@ -23,13 +23,13 @@
   "duration_ms": null,
   "guard_blocks": 0,
   "guards": {},
-  "review_rounds": 0,
-  "fix_rounds": 0,
+  "review_rounds": 6,
+  "fix_rounds": 1,
   "tokens": null,
   "tokens_known": 0,
-  "events": 1,
+  "events": 30,
   "first_ts": "2026-12-29T15:38:45Z",
-  "last_ts": "2026-12-29T15:38:45Z",
+  "last_ts": "2026-12-29T17:34:40Z",
   "partial": true,
   "coverage": {
     "collected": false,

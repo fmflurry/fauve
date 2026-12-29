@@ -180,8 +180,8 @@
           <small>01 &nbsp; Manual control</small>
           <h2>You have the tab</h2>
           <p>
-            The agent’s browser actions pause while you work. A blocked read now tells the agent how
-            to ask for control.
+            The agent waits while you work. When you finish, ask it to resume in chat or use the
+            resume button after sign-in.
           </p>
         </article>
         <article>
@@ -214,12 +214,13 @@
         <section>
           <h2 class="check">Verified locally</h2>
           <p>
-            76 gateway tests covered browser control, permissions and approvals. All 16 desktop
-            approval tests and 23 mobile tests passed.
+            171 gateway tests covered browser control, sign-in, permissions, sessions and approvals.
+            All 16 desktop approval tests and 23 mobile tests passed.
           </p>
           <p>
-            In a local Chrome test, a simulated agent read “Saved locally” after approval. That text
-            existed only in the open tab, so a reload would have lost it.
+            In a local Chrome test, a denied request kept manual control. After a second request and
+            approval, a simulated agent read “Saved locally”. That text existed only in the open
+            tab, so a reload would have lost it.
           </p>
         </section>
       </div>
@@ -233,7 +234,7 @@
       <section id="kpi-metrics" style="margin-top: 28px">
         <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
         <p style="margin: 0 0 10px; color: #57534e">
-          fmflurry/fauve feat/gateway-browser-reclaim pr n/a. Status: partial. Coverage: no session
+          fmflurry/fauve feat/gateway-browser-reclaim pr 30. Status: partial. Coverage: no session
           events for branch.
         </p>
         <table
@@ -248,14 +249,14 @@
             <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
               Wall
             </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0s</td>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">1h55m</td>
           </tr>
           <tr>
             <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
               Active
             </th>
             <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              0s (gaps over 5m excluded)
+              1m11s (gaps over 5m excluded)
             </td>
           </tr>
           <tr>
@@ -286,13 +287,13 @@
             <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
               Review rounds
             </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">6</td>
           </tr>
           <tr>
             <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
               Fix rounds
             </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">1</td>
           </tr>
         </table>
         <p style="margin: 10px 0 0">Tools: N/A</p>
