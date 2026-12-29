@@ -1609,6 +1609,24 @@ describe('CompanionHome', () => {
       expect(talking()).toBe(true);
     });
 
+    it('opens the companion over the channel before filling in a suggestion', async () => {
+      open();
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/channels/c1');
+      fixture.debugElement.injector.get(PlaceStage).talk.set({
+        line: 'Studio',
+        ideas: [{ label: 'Sum it up', text: 'Sum up this channel' }],
+      });
+      await settle();
+      press('Sum it up');
+      expect(talking()).toBe(true);
+      await settle();
+      expect(prefill).toHaveBeenCalledExactlyOnceWith('Sum up this channel');
+      press('Back to Channels');
+      expect(placed()).toBe(true);
+      expect(router.url).toBe('/channels/c1');
+    });
+
     it('keeps the conversation that an idea opened over a plugin on a phone', async () => {
       HTMLElement.prototype.hidePopover ??= vi.fn();
       TestBed.inject(SidebarState).phone.set(true);
