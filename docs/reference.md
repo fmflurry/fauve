@@ -23,6 +23,8 @@ If a Claude model is missing, choose **Update** next to Claude Code in Settings 
 
 A golem can also be asked to write a workspace file, a shared file, memory, or a skill, to call a host MCP tool, to drive a browser, or to post `send_message` into its own chat. With **Autonomous** on, the gateway approves eligible actions automatically. Actions that require the owner’s approval still pause. Host MCP is a list. `FAUVE_MCP_COMMAND` and `FAUVE_MCP_ARGS` still start the one local stdio server (its name defaults to `local`). `FAUVE_MCP_SERVERS` adds more, including Streamable HTTP on the tailnet, for example `http://pi.tailnet.ts.net:8080/mcp`, or on a network listed in `FAUVE_PRIVATE_NETWORKS`, for example `http://192.168.1.50:8080/mcp`. Off the tailnet, a server that takes a token needs an `https` address, so the token never crosses the network in clear text. A token, when a server needs one, is the value of an `FAUVE_MCP_TOKEN_*` variable in the gateway's environment. It is never stored. Settings › This server can add an HTTP server without a restart. A stdio command stays in the environment. Tools are named `server.tool`, and a bare name still works when only one server is configured. The sidebar shows a status dot for each server. The browser goes through one driver interface. The local driver is Playwright, with one Chromium profile per golem. Set `FAUVE_BROWSER_DRIVER=fake` to record the actions without launching Chromium. The user can take the browser over and release it. Taking over opens it full screen, with back, forward, reload, and an address bar, as in a browser of his own.
 
+If you still have control of the agent’s browser, tell it “Take back control and continue.” The agent can call `browser_reclaim` without arguments. Choose **Approve once** in chat to return the same tab to the agent, even in Autonomous mode. Only the server owner can approve. If you deny the request or take control again while it is pending, you keep control. This tool leaves tabs in the Chrome extension and the separate host sign-in window alone.
+
 The desktop can create a cron routine or a local webhook. The gateway runs due cron rows every 15 seconds while Settings has Run scheduled routines on. `FAUVE_SCHEDULER=off` only turns it off by default. A webhook is `POST /v1/hooks/<routine id>` on this gateway. A quiet routine asks the model to reply `NO_REPLY` and then drops that turn.
 
 A user message records the device that sent it. `in local ` queues the rest on that device. A risky `/do` inside that prefix follows the same approval settings, and the node writes to its own sandbox.
@@ -196,14 +198,15 @@ The shell spawns `node --experimental-sqlite` on that script when the saved URL 
 
 New gateways enable **Agents work in several sessions** with a limit of 3 sessions per agent. In **Settings → This server → Behaviour & approvals**, you can turn it off or set **Parallel sessions per agent** to a number from 1 to 12. Individual agents can override the server switch. Raising the limit starts waiting work immediately. Lowering it lets active sessions finish before new ones start.
 
-While your agent checks a build, you can keep talking to it.
+Type a follow-up while a session is running to steer the task immediately. Select a session in the composer or reply to one of its messages to choose the worker. Auto can still start a separate task for independent work. Use **+ New** or `/new` to start one explicitly. Separate tasks wait when all session slots are in use.
 
-- “What failed so far?” gets a short answer using the current progress and recent messages.
-- “Actually, check the release branch instead” redirects the running task. Vibe cancels the current prompt and continues in the same session. If the agent cannot safely accept a change yet, the correction waits.
-- “Also draft the release notes” starts a separate task when a slot is free. Use `/new` to explicitly start a separate task.
-- “Once the build passes, publish the notes” waits for the build task to finish. The agent still needs to check the result before publishing.
+- “What failed so far?” goes to the running worker. Use `/btw What failed so far?` for a separate, tool-free Quick Ask.
+- “Also check the release branch” changes the task even without a quote or a correction keyword.
+- “Once the build passes, publish the notes” reaches the worker immediately. The worker must check the result before publishing.
 
-Choose **Quick Ask** on a queued message to ask about it without losing your draft or moving the task. You can also type `/btw What is this waiting for?` in chat, even when all slots are busy. Quick Ask uses the available context without running tools, so it cannot independently verify a live result. Each agent can answer one Quick Ask at a time.
+Agents that support live messages receive the update directly. Vibe can cancel its current prompt and continue in the same session. If the agent cannot take a live change or you include a file or screenshot, Fauve interrupts the prompt and restarts it with the updated conversation in the same session. A pending permission request expires when its prompt is interrupted.
+
+Choose **Quick Ask** on a waiting task to ask about it without losing your draft or moving the task. Quick Ask uses the available context without running tools, so it cannot independently verify a live result. Each agent can answer one Quick Ask at a time.
 
 ### Source updates
 

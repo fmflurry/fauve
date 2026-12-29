@@ -15,6 +15,13 @@ export type BrowserStatus = {
   readonly lastUrl: string | null;
 };
 
+export type LoginFields = {
+  identifier: boolean;
+  password: boolean;
+  oneTime: boolean;
+  google: boolean;
+};
+
 export type BrowserPage = {
   goto(url: string): Promise<void>;
   ready?(selector: string): Promise<void>;
@@ -27,6 +34,7 @@ export type BrowserPage = {
   reload?(): Promise<void>;
   settle?(): Promise<void>;
   text(options?: { readonly includeLinks: boolean }): Promise<string>;
+  loginFields?(): Promise<LoginFields>;
   snapshot?(): Promise<string>;
   screenshotTargets?(): Promise<string>;
   screenshot?(selector?: string): Promise<Buffer>;
@@ -98,6 +106,12 @@ function notSigningIn(session: { readonly phase: BrowserPhase }): void {
 
 export class PageError extends Error {}
 
+export class BrowserTakenOverError extends Error {
+  constructor() {
+    super('The browser is taken over');
+  }
+}
+
 export class BrowserLiveUnavailableError extends Error {}
 
 export const simulatedBrowserMessage =
@@ -132,6 +146,7 @@ const defaultSignInUrl = 'https://accounts.google.com/';
 
 type Session = {
   phase: BrowserPhase;
+  takeoverId: number;
   lastUrl: string | null;
   page: BrowserPage | null;
   signIn: SignInWindow | null;
@@ -219,6 +234,7 @@ export function createBrowserDriver(
     }
     const created: Session = {
       phase: 'closed',
+      takeoverId: 0,
       lastUrl: null,
       page: null,
       signIn: null,
@@ -273,7 +289,7 @@ export function createBrowserDriver(
     const session = sessionFor(botId);
     notSigningIn(session);
     if (session.phase === 'taken_over') {
-      throw new Error('The browser is taken over');
+      throw new BrowserTakenOverError();
     }
     if (session.page) {
       return session.page;
@@ -288,8 +304,15 @@ export function createBrowserDriver(
   const keptTakenOver = (botId: string): void => {
     notSigningIn(sessionFor(botId));
     if (sessionFor(botId).phase === 'taken_over') {
-      throw new Error('The browser is taken over');
+      throw new BrowserTakenOverError();
     }
+  };
+
+  const release = (session: Session): void => {
+    if (!takenOver(session)) {
+      throw new Error('The browser is not taken over');
+    }
+    session.phase = 'running';
   };
 
   const readablePage = (botId: string): BrowserPage => {
@@ -508,6 +531,7 @@ export function createBrowserDriver(
       const parsed = url === undefined ? null : await publicUrl(ownerAddress(url));
       const session = sessionFor(botId);
       notSigningIn(session);
+      session.takeoverId++;
       session.phase = 'taken_over';
       let page: BrowserPage;
       try {
@@ -688,7 +712,13 @@ export function createBrowserDriver(
     async read(
       botId: string,
       options: { readonly settled?: boolean; readonly forScreenshot?: boolean } = {},
-    ): Promise<{ url: string; title: string; text: string; targets?: string }> {
+    ): Promise<{
+      url: string;
+      title: string;
+      text: string;
+      targets?: string;
+      loginFields?: LoginFields;
+    }> {
       if (options.settled === true) {
         await readablePage(botId)
           .settle?.()
@@ -697,11 +727,15 @@ export function createBrowserDriver(
       const page = readablePage(botId);
       const targets = options.forScreenshot ? await page.screenshotTargets?.().catch(() => '') : '';
       const text = await page.text({ includeLinks: options.settled === true });
+      const loginFields = options.settled
+        ? await page.loginFields?.().catch(() => undefined)
+        : undefined;
       return {
         url: page.url(),
         title: await page.title(),
         text,
         ...(targets ? { targets } : {}),
+        ...(loginFields ? { loginFields } : {}),
       };
     },
     takeover(botId: string): void {
@@ -710,14 +744,35 @@ export function createBrowserDriver(
       if (session.phase !== 'running') {
         throw new Error('The browser is closed');
       }
+      session.takeoverId++;
       session.phase = 'taken_over';
     },
     release(botId: string): void {
+      release(sessionFor(botId));
+    },
+    prepareReclaim(botId: string): (() => void) | null {
       const session = sessionFor(botId);
-      if (session.phase !== 'taken_over') {
-        throw new Error('The browser is not taken over');
+      notSigningIn(session);
+      if (session.phase === 'running') return null;
+      if (!takenOver(session) || !session.page) {
+        throw new Error('No page is open yet; open one first');
       }
-      session.phase = 'running';
+      // The owner can release and take over the same tab again while approval is pending.
+      const { takeoverId, page } = session;
+      const tab = page.tabs?.list().activeId;
+      const url = page.url();
+      return () => {
+        if (
+          sessions.get(botId) !== session ||
+          session.takeoverId !== takeoverId ||
+          session.page !== page ||
+          page.tabs?.list().activeId !== tab ||
+          page.url() !== url
+        ) {
+          throw new Error('Browser control or the page changed while waiting for approval.');
+        }
+        release(session);
+      };
     },
     async startSignIn(botId: string, url?: string): Promise<void> {
       if (launchSignIn === undefined) {

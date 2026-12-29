@@ -14,6 +14,13 @@ import {
 import { autoEffortId, estimateEffort, type AutoEffort } from './auto-effort.js';
 import { browserEvidence, type BrowserSourceHint } from './browser-sources.js';
 import {
+  browserFollowUp,
+  loginHelp,
+  loginInstruction,
+  loginReply,
+  type LoginPage,
+} from './browser-login.js';
+import {
   setupCoder,
   codeRouting,
   coderRole,
@@ -176,6 +183,7 @@ import {
   attachmentPathHint,
   attachmentStream,
   scheduleInstruction,
+  takeSessionCard,
   takeTurnActions,
   type MemoryNote,
 } from './model-context.js';
@@ -372,7 +380,7 @@ export type TurnSession = {
   save(agent: string | null, generation: number, session: AgentSession): void;
   clear(): void;
   context(tools: { readonly recall: boolean }): string;
-  finish(card: string | null, reply: string): 'waiting' | 'idle';
+  finish(card: string | null, reply: string, question?: string): 'waiting' | 'idle';
 };
 
 type TurnAgent = {
@@ -512,6 +520,7 @@ export function turnContent(
 export const agentChangedReason = 'agent-changed';
 export const botDeletedReason = 'bot-deleted';
 export const ownerStoppedReason = 'owner-stopped';
+export const promptReplacedReason = 'prompt-replaced';
 const botGoneMessage = 'Stopped: this agent was deleted';
 const ownerStoppedMessage = 'Stopped by you';
 
@@ -1577,6 +1586,15 @@ async function* runTurn(
     directChat && !sealed && !coder && mcpCapable && has('browser') && deps.browserMcp
       ? browserEvidence()
       : null;
+  const interactive =
+    directChat &&
+    !sealed &&
+    !coder &&
+    !input.cardRun &&
+    !input.news &&
+    !deps.unattended &&
+    !routineStarted(input);
+  let login: LoginPage | null | undefined;
   let sourceHint: BrowserSourceHint | null = null;
   if (evidence) {
     try {
@@ -1811,6 +1829,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
   let browserDenied = false;
   let redirected = false;
   let correctingVisual = false;
+  let correctingReply = false;
   const hasImage = (files: readonly MessageAttachment[]) =>
     files.some((file) => file.kind === 'image');
   const rowFiles = (attachments: MessageAttachment[]): MessageAttachment[] => {
@@ -1978,7 +1997,17 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
           },
           route,
           deps.workspaceRoot,
-          { focus: input.content, ...evidence },
+          {
+            focus: input.content,
+            ...evidence,
+            ...(interactive && evidence
+              ? {
+                  login: (page: LoginPage | null) => {
+                    login = page;
+                  },
+                }
+              : {}),
+          },
         )
       : null;
   const codeStop = new AbortController();
@@ -2317,6 +2346,52 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
           }
         : {}),
       ...(attached !== null ? { browserMcp: attached.server } : {}),
+      ...(interactive && mcpCapable
+        ? {
+            reviewReply: (tail, toolAttempted, browser) => {
+              if (
+                correctingReply ||
+                redirected ||
+                browserDenied ||
+                input.signal?.aborted ||
+                talk.pending.length ||
+                app?.pending.length ||
+                pendingParts.length ||
+                deps.store.golemShared(bot.id)
+              )
+                return null;
+              // ACP is still in the same session. Only replace buffered prose or an
+              // invisible session line, never reissue a request with pending actions.
+              const status = leadingStatus();
+              const text = status.push(tail).text + status.end().text;
+              const draft = stripHiddenText(session ? takeSessionCard(text).reply : text).trim();
+              const empty = !draft || draft === quietReply;
+              const help = loginHelp(login ?? null, empty ? '' : draft);
+              const followUp =
+                browser && login === undefined && !toolAttempted
+                  ? browserFollowUp(
+                      input.content,
+                      history.findLast((row) => row.role === 'assistant')?.content ?? '',
+                      draft,
+                    )
+                  : null;
+              if (!followUp && !help?.revise && (!empty || visual)) return null;
+              if (takeTurnActions(draft, switches).reply.trim() !== draft) return null;
+              correctingReply = true;
+              message = wordsAfterTool = '';
+              statusLine = leadingStatus();
+              intent = null;
+              if (followUp) return followUp;
+              return help
+                ? `Revise your complete reply, retaining useful results. ${loginInstruction} Do not repeat any previously attempted action.`
+                : 'Your turn ended without a visible answer. Continue in this session. ' +
+                    (toolAttempted
+                      ? 'Report the verified result or blocker without repeating any action. '
+                      : 'Check the current state before continuing. Never repeat completed actions. ') +
+                    'Give the owner a visible answer in their language, not just STATUS or SESSION.';
+            },
+          }
+        : {}),
       ...(visual && attached && deps.workspaceRoot && deps.attachmentsRoot
         ? {
             reviewVisual: async () => {
@@ -2408,11 +2483,12 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
     };
     const harmless = (chunk: ModelChunk): boolean =>
       !correctingVisual &&
+      !correctingReply &&
       typeof chunk !== 'string' &&
       chunk.kind === 'status' &&
       chunk.text === reasoningStatus;
     const fallbackHarmless = (chunk: ModelChunk): boolean =>
-      !correctingVisual && (harmless(chunk) || typeof chunk === 'string');
+      !correctingVisual && !correctingReply && (harmless(chunk) || typeof chunk === 'string');
     const failure = (error: unknown): string =>
       printable(error instanceof Error ? error.message : 'unknown error');
     let lastFailure: unknown = null;
@@ -2626,6 +2702,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
     } finally {
       await parallelAsks.drain();
     }
+    if (input.signal?.reason === promptReplacedReason) input.signal.throwIfAborted();
     const last = settle();
     if (!finalOnly && last.delta.length > 0) {
       yield { type: 'chat.delta', requestId: input.requestId, delta: last.delta };
@@ -2803,6 +2880,16 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
       );
     }
   }
+  // A follow-up can interrupt an approval after the model stream has ended.
+  // Leave the reply and the pending request IDs to the replacement turn.
+  if (input.signal?.reason === promptReplacedReason) {
+    discardAttachments(
+      deps,
+      pendingParts.flatMap((part) => part.attachments),
+    );
+    watch?.finish(null);
+    return;
+  }
   const boardsChanged =
     taken.cardActionsStray || taken.cardActions.length > 0
       ? taken.cardActionsStray
@@ -2830,6 +2917,11 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
       ? { text: quietReport(), attachments: [] as MessageAttachment[], problems: [] as string[] }
       : await words(tailWords);
   const merged = [...pendingParts.flatMap((part) => part.attachments), ...tailSaid.attachments];
+  if (input.signal?.reason === promptReplacedReason) {
+    discardAttachments(deps, merged);
+    watch?.finish(null);
+    return;
+  }
   const tailAttachments = merged.slice(0, attachmentMaxPerMessage);
   const over = merged.slice(attachmentMaxPerMessage);
   discardAttachments(deps, over);
@@ -2852,6 +2944,24 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
   // Voice streams can already have delivered a reply before the handoff.
   const needsReceipt = finalOnly || (directRequest && input.voiceCall && lastMessage === null);
   const pending = needsReceipt && !spoken && !tailAttachments.length && talk.pending.length > 0;
+  const canAssist =
+    interactive &&
+    !sealedTurn &&
+    !browserDenied &&
+    !redirected &&
+    !input.signal?.aborted &&
+    !pending;
+  const visible = stripHiddenText(spoken).trim();
+  const silent = !visible || visible === quietReply;
+  const canRecover =
+    canAssist &&
+    (input.durable || correctingReply) &&
+    silent &&
+    !lastMessage &&
+    !tailAttachments.length &&
+    !pluginsAttached?.receipt.shoppingListId;
+  const help = canAssist ? loginHelp(login ?? null, silent ? '' : spoken) : null;
+  const signIn = help ? loginReply(help, silent ? '' : spoken, language) : null;
   const recipients = talk.pending.filter(Boolean).join(', ');
   // A queued handoff needs a durable receipt. Reuse its speech ID so playback
   // and retries recognize the acknowledgement the caller already heard.
@@ -2859,7 +2969,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
   const corrected = correctingVisual && hasImage(tailAttachments);
   const content = [
     (corrected && spoken) || reviewedText === spoken ? '' : reviewedText,
-    spoken,
+    signIn?.reply ?? (canAssist && silent ? '' : spoken),
     ...(corrected ? [] : reviewProblems),
     visual && !redirected && !hasImage(tailAttachments) && !asksForVisualContext(report)
       ? missingVisual(
@@ -2893,6 +3003,8 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
             ? `Demande transmise à ${recipients}. Le résultat arrivera ici.`
             : `Handed off to ${recipients}. The result will appear here.`
           : input.quiet !== true &&
+              !signIn &&
+              !canRecover &&
               !codeReports.length &&
               lastTool !== null &&
               takeTurnActions(wordsAfterTool, switches).reply.trim().length === 0
@@ -2906,7 +3018,9 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
   ]
     .filter((part) => part.length > 0)
     .join('\n\n');
-  const finalReply = finalOnly || codeReports.length ? content : taken.reply;
+  const recovery = canRecover && !content ? unansweredReply(language) : null;
+  const delivered = recovery?.reply ?? content;
+  const finalReply = finalOnly || codeReports.length || recovery ? delivered : taken.reply;
   watch?.finish(finalReply);
   tmuxTurn?.end();
   const ended = done(
@@ -2914,7 +3028,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
     input.requestId,
     bot.id,
     {
-      reply: input.quiet && !content && !statusOnly ? quietReply : content,
+      reply: input.quiet && !delivered && !statusOnly ? quietReply : delivered,
       turn: input,
       shoppingListId: sealedTurn ? undefined : pluginsAttached?.receipt.shoppingListId,
     },
@@ -2923,7 +3037,8 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
     rowFiles,
   );
   const waitingForOwner =
-    ended.type === 'chat.done' && session?.finish(taken.card, finalReply) === 'waiting';
+    ended.type === 'chat.done' &&
+    session?.finish(taken.card, finalReply, signIn?.question ?? recovery?.question) === 'waiting';
   if (evidence && ended.type === 'chat.done' && !sealedTurn && !browserDenied && !redirected) {
     try {
       const url = evidence.delivered(ended.assistantMessage, deps.attachmentsRoot, visual !== null);
@@ -2956,8 +3071,8 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
       deps.log?.('Could not update personal follow-ups');
     }
   }
-  if (finalOnly && ended.type === 'chat.done' && content) {
-    yield { type: 'chat.delta', requestId: input.requestId, delta: content };
+  if (finalOnly && ended.type === 'chat.done' && delivered) {
+    yield { type: 'chat.delta', requestId: input.requestId, delta: delivered };
   }
   const level = deps.store.getBot(bot.id)?.notificationLevel ?? bot.notificationLevel;
   const notifyAsked =
@@ -5202,7 +5317,8 @@ async function* gateBrowserStep(
           argsSummary: browserStepSummary(ask.step),
         },
         input.signal,
-        ask.step.kind === 'browser_type' && secretRefs(ask.step.text).length > 0,
+        ask.step.kind === 'browser_reclaim' ||
+          (ask.step.kind === 'browser_type' && secretRefs(ask.step.text).length > 0),
       );
       allowed = outcome === 'approved' || outcome === 'always';
     }
@@ -6602,6 +6718,27 @@ function queueLocal(
     createdAt: deps.clock().toISOString(),
   });
   return done(deps, requestId, botId, `Queued on ${local.deviceName}.`);
+}
+
+function unansweredReply(language: 'fr' | 'en') {
+  const fr = language === 'fr';
+  const question = fr
+    ? 'Veux-tu que je vérifie où en est la tâche et que je reprenne ?'
+    : 'Would you like me to check the current state and resume?';
+  const message = fr ? 'Je n’ai pas pu confirmer le résultat.' : 'I could not confirm the result.';
+  const button = {
+    type: 'button',
+    label: fr ? 'Vérifier et reprendre' : 'Check and resume',
+    action: {
+      send: fr
+        ? 'Vérifie où en est la tâche et reprends sans répéter les actions déjà faites.'
+        : 'Check the current state and resume without repeating completed actions.',
+    },
+  };
+  return {
+    question,
+    reply: `${message} ${question}\n\n\`\`\`fauve-ui\n${JSON.stringify(button)}\n\`\`\``,
+  };
 }
 
 function done(

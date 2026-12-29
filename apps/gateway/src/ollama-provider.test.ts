@@ -14,7 +14,9 @@ describe('ollama provider', () => {
   it('streams a local chat without an API key', async () => {
     let authorization: string | null = null;
     let model = '';
+    const { signal } = new AbortController();
     const fetchImpl: typeof fetch = async (_url, init) => {
+      expect(init?.signal).toBe(signal);
       authorization = new Headers(init?.headers).get('authorization');
       const parsed: unknown = JSON.parse(String(init?.body));
       if (typeof parsed === 'object' && parsed !== null && 'model' in parsed) {
@@ -33,6 +35,7 @@ describe('ollama provider', () => {
     });
     const deltas: string[] = [];
     for await (const delta of provider.complete({
+      signal,
       botName: 'Nimbus',
       messages: [{ role: 'user', content: 'hi' }],
     })) {

@@ -6,6 +6,7 @@ import {
   stripHiddenText,
   sessionIntentMaxLength,
   sessionLine,
+  sessionQuestionMaxLength,
   sessionTitleMaxLength,
   sessionsOpenMax,
   sessionsRunningMax,
@@ -28,6 +29,7 @@ import {
   briefQuestionEnabled,
   isPlainChat,
   ownerStoppedReason,
+  promptReplacedReason,
   runChatTurn,
   type ChatTurnDeps,
   type ChatTurnInput,
@@ -128,6 +130,8 @@ type Running = {
   readonly stop: AbortController;
   readonly requestId: string;
   steer: SteerTurn | null;
+  redirect?: Queued;
+  finished: Promise<void>;
   readonly queue: Queued[];
   readonly steered: Queued[];
 };
@@ -367,11 +371,8 @@ export class SessionDispatcher {
       return;
     }
     yield { type: 'chat.ack', requestId, userMessage: user };
-    const known = this.decided(bot, user, requestId);
-    if (known !== null) {
-      yield* known;
-      return;
-    }
+    // A prior send may have assigned a session but still be waiting for
+    // steering to settle. Read the recorded mode inside the routing lock.
     yield* await this.dispatchRoute(bot, user, requestId, explicit);
   }
 
@@ -648,14 +649,6 @@ export class SessionDispatcher {
       sessions: open,
       now,
     });
-    if (
-      rule?.to === 'session' &&
-      this.running.has(rule.session.id) &&
-      cue === 'question' &&
-      !(selected && this.options.deps().stage?.seen(message.id))
-    ) {
-      return this.ask(bot, message, requestId, rule.session);
-    }
     // A shared issue number identifies a subject, not necessarily a job.
     // Let the router decide whether the new request needs the running worker.
     const sharedSubject =
@@ -674,21 +667,7 @@ export class SessionDispatcher {
               sessionId: rule.session.id,
               evidence: cue === 'dependency' || cue === 'correction' ? cue : rule.evidence,
             };
-      const directReply =
-        plain &&
-        rule.to === 'session' &&
-        replySession?.id === rule.session.id &&
-        !this.running.get(rule.session.id)?.queue.some((entry) => entry.message.id === replied?.id);
-      return this.apply(
-        bot,
-        message,
-        requestId,
-        outcome,
-        'rule',
-        '',
-        speech,
-        directReply ? 'reply' : undefined,
-      );
+      return this.apply(bot, message, requestId, outcome, 'rule', '', speech);
     }
     if (
       plain &&
@@ -787,11 +766,13 @@ export class SessionDispatcher {
       now,
       classify,
     );
-    if (plain && active.length) {
+    if (!speech && active.length) {
+      const atCapacity = this.working(bot.id) >= this.limit;
       const target =
         outcome.kind === 'session'
           ? own(outcome.sessionId)
-          : outcome.kind === 'new' && outcome.evidence === 'unmatched' && cue
+          : outcome.kind === 'new' &&
+              (atCapacity || (outcome.evidence === 'unmatched' && (cue || active.length === 1)))
             ? active.length === 1
               ? active[0]
               : newest()
@@ -803,11 +784,10 @@ export class SessionDispatcher {
       ) {
         const evidence = outcome.evidence;
         const intent = isFollowUp(evidence) ? evidence : cue;
-        if (intent === 'question') return this.ask(bot, message, requestId, target);
-        if (intent === 'parallel' || (!intent && ['topic', 'match'].includes(evidence))) {
+        if (!atCapacity && (evidence === 'parallel' || (sharedSubject && intent === 'parallel'))) {
           outcome = { kind: 'new', title: null, intent: null, evidence: 'parallel' };
-        } else if (intent) {
-          outcome = { kind: 'session', sessionId: target.id, evidence: intent };
+        } else {
+          outcome = { kind: 'session', sessionId: target.id, evidence: intent ?? evidence };
         }
       }
     }
@@ -826,7 +806,7 @@ export class SessionDispatcher {
     by: RouteDecider,
     ack: string,
     speech?: CallDelivery,
-    interaction?: 'quick' | 'reply',
+    interaction?: 'quick',
   ): Promise<ServerEvent[]> {
     const { store } = this.options;
     const deps = this.options.deps();
@@ -943,10 +923,6 @@ export class SessionDispatcher {
         '',
       );
     }
-    const queueOnly =
-      outcome.evidence === 'dependency' ||
-      (!!speech && ['topic', 'match', 'continuation'].includes(outcome.evidence));
-    const redirect = outcome.evidence === 'correction' || interaction === 'reply';
     const mode = await this.deliver(
       bot,
       session,
@@ -954,7 +930,8 @@ export class SessionDispatcher {
       requestId,
       opened,
       ack,
-      queueOnly ? 'wait' : redirect ? 'correct' : 'steer',
+      !!message.spoken &&
+        ['topic', 'match', 'continuation', 'dependency'].includes(outcome.evidence),
       speech,
       outcome.kind === 'new' ? outcome.classification : undefined,
     );
@@ -1014,7 +991,7 @@ export class SessionDispatcher {
     requestId: string,
     opened: boolean,
     ack: string,
-    delivery: 'wait' | 'correct' | 'steer',
+    waitForVoice: boolean,
     speech?: CallDelivery,
     classification?: QuestionClass,
   ): Promise<RouteMode> {
@@ -1032,30 +1009,31 @@ export class SessionDispatcher {
       voice: speech?.context,
     };
     const running = this.running.get(session.id);
-    if (
-      running !== undefined &&
-      (delivery === 'wait' ||
-        message.screenshotId !== null ||
-        (message.attachments?.length ?? 0) > 0)
-    ) {
-      running.queue.push(queued);
-      return 'queued';
-    }
-    if (running !== undefined) {
+    const textOnly = !message.screenshotId && !message.attachments?.length;
+    if (running && textOnly && !waitForVoice) {
       const taken = await this.steerInto(running, {
         content: message.content,
         replyToId: message.replyToId ?? null,
         requestId,
         sourceDeviceId: message.sourceDeviceId,
         stored: tagged,
-        correction: delivery === 'correct',
+        correction: !message.spoken,
       });
       if (taken) {
         running.steered.push({ message: tagged, requestId });
         return 'steered';
       }
     }
+    if (running?.stop.signal.aborted) await running.finished;
     const current = this.running.get(session.id);
+    if (current && !message.spoken) {
+      // Text injection cannot carry files. Replace the prompt in the same slot
+      // when we need the full payload or the worker cannot take a live change.
+      current.redirect = queued;
+      current.stop.abort(promptReplacedReason);
+      await current.finished;
+      return 'steered';
+    }
     if (current !== undefined) {
       current.queue.push(queued);
       store.touchSessions(bot.id);
@@ -1085,7 +1063,7 @@ export class SessionDispatcher {
     }
   }
 
-  private turnSession(bot: Bot, session: SessionRow): TurnSession {
+  private turnSession(bot: Bot, session: SessionRow, redirected: boolean): TurnSession {
     const { store } = this.options;
     return {
       id: session.id,
@@ -1098,6 +1076,9 @@ export class SessionDispatcher {
       context: ({ recall }) =>
         [
           sessionCardInstruction(store.getSession(session.id) ?? session),
+          redirected
+            ? 'A new message interrupted this task. Address it now and continue the unfinished work unless the owner changed or stopped it. Check what already happened. Do not repeat completed actions.'
+            : '',
           siblingSessionsBlock(
             store
               .listOpenSessions(bot.id)
@@ -1107,8 +1088,11 @@ export class SessionDispatcher {
         ]
           .filter((part) => part.length > 0)
           .join('\n\n'),
-      finish: (card, reply) => {
-        const clean = cleanCard(card, reply);
+      finish: (card, reply, question) => {
+        const parsed = cleanCard(card, reply);
+        const clean = question
+          ? { ...parsed, question: sessionLine(question, sessionQuestionMaxLength), done: false }
+          : parsed;
         const nowIso = this.options.deps().clock().toISOString();
         store.updateSessionCard(session.id, clean, nowIso);
         const state = clean.question === null ? 'idle' : 'waiting';
@@ -1125,6 +1109,7 @@ export class SessionDispatcher {
     also: readonly string[],
     status: string,
     speech?: VoiceStream,
+    interrupted?: Running,
   ): void {
     const { store, turns } = this.options;
     const base = this.options.deps();
@@ -1133,8 +1118,9 @@ export class SessionDispatcher {
       stop,
       requestId: first.requestId,
       steer: null,
-      queue: [],
+      queue: interrupted?.queue ?? [],
       steered: [],
+      finished: Promise.resolve(),
     };
     this.running.set(session.id, entry);
     store.setSessionState(session.id, 'running', base.clock().toISOString());
@@ -1147,7 +1133,10 @@ export class SessionDispatcher {
     const deps: ChatTurnDeps = {
       ...base,
       store: withSession(base.store, bot.id, session.id),
-      session: { ...this.turnSession(bot, session), classification: first.classification },
+      session: {
+        ...this.turnSession(bot, session, !!interrupted),
+        classification: first.classification,
+      },
       pushReply: true,
       steerable: (target, steer) => {
         if (target !== bot.id) {
@@ -1162,7 +1151,7 @@ export class SessionDispatcher {
       },
     };
     const { message } = first;
-    void (async () => {
+    entry.finished = (async () => {
       let replyId: string | null = null;
       let notify: boolean | undefined;
       try {
@@ -1185,6 +1174,7 @@ export class SessionDispatcher {
           },
           message,
         )) {
+          if (entry.redirect) continue;
           if (speech && !speech.destroyed && event.type !== 'chat.ack') speech.write(event);
           if (event.type === 'chat.status') {
             turns.setStatus(bot.id, stop, event.status);
@@ -1226,7 +1216,24 @@ export class SessionDispatcher {
               },
         );
         this.running.delete(session.id);
-        this.ended(bot.id, session.id, entry.queue, also, replyId);
+        const redirect = entry.redirect;
+        const live = redirect && store.getBot(bot.id);
+        const target = redirect && store.getSession(session.id);
+        if (redirect && live && target) {
+          const prior = [first, ...entry.steered];
+          const waited = [...(first.waited ?? []), ...prior.map((row) => row.message)];
+          this.start(
+            live,
+            target,
+            { ...redirect, waited },
+            [...also, ...prior.map((row) => row.requestId)],
+            '',
+            undefined,
+            entry,
+          );
+        } else {
+          this.ended(bot.id, session.id, entry.queue, also, replyId);
+        }
         // The card may already have changed to idle while the turn still held its slot.
         store.touchSessions(bot.id);
       }

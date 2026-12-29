@@ -35,6 +35,36 @@ const hostHasScreen = process.platform !== 'linux' || (process.env['DISPLAY'] ??
 const botId = '6f1c1e3a-7b2d-4c8e-9a10-11b2c3d4e5f6';
 
 describe('playwright browser profile', () => {
+  it('reports only visible sign-in fields without reading their values', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'fauve-sign-in-fields-'));
+    const site = await listen(`<body>
+      <input autocomplete="username" value="private-user">
+      <input type="password" value="private-password">
+      <input autocomplete="one-time-code" hidden>
+      <input autocomplete="email" hidden>
+    </body>`);
+    const driver = createBrowserDriver(
+      dir,
+      (profile) => launchChromiumPage(profile, { allowPrivate: true }),
+      async () => false,
+    );
+    try {
+      await driver.navigate(botId, site.url);
+      const read = await driver.read(botId, { settled: true });
+      expect(read.loginFields).toEqual({
+        identifier: true,
+        password: true,
+        oneTime: false,
+        google: false,
+      });
+      expect(JSON.stringify(read)).not.toContain('private-');
+    } finally {
+      await driver.close();
+      await site.close();
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
+
   it('frames a map below the fold and attaches a circle on the exact captured pixels', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'fauve-map-'));
     const site = await listen(`<body style="margin:0;padding-top:1500px">
@@ -116,10 +146,10 @@ describe('playwright browser profile', () => {
     }
   }, 30_000);
 
-  it('keeps a persistent profile per bot and blocks navigation after takeover', async () => {
+  it('keeps the same profile and page across takeover and approved reclaim', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'fauve-chromium-'));
     const page = await listen(
-      '<title>Fauve page</title><button id="go">Go</button><input id="box" />',
+      '<title>Fauve page</title><button id="go" onclick="this.textContent=\'Clicked\'">Go</button><input id="box" />',
     );
     const allowAll = async (): Promise<boolean> => false;
     const driver = createBrowserDriver(
@@ -136,6 +166,11 @@ describe('playwright browser profile', () => {
       expect(driver.status(botId).profilePath).toBe(path.join(dir, botId));
       driver.takeover(botId);
       await expect(driver.navigate(botId, page.url)).rejects.toThrow('The browser is taken over');
+      const mcp = createBrowserMcp(driver, 'http://127.0.0.1:9');
+      const { turn } = mcp.attach(botId, async () => true);
+      expect((await callTool(mcp, turn, 'browser_read')).isError).toBe(true);
+      expect((await callTool(mcp, turn, 'browser_reclaim')).isError).toBe(false);
+      expect((await callTool(mcp, turn, 'browser_read')).text).toContain('Clicked');
     } finally {
       await driver.close();
       await page.close();

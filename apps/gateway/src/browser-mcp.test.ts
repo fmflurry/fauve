@@ -60,6 +60,86 @@ const call = (name: string, args: Record<string, unknown> = {}) => ({
 });
 
 describe('fauve-browser MCP tools', () => {
+  it('only hands back the requesting bot’s live takeover with approval', async () => {
+    const log: string[] = [];
+    const browser = createBrowserDriver(scratch, fakeLauncher(log), publicOnly);
+    const mcp = createBrowserMcp(browser, 'http://127.0.0.1:9');
+    let allow = false;
+    const steps: string[] = [];
+    const route = mcp.attach(botId, async (step) => {
+      steps.push(step.kind);
+      return allow;
+    });
+    const reclaim = () => mcp.answer(botId, call('browser_reclaim'), route.turn);
+    await browser.open(botId, 'https://example.com/');
+    await browser.open(otherId);
+    expect(await mcp.answer(botId, call('browser_read'), route.turn)).toMatchObject({
+      result: { isError: true, content: [{ text: expect.stringContaining('browser_reclaim') }] },
+    });
+    expect(await reclaim()).toMatchObject({ result: { isError: true } });
+    expect(browser.status(botId).phase).toBe('taken_over');
+    allow = true;
+    expect(await reclaim()).toMatchObject({ result: { isError: false } });
+    expect(browser.status(botId).phase).toBe('running');
+    expect(browser.status(otherId).phase).toBe('taken_over');
+    await expect(browser.input(botId, { kind: 'key', key: 'Enter' })).rejects.toThrow(
+      'not taken over',
+    );
+    expect(await reclaim()).toMatchObject({ result: { isError: false } });
+    expect(log).toEqual(['goto https://example.com/']);
+    expect(steps).toEqual(['browser_reclaim', 'browser_reclaim']);
+    browser.takeover(botId);
+    route.leave();
+    expect(await reclaim()).toMatchObject({ result: { isError: true } });
+    expect(browser.status(botId).phase).toBe('taken_over');
+    await browser.close();
+  });
+
+  it('discards an approval if the owner takes over again or the turn ends while waiting', async () => {
+    const browser = createBrowserDriver(scratch, fakeLauncher([]), publicOnly);
+    const mcp = createBrowserMcp(browser, 'http://127.0.0.1:9');
+    await browser.open(botId, 'https://example.com/');
+    for (const change of ['takeover', 'turn']) {
+      const route = mcp.attach(botId, async () => {
+        if (change === 'turn') route.leave();
+        else {
+          browser.release(botId);
+          browser.takeover(botId);
+        }
+        return true;
+      });
+      expect(await mcp.answer(botId, call('browser_reclaim'), route.turn)).toMatchObject({
+        result: { isError: true },
+      });
+      expect(browser.status(botId).phase).toBe('taken_over');
+      route.leave();
+    }
+    await browser.close();
+  });
+
+  it('leaves closed browsers and separate host sign-in windows alone', async () => {
+    const browser = createBrowserDriver(scratch, fakeLauncher([]), publicOnly, async () => ({
+      closed: new Promise<void>(() => undefined),
+      close: async () => undefined,
+    }));
+    const mcp = createBrowserMcp(browser, 'http://127.0.0.1:9');
+    const steps: string[] = [];
+    const { turn } = mcp.attach(botId, async (step) => {
+      steps.push(step.kind);
+      return true;
+    });
+    const reclaim = () => mcp.answer(botId, call('browser_reclaim'), turn);
+    expect(await reclaim()).toMatchObject({ result: { isError: true } });
+    expect(browser.status(botId).phase).toBe('closed');
+    await browser.startSignIn(botId, 'https://example.com/');
+    expect(await reclaim()).toMatchObject({
+      result: { isError: true, content: [{ text: expect.stringContaining('press Done') }] },
+    });
+    expect(browser.status(botId).phase).toBe('signing_in');
+    expect(steps).toEqual([]);
+    await browser.close();
+  });
+
   it('refuses unsafe screenshots before saving or disclosing pixels', async () => {
     const browser = createBrowserDriver(path.join(scratch, 'shots'), fakeLauncher([]), publicOnly);
     await browser.navigate(botId, 'https://example.com/');
@@ -124,6 +204,7 @@ describe('fauve-browser MCP tools', () => {
       'browser_type',
       'browser_read',
       'browser_screenshot',
+      'browser_reclaim',
     ]);
     expect(await mcp.answer(botId, { jsonrpc: '2.0', method: 'notifications/initialized' })).toBe(
       null,
@@ -719,6 +800,7 @@ describe('an ACP bot and its browser', () => {
     const seen = await shown({ FAKE_ACP_HTTP_MCP: '1' }, { mcpServers: [], browserMcp });
     expect(seen.mcpServers).toEqual([browserMcp]);
     expect(seen.prompt).toContain(browserInstruction());
+    expect(seen.prompt).toContain('browser_reclaim');
     expect(browserInstruction()).toContain('Never open Safari, Chrome, or any other app');
   });
 
@@ -797,7 +879,7 @@ describe('the chat turn and the browser', () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  async function browserTurn(agent: 'claude' | 'opencode') {
+  async function browserTurn(agent: 'claude' | 'opencode', autonomous = false) {
     const dir = await mkdtemp(path.join(tmpdir(), 'fauve-browser-turn-'));
     const store = openBotStore(path.join(dir, 'fauve.sqlite'));
     store.createBot({
@@ -813,10 +895,8 @@ describe('the chat turn and the browser', () => {
       createdAt: '2026-11-09T10:00:00.000Z',
     });
     const log: string[] = [];
-    const browserMcp = createBrowserMcp(
-      createBrowserDriver(path.join(dir, 'profiles'), fakeLauncher(log), publicOnly),
-      'http://127.0.0.1:4937',
-    );
+    const browser = createBrowserDriver(path.join(dir, 'profiles'), fakeLauncher(log), publicOnly);
+    const browserMcp = createBrowserMcp(browser, 'http://127.0.0.1:4937');
     const gate = createDecisionGate({
       now: () => Date.now(),
       schedule: (fn, delayMs) => {
@@ -849,6 +929,8 @@ describe('the chat turn and the browser', () => {
           replies.push(reply.result.content[0]?.text ?? '');
         }
         yield permission('mcp__fauve-browser_x__browser_open');
+        browser.takeover(botId);
+        await browserMcp.answer(botId, call('browser_reclaim'), route);
         yield 'done';
       },
     };
@@ -859,6 +941,7 @@ describe('the chat turn and the browser', () => {
         provider,
         agents: { list: () => [], has: () => true, resolve: () => ({ kind: 'ready', provider }) },
         defaultAgent: agent,
+        autonomous: () => autonomous,
         ids: () => crypto.randomUUID(),
         clock: () => new Date(),
         gate,
@@ -880,8 +963,14 @@ describe('the chat turn and the browser', () => {
     const cards = events.flatMap((event) =>
       event.type === 'approval.required' ? [event.approval] : [],
     );
-    return { cards, answers, log, replies, late };
+    return { cards, answers, log, replies, late, phase: browser.status(botId).phase };
   }
+
+  it('requires a one-time owner decision even in autonomous mode', async () => {
+    const { cards, phase } = await browserTurn('claude', true);
+    expect(cards.map((card) => card.action)).toEqual(['agent_browser_reclaim']);
+    expect(phase).toBe('taken_over');
+  });
 
   it("asks the owner once per step, in the turn, with the route's own arguments", async () => {
     const { cards, answers, log, replies, late } = await browserTurn('claude');
@@ -889,6 +978,10 @@ describe('the chat turn and the browser', () => {
       ['agent_browser_navigate', 'Host: example.com\nbrowser_navigate https://example.com/a'],
       ['agent_browser_navigate', 'Host: example.com\nbrowser_navigate https://example.com/b'],
       ['agent_tool_other', 'agent_tool_other: mcp__fauve-browser_x__browser_open'],
+      [
+        'agent_browser_reclaim',
+        'End manual control and let the agent use the current browser tab.',
+      ],
     ]);
     expect(answers).toEqual([
       'mcp__fauve-browser__browser_open allow_once',
@@ -905,6 +998,7 @@ describe('the chat turn and the browser', () => {
       'agent_browser_click',
       'agent_browser_type',
       'agent_browser_screenshot',
+      'agent_browser_reclaim',
     ]) {
       expect(allowsRule(kind), kind).toBe(false);
     }
@@ -917,6 +1011,7 @@ describe('the chat turn and the browser', () => {
       'agent_browser_navigate',
       'agent_browser_navigate',
       'agent_tool_other',
+      'agent_browser_reclaim',
     ]);
     expect(answers[0]).toBe('mcp__fauve-browser__browser_open reject');
   });

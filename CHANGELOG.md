@@ -1,9 +1,21 @@
 # Changelog
 
-## 0.238.0
+## 0.239.0
 
 - Le Fat Chaton has a new body: a cat loaf cut from the same stones as its head. It wears a beret and a tricolor bandana, and holds a baguette. Existing companions change with the update. [#4](https://github.com/fmflurry/fauve/pull/4)
 - Small portraits are taken again when a mascot is redrawn. [#4](https://github.com/fmflurry/fauve/pull/4)
+
+## 0.238.0
+
+- Ask your agent to take back its browser in chat. Approve once to continue on the same tab.
+
+## 0.237.4
+
+- Messages to a running session now redirect the task immediately, including questions, attachments and replies. If the agent cannot take a live update, Fauve interrupts the prompt and continues in the same session.
+
+## 0.237.3
+
+- Choose how to sign in or take control of your agent’s browser from chat. After sign-in, the agent can resume the same task and recover from an empty reply.
 
 ## 0.237.2
 

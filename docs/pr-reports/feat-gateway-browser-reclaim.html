@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Return browser control in chat · Fauve</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 1100px;
+        padding: 48px 46px;
+        color: #2c332e;
+        background: #faf6ee;
+        font:
+          17px/1.48 system-ui,
+          sans-serif;
+      }
+      main {
+        display: grid;
+        gap: 26px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font-family: 'Iowan Old Style', Georgia, serif;
+        font-weight: 500;
+        line-height: 1.04;
+      }
+      h1 {
+        font-size: clamp(38px, 5vw, 62px);
+        letter-spacing: -0.04em;
+        max-width: 945px;
+      }
+      h2 {
+        font-size: 29px;
+        letter-spacing: -0.025em;
+      }
+      .kicker {
+        text-transform: uppercase;
+        font-weight: 650;
+        color: #39644d;
+        font-size: 13px;
+        letter-spacing: 0.14em;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .kicker:after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: #c5ccbe;
+      }
+      .intro {
+        font:
+          22px/1.38 Georgia,
+          serif;
+        max-width: 820px;
+        color: #625b50;
+        margin-top: 15px;
+      }
+      .flow,
+      .split {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 22px;
+      }
+      article {
+        background: #fffdf8;
+        padding: 22px;
+        border-radius: 16px;
+        border: 1px solid #dfd7c6;
+        position: relative;
+      }
+      article:nth-child(2) {
+        background: #f9edcf;
+        border-color: #e4c990;
+      }
+      article:nth-child(3) {
+        background: #e2edde;
+        border-color: #bbcdb7;
+      }
+      article:not(:last-child):after {
+        content: '→';
+        position: absolute;
+        top: 44%;
+        right: -24px;
+        z-index: 1;
+        line-height: 24px;
+        width: 25px;
+        text-align: center;
+        color: #635c50;
+        font-size: 23px;
+      }
+      small {
+        display: block;
+        text-transform: uppercase;
+        font:
+          700 12px/1.4 system-ui,
+          sans-serif;
+        letter-spacing: 0.13em;
+        color: #686153;
+        margin-bottom: 12px;
+      }
+      p {
+        text-wrap: pretty;
+      }
+      article p {
+        margin-top: 11px;
+        font-size: 16px;
+      }
+      code {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 0.92em;
+        overflow-wrap: anywhere;
+      }
+      .split {
+        grid-template-columns: 1fr 1fr;
+        border-top: 1px solid #d5ccbb;
+        padding-top: 23px;
+      }
+      .split p {
+        font-size: 16px;
+        margin-top: 8px;
+      }
+      .check {
+        color: #32654b;
+      }
+      .evidence {
+        border-top: 1px solid #d5ccbb;
+        padding-top: 21px;
+      }
+      img {
+        max-width: 100%;
+        display: block;
+        border-radius: 11px;
+        margin: 12px auto;
+      }
+      footer {
+        font-size: 14px;
+        color: #5d5a50;
+        line-height: 1.7;
+      }
+      @media (max-width: 740px) {
+        body {
+          padding: 28px 18px;
+        }
+        .flow,
+        .split {
+          grid-template-columns: 1fr;
+        }
+        article:not(:last-child):after {
+          content: '↓';
+          top: auto;
+          bottom: -24px;
+          right: 50%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="kicker">Fauve &nbsp; / &nbsp; Agent browser &nbsp; / &nbsp; In chat</div>
+      <header>
+        <h1>Return control without losing the page</h1>
+        <p class="intro">
+          After signing in, tell your agent “Take back control and continue.” You can now finish the
+          handoff in chat without going back to the browser panel.
+        </p>
+      </header>
+      <div class="flow">
+        <article>
+          <small>01 &nbsp; Manual control</small>
+          <h2>You have the tab</h2>
+          <p>
+            The agent waits while you work. When you finish, ask it to resume in chat or use the
+            resume button after sign-in.
+          </p>
+        </article>
+        <article>
+          <small>02 &nbsp; Owner decision</small>
+          <h2>Approve once</h2>
+          <p>
+            <code>browser_reclaim</code> asks for your approval, even in Autonomous mode. Deny the
+            request to keep control.
+          </p>
+        </article>
+        <article>
+          <small>03 &nbsp; Agent control</small>
+          <h2>Resume in place</h2>
+          <p>
+            Fauve stops manual input. The agent checks the current page with
+            <code>browser_read</code> before continuing.
+          </p>
+        </article>
+      </div>
+      <!-- approval -->
+      <div class="split">
+        <section>
+          <h2>When a request expires</h2>
+          <p>
+            Changing the page address, switching tabs or starting a new takeover invalidates the
+            pending handoff. The separate host sign-in window and extension tabs stay outside its
+            scope.
+          </p>
+        </section>
+        <section>
+          <h2 class="check">Verified locally</h2>
+          <p>
+            171 gateway tests covered browser control, sign-in, permissions, sessions and approvals.
+            All 16 desktop approval tests and 23 mobile tests passed.
+          </p>
+          <p>
+            In a local Chrome test, a denied request kept manual control. After a second request and
+            approval, a simulated agent read “Saved locally”. That text existed only in the open
+            tab, so a reload would have lost it.
+          </p>
+        </section>
+      </div>
+      <footer>
+        <strong>Gateway</strong> &nbsp; <code>browser-mcp.ts</code> exposes the tool.
+        <code>golem-browser.ts</code> selects the browser. <code>browser-driver.ts</code> checks the
+        tab and takeover again after approval. <code>chat-turn.ts</code> and
+        <code>server.ts</code> enforce the owner decision.
+      </footer>
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve feat/gateway-browser-reclaim pr 30. Status: partial. Coverage: no session
+          events for branch.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">1h55m</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              1m11s (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">6</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">1</td>
+          </tr>
+        </table>
+        <p style="margin: 10px 0 0">Tools: N/A</p>
+        <p style="margin: 4px 0 0">Skills: N/A</p>
+        <p style="margin: 4px 0 0">Agents: N/A</p>
+        <p style="margin: 4px 0 0">Failure tools: N/A. Durations: n/a.</p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -94,6 +94,7 @@ describe('ApprovalCard', () => {
     ['channel_delete', 'Delete channel'],
     ['medic_admin', 'Medic admin'],
     ['board_coder', 'Board coder'],
+    ['agent_browser_reclaim', 'Browser reclaim'],
     ['plugin_proposal', 'Plugin proposal'],
     ['agenda_invite', 'Agenda invite'],
     ['app_settings', 'App settings'],
