@@ -416,11 +416,13 @@ The token has no owner rights. A run is an unattended turn of the golem, like a 
 
 ### Standalone client releases
 
-To publish the client, push a dedicated `client-vX.Y.Z` tag on the commit with that project version. The [client-release workflow](../.github/workflows/client-release.yml) uses the `client-only` Tauri configuration and creates a release with a Windows executable, a universal macOS app archive, a Linux AppImage and `SHA256SUMS`. Only the publish job can write releases. Keep the desktop updater’s `vX.Y.Z` tags separate.
+To publish the client, push a dedicated `client-vX.Y.Z` tag on a commit from `master` with that project version. The [client-release workflow](../.github/workflows/client-release.yml) uses the `client-only` Tauri configuration and creates a release with a Windows executable, a universal macOS app archive, a Linux AppImage and `SHA256SUMS`. Only the publish and promotion jobs have write access. Pull requests run the build with read-only permissions. Keep the desktop updater’s `vX.Y.Z` tags separate.
 
 Before upload, each runner installs the candidate over a running test executable in a temporary directory, starts the new binary and checks its version. The publish job uses the dedicated `FAUVE_CLIENT_SIGNING_KEY` secret to sign the tag and checksums with Ed25519. It verifies the signature against the public key embedded in the client before creating the release. Preserve that key across releases. Key rotation requires a transition version trusted by installed clients.
 
-Promote the release in a separate PR. The release tests verify the signed feed against both installer URLs, download the promoted package for each platform and check the version the installed binary reports. Download the five release assets into an empty directory, run `node scripts/client-feed.mjs verify <directory>` and verify all three files against `SHA256SUMS`. Copy the exact `client-update.txt` into `scripts/` and update the tag in both installer scripts in the same commit. Installed clients read the signed file from `master`, accept only a newer stable client version and verify their package again before installation. Source builds keep a manual release check.
+After publication, the `promote` job downloads all five assets from the stable release. It verifies the tag, signature and checksums against the public key on `master`, then updates `scripts/client-update.txt` and both installer URLs in one commit. A late job cannot roll back the feed or replace the contents of the same version. If promotion fails, inspect the job log and rerun the failed job. For a manual recovery, download all five assets into an empty directory, run `GITHUB_REF_NAME=client-vX.Y.Z node scripts/client-feed.mjs promote <directory>` on current `master` and check `node --test scripts/client-feed.test.mjs` before committing those three files together.
+
+Installed clients read the signed file from `master`, accept only a newer stable client version and verify their package again before installation. Source builds keep a manual release check.
 
 ### Desktop with a bundled gateway
 
