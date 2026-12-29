@@ -75,7 +75,7 @@ function agent() {
         return;
       }
       workerTurns.push(turn);
-      const hold = /hold:(\w+)/.exec(said)?.[1];
+      const hold = /hold:(\w+)/.exec(said.split('\n').at(-1) ?? '')?.[1];
       yield { kind: 'status', text: 'Reading the logs' };
       if (hold !== undefined) {
         open.add(hold);
@@ -1209,6 +1209,7 @@ describe('an orchestrating golem over HTTP', () => {
         expect(model.workerTurns).toHaveLength(2);
         expect(model.workerTurns[1]?.messages.at(-1)?.content).toContain('> Read logs hold:logs');
         expect(model.workerTurns[1]?.messages.at(-1)?.content).toContain(body.content);
+        expect(model.workerTurns[1]?.context).toContain('Do not repeat completed actions');
         expect(store.listMessages(botId)?.map((row) => row.role)).toEqual([
           'user',
           'user',
@@ -1223,6 +1224,51 @@ describe('an orchestrating golem over HTTP', () => {
       }
     },
   );
+
+  it('restarts with the actual file when a text-only steer would omit it', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'fauve-steer-attachments-'));
+    dirs.push(dir);
+    const { baseUrl, model, store } = await start({
+      workspaceRoot: path.join(dir, 'workspace'),
+      attachmentsRoot: path.join(dir, 'attachments'),
+    });
+    await send(baseUrl, { content: 'Compare reports hold:reports' });
+    await until(() => model.holding('reports'), 'the analyst');
+    const { sessionId } = store.listMessages(botId)![0]!;
+    try {
+      model.workerTurns[0]!.steering!.send = async () => true;
+      const follow = await send(baseUrl, {
+        content: 'Compare with this version',
+        sessionId,
+        attachments: [{ name: 'report.txt', mimeType: 'text/plain', dataBase64: 'YWJj' }],
+      });
+      expect(follow[1]).toMatchObject({ mode: 'steered', sessionId });
+      await until(() => settled(baseUrl, 'Compare reports hold:reports'), 'the file response');
+      expect(model.workerTurns.at(-1)?.messages.at(-1)?.content).toContain('report.txt');
+      expect(model.workerTurns[0]?.signal?.aborted).toBe(true);
+      expect((await sessions(baseUrl)).queued).toBeUndefined();
+    } finally {
+      model.release('reports');
+    }
+  });
+
+  it('redirects a pending approval without authorizing the previous action', async () => {
+    const { baseUrl, model, store } = await start({ autonomousOn: false, approvalTimeoutMs: 5000 });
+    model.replies.push('Choose a branch.\nREMEMBER: The owner prefers tea.');
+    await send(baseUrl, { content: 'Review the settings' });
+    await until(
+      () => store.listApprovals({ botId, status: 'pending' }).length === 1,
+      'the permission request',
+    );
+    const approvalId = store.listApprovals({ botId, status: 'pending' })[0]!.id;
+    const sessionId = store.listOpenSessions(botId)[0]!.id;
+    const events = await send(baseUrl, { content: 'Leave the settings as they are', sessionId });
+    expect(events[1]).toMatchObject({ mode: 'steered', sessionId });
+    await until(() => settled(baseUrl, 'Review the settings'), 'the revised task');
+    expect(store.getApproval(approvalId)?.status).toBe('denied');
+    expect((await sessions(baseUrl)).queued).toBeUndefined();
+    expect(model.workerTurns.at(-1)?.messages.at(-1)?.content).toContain('Leave the settings');
+  });
 
   it('takes the session the owner picked in the composer, and an older client that steers', async () => {
     const { baseUrl, model } = await start();

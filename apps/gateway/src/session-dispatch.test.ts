@@ -899,24 +899,28 @@ describe('routing an orchestrating golem', () => {
     }
   });
 
-  it('steers ordinary text with no quote, cue or session selection into the current worker', async () => {
-    const s = await setup({ maxRunning: 1 });
-    const id = routed(await s.send('fix CI hold:ci'))?.sessionId;
-    await until(() => s.model.holding('ci'));
-    try {
-      for (const text of [
-        'Include the latest log',
-        'Aussi configurer cet ordinateur',
-        'How far along are you?',
-      ]) {
-        expect(routed(await s.send(text))).toMatchObject({ mode: 'steered', sessionId: id });
-        expect(s.model.heard.at(-1)).toBe(text);
-        expect(s.dispatcher.list(botId).queued).toBeUndefined();
+  it.each([1, 3])(
+    'steers ordinary text with no quote, cue or session selection into the current worker with %i slots',
+    async (maxRunning) => {
+      const s = await setup({ maxRunning });
+      const id = routed(await s.send('fix CI hold:ci'))?.sessionId;
+      await until(() => s.model.holding('ci'));
+      try {
+        for (const text of [
+          'Include the latest log',
+          'Aussi configurer cet ordinateur',
+          'How far along are you?',
+        ]) {
+          expect(routed(await s.send(text))).toMatchObject({ mode: 'steered', sessionId: id });
+          expect(s.model.heard.at(-1)).toBe(text);
+          expect(s.dispatcher.list(botId).queued).toBeUndefined();
+        }
+      } finally {
+        s.model.release('ci');
+        await until(() => !s.turns.has(botId));
       }
-    } finally {
-      s.model.release('ci');
-    }
-  });
+    },
+  );
 
   it('holds a session that finds every working place taken, and starts it when one frees', async () => {
     const s = await setup({ maxRunning: 1 });
@@ -1092,7 +1096,13 @@ describe('routing an orchestrating golem', () => {
       ack: '',
     });
     try {
-      s.routes.push(topic);
+      s.routes.push(() => ({
+        kind: 'session',
+        sessionId,
+        evidence: 'parallel',
+        entity: null,
+        ack: '',
+      }));
       const next = await s.send('Also draft release notes hold:notes');
       expect(routed(next)?.mode).toBe('new');
       expect(routed(next)?.sessionId).not.toBe(sessionId);
@@ -1283,7 +1293,7 @@ describe('routing an orchestrating golem', () => {
 });
 
 describe('moving a message', () => {
-  it('takes a waiting message out of one session and into another', async () => {
+  it('takes a waiting spoken message out of one session and into another', async () => {
     const s = await setup();
     await s.send('fix CI deaf hold:ci');
     await until(() => s.model.holding('ci'));
@@ -1291,7 +1301,7 @@ describe('moving a message', () => {
     await s.send('write the report', { explicit: 'new' });
     await until(() => idle(s, 'write the report'));
     const report = s.session('write the report');
-    await s.send('make it shorter', { explicit: ci.id });
+    await s.send('make it shorter', { explicit: ci.id, voiceCallId: crypto.randomUUID() });
     const moved = (s.store.listMessages(botId) ?? []).find(
       (row) => row.content === 'make it shorter',
     );
@@ -1353,13 +1363,13 @@ describe('moving a message', () => {
 });
 
 describe('messages that cross', () => {
-  it('still answers a message that waited while other sessions wrote many rows', async () => {
+  it('still answers a spoken message that waited while other sessions wrote many rows', async () => {
     const s = await setup();
     await s.send('fix CI deaf hold:ci');
     await until(() => s.model.holding('ci'));
     const ci = s.session('fix CI deaf hold:ci');
-    await s.send('also bump the cache', { explicit: ci.id });
-    await s.send('and the docs', { explicit: ci.id });
+    await s.send('also bump the cache', { explicit: ci.id, voiceCallId: crypto.randomUUID() });
+    await s.send('and the docs', { explicit: ci.id, voiceCallId: crypto.randomUUID() });
     const noisy = s.store.openSession(
       { id: crypto.randomUUID(), botId, kind: 'worker', title: 'Noise', intent: '' },
       s.deps().clock().toISOString(),
@@ -1774,20 +1784,17 @@ describe('after a restart', () => {
     );
     s.store.appendRequestMessage(row('and bump the cache', first.id), 'cut-2');
     expect(await s.dispatcher.resume(new Date(start + 60_000))).toBe(2);
-    await until(() => s.model.holding('ci'));
-    expect(s.model.turns).toHaveLength(1);
-    expect(s.turns.list(botId)).toHaveLength(1);
-    expect(s.dispatcher.closeByOwner(botId, session.id)).toBe(false);
-    s.model.release('ci');
     await until(() => s.model.turns.length === 2 && s.model.holding('ci'));
+    expect(s.model.turns[0]?.signal?.aborted).toBe(true);
     expect(s.turns.list(botId)).toHaveLength(1);
+    expect(s.dispatcher.list(botId).queued).toBeUndefined();
+    expect(s.dispatcher.closeByOwner(botId, session.id)).toBe(false);
     s.model.release('ci');
     await until(() => idle(s, 'Fix CI'));
     expect(s.model.turns).toHaveLength(2);
     expect(s.rows(session.id).map((row) => row.split('\n')[0])).toEqual([
       'user: fix CI deaf hold:ci',
       'user: and bump the cache',
-      'assistant: Done: fix CI deaf hold:ci',
       'assistant: Done: Replying to my message:',
     ]);
     expect(s.store.getChatRequest(botId, 'cut-2')).toMatchObject({ finished: true });
@@ -1876,19 +1883,25 @@ describe('the place open beside the companion', () => {
     return { s, sourceDeviceId, garden: board('Garden'), house: board('House') };
   }
 
-  it('stays the one of each message while they wait for the same turn', async () => {
+  it('stays the one of each message across successive interruptions', async () => {
     const { s, sourceDeviceId, garden, house } = await companion();
     await s.send('Start deaf hold:first', { sourceDeviceId });
     await until(() => s.model.holding('first'));
     const explicit = s.store.listSessions(botId)[0]?.id;
-    await s.send('Close this one', { sourceDeviceId, explicit, viewing: garden });
-    await s.send('And close its first card', { sourceDeviceId, explicit, viewing: garden });
+    await s.send('Close this one deaf hold:garden', { sourceDeviceId, explicit, viewing: garden });
+    await until(() => s.model.holding('garden'));
+    await s.send('And close its first card deaf hold:card', {
+      sourceDeviceId,
+      explicit,
+      viewing: garden,
+    });
+    await until(() => s.model.holding('card'));
     await s.send('What is late here?', { sourceDeviceId, explicit, viewing: house });
     s.model.release('first');
     await until(() => s.dispatcher.working(botId) === 0);
 
     const context = JSON.stringify(s.model.turns.at(-1));
-    expect(s.model.turns).toHaveLength(2);
+    expect(s.model.turns).toHaveLength(4);
     expect(context).toMatch(/has this open beside you while they write.*House/);
     expect(context).toMatch(/Message: Close this one.*Message: And close its first card.*Garden/);
   });
