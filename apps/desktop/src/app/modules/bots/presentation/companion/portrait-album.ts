@@ -1,4 +1,5 @@
 import type { MascotAppearance } from '@fauve/shared';
+import { drawing } from '@/modules/bots/presentation/golem-portrait/portrait-shelf';
 
 export const portraitKey = 'fauve.companionPortrait';
 
@@ -7,8 +8,9 @@ export function readPortrait(look: MascotAppearance): string | null {
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(portraitKey) ?? 'null');
     if (typeof kept !== 'object' || kept === null) return null;
-    const { look: of, picture } = kept as Record<string, unknown>;
-    return of === JSON.stringify(look) &&
+    const { drawing: shown, look: of, picture } = kept as Record<string, unknown>;
+    return shown === drawing &&
+      of === JSON.stringify(look) &&
       typeof picture === 'string' &&
       picture.startsWith('data:image/')
       ? picture
@@ -20,7 +22,10 @@ export function readPortrait(look: MascotAppearance): string | null {
 
 export function keepPortrait(look: MascotAppearance, picture: string): void {
   try {
-    localStorage.setItem(portraitKey, JSON.stringify({ look: JSON.stringify(look), picture }));
+    localStorage.setItem(
+      portraitKey,
+      JSON.stringify({ drawing, look: JSON.stringify(look), picture }),
+    );
   } catch {
     // The flat drawing stays.
   }

@@ -2,7 +2,10 @@ const base = 'fauve-portraits';
 const shelf = 'pictures';
 const most = 60;
 
-/** Pictures of the golems, kept on this device: a graphics card drew them, and they never change. */
+/** Raise it when a figure is redrawn: the pictures kept on a device would still show the old one. */
+export const drawing = 2;
+
+/** Pictures of the golems, kept on this device, since it takes a graphics card to draw them. */
 export async function readShelf(): Promise<ReadonlyMap<string, string>> {
   const db = await open();
   try {
@@ -40,8 +43,12 @@ export function isPicture(value: unknown): value is string {
 
 function open(): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') return Promise.reject(new Error('No storage'));
-  const asked = indexedDB.open(base, 1);
-  asked.onupgradeneeded = () => asked.result.createObjectStore(shelf);
+  const asked = indexedDB.open(base, drawing);
+  asked.onupgradeneeded = () => {
+    const db = asked.result;
+    if (db.objectStoreNames.contains(shelf)) db.deleteObjectStore(shelf);
+    db.createObjectStore(shelf);
+  };
   return settled(asked);
 }
 
