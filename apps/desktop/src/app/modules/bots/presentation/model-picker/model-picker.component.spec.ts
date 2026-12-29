@@ -152,6 +152,18 @@ describe('ModelPicker', () => {
     expect(read(host.querySelector('.chip'))).toBe('Claude Code · Default · Default');
   });
 
+  it('shows the saved effort once while the companion catalog is unavailable', () => {
+    const { host } = render({
+      companion: true,
+      agents,
+      agent: 'claude',
+      label: 'Claude Code · high',
+      effort: 'high',
+      list: null,
+    });
+    expect(read(host.querySelector('.chip'))).toBe('Claude Code · Default · high');
+  });
+
   it('names the browsed harness without repeating the logo from the rail', () => {
     const { fixture, host } = render({ agents, agent: 'codex', list: null });
     expect(host.querySelector('button.chip .harness-logo-codex')).not.toBeNull();
