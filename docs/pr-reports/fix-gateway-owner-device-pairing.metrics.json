@@ -2,11 +2,11 @@
   "feature": {
     "repo": "fmflurry/fauve",
     "branch": "fix/gateway-owner-device-pairing",
-    "pr": null
+    "pr": 23
   },
-  "prs": [],
-  "wall_ms": 258000,
-  "active_ms": 258000,
+  "prs": [23],
+  "wall_ms": 4839000,
+  "active_ms": 640000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": null,
@@ -23,13 +23,13 @@
   "duration_ms": null,
   "guard_blocks": 0,
   "guards": {},
-  "review_rounds": 0,
-  "fix_rounds": 1,
+  "review_rounds": 2,
+  "fix_rounds": 2,
   "tokens": null,
   "tokens_known": 0,
-  "events": 9,
+  "events": 28,
   "first_ts": "2026-12-29T01:39:07Z",
-  "last_ts": "2026-12-29T01:43:25Z",
+  "last_ts": "2026-12-29T02:59:46Z",
   "partial": true,
   "coverage": {
     "collected": false,
