@@ -61,7 +61,9 @@ The installer verifies the SHA-256 checksum, installs **Fauve Client** for your 
 
 On the host or any device paired as the owner, open **Settings → This server → Devices → Use a code or pair a computer**. Select your computer type and press **Pair a computer**. Paste the pairing link into the client or enter the gateway’s HTTPS address and one-time code. The client leaves your gateway and its data alone.
 
-Quit the client and rerun the command to update it. Use `--yes` for installation without launching or `--dry-run` to see the download URL and destination. The older `--client-only` command also uses the prebuilt client and ignores the checkout location.
+If **Update** only reloads the window, quit the old client and run the installer once. Starting with Fauve Client 0.236.9, the installed app checks for signed updates at launch, on wake and every 15 minutes. Select **Update now** to restart, or quit normally to install later. Under **Settings → General → About**, use **Check now** or turn off **Automatic desktop updates**. A newer server version alone does not mean a client update is available.
+
+Use `--yes` for installation without launching or `--dry-run` to see the download URL and destination. The older `--client-only` command also uses the prebuilt client and ignores the checkout location.
 
 #### Pair a Mac with a headless gateway
 
@@ -415,7 +417,7 @@ To publish the client, push a dedicated `client-vX.Y.Z` tag on the commit with t
 
 Before upload, each runner installs the candidate over a running test executable in a temporary directory, starts the new binary and checks its version. The publish job uses the dedicated `FAUVE_CLIENT_SIGNING_KEY` secret to sign the tag and checksums with Ed25519. It verifies the signature against the public key embedded in the client before creating the release. Preserve that key across releases. Key rotation requires a transition version trusted by installed clients.
 
-Promote the release in a separate PR. Download the five release assets into an empty directory, run `node scripts/client-feed.mjs verify <directory>` and verify all three files against `SHA256SUMS`. Copy the exact `client-update.txt` into `scripts/` and update the tag in both installer scripts in the same commit. Installed clients read the signed file from `master`, accept only a newer stable client version and verify their package again before installation. Source builds keep a manual release check.
+Promote the release in a separate PR. The release tests verify the signed feed against both installer URLs, download the promoted package for each platform and check the version the installed binary reports. Download the five release assets into an empty directory, run `node scripts/client-feed.mjs verify <directory>` and verify all three files against `SHA256SUMS`. Copy the exact `client-update.txt` into `scripts/` and update the tag in both installer scripts in the same commit. Installed clients read the signed file from `master`, accept only a newer stable client version and verify their package again before installation. Source builds keep a manual release check.
 
 ### Desktop with a bundled gateway
 
