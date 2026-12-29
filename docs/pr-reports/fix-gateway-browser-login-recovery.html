@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fauve · Connexion dans le navigateur de l’agent</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #faf6ee;
+        color: #262f2c;
+        font:
+          17px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(1080px, 93%);
+        margin: 38px auto;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Georgia, serif;
+        font-weight: 500;
+        line-height: 1.13;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(34px, 5vw, 55px);
+        max-width: 22em;
+        margin: 18px 0;
+      }
+      h2 {
+        font-size: 30px;
+        margin: 0 0 15px;
+      }
+      h3 {
+        font-size: 25px;
+        margin: 10px 0;
+      }
+      p {
+        margin: 0;
+      }
+      header p {
+        max-width: 850px;
+        font-size: 19px;
+        color: #535d58;
+      }
+      small {
+        font-size: 13px;
+        font-weight: 650;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: #80501f;
+      }
+      section {
+        margin-top: 24px;
+        padding: 24px;
+        background: #fffcf6;
+        border: 1px solid #e1dac9;
+        border-radius: 20px;
+      }
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-top: 24px;
+      }
+      article {
+        background: #e5eee7;
+        border-radius: 16px;
+        padding: 20px;
+      }
+      article small {
+        color: #285d4f;
+      }
+      article:nth-child(2) {
+        background: #f6e8d4;
+      }
+      article:nth-child(2) small {
+        color: #824411;
+      }
+      footer {
+        margin-top: 20px;
+        font-size: 15px;
+        color: #4f5651;
+      }
+      code {
+        font-size: 0.87em;
+        overflow-wrap: anywhere;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+      }
+      th,
+      td {
+        padding: 10px 0;
+        vertical-align: top;
+      }
+      th {
+        padding-right: 16px;
+        color: #285d4f;
+      }
+      tr + tr {
+        border-top: 1px solid #e6decb;
+      }
+      @media (max-width: 720px) {
+        .flow {
+          grid-template-columns: 1fr;
+        }
+        section {
+          padding: 16px;
+        }
+        th,
+        td {
+          display: block;
+          padding: 7px 0;
+        }
+        main {
+          margin: 22px auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <small>Fauve &nbsp; / &nbsp; Navigateur de l’agent</small>
+        <h1>Se connecter et reprendre la tâche depuis le chat</h1>
+        <p>
+          Quand X demandait une connexion, l’agent pouvait renvoyer la personne vers l’extension
+          Chrome. Sa confirmation de connexion pouvait ensuite rester sans réponse.
+        </p>
+      </header>
+      <div class="flow">
+        <article>
+          <small>01 &nbsp; Essayer</small>
+          <h3>Ouvrir la page</h3>
+          <p>L’agent vérifie sa session et cherche les identifiants déjà autorisés pour le site.</p>
+        </article>
+        <article>
+          <small>02 &nbsp; Donner le choix</small>
+          <h3>Se connecter</h3>
+          <p>
+            Le chat propose les méthodes détectées, les champs sécurisés et la prise de contrôle du
+            navigateur.
+          </p>
+        </article>
+        <article>
+          <small>03 &nbsp; Reprendre</small>
+          <h3>Vérifier le résultat</h3>
+          <p>
+            Après restitution du navigateur, l’agent doit relire la page et poursuivre la demande
+            dans le même fil.
+          </p>
+        </article>
+      </div>
+      <section>
+        <h2>Trois points de contrôle</h2>
+        <table>
+          <tr>
+            <th>Page active</th>
+            <td>
+              <code>playwright-page.ts</code> et <code>browser-mcp.ts</code> signalent la présence
+              des champs visibles. Leurs valeurs restent hors du relevé.
+            </td>
+          </tr>
+          <tr>
+            <th>Carte de connexion</th>
+            <td>
+              <code>browser-login.ts</code> lie les champs au domaine HTTPS. Un défi de vérification
+              donne directement accès à la prise de contrôle.
+            </td>
+          </tr>
+          <tr>
+            <th>Réponse vide</th>
+            <td>
+              <code>acp-provider.ts</code> et <code>chat-turn.ts</code> permettent une seule relance
+              interne. Si elle reste sans résultat visible, « Vérifier et reprendre » reste
+              disponible dans le fil.
+            </td>
+          </tr>
+        </table>
+      </section>
+      <section>
+        <h2>Vérifications locales</h2>
+        <p>
+          Les deux scénarios HTTP échouaient avant le correctif et passent après. La suite du
+          gateway compte 3 308 tests réussis, 3 ignorés et 90,75 % de lignes couvertes. Sur WebKit
+          au format iPhone, la carte affiche Google et les champs sécurisés. La prise de contrôle,
+          la restitution et le retour au chat fonctionnent.
+        </p>
+      </section>
+      <footer>
+        Limite du test &nbsp;·&nbsp; La connexion à X a été simulée. La détection dépend de la page
+        présentée par le site. Aucun compte réel n’a été utilisé.
+      </footer>
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve fix/gateway-browser-login-recovery pr n/a. Status: partial. Coverage: no
+          session events for branch.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">2m31s</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              2m31s (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">1</td>
+          </tr>
+        </table>
+        <p style="margin: 10px 0 0">Tools: N/A</p>
+        <p style="margin: 4px 0 0">Skills: N/A</p>
+        <p style="margin: 4px 0 0">Agents: N/A</p>
+        <p style="margin: 4px 0 0">Failure tools: N/A. Durations: n/a.</p>
+      </section>
+    </main>
+  </body>
+</html>
