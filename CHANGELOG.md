@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.237.4
+
+- Messages to a running session now redirect the task immediately, including questions, attachments and replies. If the agent cannot take a live update, Fauve interrupts the prompt and continues in the same session.
+
 ## 0.237.3
 
 - Choose how to sign in or take control of your agent’s browser from chat. After sign-in, the agent can resume the same task and recover from an empty reply.

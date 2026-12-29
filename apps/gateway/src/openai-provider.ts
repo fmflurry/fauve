@@ -78,6 +78,7 @@ export class OpenAiCompatibleModelProvider implements ModelProvider {
     try {
       response = await this.options.fetchImpl(`${baseUrl}/chat/completions`, {
         method: 'POST',
+        signal: turn.signal,
         headers: {
           authorization: `Bearer ${this.options.apiKey}`,
           'content-type': 'application/json',

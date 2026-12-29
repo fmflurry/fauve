@@ -75,7 +75,7 @@ function agent() {
         return;
       }
       workerTurns.push(turn);
-      const hold = /hold:(\w+)/.exec(said)?.[1];
+      const hold = /hold:(\w+)/.exec(said.split('\n').at(-1) ?? '')?.[1];
       yield { kind: 'status', text: 'Reading the logs' };
       if (hold !== undefined) {
         open.add(hold);
@@ -909,21 +909,21 @@ describe('an orchestrating golem over HTTP', () => {
     expect(model.workerTurns).toHaveLength(0);
   });
 
-  it('uses a semantic decision to answer a side question without punctuation', async () => {
+  it('steers a question identified by the router into the running session', async () => {
     const { baseUrl, model } = await start({ sessionsRunningMax: 1 });
     await send(baseUrl, { content: 'Read logs hold:logs', sessionId: 'new' });
     await until(() => model.holding('logs'), 'log reader');
     try {
-      model.routes.push(
-        () => 'ROUTE: {"to":"s1","evidence":"question"}',
-        () => 'Still reading the logs.',
-      );
+      model.routes.push(() => 'ROUTE: {"to":"s1","evidence":"question"}');
+      const heard: string[] = [];
+      model.workerTurns[0]!.steering!.send = async (text) => {
+        heard.push(text);
+        return true;
+      };
       const events = await send(baseUrl, { content: 'Dime cómo va' });
-      expect(events.at(-1)).toMatchObject({
-        type: 'chat.done',
-        assistantMessage: { content: 'Still reading the logs.' },
-      });
-      expect(model.routerTurns.at(-1)?.quickAsk).toBe(true);
+      expect(events[1]).toMatchObject({ type: 'chat.routed', mode: 'steered' });
+      expect(heard).toEqual([expect.stringContaining('Dime cómo va')]);
+      expect(model.routerTurns).toHaveLength(1);
       expect(model.holding('logs')).toBe(true);
       expect((await sessions(baseUrl)).queued).toBeUndefined();
     } finally {
@@ -989,18 +989,16 @@ describe('an orchestrating golem over HTTP', () => {
       await setLimit(1);
       expect(model.holding('a') && model.holding('b')).toBe(true);
       const sessionId = first.find((e) => e.type === 'chat.routed')!.sessionId;
-      await send(baseUrl, { content: 'Add details', sessionId });
-      const details = store.listMessages(botId)!.at(-1)!;
-      expect((await sessions(baseUrl)).queued).toEqual([{ reason: 'busy', messageId: details.id }]);
-      model.release('a');
-      await until(() => settled(baseUrl, 'Audit hold:a'), 'first worker to stop');
-      expect((await sessions(baseUrl)).queued).toEqual([
-        { reason: 'capacity', limit: 1, messageId: details.id },
-      ]);
-      expect(model.workerTurns).toHaveLength(2);
-      model.release('b');
-      await until(() => model.workerTurns.length === 3, 'queued work to start');
+      const follow = await send(baseUrl, { content: 'Add details hold:details', sessionId });
+      expect(follow[1]).toMatchObject({ mode: 'steered', sessionId });
+      await until(() => model.holding('details'), 'reuse the running slot');
+      expect(model.holding('b')).toBe(true);
+      expect(model.holding('a')).toBe(false);
+      expect(model.workerTurns).toHaveLength(3);
       expect((await sessions(baseUrl)).queued).toBeUndefined();
+      model.release('details');
+      model.release('b');
+      await until(() => settled(baseUrl, 'Audit hold:a'), 'first worker to stop');
       expect(await (await setLimit(null)).json()).toMatchObject({ sessionsRunningMax: 3 });
       expect((await sessions(baseUrl)).atCapacity).toBeUndefined();
     } finally {
@@ -1156,7 +1154,7 @@ describe('an orchestrating golem over HTTP', () => {
     },
   );
 
-  it('keeps other sessions’ quotes and dependent work out of a running prompt', async () => {
+  it('steers any written instruction into the selected session with the Vibe fallback', async () => {
     const { baseUrl, model, store } = await start();
     await send(baseUrl, { content: 'Read logs hold:logs' });
     await until(() => model.holding('logs'), 'the log reader');
@@ -1173,17 +1171,108 @@ describe('an orchestrating golem over HTTP', () => {
       for (const body of [
         { content: 'Include the errors', replyToId: other.id, sessionId },
         { content: 'Once you finish, send the summary', replyToId },
+        { content: 'Aussi configurer cet ordinateur', replyToId },
+        { content: 'Is this ready?', sessionId },
+        { content: 'Use plain text', sessionId },
       ]) {
-        expect((await send(baseUrl, body))[1]).toMatchObject({ mode: 'queued', sessionId });
+        expect((await send(baseUrl, body))[1]).toMatchObject({ mode: 'steered', sessionId });
+        expect(changes.at(-1)).toContain(body.content);
+        expect((await sessions(baseUrl)).queued).toBeUndefined();
       }
-      const queued = store.listMessages(botId)!.at(-1)!;
-      const follow = await send(baseUrl, { content: 'Use plain text', replyToId: queued.id });
-      expect(follow[1]).toMatchObject({ mode: 'queued', sessionId });
-      expect(changes).toEqual([]);
+      expect(changes).toHaveLength(5);
+      expect(model.holding('logs')).toBe(true);
     } finally {
       model.release('logs');
     }
-    await until(() => model.workerTurns.length === 3, 'the queued follow-ups');
+    await until(() => settled(baseUrl, 'Read logs hold:logs'), 'the shared reply');
+    expect(model.workerTurns).toHaveLength(2);
+  });
+
+  it.each(['missing', 'refused', 'timeout'])(
+    'interrupts a worker with %s steering before starting its replacement, once per request',
+    async (behavior) => {
+      const { baseUrl, model, store } = await start({ sessionsRunningMax: 1 });
+      await send(baseUrl, { content: 'Read logs hold:logs', requestId: 'first' });
+      await until(() => model.holding('logs'), 'the log reader');
+      const { id: replyToId, sessionId } = store.listMessages(botId)![0]!;
+      const steer = model.workerTurns[0]!.steering!;
+      if (behavior === 'refused') steer.send = async () => false;
+      if (behavior === 'timeout') steer.send = () => new Promise(() => {});
+      const body = { content: 'Check the other laptop', replyToId, requestId: 'follow' };
+      try {
+        const [follow, retry] = await Promise.all([send(baseUrl, body), send(baseUrl, body)]);
+        for (const events of [follow, retry]) {
+          expect(events[1]).toMatchObject({ type: 'chat.routed', mode: 'steered', sessionId });
+        }
+        expect(model.workerTurns[0]?.signal?.aborted).toBe(true);
+        await until(() => settled(baseUrl, 'Read logs hold:logs'), 'the replacement');
+        expect(model.workerTurns).toHaveLength(2);
+        expect(model.workerTurns[1]?.messages.at(-1)?.content).toContain('> Read logs hold:logs');
+        expect(model.workerTurns[1]?.messages.at(-1)?.content).toContain(body.content);
+        expect(model.workerTurns[1]?.context).toContain('Do not repeat completed actions');
+        expect(store.listMessages(botId)?.map((row) => row.role)).toEqual([
+          'user',
+          'user',
+          'assistant',
+        ]);
+        const replyId = store.getChatRequest(botId, 'follow')?.replyId;
+        expect(replyId).toBeTruthy();
+        expect(store.getChatRequest(botId, 'first')).toMatchObject({ finished: true, replyId });
+        expect((await sessions(baseUrl)).queued).toBeUndefined();
+      } finally {
+        model.release('logs');
+      }
+    },
+  );
+
+  it('restarts with the actual file when a text-only steer would omit it', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'fauve-steer-attachments-'));
+    dirs.push(dir);
+    const { baseUrl, model, store } = await start({
+      workspaceRoot: path.join(dir, 'workspace'),
+      attachmentsRoot: path.join(dir, 'attachments'),
+    });
+    await send(baseUrl, { content: 'Compare reports hold:reports' });
+    await until(() => model.holding('reports'), 'the analyst');
+    const { sessionId } = store.listMessages(botId)![0]!;
+    try {
+      model.workerTurns[0]!.steering!.send = async () => true;
+      const follow = await send(baseUrl, {
+        content: 'Compare with this version',
+        sessionId,
+        attachments: [{ name: 'report.txt', mimeType: 'text/plain', dataBase64: 'YWJj' }],
+      });
+      expect(follow[1]).toMatchObject({ mode: 'steered', sessionId });
+      await until(() => settled(baseUrl, 'Compare reports hold:reports'), 'the file response');
+      expect(model.workerTurns.at(-1)?.messages.at(-1)?.content).toContain('report.txt');
+      expect(model.workerTurns[0]?.signal?.aborted).toBe(true);
+      expect((await sessions(baseUrl)).queued).toBeUndefined();
+    } finally {
+      model.release('reports');
+    }
+  });
+
+  it('redirects a pending approval without authorizing the previous action', async () => {
+    const { baseUrl, model, store } = await start({ autonomousOn: false, approvalTimeoutMs: 5000 });
+    model.replies.push('Choose a branch.\nREMEMBER: The owner prefers tea.');
+    await send(baseUrl, { content: 'Review the settings' });
+    await until(
+      () => store.listApprovals({ botId, status: 'pending' }).length === 1,
+      'the permission request',
+    );
+    const approvalId = store.listApprovals({ botId, status: 'pending' })[0]!.id;
+    const sessionId = store.listOpenSessions(botId)[0]!.id;
+    const events = await send(baseUrl, { content: 'Leave the settings as they are', sessionId });
+    expect(events[1]).toMatchObject({ mode: 'steered', sessionId });
+    await until(() => settled(baseUrl, 'Review the settings'), 'the revised task');
+    expect(store.getApproval(approvalId)?.status).toBe('expired');
+    expect(store.listMessages(botId)?.map((row) => row.role)).toEqual([
+      'user',
+      'user',
+      'assistant',
+    ]);
+    expect((await sessions(baseUrl)).queued).toBeUndefined();
+    expect(model.workerTurns.at(-1)?.messages.at(-1)?.content).toContain('Leave the settings');
   });
 
   it('takes the session the owner picked in the composer, and an older client that steers', async () => {
@@ -1194,7 +1283,7 @@ describe('an orchestrating golem over HTTP', () => {
     expect(fresh[1]).toMatchObject({ mode: 'new', by: 'rule' });
     const first = (await sessions(baseUrl)).sessions.find((row) => row.title === 'fix CI hold:ci');
     const aimed = await send(baseUrl, { content: 'and the cache', sessionId: first?.id });
-    expect(aimed[1]).toMatchObject({ mode: 'queued', sessionId: first?.id });
+    expect(aimed[1]).toMatchObject({ mode: 'steered', sessionId: first?.id });
     const steered = await request(baseUrl, 'POST', 'steer', {
       content: 'one more for the report',
       replyToId: fresh[0]?.type === 'chat.ack' ? fresh[0].userMessage.id : '',

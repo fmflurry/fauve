@@ -520,6 +520,7 @@ export function turnContent(
 export const agentChangedReason = 'agent-changed';
 export const botDeletedReason = 'bot-deleted';
 export const ownerStoppedReason = 'owner-stopped';
+export const promptReplacedReason = 'prompt-replaced';
 const botGoneMessage = 'Stopped: this agent was deleted';
 const ownerStoppedMessage = 'Stopped by you';
 
@@ -2701,6 +2702,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
     } finally {
       await parallelAsks.drain();
     }
+    if (input.signal?.reason === promptReplacedReason) input.signal.throwIfAborted();
     const last = settle();
     if (!finalOnly && last.delta.length > 0) {
       yield { type: 'chat.delta', requestId: input.requestId, delta: last.delta };
@@ -2878,6 +2880,16 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
       );
     }
   }
+  // A follow-up can interrupt an approval after the model stream has ended.
+  // Leave the reply and the pending request IDs to the replacement turn.
+  if (input.signal?.reason === promptReplacedReason) {
+    discardAttachments(
+      deps,
+      pendingParts.flatMap((part) => part.attachments),
+    );
+    watch?.finish(null);
+    return;
+  }
   const boardsChanged =
     taken.cardActionsStray || taken.cardActions.length > 0
       ? taken.cardActionsStray
@@ -2905,6 +2917,11 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
       ? { text: quietReport(), attachments: [] as MessageAttachment[], problems: [] as string[] }
       : await words(tailWords);
   const merged = [...pendingParts.flatMap((part) => part.attachments), ...tailSaid.attachments];
+  if (input.signal?.reason === promptReplacedReason) {
+    discardAttachments(deps, merged);
+    watch?.finish(null);
+    return;
+  }
   const tailAttachments = merged.slice(0, attachmentMaxPerMessage);
   const over = merged.slice(attachmentMaxPerMessage);
   discardAttachments(deps, over);

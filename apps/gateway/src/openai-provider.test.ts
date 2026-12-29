@@ -27,7 +27,9 @@ describe('OpenAiCompatibleModelProvider', () => {
   it('posts a streaming completion and yields content across split chunks', async () => {
     const calls: { url: string; body: string; authorization: string }[] = [];
     const encoder = new TextEncoder();
+    const { signal } = new AbortController();
     const fetchImpl: typeof fetch = async (url, init) => {
+      expect(init?.signal).toBe(signal);
       const headers = new Headers(init?.headers);
       calls.push({
         url: String(url),
@@ -55,6 +57,7 @@ describe('OpenAiCompatibleModelProvider', () => {
     });
     const deltas: string[] = [];
     for await (const delta of provider.complete({
+      signal,
       botName: 'Nimbus',
       messages: [{ role: 'user', content: 'hello fauve' }],
     })) {
