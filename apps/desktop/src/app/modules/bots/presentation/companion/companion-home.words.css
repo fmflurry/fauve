@@ -194,14 +194,6 @@ h1 {
   min-height: 40px;
 }
 
-:host(.phone.talking) .scene {
-  --golem-row: max(calc(env(safe-area-inset-top) + 4.8rem), 15%);
-}
-
-:host(.phone.talking) .scene:has(.words > *) {
-  --golem-row: max(calc(env(safe-area-inset-top) + 4.8rem), 18%);
-}
-
 :host(.phone.talking) .words {
   justify-content: flex-end;
   padding: 0 1rem 0.2rem;
