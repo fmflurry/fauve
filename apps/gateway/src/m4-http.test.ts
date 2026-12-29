@@ -2,8 +2,13 @@ import { access, mkdtemp, rm } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { consumeSseBuffer, type ServerEvent } from '@fauve/shared';
-import { afterEach, describe, expect, it } from 'vitest';
+import {
+  consumeSseBuffer,
+  parseDeviceSession,
+  parsePairingCode,
+  type ServerEvent,
+} from '@fauve/shared';
+import { afterEach, assert, describe, expect, it } from 'vitest';
 import { runDeviceNodeOnce } from './device-node.js';
 import { EchoModelProvider } from './echo-provider.js';
 import { createGatewayServer } from './server.js';
@@ -136,7 +141,9 @@ describe('devices and pairing', () => {
         body: JSON.stringify({ name, platform }),
       });
       expect(response.status).toBe(201);
-      return (await response.json()) as { id: string; code: string };
+      const pairing = parsePairingCode(await response.json());
+      assert(pairing.success && pairing.data.id, 'Expected a pairing code with a status ID');
+      return pairing.data;
     };
     const redeem = (code: string) =>
       fetch(`${url}/redeem`, {
@@ -148,7 +155,9 @@ describe('devices and pairing', () => {
     const desktop = await issue('shared-secret', 'Mac', 'darwin');
     const session = await redeem(desktop.code);
     expect(session.status).toBe(201);
-    const { token } = (await session.json()) as { token: string };
+    const owner = parseDeviceSession(await session.json());
+    assert(owner.success, 'Expected a paired desktop session');
+    const { token } = owner.data;
     const headers = { authorization: `Bearer ${token}` };
     const me = await fetch(`${baseUrl}/v1/me`, { headers });
     expect(await me.json()).toMatchObject({ member: { owner: true }, hostDevice: false });
