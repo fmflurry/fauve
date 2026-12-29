@@ -4,4 +4,4 @@ version = 4
 
 [[package]]
 name = "fauve-supervisor"
-version = "0.236.7"
+version = "0.236.8"

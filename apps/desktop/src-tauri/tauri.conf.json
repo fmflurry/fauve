@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Fauve",
-  "version": "0.236.7",
+  "version": "0.236.8",
   "identifier": "app.fauve.desktop",
   "build": {
     "beforeDevCommand": "pnpm start",
