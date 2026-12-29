@@ -7124,16 +7124,17 @@ async function deviceRoutes(
     writeJson(res, 200, { devices: options.store.listDevices() }, options.corsOrigin);
     return true;
   }
-  if (req.method === 'POST' && path === '/v1/pairing') {
-    if (!requireHost(res, options, actor)) {
-      return true;
-    }
+  const creatingPairing = req.method === 'POST' && path === '/v1/pairing';
+  const pairing = path.match(/^\/v1\/pairing\/([a-f0-9-]{36})$/i);
+  if ((creatingPairing || pairing) && (!access.owner || foreignOrigin(req, options))) {
+    writeJson(res, 403, memberForbidden, options.corsOrigin);
+    return true;
+  }
+  if (creatingPairing) {
     await createPairing(req, res, options);
     return true;
   }
-  const pairing = path.match(/^\/v1\/pairing\/([a-f0-9-]{36})$/i);
   if (pairing && (req.method === 'GET' || req.method === 'DELETE')) {
-    if (!requireHost(res, options, actor)) return true;
     const state = options.store.pairingState(
       pathId(pairing),
       moment(options).toISOString(),
