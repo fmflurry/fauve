@@ -7,4 +7,4 @@ interface SketchesStoreConfig {
   PICTURES: KeyedResourceData<string, string>;
 }
 
-export const SketchesStore = Store.for<SketchesStoreConfig>().build();
+export const SketchesStore = Store.for<SketchesStoreConfig>().build({ historyLimit: 0 });

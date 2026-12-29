@@ -27,7 +27,11 @@ export class HostMcpPanel {
 
   constructor() {
     this.facade.load();
-    const timer = setInterval(() => this.facade.load(), refreshMs);
+    const timer = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+        this.facade.load();
+      }
+    }, refreshMs);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 }

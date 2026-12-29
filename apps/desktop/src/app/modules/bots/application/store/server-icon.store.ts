@@ -7,4 +7,4 @@ interface ServerIconStoreConfig {
   BADGE: ServerBadge;
 }
 
-export const ServerIconStore = Store.for<ServerIconStoreConfig>().build();
+export const ServerIconStore = Store.for<ServerIconStoreConfig>().build({ historyLimit: 0 });

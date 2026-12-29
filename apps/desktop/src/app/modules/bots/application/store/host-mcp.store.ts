@@ -5,4 +5,4 @@ interface HostMcpStoreConfig {
   SERVERS: HostMcpStatus[];
 }
 
-export const HostMcpStore = Store.for<HostMcpStoreConfig>().build();
+export const HostMcpStore = Store.for<HostMcpStoreConfig>().build({ historyLimit: 0 });

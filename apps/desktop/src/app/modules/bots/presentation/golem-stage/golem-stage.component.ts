@@ -417,16 +417,46 @@ export class GolemStage {
     };
     const lost = (event: Event): void => {
       event.preventDefault();
+      sizes.disconnect();
       cancelAnimationFrame(this.loop);
+      this.loop = 0;
+      const current = this.scene();
+      if (current !== null) {
+        this.scene.set(null);
+        try {
+          current.dispose();
+        } catch {
+          // A lost WebGL context can throw while releasing resources.
+        }
+      }
       this.lit.set(false);
       this.broken.set(true);
     };
     const typing = (): void => {
       this.lastInput = performance.now();
     };
+    const startLoop = (): void => {
+      if (this.gone || this.broken() || this.loop !== 0) return;
+      this.last = 0;
+      this.loop = requestAnimationFrame(draw);
+    };
+    const pauseLoop = (): void => {
+      if (this.loop === 0) return;
+      cancelAnimationFrame(this.loop);
+      this.loop = 0;
+    };
+    const visibility = (): void => {
+      if (document.visibilityState === 'hidden') {
+        pauseLoop();
+      } else {
+        this.stir();
+        startLoop();
+      }
+    };
     addEventListener('pointermove', look, { passive: true });
     addEventListener('keydown', typing, { passive: true });
     addEventListener('input', typing, { passive: true });
+    document.addEventListener('visibilitychange', visibility);
     canvas.addEventListener('webglcontextlost', lost);
     if (this.touch) {
       addEventListener('touchmove', finger, { passive: true });
@@ -437,6 +467,7 @@ export class GolemStage {
       removeEventListener('pointermove', look);
       removeEventListener('keydown', typing);
       removeEventListener('input', typing);
+      document.removeEventListener('visibilitychange', visibility);
       canvas.removeEventListener('webglcontextlost', lost);
       removeEventListener('touchmove', finger);
       document.removeEventListener('scroll', scrolled, { capture: true });
@@ -451,7 +482,8 @@ export class GolemStage {
       return farFrom(frame, goal) || (now < settled && apart(frame, goal) > 0.002);
     };
     const draw = (now: number): void => {
-      if (this.gone) return;
+      this.loop = 0;
+      if (this.gone || this.broken() || document.visibilityState === 'hidden') return;
       this.loop = requestAnimationFrame(draw);
       const goal = stageFrame(this.spot(), this.size);
       if (glides(goal, now)) {
@@ -506,7 +538,9 @@ export class GolemStage {
         this.woke.emit();
       }
     };
-    this.loop = requestAnimationFrame(draw);
+    if (document.visibilityState !== 'hidden') {
+      startLoop();
+    }
   }
 
   private follow(scene: GolemScene): void {

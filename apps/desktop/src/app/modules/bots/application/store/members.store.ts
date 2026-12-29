@@ -6,4 +6,4 @@ interface MembersStoreConfig {
   MEMBERS: Member[];
 }
 
-export const MembersStore = Store.for<MembersStoreConfig>().build();
+export const MembersStore = Store.for<MembersStoreConfig>().build({ historyLimit: 0 });

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.239.1
+
+- Reduce Fauve Client memory and GPU usage by disabling unbounded store snapshot history, revoking and pruning screenshot and attachment blob URLs, pausing 3D stage rendering while hidden, and capping high-DPI WebGL pixel budgets.
+
 ## 0.239.0
 
 - Le Fat Chaton has a new body: a cat loaf cut from the same stones as its head. It wears a beret and a tricolor bandana, and holds a baguette. Existing companions change with the update. [#4](https://github.com/fmflurry/fauve/pull/4)

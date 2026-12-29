@@ -6,4 +6,4 @@ interface MailOpenStoreConfig {
   OPENS: KeyedResourceData<string, MailOpenOutcome>;
 }
 
-export const MailOpenStore = Store.for<MailOpenStoreConfig>().build();
+export const MailOpenStore = Store.for<MailOpenStoreConfig>().build({ historyLimit: 0 });

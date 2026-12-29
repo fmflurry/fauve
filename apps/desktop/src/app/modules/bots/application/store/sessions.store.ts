@@ -6,4 +6,4 @@ interface SessionsStoreConfig {
   FOUND: { readonly botId: string; readonly sessions: GolemSession[] };
 }
 
-export const SessionsStore = Store.for<SessionsStoreConfig>().build();
+export const SessionsStore = Store.for<SessionsStoreConfig>().build({ historyLimit: 0 });

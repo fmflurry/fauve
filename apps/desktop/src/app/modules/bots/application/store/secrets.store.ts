@@ -5,4 +5,4 @@ interface SecretsStoreConfig {
   SECRETS: SecretView[];
 }
 
-export const SecretsStore = Store.for<SecretsStoreConfig>().build();
+export const SecretsStore = Store.for<SecretsStoreConfig>().build({ historyLimit: 0 });

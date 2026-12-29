@@ -11,4 +11,6 @@ interface ServerSettingsStoreConfig {
   INSTALLS: KeyedResourceData<string, AgentInstallRun>;
 }
 
-export const ServerSettingsStore = Store.for<ServerSettingsStoreConfig>().build();
+export const ServerSettingsStore = Store.for<ServerSettingsStoreConfig>().build({
+  historyLimit: 0,
+});

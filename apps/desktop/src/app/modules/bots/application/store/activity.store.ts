@@ -5,4 +5,4 @@ interface ActivityStoreConfig {
   COUNTS: ActivityChanged;
 }
 
-export const ActivityStore = Store.for<ActivityStoreConfig>().build();
+export const ActivityStore = Store.for<ActivityStoreConfig>().build({ historyLimit: 0 });
