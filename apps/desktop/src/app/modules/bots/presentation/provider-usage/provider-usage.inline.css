@@ -72,3 +72,40 @@
     min-width: 44px;
   }
 }
+
+.trigger.companion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: auto;
+  height: 2rem;
+  padding: 0 0.75rem;
+  font: 0.85rem var(--voice);
+  border-radius: 999px;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass);
+}
+
+.trigger.companion:is(:hover, :focus-visible, .active) {
+  color: var(--text);
+  background: var(--stone-lit);
+}
+
+@container (max-width: 27rem) {
+  .trigger.companion {
+    width: 2rem;
+    padding: 0;
+  }
+
+  .trigger.companion span {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .trigger.companion {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

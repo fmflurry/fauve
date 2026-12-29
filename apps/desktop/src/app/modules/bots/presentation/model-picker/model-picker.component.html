@@ -3,11 +3,17 @@
     type="button"
     class="chip"
     popovertarget="fauve-model-menu"
+    [title]="brainLabel()"
     [attr.aria-label]="
-      tr('Model: {0}{1}. Change model', modelLabel(), effortLabel() ? ', ' + effortLabel() : '')
+      companion()
+        ? tr('Model: {0}{1}. Change model', brainLabel(), '')
+        : tr('Model: {0}{1}. Change model', modelLabel(), effortLabel() ? ', ' + effortLabel() : '')
     "
   >
     <fauve-harness-logo [agent]="current()" />
+    @if (harnessLabel(); as harness) {
+      <span class="harness">{{ harness }} ·</span>
+    }
     <span class="value">{{ modelLabel() }}</span>
     @if (effortLabel(); as effort) {
       <span class="effort">· {{ effort }}</span>

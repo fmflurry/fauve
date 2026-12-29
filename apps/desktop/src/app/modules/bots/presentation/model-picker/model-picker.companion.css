@@ -1,0 +1,42 @@
+:host(.companion) .chip {
+  max-width: min(100%, 30rem);
+  min-height: 2rem;
+  padding-inline: 0.75rem;
+  border-radius: 999px;
+  border-color: var(--glass-edge);
+  background: var(--glass);
+  font-family: var(--voice);
+}
+
+:host(.companion) button.chip:is(:hover, :focus-visible) {
+  background: var(--stone-lit);
+}
+
+.harness {
+  color: var(--muted);
+}
+
+:host(.companion) .menu {
+  inset: 0;
+  margin: auto;
+  max-height: calc(100dvh - 2rem);
+  --room: 30dvh;
+}
+
+:host(.companion) .menu:has(.sign-in, .error) {
+  overflow-y: auto;
+}
+
+@media (pointer: coarse) {
+  :host(.companion) .chip {
+    min-height: 44px;
+  }
+}
+
+@container (max-width: 24rem) {
+  :host(.companion) .chip {
+    font-size: 0.78rem;
+    gap: 0.3rem;
+    padding-inline: 0.5rem;
+  }
+}

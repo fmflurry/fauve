@@ -3,8 +3,9 @@
     #trigger
     type="button"
     class="trigger"
-    [attr.aria-label]="tr('Providers')"
-    [title]="tr('Providers')"
+    [class.companion]="companion()"
+    [attr.aria-label]="companion() ? tr('Usage') : tr('Providers')"
+    [title]="companion() ? tr('Usage') : tr('Providers')"
     [attr.popovertarget]="popoverId"
     [attr.aria-expanded]="open()"
     [class.active]="open()"
@@ -20,6 +21,9 @@
       />
       <circle cx="12" cy="13" r="1.4" fill="currentColor" />
     </svg>
+    @if (companion()) {
+      <span>{{ tr('Usage') }}</span>
+    }
   </button>
 }
 
@@ -227,4 +231,5 @@
       }
     }
   </div>
+  <ng-content />
 </section>
