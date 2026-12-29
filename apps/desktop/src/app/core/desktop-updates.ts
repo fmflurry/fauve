@@ -2,6 +2,9 @@ import { translate } from '@/core/i18n';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { listen } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
+import { getIdentifier } from '@tauri-apps/api/app';
+import { openUrl } from '@tauri-apps/plugin-opener';
+import { fauveVersion } from '@fauve/shared/version';
 import { isTauriRuntime } from '@/connection/gateway-connection';
 import { RestartAura } from './restart-aura';
 
@@ -15,6 +18,10 @@ export class DesktopUpdates {
   private lastCheck = 0;
   private stopWake?: () => void;
   readonly checking = signal(false);
+  readonly standalone = signal(false);
+  readonly clientCurrent = signal(false);
+  // Only source builds without the native updater need the manual release link.
+  readonly release = signal('');
   readonly ready = signal('');
   readonly dismissed = signal(false);
   readonly restarting = signal(false);
@@ -50,7 +57,15 @@ export class DesktopUpdates {
     if (!isTauriRuntime() || this.enabled() !== null) return;
     try {
       const enabled = await invoke<boolean | null>('desktop_update_settings');
-      if (enabled !== null && !this.destroy.destroyed) this.schedule(enabled);
+      if (this.destroy.destroyed) return;
+      if (enabled === null) {
+        this.standalone.set((await getIdentifier()) === 'app.fauve.client');
+      } else {
+        // The native updater becomes available after completing the setup wizard.
+        this.standalone.set(false);
+        this.release.set('');
+        this.schedule(enabled);
+      }
     } catch {
       // Older shells have no updater. Keep the existing version comparison.
     }
@@ -75,6 +90,7 @@ export class DesktopUpdates {
   private schedule(enabled: boolean): void {
     this.stop();
     this.enabled.set(enabled);
+    this.clientCurrent.set(false);
     this.checkAgain = enabled && this.checking();
     this.ready.set('');
     this.restartError.set('');
@@ -120,14 +136,38 @@ export class DesktopUpdates {
     }
   }
 
+  async openRelease(): Promise<void> {
+    const version = this.release();
+    if (!version) return;
+    try {
+      await openUrl(`https://github.com/fmflurry/fauve/releases/tag/client-v${version}`);
+    } catch {
+      this.status.set(translate('Open failed'));
+    }
+  }
+
   async check(): Promise<void> {
-    if (this.checking() || !this.enabled() || this.ready()) return;
+    if (this.checking() || (!this.enabled() && !this.standalone()) || this.ready()) return;
     this.lastCheck = Date.now();
     this.checking.set(true);
     this.status.set(translate('Checking for desktop updates…'));
     try {
+      if (this.standalone()) {
+        this.release.set('');
+        const { newerClientRelease } = await import('./client-release');
+        const version = await newerClientRelease();
+        this.release.set(version);
+        this.clientCurrent.set(!version);
+        this.status.set(
+          version
+            ? translate('Fauve {0} is available. Open the releases page.', version)
+            : translate('Up to date · {0}', fauveVersion),
+        );
+        return;
+      }
       const version = await invoke<string | null>('desktop_update_check');
       if (!this.enabled() || this.checkAgain) return;
+      this.clientCurrent.set(!version);
       if (version) {
         this.ready.set(version);
         this.stop();
@@ -136,7 +176,8 @@ export class DesktopUpdates {
         this.status.set(translate('You have the latest published desktop version.'));
       }
     } catch (error) {
-      if (this.enabled() && !this.checkAgain) {
+      if ((this.enabled() || this.standalone()) && !this.checkAgain) {
+        this.clientCurrent.set(false);
         this.status.set(
           typeof error === 'string' ? error : translate('Could not check for desktop updates.'),
         );

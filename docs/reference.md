@@ -411,7 +411,11 @@ The token has no owner rights. A run is an unattended turn of the golem, like a 
 
 ### Standalone client releases
 
-To publish the client, push a dedicated `client-vX.Y.Z` tag on the commit with that project version. The [client-release workflow](../.github/workflows/client-release.yml) uses the `client-only` Tauri configuration and creates a release with a Windows executable, a universal macOS app archive, a Linux AppImage and `SHA256SUMS`. Only the publish job can write releases. Once all assets are available, update the client tag in both install scripts. Keep the desktop updater’s `vX.Y.Z` tags separate.
+To publish the client, push a dedicated `client-vX.Y.Z` tag on the commit with that project version. The [client-release workflow](../.github/workflows/client-release.yml) uses the `client-only` Tauri configuration and creates a release with a Windows executable, a universal macOS app archive, a Linux AppImage and `SHA256SUMS`. Only the publish job can write releases. Keep the desktop updater’s `vX.Y.Z` tags separate.
+
+Before upload, each runner installs the candidate over a running test executable in a temporary directory, starts the new binary and checks its version. The publish job uses the dedicated `FAUVE_CLIENT_SIGNING_KEY` secret to sign the tag and checksums with Ed25519. It verifies the signature against the public key embedded in the client before creating the release. Preserve that key across releases. Key rotation requires a transition version trusted by installed clients.
+
+Promote the release in a separate PR. Download the five release assets into an empty directory, run `node scripts/client-feed.mjs verify <directory>` and verify all three files against `SHA256SUMS`. Copy the exact `client-update.txt` into `scripts/` and update the tag in both installer scripts in the same commit. Installed clients read the signed file from `master`, accept only a newer stable client version and verify their package again before installation. Source builds keep a manual release check.
 
 ### Desktop with a bundled gateway
 
@@ -435,7 +439,7 @@ The installers are unsigned. On macOS, open the app once with Control-click and 
 
 ### Updates
 
-This checkout has no default release repository, update signing key or installer feed. Source updates require an explicitly configured Git remote. Desktop releases need their own signing and update configuration before distribution.
+The full desktop build has no default release repository, update signing key or installer feed. Source updates require an explicitly configured Git remote. Desktop releases need their own signing and update configuration before distribution.
 
 ### What the installed app does
 
@@ -503,7 +507,7 @@ pnpm test:e2e
 
 Lint and production builds fail on warnings. Angular limits the initial bundle to 500 kB and each component stylesheet to 4 kB. A failed web build keeps the last working version in place.
 
-`pnpm test` runs the version script tests, the shared protocol tests, the gateway tests (80% coverage), the Angular unit tests, and the mobile tests. `pnpm test:e2e` starts from the connect prompt, resizes and searches the golem sidebar, creates a golem in the browser, checks the echo, approves a sandbox write, denies one, creates a routine, approves `send_message`, shows a device screenshot, checks the client badge, and adds, switches, and removes a server in Settings without writing the token to `localStorage`. GitHub Actions runs the same checks, plus `cargo test` for `crates/supervisor` and the `version` workflow. The `ci` workflow does not compile the Tauri shell. `desktop-bundle` does, on macOS and Windows, but only when you dispatch it manually. The end-to-end gateway sets `FAUVE_SCHEDULER=off`. Tailscale is mocked. The computer driver is the in-memory one. There is no Apple signing step.
+`pnpm test` runs the version script tests, the shared protocol tests, the gateway tests (80% coverage), the Angular unit tests, and the mobile tests. `pnpm test:e2e` starts from the connect prompt, resizes and searches the golem sidebar, creates a golem in the browser, checks the echo, approves a sandbox write, denies one, creates a routine, approves `send_message`, shows a device screenshot, checks the client badge, and adds, switches, and removes a server in Settings without writing the token to `localStorage`. GitHub Actions runs the same checks, plus `cargo test` for `crates/supervisor` and the `version` workflow. The `client-release` workflow also builds the standalone Tauri shell and tests the upgrade path on macOS, Windows and Linux when the client update code changes. `desktop-bundle` does, on macOS and Windows, but only when you dispatch it manually. The end-to-end gateway sets `FAUVE_SCHEDULER=off`. Tailscale is mocked. The computer driver is the in-memory one. There is no Apple signing step.
 
 ## Licence
 

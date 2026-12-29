@@ -407,8 +407,13 @@ export class SettingsPage {
     inject(DestroyRef).onDestroy(() => this.media?.removeEventListener('change', resize));
     const document = inject(DOCUMENT);
     afterRenderEffect(() => {
-      this.current();
-      if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+      if (this.current() === 'general' && this.route.snapshot.fragment === 'app-version') {
+        const card = document.getElementById('app-version');
+        card?.focus({ preventScroll: true });
+        card?.scrollIntoView({ block: 'center' });
+      } else if (document.scrollingElement) {
+        document.scrollingElement.scrollTop = 0;
+      }
     });
     this.route.queryParamMap
       .pipe(takeUntilDestroyed())

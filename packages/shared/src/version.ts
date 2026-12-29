@@ -1,4 +1,4 @@
-export const fauveVersion = '0.236.8';
+export const fauveVersion = '0.236.9';
 
 export function compareVersions(left: string, right: string): number {
   const parts = (value: string): number[] =>

@@ -1,3 +1,8 @@
+#[cfg(feature = "client-only")]
+mod client;
+#[cfg(feature = "client-only")]
+mod install;
+
 use crate::host::{HostKind, HostSetup};
 use semver::Version;
 use serde::Deserialize;
@@ -47,9 +52,42 @@ pub fn observe_wake(app: &AppHandle) {
     }
 }
 
-struct Package {
-    update: Update,
-    file: File,
+enum Package {
+    Desktop {
+        update: Box<Update>,
+        file: File,
+    },
+    #[cfg(feature = "client-only")]
+    Client {
+        release: client::Release,
+        file: File,
+        destination: std::path::PathBuf,
+    },
+}
+
+impl Package {
+    fn version(&self) -> String {
+        match self {
+            Self::Desktop { update, .. } => update.version.clone(),
+            #[cfg(feature = "client-only")]
+            Self::Client { release, .. } => release.version.clone(),
+        }
+    }
+
+    fn install(&mut self) -> Result<(), &'static str> {
+        match self {
+            Self::Desktop { update, file } => {
+                let bytes = read(file).map_err(|_| STORAGE)?;
+                update.install(bytes).map_err(|_| INVALID)
+            }
+            #[cfg(feature = "client-only")]
+            Self::Client {
+                release,
+                file,
+                destination,
+            } => release.install(file, destination),
+        }
+    }
 }
 
 #[derive(Default)]
@@ -61,7 +99,14 @@ struct Slot {
 #[derive(Default)]
 pub struct Pending(Mutex<Slot>);
 
-fn supported(host: &HostSetup) -> bool {
+fn supported(_app: &AppHandle, host: &HostSetup) -> bool {
+    if cfg!(debug_assertions) || host.kind == HostKind::Dev || host.state().wizard {
+        return false;
+    }
+    #[cfg(feature = "client-only")]
+    if host.kind == HostKind::Client {
+        return client::destination(_app).is_some();
+    }
     // A standalone macOS binary has no .app directory for the updater to replace.
     #[cfg(target_os = "macos")]
     if !tauri::utils::platform::current_exe()
@@ -69,11 +114,7 @@ fn supported(host: &HostSetup) -> bool {
     {
         return false;
     }
-    repository().is_some()
-        && !cfg!(debug_assertions)
-        && host.kind != HostKind::Dev
-        && !host.state().wizard
-        && artifact().is_some()
+    repository().is_some() && artifact().is_some()
 }
 
 fn artifact() -> Option<&'static str> {
@@ -88,11 +129,12 @@ fn artifact() -> Option<&'static str> {
 
 #[tauri::command]
 pub fn desktop_update_settings(
+    app: AppHandle,
     host: State<'_, Arc<HostSetup>>,
     pending: State<'_, Pending>,
     enabled: Option<bool>,
 ) -> Result<Option<bool>, String> {
-    if !supported(&host) {
+    if !supported(&app, &host) {
         return Ok(None);
     }
     if let Some(enabled) = enabled {
@@ -242,7 +284,10 @@ fn legacy_download(app: &AppHandle, host: &HostSetup) -> Result<Option<Package>,
     update
         .verify(&read(&mut file).map_err(|_| STORAGE)?)
         .map_err(|_| INVALID)?;
-    Ok(Some(Package { update, file }))
+    Ok(Some(Package::Desktop {
+        update: Box::new(update),
+        file,
+    }))
 }
 
 fn valid_asset(url: &str, version: &str, suffix: &str) -> bool {
@@ -257,6 +302,10 @@ fn valid_release_asset(repo: &str, url: &str, version: &str, suffix: &str) -> bo
 }
 
 async fn download(app: AppHandle) -> Result<Option<Package>, &'static str> {
+    #[cfg(feature = "client-only")]
+    if app.state::<Arc<HostSetup>>().kind == HostKind::Client {
+        return client::download(app).await;
+    }
     let updater = app
         .updater_builder()
         .timeout(Duration::from_secs(30))
@@ -299,7 +348,10 @@ async fn download(app: AppHandle) -> Result<Option<Package>, &'static str> {
     tauri::async_runtime::spawn_blocking(move || {
         let mut file = tempfile::tempfile().map_err(|_| STORAGE)?;
         file.write_all(&bytes).map_err(|_| STORAGE)?;
-        Ok(Some(Package { update, file }))
+        Ok(Some(Package::Desktop {
+            update: Box::new(update),
+            file,
+        }))
     })
     .await
     .map_err(|_| STORAGE)?
@@ -311,11 +363,11 @@ pub async fn desktop_update_check(app: AppHandle) -> Result<Option<String>, &'st
     let pending = app.state::<Pending>();
     let task = {
         let mut slot = pending.0.lock().unwrap();
-        if !supported(&host) || host.current().desktop_updates_disabled {
+        if !supported(&app, &host) || host.current().desktop_updates_disabled {
             return Ok(None);
         }
         if let Some(package) = &slot.package {
-            return Ok(Some(package.update.version.clone()));
+            return Ok(Some(package.version()));
         }
         if slot.download.is_some() {
             return Err("Already checking for updates.");
@@ -333,7 +385,7 @@ pub async fn desktop_update_check(app: AppHandle) -> Result<Option<String>, &'st
     }
     slot.download = None;
     slot.package = result.map_err(|_| ACCESS)??;
-    Ok(slot.package.as_ref().map(|p| p.update.version.clone()))
+    Ok(slot.package.as_ref().map(Package::version))
 }
 
 fn restart_refusal(app: &AppHandle) -> Option<String> {
@@ -365,7 +417,18 @@ pub async fn desktop_update_restart(app: AppHandle) -> Result<(), String> {
         let pending = app.state::<Pending>();
         let mut slot = pending.0.lock().unwrap();
         let package = slot.package.as_mut().ok_or(NOT_READY)?;
-        package.update = package.update.clone().restart_after_install(true);
+        match package {
+            Package::Desktop { update, .. } => {
+                **update = (**update).clone().restart_after_install(true);
+            }
+            #[cfg(feature = "client-only")]
+            Package::Client { .. } => {
+                // A failed swap must leave the window open with a retry. The
+                // relaunch uses Tauri's cached original executable path.
+                package.install()?;
+                slot.package = None;
+            }
+        }
         // Tauri restarts cannot be cancelled in ExitRequested. Check activity first.
         app.state::<crate::tray::QuitConfirmed>()
             .0
@@ -396,12 +459,7 @@ pub fn install_on_exit(app: &AppHandle) {
     {
         return;
     }
-    let bytes = read(&mut package.file);
-    drop(package.file);
-    if let Err(error) = bytes
-        .map_err(tauri_plugin_updater::Error::from)
-        .and_then(|bytes| package.update.install(bytes))
-    {
+    if let Err(error) = package.install() {
         eprintln!("Desktop update failed: {error}");
     }
 }

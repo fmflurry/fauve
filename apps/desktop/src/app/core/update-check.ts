@@ -9,7 +9,11 @@ import {
   untracked,
 } from '@angular/core';
 import { compareVersions, fauveVersion } from '@fauve/shared';
-import { GatewayConnection, hostedGatewayUrl } from '@/connection/gateway-connection';
+import {
+  GatewayConnection,
+  hostedGatewayUrl,
+  isTauriRuntime,
+} from '@/connection/gateway-connection';
 import { ReloadGuard } from '@/core/reload-guard';
 import { appFreshness, type AppFreshness, type AppSource } from '@/core/rules/app-freshness.rule';
 
@@ -48,10 +52,8 @@ export class UpdateCheck {
     const server = this.latestState();
     return server !== null && compareVersions(server, fauveVersion) < 0;
   });
-  readonly available = computed(() => {
-    const latest = this.latestState();
-    return latest !== null && compareVersions(latest, fauveVersion) > 0;
-  });
+  // Only the gateway serving this page can deliver a new build on reload.
+  readonly available = computed(() => this.freshness() === 'reload');
 
   constructor() {
     const onVisible = (): void => {
@@ -91,6 +93,7 @@ export class UpdateCheck {
   }
 
   reload(): void {
+    if (appSource(this.connection.current()) !== 'this-server') return;
     const latest = this.latestState();
     if (latest !== null) {
       writeSession(reloadedForKey, latest);
@@ -158,6 +161,7 @@ export class UpdateCheck {
 }
 
 function appSource(base: string): AppSource {
+  if (isTauriRuntime()) return 'none';
   const served = hostedGatewayUrl();
   if (served === null) {
     return 'none';
