@@ -480,6 +480,55 @@ it('reserves one checkout at a time and allows parallel projects', async () => {
   expect(workers.map((t) => path.basename(t.codeDirectory!))).toEqual(['mobile', 'shop']);
   expect((await sessions.start(agents, coder, 'shop', 'next', controls)).ok).toBe(true);
 });
+it('can run one project on both machines in parallel and never silently falls back', async () => {
+  const { store, agents, coder, controls, workers, dir, harness, targets, createdAt } = setup();
+  const id = randomUUID();
+  store.insertDevice(
+    {
+      id,
+      name: 'Laptop',
+      role: 'node',
+      platform: 'darwin',
+      createdAt,
+      revokedAt: null,
+      lastSeenAt: null,
+    },
+    '4'.repeat(64),
+  );
+  const local = targets[0]!;
+  const sessions = new CodeSessions([local], harness, dir, store);
+  const poll = {
+    instance: randomUUID(),
+    name: 'Laptop',
+    active: [],
+    verifiedSettings: true,
+    inventory: [{ id: 'codex', label: 'Codex', models: [], state: 'unknown' }],
+  };
+  sessions.clients.poll(id, poll);
+  const save = {
+    id: 'laptop',
+    machineId: id,
+    directory: local.directory,
+    project: local.project,
+    agent: local.agent,
+  };
+  expect(
+    sessions.change({ revision: sessions.snapshot('gateway').revision, save }, agents),
+  ).toBeNull();
+  const remote = sessions.start(agents, coder, 'laptop', 'Client task', controls);
+  await vi.waitFor(() => expect(sessions.snapshot('gateway').targets[1]?.busy).toBe(true));
+  expect((await sessions.start(agents, coder, local.id, 'Host task', controls)).ok).toBe(true);
+  const job = sessions.clients.poll(id, poll)!.jobs[0]!;
+  expect(job.prompt).toContain('Client task');
+  expect(workers).toHaveLength(1);
+  expect(workers[0]?.messages[0]?.content).toContain('Host task');
+  await sessions.clients.event(id, job.id, { kind: 'done', text: 'Laptop done' });
+  expect((await remote).ok).toBe(true);
+  store.revokeDevice(id, createdAt);
+  expect((await sessions.start(agents, coder, 'laptop', 'Wrong machine', controls)).ok).toBe(false);
+  expect(workers).toHaveLength(1);
+});
+
 it('requires explicit adapters for remote execution and rejects duplicate routes', () => {
   const { targets, dir } = setup();
   const target = targets[0]!;
@@ -765,6 +814,12 @@ it('discovers a paired desktop and runs only the approved project on its ACP', a
     );
     const before = await read();
     expect(before.harness).toBe(true);
+    expect(before.machines.find((m) => m.id === device)?.folderChecks).toBe(true);
+    expect(await sessions.clients.checkFolder(device, project, true)).toBe(true);
+    expect(await sessions.clients.checkFolder(device, path.join(dir, 'missing'), false)).toBe(
+      false,
+    );
+    expect(confirm).not.toHaveBeenCalled();
     const fields = {
       id: 'shop',
       project: 'Shop',
@@ -864,7 +919,7 @@ it('discovers a paired desktop and runs only the approved project on its ACP', a
     server.closeAllConnections();
     server.close();
   }
-}, 30000);
+}, 45000);
 
 it('stops work on disconnection and ignores reports from another machine', async () => {
   let time = 0;

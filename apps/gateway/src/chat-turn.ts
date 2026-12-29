@@ -317,7 +317,12 @@ export type ChatTurnDeps = {
   readonly codeSessions?: CodeSessions;
   readonly boardMcp?: BoardMcp;
   readonly companionMcp?: CompanionMcp;
-  readonly companionApp?: (botId: string, deviceId: string, requestId: string) => CompanionApp;
+  readonly companionApp?: (
+    botId: string,
+    deviceId: string,
+    requestId: string,
+    signal?: AbortSignal,
+  ) => CompanionApp;
   readonly stage?: Stage;
   readonly pluginsMcp?: PluginsMcp;
   readonly computerMcp?: ComputerMcp;
@@ -1401,8 +1406,7 @@ async function* runTurn(
           ...(recall ? { recallMessageId: userMessage.id } : {}),
         }
       : undefined;
-  const companionDevice =
-    leads &&
+  const settingsDevice =
     pluginDevice &&
     !input.news &&
     !input.botChain &&
@@ -1410,9 +1414,10 @@ async function* runTurn(
     deps.store.memberAccess(pluginDevice)?.owner
       ? pluginDevice
       : null;
+  const companionDevice = leads ? settingsDevice : null;
   const app =
-    mcpCapable && companionDevice && deps.gate && deps.companionMcp
-      ? deps.companionApp?.(bot.id, companionDevice, input.requestId)
+    mcpCapable && settingsDevice && deps.gate && deps.companionMcp
+      ? deps.companionApp?.(bot.id, settingsDevice, input.requestId, input.signal)
       : undefined;
   // The direct owner can propose a manifest change without a second model turn.
   // Limit the directory to definitions already visible to this golem.
@@ -1421,7 +1426,7 @@ async function* runTurn(
     deps.gate &&
     deps.admin &&
     !canAdminister &&
-    !(app && /\b(?:marketplace|catalog(?:ue)?)\b/i.test(input.content)) &&
+    !(app && leads && /\b(?:marketplace|catalog(?:ue)?)\b/i.test(input.content)) &&
     /\bplug-?ins?\b/i.test(input.content) &&
     /(?:modifi|évolu|evolu|amélior|amelior|ajout|champ|mettre à jour|mets à jour|crée|créer|cree|install|create|update|change|field|upgrade|edit|design|affichage)/i.test(
       input.content,
@@ -1605,7 +1610,7 @@ async function* runTurn(
                 ? ''
                 : coderRole,
               launch?.describe(deps.agents, !!input.checkout) ??
-                'No coding launcher is available. Ask the owner to configure Projects and machines in Settings and an ACP coordinator with HTTP MCP. Do not execute code or claim a session started.',
+                'No coding launcher is available. Use an ACP coordinator with HTTP MCP to launch sessions. Do not execute code or claim a session started.',
             ].join('\n')
           : codeRouting(bots),
     },
@@ -2007,8 +2012,8 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
       ? deps.boardMcp.attach(bot.id, route)
       : null;
   const companionAttached =
-    mcpCapable && companionDevice && deps.companionMcp !== undefined
-      ? deps.companionMcp.attach(bot.id, companionDevice, route, app?.call)
+    mcpCapable && settingsDevice && (leads || app) && deps.companionMcp !== undefined
+      ? deps.companionMcp.attach(bot.id, settingsDevice, route, app?.call)
       : null;
   // Keep the sender a golem. Only the plugin server sees the original device.
   const pluginSource = pluginDevice ?? (input.askedBy ? input.delegation?.pluginRelay : undefined);
@@ -2349,7 +2354,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
         : {}),
       ...(boardAttached !== null ? { boardMcp: boardAttached.server } : {}),
       ...(companionAttached !== null ? { companionMcp: companionAttached.server } : {}),
-      ...(app ? { appInstruction } : {}),
+      ...(app ? { appInstruction: appInstruction(leads) } : {}),
       ...(uiAttached !== null ? { uiMcp: uiAttached.server } : {}),
       ...(turnRoute !== undefined ? { route: turnRoute } : {}),
       ...(input.voiceCall === true ? { voiceCall: true } : {}),

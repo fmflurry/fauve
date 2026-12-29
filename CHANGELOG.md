@@ -1,0 +1,53 @@
+# Changelog
+
+## 0.238.0
+
+- Le Fat Chaton has a new body: a cat loaf cut from the same stones as its head. It wears a beret and a tricolor bandana, and holds a baguette. Existing companions change with the update. [#4](https://github.com/fmflurry/fauve/pull/4)
+- Small portraits are taken again when a mascot is redrawn. [#4](https://github.com/fmflurry/fauve/pull/4)
+
+## 0.237.0
+
+- Ask a private agent to add a coding destination on a paired computer, keep the gateway available and choose where each task runs. Review the proposed change before saving.
+- Change a board’s default destination while keeping its model, effort and Harness settings. If the folder check or the save fails, the previous settings stay in place.
+- Adjust server settings such as the parallel session limit in a private owner chat.
+- The standalone client now includes Coder discovery. Coding on another computer requires Node.js 22 or later, a signed-in ACP agent and a local checkout on that computer. Each session still needs local approval.
+
+## 0.236.9
+
+- Fauve Client now verifies and installs updates in the app. If Update only reloads your window, quit the client and install this version once. [#24](https://github.com/fmflurry/fauve/pull/24)
+
+## 0.236.8
+
+- Paired owners can generate a pairing code for another device. [#23](https://github.com/fmflurry/fauve/pull/23)
+
+## 0.236.7
+
+- Channels and threads now show a single message composer. [#22](https://github.com/fmflurry/fauve/pull/22)
+
+## 0.236.6
+
+- Local MCP servers can use keys from the vault. Fauve explains when a request belongs in a different chat. [#20](https://github.com/fmflurry/fauve/pull/20)
+
+## 0.236.5
+
+- Standalone client setup can discover gateways on Tailscale. [#18](https://github.com/fmflurry/fauve/pull/18)
+
+## 0.236.4
+
+- New gateways start with autonomy and parallel sessions enabled. [#21](https://github.com/fmflurry/fauve/pull/21)
+
+## 0.236.3
+
+- The companion home screen shows available updates and the action to take. [#19](https://github.com/fmflurry/fauve/pull/19)
+
+## 0.236.2
+
+- Companion selectors fit on screen without scrolling. [#5](https://github.com/fmflurry/fauve/pull/5)
+
+## 0.236.1
+
+- The model selector responds faster in long conversations. [#10](https://github.com/fmflurry/fauve/pull/10)
+
+## 0.236.0
+
+- Ask side questions and steer ongoing work while your agent continues its task. [#16](https://github.com/fmflurry/fauve/pull/16)

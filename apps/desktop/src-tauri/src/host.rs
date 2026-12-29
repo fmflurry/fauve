@@ -8,6 +8,32 @@ use fauve_supervisor::{
 };
 use serde::{Deserialize, Serialize};
 
+// Finder does not source the owner's shell profile. Keep the configured PATH
+// first, then look for Node and globally installed ACPs in local nvm installs.
+#[cfg(all(unix, feature = "client-only"))]
+fn coder_path(path: std::ffi::OsString, nvm: &Path) -> std::ffi::OsString {
+    let mut bins = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(nvm.join("versions/node")) {
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let Some(version) = name
+                .to_str()
+                .and_then(|s| s.strip_prefix('v'))
+                .and_then(|s| semver::Version::parse(s).ok())
+            else {
+                continue;
+            };
+            let bin = entry.path().join("bin");
+            if version.major >= 22 && bin.join("node").is_file() {
+                bins.push((version, bin));
+            }
+        }
+    }
+    bins.sort_unstable_by(|a, b| b.0.cmp(&a.0));
+    std::env::join_paths(std::env::split_paths(&path).chain(bins.into_iter().map(|(_, p)| p)))
+        .unwrap_or(path)
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SetupFile {
@@ -142,7 +168,40 @@ impl HostSetup {
         Some(command)
     }
 
-    pub fn coder_command(&self) -> Option<std::process::Command> {
+    pub fn coder_command(&self) -> Option<(std::process::Command, Option<tempfile::TempPath>)> {
+        // Client releases have no gateway resources (Windows ships just the exe).
+        // Keep a private, unique copy of the bundled worker for this child's lifetime.
+        #[cfg(feature = "client-only")]
+        if self.kind == HostKind::Client && self.bundle.is_none() {
+            use std::io::Write;
+            let mut file = tempfile::Builder::new().suffix(".cjs").tempfile().ok()?;
+            file.write_all(include_bytes!(concat!(
+                env!("OUT_DIR"),
+                "/coder-client.cjs"
+            )))
+            .ok()?;
+            let entry = file.into_temp_path();
+            let mut command = std::process::Command::new(&self.base.node_bin);
+            let path = child_path(
+                Path::new(&self.base.node_bin)
+                    .parent()
+                    .unwrap_or(Path::new("")),
+                &npm_bin(&npm_prefix(&self.app_data)),
+                std::env::var_os("PATH"),
+            );
+            #[cfg(unix)]
+            let path = {
+                let nvm = std::env::var_os("NVM_DIR")
+                    .map(PathBuf::from)
+                    .or_else(|| std::env::home_dir().map(|home| home.join(".nvm")));
+                match nvm.filter(|dir| dir.is_absolute()) {
+                    Some(dir) => coder_path(path, &dir),
+                    None => path,
+                }
+            };
+            command.env("PATH", path).arg(&entry);
+            return Some((command, Some(entry)));
+        }
         let (mut command, script) = if let Some(bundle) = &self.bundle {
             let mut command = std::process::Command::new(&bundle.node);
             let prefix = npm_prefix(&self.app_data);
@@ -173,7 +232,7 @@ impl HostSetup {
             return None;
         }
         command.arg("--experimental-sqlite").arg(entry);
-        Some(command)
+        Some((command, None))
     }
 
     pub fn config(&self) -> SupervisorConfig {
@@ -484,6 +543,28 @@ mod tests {
         )
     }
 
+    #[cfg(all(unix, feature = "client-only"))]
+    #[test]
+    fn coder_finds_nvm_agents_without_loading_shell_configuration() {
+        let root = scratch("nvm");
+        let versions = root.join("versions/node");
+        for name in ["v20.0.0", "v22.1.1", "v24.16.0", "random"] {
+            let bin = versions.join(name).join("bin");
+            fs::create_dir_all(&bin).unwrap();
+            fs::write(bin.join("node"), "").unwrap();
+        }
+        let path = coder_path("/usr/bin".into(), &root);
+        assert_eq!(
+            std::env::split_paths(&path).collect::<Vec<_>>(),
+            vec![
+                PathBuf::from("/usr/bin"),
+                versions.join("v24.16.0/bin"),
+                versions.join("v22.1.1/bin")
+            ]
+        );
+        let _ = fs::remove_dir_all(root);
+    }
+
     #[test]
     fn standalone_client_pairs_once_without_a_gateway() {
         let root = scratch("standalone");
@@ -504,6 +585,19 @@ mod tests {
         assert_eq!(config.mode(), Mode::Client);
         assert_eq!(config.script_path, None);
         assert_eq!(host.state().kind, "client");
+        #[cfg(feature = "client-only")]
+        {
+            let (mut command, worker) = host.coder_command().unwrap();
+            let entry = worker.as_ref().unwrap().to_path_buf();
+            assert!(entry.is_file());
+            assert!(command
+                .stdin(std::process::Stdio::null())
+                .status()
+                .unwrap()
+                .success());
+            drop(worker);
+            assert!(!entry.exists());
+        }
         assert!(host.state().wizard && !host.state().needs_data_dir);
         assert!(host.can_discover_gateways());
         assert!(!host.controls_gateway());
@@ -599,7 +693,7 @@ mod tests {
         let entry = root.join("resources/gateway/app/dist/coder-client.js");
         assert!(host.coder_command().is_none());
         fs::write(&entry, "").unwrap();
-        let command = host.coder_command().unwrap();
+        let (command, _) = host.coder_command().unwrap();
         assert_eq!(command.get_args().last(), Some(entry.as_os_str()));
         assert!(!host.state().wizard && !host.controls_gateway());
         let _ = fs::remove_dir_all(root);

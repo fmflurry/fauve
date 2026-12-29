@@ -4,6 +4,7 @@ import {
   planWorktree,
   prepareWorktree,
   removeMergedWorktree,
+  validProjectFolder,
   worktreeInstructions,
   type CardCheckout,
   type Worktree,
@@ -36,7 +37,7 @@ import type { AgentCatalog } from './agent-catalog.js';
 import type { ModelPermission, ModelProvider, TurnUsage } from './echo-provider.js';
 
 export const setupCoder =
-  'Open Settings → Projects and machines to add a destination. Send /code to list the choices.';
+  'Ask a private golem with HTTP MCP to add a destination, or use Settings → Projects and machines. Send /code to list the choices.';
 export const coderRole = [
   'Coordinate all coding sessions from the owner, boards and other agents. Do not start a shell, tmux, a second scheduler or a coding agent yourself.',
   'Use start_code_session only for a request to do engineering work. Answer questions about available choices without launching anything.',
@@ -216,11 +217,16 @@ export class CodeSessions {
   private readonly inventory: LocalInventory;
   private saved: CodeTarget[] = [];
   private readonly settingsReadOnly: boolean;
-  readonly harness: HarnessUpdates;
-  private persist(targets: CodeTarget[]) {
-    this.store?.writeCoderTargets({ targets, ...this.harness.persisted });
-    this.saved = targets;
+  private storedSettings: string;
+  // The UI revision covers in-memory changes. Also catch a restored database,
+  // another writer or a damaged row while a proposal awaits its owner.
+  settingsCurrent() {
+    return (
+      !this.settingsReadOnly &&
+      (!this.store || this.storedSettings === JSON.stringify(this.store.readCoderTargets()))
+    );
   }
+  readonly harness: HarnessUpdates;
   get hasTargets() {
     return this.targets.length > 0;
   }
@@ -246,6 +252,7 @@ export class CodeSessions {
       );
     });
     const stored = store ? store.readCoderTargets() : [];
+    this.storedSettings = JSON.stringify(stored);
     const settings = stored && typeof stored === 'object' && 'targets' in stored ? stored : null;
     const targets = parseCodeTargets(settings ? settings.targets : stored);
     this.settingsReadOnly = targets === null;
@@ -259,7 +266,11 @@ export class CodeSessions {
       optIn,
       this.settingsReadOnly ? { autoUpdateHarness: false } : settings,
       (state) => {
-        if (!this.settingsReadOnly) store?.writeCoderTargets({ targets: this.saved, ...state });
+        if (!store || this.settingsReadOnly) return;
+        if (!this.settingsCurrent()) throw Error('Coder settings changed on disk.');
+        const next = { targets: this.saved, ...state };
+        store.writeCoderTargets(next);
+        this.storedSettings = JSON.stringify(next);
       },
     );
     this.saved = (targets ?? []).filter((t) => !t.adapter && !defaults.some((d) => d.id === t.id));
@@ -356,21 +367,40 @@ export class CodeSessions {
     };
   }
   change(value: unknown, agents?: AgentCatalog): string | null {
-    if (this.settingsReadOnly)
+    const plan = this.planChange(value, agents);
+    return typeof plan === 'string' ? plan : plan.apply();
+  }
+  // Both the Settings page and the MCP use this validation. MCP prepares a fresh
+  // plan after approval, including after any asynchronous client checks.
+  planChange(
+    value: unknown,
+    agents?: AgentCatalog,
+  ):
+    | string
+    | {
+        target?: CodeTarget;
+        binding?: string;
+        apply(board?: { id: string; defaults: BoardCoderDefaults; at: string }): string | null;
+      } {
+    if (!this.settingsCurrent())
       return 'Coder settings are read-only. Check coder_targets on the gateway before restarting.';
     const parsed = coderChange.safeParse(value);
     if (!parsed.success || !this.store)
       return 'Check the destination name, shortcut, model, effort and folder.';
-    const { revision, save, remove } = parsed.data;
+    const { revision, save, remove, useHarness } = parsed.data;
     if (revision !== this.revision)
       return 'Projects changed on another device. Refresh before saving.';
-    if (parsed.data.useHarness !== undefined) {
-      this.harness.enable(parsed.data.useHarness);
-      return null;
+    if (useHarness !== undefined) {
+      return {
+        apply: () => {
+          this.harness.enable(useHarness);
+          return null;
+        },
+      };
     }
     const { autoUpdateHarness, installHarness, checkHarness } = parsed.data;
     if (autoUpdateHarness !== undefined || installHarness || checkHarness)
-      return this.harness.change(parsed.data);
+      return { apply: () => this.harness.change(parsed.data) };
     const id = save?.id ?? remove;
     if (this.defaults.some((t) => t.id === id)) return 'This shortcut is reserved by the gateway.';
     const existing = this.saved.find((t) => t.id === id);
@@ -397,19 +427,16 @@ export class CodeSessions {
         this.inventory.agents.some((a) => a.id === save.agent)
       )
         return 'This model is unavailable.';
-      if (!path.isAbsolute(save.directory) || path.resolve(save.directory) !== save.directory)
+      const paths = client ? (/^[a-z]:\\/i.test(save.directory) ? path.win32 : path.posix) : path;
+      if (
+        !paths.isAbsolute(save.directory) ||
+        paths.resolve(save.directory) !== save.directory ||
+        paths.parse(save.directory).root === save.directory ||
+        /[\p{Cf}\u2028\u2029]/u.test(save.directory)
+      )
         return 'Choose the absolute project folder without a trailing slash.';
-      if (local) {
-        try {
-          if (
-            !statSync(save.directory).isDirectory() ||
-            realpathSync(save.directory) !== save.directory
-          )
-            throw Error();
-        } catch {
-          return 'Choose an existing folder on the gateway without symbolic links.';
-        }
-      }
+      if (local && !validProjectFolder(save.directory))
+        return 'Choose an existing folder on the gateway without symbolic links.';
       next.push({
         ...fields,
         machine: cloud
@@ -422,8 +449,38 @@ export class CodeSessions {
     const checked = parseCodeTargets(next);
     if (!checked || next.length + this.defaults.length > 64)
       return 'Up to 64 destinations are supported.';
-    this.persist(checked);
-    return null;
+    const target = checked.find((t) => t.id === id);
+    const store = this.store;
+    return {
+      target,
+      binding: target && binding(target),
+      apply: (board) => {
+        if (revision !== this.revision || !this.settingsCurrent())
+          return 'Projects changed. Refresh before saving.';
+        const nextSettings = { targets: checked, ...this.harness.persisted };
+        const write = () => store.writeCoderTargets(nextSettings);
+        if (board) {
+          if (
+            !target ||
+            target.id !== board.defaults.target ||
+            binding(target) !== board.defaults.binding
+          )
+            return 'The board destination changed.';
+          const error = this.checkBoard(board.defaults, agents, target);
+          if (error) return error;
+          const updated = store.updateBoard(
+            board.id,
+            { coderDefaults: board.defaults },
+            board.at,
+            write,
+          );
+          if (!updated || typeof updated === 'string') return 'Board unavailable.';
+        } else write();
+        this.storedSettings = JSON.stringify(nextSettings);
+        this.saved = checked;
+        return null;
+      },
+    };
   }
   static configured(
     env: NodeJS.ProcessEnv,
@@ -553,9 +610,12 @@ export class CodeSessions {
       ? this.clients.efforts(t.deviceId, t.agent, selected)
       : this.inventory.efforts(t.agent, selected);
   }
-  checkBoard(defaults: BoardCoderDefaults, agents: AgentCatalog | undefined): string | null {
-    const target = this.targets.find((t) => t.id === defaults.target);
-    if (!target || binding(target) !== defaults.binding)
+  checkBoard(
+    defaults: BoardCoderDefaults,
+    agents: AgentCatalog | undefined,
+    target = this.targets.find((t) => t.id === defaults.target),
+  ): string | null {
+    if (!target || target.id !== defaults.target || binding(target) !== defaults.binding)
       return 'The Coder destination changed or was removed. Select the destination again.';
     if (defaults.tmux && target.location !== 'gateway')
       return 'tmux requires a gateway destination.';

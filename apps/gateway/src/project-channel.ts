@@ -66,8 +66,8 @@ export function boardsWithChannels(
       const created = boards.createBoard(board, nowIso);
       return typeof created === 'string' ? created : withChannel(channels, created);
     },
-    updateBoard: (id, patch, nowIso) => {
-      const updated = boards.updateBoard(id, patch, nowIso);
+    updateBoard: (id, patch, nowIso, saveDestination) => {
+      const updated = boards.updateBoard(id, patch, nowIso, saveDestination);
       return updated === null || typeof updated === 'string'
         ? updated
         : withChannel(channels, updated);

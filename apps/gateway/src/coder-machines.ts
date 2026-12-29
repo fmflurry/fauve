@@ -7,6 +7,7 @@ import {
   coderPoll,
   type CoderInventory,
   type EffortQuery,
+  type FolderQuery,
   type CoderJob,
   type CodeTarget,
 } from '@fauve/shared';
@@ -75,6 +76,8 @@ type Client = {
   agents?: CoderInventory;
   verifiedSettings?: boolean;
   cardWorktrees?: boolean;
+  folderChecks?: boolean;
+  folder?: { query: FolderQuery; sent: boolean; finish(valid: boolean): void };
   probe?: { query: EffortQuery; sent: boolean; finish(levels: string[]): void };
   refresh: boolean;
 };
@@ -109,6 +112,7 @@ export class ClientMachines {
   ) {}
   private forget(id: string) {
     this.clients.get(id)?.probe?.finish([]);
+    this.clients.get(id)?.folder?.finish(false);
     this.clients.delete(id);
     for (const pending of this.jobs.values()) if (pending.device === id) pending.finish(null);
   }
@@ -137,6 +141,7 @@ export class ClientMachines {
         name: c.name,
         location: 'client' as const,
         boardReady: !!c.cardWorktrees && !!c.verifiedSettings,
+        folderChecks: !!c.folderChecks,
         agents: c.agents ?? [],
         online: true,
       });
@@ -165,6 +170,21 @@ export class ClientMachines {
       client.probe = { query: { id: randomUUID(), agent, model }, sent: false, finish };
     });
   }
+  // Only for the exact path on an approved destination change. Never request a
+  // directory listing, create a checkout or send a task to test availability.
+  checkFolder(device: string, directory: string, git: boolean): Promise<boolean> {
+    const client = this.online(device);
+    if (!client?.folderChecks || client.folder) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => finish(false), 12000);
+      function finish(valid: boolean) {
+        clearTimeout(timer);
+        if (client) delete client.folder;
+        resolve(valid);
+      }
+      client.folder = { query: { id: randomUUID(), directory, git }, sent: false, finish };
+    });
+  }
   poll(device: string, value: unknown) {
     const parsed = coderPoll.safeParse(value);
     if (!parsed.success || !this.trusted(device)) return null;
@@ -179,8 +199,13 @@ export class ClientMachines {
     c.name = data.name;
     c.verifiedSettings = data.verifiedSettings === true;
     c.cardWorktrees = data.cardWorktrees === true;
+    c.folderChecks = data.folderChecks === true;
     if (data.inventory) c.agents = data.inventory;
     this.clients.set(device, c);
+    if (data.folderReply && c.folder?.sent && data.folderReply.id === c.folder.query.id)
+      c.folder.finish(data.folderReply.valid && c.folderChecks);
+    const folderQuery = c.folder && !c.folder.sent ? c.folder.query : undefined;
+    if (c.folder) c.folder.sent = true;
     if (data.effortReply && c.probe?.sent && data.effortReply.id === c.probe.query.id)
       c.probe.finish(data.effortReply.levels);
     const effortQuery = c.probe && !c.probe.sent ? c.probe.query : undefined;
@@ -205,6 +230,8 @@ export class ClientMachines {
       }
     }
     return {
+      ...(folderQuery ? { folderQuery } : {}),
+      folderChecks: true,
       ...(effortQuery ? { effortQuery } : {}),
       jobs,
       active,

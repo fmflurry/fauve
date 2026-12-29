@@ -129,6 +129,10 @@ describe('checkBump', () => {
 
 function repositoryWithBump(bump, subject) {
   const root = copyOfVersionFiles();
+  writeFileSync(
+    join(root, 'CHANGELOG.md'),
+    `# Changelog\n\n## ${currentVersion(root)}\n\n- Previous release.\n`,
+  );
   mkdirSync(join(root, 'scripts'), { recursive: true });
   cpSync(join(repoRoot, 'scripts/version.mjs'), join(root, 'scripts/version.mjs'));
   const git = (...args) =>
@@ -141,7 +145,10 @@ function repositoryWithBump(bump, subject) {
   git('add', '.');
   git('commit', '--quiet', '--no-gpg-sign', '--no-verify', '-m', 'chore: start');
   if (bump) {
-    execFileSync('node', ['scripts/version.mjs', 'bump', bump], { cwd: root, stdio: 'pipe' });
+    execFileSync('node', ['scripts/version.mjs', 'bump', bump, 'Open tabs with a shortcut.'], {
+      cwd: root,
+      stdio: 'pipe',
+    });
   }
   git('add', '.');
   git('commit', '--quiet', '--no-gpg-sign', '--no-verify', '--allow-empty', '-m', subject);
@@ -162,6 +169,73 @@ function runVerify(root, title, baseRef = 'HEAD^1') {
 }
 
 describe('verify', () => {
+  it('prepends one release note while preserving the previous release', (t) => {
+    const root = repositoryWithBump('minor', 'feat: tabs');
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const notes = readFileSync(join(root, 'CHANGELOG.md'), 'utf8');
+    assert.equal(
+      notes,
+      `# Changelog\n\n## ${currentVersion(root)}\n\n- Open tabs with a shortcut.\n\n## ${currentVersion(repoRoot)}\n\n- Previous release.\n`,
+    );
+    assert.equal(runVerify(root).status, 0);
+  });
+
+  it('rejects stale, blank, duplicated or lost release notes', (t) => {
+    const root = repositoryWithBump('patch', 'fix: restore tabs');
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const old = `## ${currentVersion(repoRoot)}\n\n- Previous release.\n`;
+    const heading = `## ${currentVersion(root)}\n\n`;
+    const added = heading + '- Restore tabs.\n\n';
+    for (const body of [
+      old,
+      heading + old,
+      heading + '-   \n\n' + old,
+      added + added + old,
+      added,
+    ]) {
+      writeFileSync(join(root, 'CHANGELOG.md'), '# Changelog\n\n' + body);
+      const result = runVerify(root);
+      assert.equal(result.status, 1, body);
+      assert.match(result.stderr, /CHANGELOG.md/);
+    }
+  });
+
+  it('allows docs-only changes and an explicit release with a note', (t) => {
+    const root = repositoryWithBump(null, 'docs: pairing');
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    assert.equal(runVerify(root).status, 0);
+    execFileSync('node', ['scripts/version.mjs', 'set', '9.0.0', 'Ship the new desktop.'], {
+      cwd: root,
+    });
+    assert.equal(runVerify(root, 'chore(release): 9.0.0').status, 0);
+  });
+
+  it('keeps the short bump command and requires completing its new section before release', (t) => {
+    const root = repositoryWithBump(null, 'docs: setup');
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    execFileSync('node', ['scripts/version.mjs', 'bump', 'patch'], { cwd: root });
+    const file = join(root, 'CHANGELOG.md');
+    const heading = '## ' + currentVersion(root);
+    const notes = readFileSync(file, 'utf8');
+    assert.ok(notes.includes(heading));
+    assert.equal(runVerify(root, 'fix: restore tabs').status, 1);
+    writeFileSync(file, notes.replace(heading, heading + '\n\n- Restore tabs.'));
+    assert.equal(runVerify(root, 'fix: restore tabs').status, 0);
+  });
+
+  it('rejects a multiline note before touching any version files', (t) => {
+    const root = repositoryWithBump(null, 'docs: setup');
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const before = currentVersion(root);
+    const result = spawnSync('node', ['scripts/version.mjs', 'bump', 'minor', 'A\n## 1.0.0'], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.equal(currentVersion(root), before);
+    assert.match(result.stderr, /single line/);
+  });
+
   it('judges the bump by VERSION_TITLE, whatever the commit subject says', () => {
     const root = repositoryWithBump('minor', 'chore: wip');
     try {

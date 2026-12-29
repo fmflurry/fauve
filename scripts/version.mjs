@@ -177,6 +177,59 @@ function git(root, args) {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 }
 
+const changelog = 'CHANGELOG.md';
+
+function releaseSections(text) {
+  const [, ...sections] = text.split(/^## /m);
+  return sections.map((section) => {
+    const [version, ...body] = section.split(/\r?\n/);
+    if (!versionPattern.test(version) || !body.some((line) => /^- .*?[\p{L}\p{N}]/u.test(line))) {
+      throw new Error(
+        `${changelog} needs a version heading and a release note under "## ${version}".`,
+      );
+    }
+    return version;
+  });
+}
+
+function checkChangelog(root, head, baseRef) {
+  const versions = releaseSections(readFileSync(join(root, changelog), 'utf8'));
+  if (
+    versions[0] !== head ||
+    versions.some((v, i) => i > 0 && compareVersions(versions[i - 1], v) <= 0)
+  ) {
+    throw new Error(
+      `Start ${changelog} with "## ${head}" and list each version once, newest first.`,
+    );
+  }
+  if (baseRef && git(root, ['ls-tree', '--name-only', baseRef, '--', changelog])) {
+    const previous = releaseSections(git(root, ['show', `${baseRef}:${changelog}`]));
+    const missing = previous.find((v) => !versions.includes(v));
+    if (missing) throw new Error(`Keep the ${missing} section in ${changelog}.`);
+  }
+}
+
+function writeRelease(root, version, note) {
+  if (note !== undefined && (!note.trim() || /[\r\n]/.test(note))) {
+    throw new Error('Supply a release note on a single line.');
+  }
+  const file = join(root, changelog);
+  const text = readFileSync(file, 'utf8');
+  const start = text.search(/^## /m);
+  if (start < 0 || !text.startsWith('# Changelog'))
+    throw new Error(`Check the headings in ${changelog}.`);
+  const previous = releaseSections(text)[0];
+  if (compareVersions(version, previous) <= 0) {
+    throw new Error(`Edit the existing ${changelog} entry instead of adding ${version}.`);
+  }
+  const entry = `## ${version}\n\n` + (note ? `- ${note.trim()}\n\n` : '');
+  writeVersion(root, version);
+  writeFileSync(file, text.slice(0, start) + entry + text.slice(start));
+  if (!note)
+    process.stderr.write(`Add a bullet under "## ${version}" in ${changelog} before committing.\n`);
+  return version;
+}
+
 function verify(root, baseRef) {
   if (!/^[\w^~][\w./^~-]*$/.test(baseRef)) {
     throw new Error(`"${baseRef}" is not a git ref`);
@@ -188,25 +241,28 @@ function verify(root, baseRef) {
   if (problem) {
     throw new Error(problem);
   }
+  checkChangelog(root, head, baseRef);
   return `${base} -> ${head} matches "${title}"`;
 }
 
 const usage = `usage: node scripts/version.mjs <command>
   current                 print the version, after checking every file agrees
-  check                   same check, for CI
-  bump <minor|patch>      feature: minor +1, patch 0. fix: patch +1
-  set <version>           write one version everywhere (the 1.0.0 release, or a repair)
+  check                   check versions and CHANGELOG.md
+  bump <minor|patch> [note]  bump all files and start a changelog section
+  set <version> [note]    set all files, adding a release section if a note is given
   verify --base-ref <ref> check the bump since <ref> against the pull request title`;
 
 function main(root, [command, ...rest]) {
   if (command === 'current' || command === 'check') {
-    return currentVersion(root);
-  }
-  if (command === 'bump' && rest.length === 1) {
-    const version = nextVersion(currentVersion(root), rest[0]);
-    writeVersion(root, version);
+    const version = currentVersion(root);
+    if (command === 'check') checkChangelog(root, version);
     return version;
   }
+  if (command === 'bump' && (rest.length === 1 || rest.length === 2)) {
+    const version = nextVersion(currentVersion(root), rest[0]);
+    return writeRelease(root, version, rest[1]);
+  }
+  if (command === 'set' && rest.length === 2) return writeRelease(root, rest[0], rest[1]);
   if (command === 'set' && rest.length === 1) {
     writeVersion(root, rest[0]);
     return currentVersion(root);

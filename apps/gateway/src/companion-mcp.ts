@@ -76,30 +76,44 @@ const channelRefusals: Partial<Record<ChannelRefusal, string>> = {
 
 export function createCompanionMcp(options: CompanionMcpOptions): CompanionMcp {
   const { store } = options;
-  const routes = turnRoutes<{ deviceId: string; app?: AppCall }>(
+  const routes = turnRoutes<{ deviceId: string; app?: AppCall; companion: boolean }>(
     companionServerName,
     'companion-mcp',
     options.baseUrl,
     options.secret ?? randomBytes(32),
   );
-  const toolsFor = (botId: string, deviceId: string | undefined) =>
-    deviceId === undefined ||
-    !store.memberAccess(deviceId)?.owner ||
-    companionOf(store)?.id !== botId
-      ? []
-      : companionTools;
+  function toolsFor(botId: string, turn: string) {
+    const active = routes.asker(botId, turn);
+    if (
+      !active ||
+      !store.memberAccess(active.deviceId)?.owner ||
+      !store.getBot(botId) ||
+      store.golemShared(botId) ||
+      active.companion !== (companionOf(store)?.id === botId)
+    )
+      return [];
+    return companionTools.filter((t) => (t.name === 'app' ? !!active.app : active.companion));
+  }
   return {
-    attach: (botId, deviceId, turn, app) => routes.attach(botId, { deviceId, app }, turn),
+    attach: (botId, deviceId, turn, app) =>
+      routes.attach(
+        botId,
+        {
+          deviceId,
+          app,
+          companion: companionOf(store)?.id === botId,
+        },
+        turn,
+      ),
     authorized: routes.authorized,
     answer: (botId, message, turn = '') => {
       const active = routes.asker(botId, turn);
       const deviceId = active?.deviceId;
-      const available = toolsFor(botId, deviceId).filter((t) => t.name !== 'app' || active?.app);
+      const available = toolsFor(botId, turn);
       return answerRpc(companionServerName, available, message, async (params) => {
         const request = record(params);
         const tool = available.find((entry) => entry.name === request['name'])?.name;
-        const companion = companionOf(store);
-        if (tool === undefined || deviceId === undefined || companion === null) {
+        if (tool === undefined || deviceId === undefined) {
           return result('Unknown tool', true);
         }
         if (tool === 'app') {
@@ -107,10 +121,12 @@ export function createCompanionMcp(options: CompanionMcpOptions): CompanionMcp {
           if (!active?.app || typeof args !== 'object' || Array.isArray(args))
             return result('Invalid arguments', true);
           const outcome = await active.app(record(args));
-          if (routes.asker(botId, turn) !== active || !toolsFor(botId, deviceId).length)
+          if (routes.asker(botId, turn) !== active || !toolsFor(botId, turn).length)
             return result('Unknown tool', true);
           return result(outcome.text, outcome.failed === true);
         }
+        const companion = companionOf(store);
+        if (!companion || companion.id !== botId) return result('Unknown tool', true);
         const outcome = await call(
           options,
           companion,
