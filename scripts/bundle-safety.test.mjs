@@ -4,6 +4,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -35,6 +36,9 @@ test('rejects private files at every depth, including database sidecars and back
   for (const name of [
     '.env',
     '.env.local',
+    '.envrc',
+    '.env.production.backup',
+    'voice.api-key',
     'prod.env',
     'fauve.sqlite',
     'fauve.sqlite-wal',
@@ -98,6 +102,16 @@ test('only exposes a completed, checked gateway bundle and removes failed stagin
     /unsafe bundle/i,
   );
   assert.equal(existsSync(out), false);
+  assert.deepEqual(readdirSync(root), []);
   await stageBundle(out, async (stage) => writeFileSync(path.join(stage, 'bundle.json'), '{}'));
   assert.equal(readFileSync(path.join(out, 'bundle.json'), 'utf8'), '{}');
+});
+
+test('blocks embedded credentials in the standalone worker without requiring a source .env file', t=>{
+  const root=scratch(t);
+  const worker=path.join(root,'coder-client.cjs');
+  writeFileSync(worker,'let config = { apiKey: "' + 'example'.repeat(5) + '" };');
+  assert.throws(()=>assertSafeBundle(worker,{}),/unsafe bundle/i);
+  writeFileSync(worker,'let config = { apiKey: process.env.MISTRAL_API_KEY };');
+  assert.doesNotThrow(()=>assertSafeBundle(worker,{}));
 });
