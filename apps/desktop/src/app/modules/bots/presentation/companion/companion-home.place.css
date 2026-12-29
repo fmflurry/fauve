@@ -62,6 +62,21 @@
   pointer-events: none;
 }
 
+.message-companion {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  margin-inline: auto;
+  color: var(--accent);
+}
+
+.message-companion span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .said {
   font-size: 1.22rem;
   font-weight: 550;
@@ -157,10 +172,10 @@
   padding-bottom: 0;
 }
 
-/* Plugins use the conversation button and keep their prompts in the menu.
-   Keep the chat mounted so a draft survives opening a plugin. */
+/* On phones the header opens the conversation. Its settings panel lives inside .talk. */
 :host(.phone-plugins) .talk,
-:host(.phone.placed.threaded) :is(.talk, .ideas) {
+:host(.phone.threaded:not(.paneled)) .talk,
+:host(.phone.threaded) .ideas {
   display: none;
 }
 

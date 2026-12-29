@@ -30,6 +30,11 @@
   justify-content: flex-end;
 }
 
+/* Keep the draft, model picker and settings panel mounted beside a channel or thread. */
+:host(.composer-hidden) .solo.folded :is(fauve-chat-composer, .session-limit) {
+  display: none;
+}
+
 /* At home the chat is only as tall as its composer. Leave room for the greeting and ideas. */
 .solo.folded fauve-chat-composer {
   max-height: clamp(10rem, var(--visual-height, 100dvh) - 22rem, 60dvh);

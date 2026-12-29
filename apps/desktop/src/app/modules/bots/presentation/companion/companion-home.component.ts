@@ -165,7 +165,7 @@ type Said = {
     '[class.working]': "side() === 'work'",
     '[class.on-call]': 'wire() !== null',
     '[class.unrolled]': 'unrolled()',
-    '[class.threaded]': "side() === 'place' && readingThread()",
+    '[class.threaded]': 'threaded()',
     '[class.phone]': 'phone()',
     '[class.paneled]': 'sidebar.panelOpen()',
     '[class.phone-plugins]': 'phonePlugins() && !sidebar.panelOpen()',
@@ -279,6 +279,7 @@ export class CompanionHome {
             ? 'place'
             : 'none',
   );
+  protected readonly threaded = computed(() => this.side() === 'place' && this.readingThread());
   protected readonly phonePlugins = computed(
     () => this.phone() && this.side() === 'place' && this.place()?.kind === 'plugins',
   );
@@ -803,13 +804,20 @@ export class CompanionHome {
   }
 
   protected suggest(text: string): void {
-    if (this.phonePlugins()) {
-      this.unfold();
-      // The folded composer cannot take focus until the conversation is visible.
-      afterNextRender(() => this.chat()?.prefill(text), { injector: this.injector });
-    } else {
-      this.chat()?.prefill(text);
-    }
+    if (this.phonePlugins() || this.threaded()) this.writeToCompanion(text);
+    else this.chat()?.prefill(text);
+  }
+
+  protected writeToCompanion(text?: string): void {
+    this.unfold();
+    // The folded composer cannot take focus until the conversation is visible.
+    afterNextRender(
+      () => {
+        if (text === undefined) this.chat()?.focusComposer();
+        else this.chat()?.prefill(text);
+      },
+      { injector: this.injector },
+    );
   }
 
   protected choose(kind: PlaceKind | null): void {
