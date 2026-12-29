@@ -154,6 +154,17 @@
   margin-left: auto;
 }
 
+/* Leave the routine controls in reach above the brain picker and composer. */
+@media (max-height: 780px) {
+  :host .scene.delivered {
+    row-gap: 0.55rem;
+  }
+
+  .scene.delivered .ideas {
+    display: none;
+  }
+}
+
 @media (max-height: 610px) {
   /* Leave space for both the report controls and a multiline message. */
   :host .scene.delivered {

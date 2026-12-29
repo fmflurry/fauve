@@ -176,8 +176,8 @@ h1 {
 }
 
 @media (max-height: 610px) {
-  :host(.phone) .delivered h1 {
-    font-size: 1.4rem;
+  :host(.phone) .delivered .words > h1 {
+    display: none;
   }
 }
 

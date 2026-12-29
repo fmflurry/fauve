@@ -2,11 +2,11 @@
   "feature": {
     "repo": "fmflurry/fauve",
     "branch": "feat/desktop-companion-brain",
-    "pr": null
+    "pr": 33
   },
-  "prs": [],
-  "wall_ms": 1006000,
-  "active_ms": 288000,
+  "prs": [33],
+  "wall_ms": 3002000,
+  "active_ms": 840000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": null,
@@ -24,8 +24,8 @@
   "duration_ms": null,
   "guard_blocks": 0,
   "guards": {},
-  "review_rounds": 2,
-  "fix_rounds": 1,
+  "review_rounds": 8,
+  "fix_rounds": 3,
   "tokens": null,
   "input_tokens": null,
   "output_tokens": null,
@@ -38,9 +38,9 @@
   "models": [],
   "reasoning_efforts": [],
   "tokens_known": 0,
-  "events": 14,
+  "events": 46,
   "first_ts": "2026-12-29T19:26:31Z",
-  "last_ts": "2026-12-29T19:43:17Z",
+  "last_ts": "2026-12-29T20:16:33Z",
   "partial": true,
   "coverage": {
     "collected": false,
