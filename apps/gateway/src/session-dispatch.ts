@@ -415,7 +415,7 @@ export class SessionDispatcher {
         bot === null ||
         message === null ||
         message.role !== 'user' ||
-        !isPlainChat(message.content)
+        !isPlainChat(message.content, botId)
       ) {
         return 'not_found';
       }
@@ -1404,7 +1404,7 @@ export class SessionDispatcher {
       (message.sessionId !== undefined ||
         store.routeOf(messageId) !== null ||
         quickCommand.test(message.content.trim()) ||
-        (this.options.orchestrates?.(botId) === true && isPlainChat(message.content)))
+        (this.options.orchestrates?.(botId) === true && isPlainChat(message.content, botId)))
     );
   }
 

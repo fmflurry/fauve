@@ -1241,6 +1241,41 @@ describe('ContextDetail', () => {
     ]);
   });
 
+  it('edits an approved command and accepts only vault references, one per variable', () => {
+    const host = render('mcp');
+    const refresh = () => (host as HTMLElement & { refresh: () => void }).refresh();
+    click(host, 'Edit server');
+    const field = host.querySelector<HTMLTextAreaElement>('[data-mcp-env]')!;
+    const set = (value: string) => {
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      refresh();
+    };
+    const replace = () =>
+      [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Replace server')!;
+    set('API_KEY=plain-text');
+    expect(replace().disabled).toBe(true);
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    const bindings = 'API_KEY={{secrets.KEY}}\nTOKEN={{secrets.OTHER}}';
+    set(bindings);
+    expect(replace().disabled).toBe(false);
+    click(host, 'Replace server');
+    expect(calls.map((call) => JSON.parse(call.slice(4)))).toEqual([
+      {
+        name: 'fetch',
+        command: 'uvx',
+        args: ['mcp-server-fetch'],
+        env: [
+          { name: 'API_KEY', value: '{{secrets.KEY}}' },
+          { name: 'TOKEN', value: '{{secrets.OTHER}}' },
+        ],
+      },
+    ]);
+    expect(field.value).toBe('');
+    click(host, 'Edit server');
+    expect(field.value).toBe(bindings);
+  });
+
   it('turns a server MCP server off for this bot, and lists none when the server has none', () => {
     shared = [{ name: 'mail', enabled: true }];
     const host = render('mcp');

@@ -441,7 +441,12 @@
       }
 
       <div class="talk" (input)="typed()">
-        <fauve-chat-page />
+        <fauve-chat-page [class.composer-hidden]="threaded()" />
+        @if (threaded() && !phone() && !wire()) {
+          <button type="button" class="quiet message-companion" (click)="writeToCompanion()">
+            <fauve-rune name="spark" /><span>{{ tr('Message {0}', name()) }}</span>
+          </button>
+        }
       </div>
 
       @if (side() !== 'talk' && !phonePlugins()) {

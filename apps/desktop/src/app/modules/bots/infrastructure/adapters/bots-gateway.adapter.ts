@@ -279,7 +279,7 @@ export class BotsGatewayAdapter
   mcpServers(botId: string): Observable<McpServerView[]> {
     return call(async () => {
       const parsed = parseMcpServerList(
-        await this.endpoint.get(mcpPath(botId) + '?includeOAuthClient=1'),
+        await this.endpoint.get(mcpPath(botId) + '?includeOAuthClient=1&includeEnv=1'),
       );
       if (!parsed.success) {
         throw new GatewayRequestError('invalid_json', 'MCP server list is invalid');

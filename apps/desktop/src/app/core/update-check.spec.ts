@@ -44,13 +44,18 @@ describe('UpdateCheck', () => {
     onTestFinished(() => meta.remove());
   };
 
-  it('glows when the host runs a newer version', async () => {
+  it('reports a newer gateway without offering or performing a desktop reload', async () => {
+    vi.stubGlobal('__TAURI_INTERNALS__', {});
     health('9.9.9');
-    const update = service();
-    update.start();
-    await vi.waitFor(() => expect(update.available()).toBe(true));
+    const reload = vi.fn();
+    const update = service(reload);
+    await update.refresh();
     expect(update.latest()).toBe('9.9.9');
     expect(update.freshness()).toBe('update-app');
+    expect(update.available()).toBe(false);
+    update.reload();
+    expect(reload).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('fauve.reloadedFor')).toBeNull();
   });
 
   it('offers the server update only when the app is ahead', async () => {
@@ -95,6 +100,7 @@ describe('UpdateCheck', () => {
     const update = service(reload, { server: ownGateway() });
     update.start();
     await vi.waitFor(() => expect(update.freshness()).toBe('rebuild-host'));
+    expect(update.available()).toBe(false);
     expect(reload).not.toHaveBeenCalled();
   });
 
@@ -131,6 +137,8 @@ describe('UpdateCheck', () => {
     document.dispatchEvent(new Event('visibilitychange'));
     await vi.waitFor(() => expect(update.latest()).toBe('9.0.2'));
     expect(update.freshness()).toBe('current');
+    expect(update.available()).toBe(false);
+    update.reload();
     expect(reload).not.toHaveBeenCalled();
   });
 
@@ -228,6 +236,7 @@ describe('UpdateCheck', () => {
     TestBed.inject(ReloadGuard).hold('composer', true);
     update.start();
     await vi.waitFor(() => expect(update.freshness()).toBe('reload'));
+    expect(update.available()).toBe(true);
     update.reload();
     expect(reload).toHaveBeenCalledTimes(1);
     expect(sessionStorage.getItem('fauve.reloadedFor')).toBe('9.9.9');

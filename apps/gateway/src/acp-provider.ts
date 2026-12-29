@@ -17,6 +17,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import {
   coderChoices,
+  maskedSecret,
+  redactSecrets,
   parseModelList,
   reservedMcpServerNames,
   type McpServer,
@@ -1099,7 +1101,18 @@ export class AcpModelProvider implements ModelProvider {
   }
 
   async *complete(turn: ModelTurn): AsyncIterable<ModelChunk> {
-    const log = this.options.log ?? defaultLog;
+    const writeLog = this.options.log ?? defaultLog;
+    const credentials = new Map<string, string>();
+    for (const server of turn.mcpServers ?? []) {
+      if ('command' in server) {
+        for (const { name, value } of server.env ?? []) {
+          credentials.set(`${server.name}.${name}`, value);
+        }
+      }
+    }
+    const log = credentials.size
+      ? (line: string) => writeLog(redactSecrets(line, credentials, maskedSecret))
+      : writeLog;
     if (
       turn.companion === 'prepare' &&
       (!this.options.warm?.enabled || (turn.warmKey && this.options.warm.peek(turn.warmKey)))
@@ -2418,7 +2431,7 @@ export function acpMcpServers(
     }
     const name = `fauve-${server.name}`;
     if ('command' in server) {
-      return [{ name, command: server.command, args: server.args, env: [] }];
+      return [{ name, command: server.command, args: server.args, env: server.env ?? [] }];
     }
     if (!isRecord(mcpCapabilities) || mcpCapabilities[server.type] !== true) {
       log(`acp: agent has no ${server.type} MCP transport, skipping ${server.name}`);

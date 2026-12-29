@@ -240,7 +240,7 @@
             }
           </div>
           <h3 class="group">{{ tr('About') }}</h3>
-          <div class="card">
+          <div class="card" id="app-version" tabindex="-1">
             <div class="row">
               <div class="text">
                 <p class="title">{{ tr('Version') }}</p>
@@ -276,14 +276,33 @@
                   @case ('update-app') {
                     <p class="quiet version-note">
                       {{ tr('The server runs a newer Fauve.') }}
-                      @if (desktopUpdates.enabled() !== true) {
+                      @if (desktopUpdates.enabled() === null && !desktopUpdates.standalone()) {
                         {{ tr('Update this app.') }}
                       }
                     </p>
                   }
                 }
+                @if (desktopUpdates.standalone() && desktopUpdates.status()) {
+                  <p class="quiet" role="status">{{ desktopUpdates.status() }}</p>
+                }
               </div>
-              @if (update.freshness() === 'rebuild-host' || update.freshness() === 'reload') {
+              @if (desktopUpdates.standalone()) {
+                @if (desktopUpdates.release()) {
+                  <button type="button" (click)="desktopUpdates.openRelease()">
+                    {{ tr('Open {0} ↗', 'GitHub') }}
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    [disabled]="desktopUpdates.checking()"
+                    (click)="desktopUpdates.check()"
+                  >
+                    {{ tr('Check for updates') }}
+                  </button>
+                }
+              } @else if (
+                update.freshness() === 'rebuild-host' || update.freshness() === 'reload'
+              ) {
                 <button
                   type="button"
                   [attr.aria-label]="tr('Reload Fauve')"

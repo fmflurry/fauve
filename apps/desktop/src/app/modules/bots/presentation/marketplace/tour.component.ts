@@ -76,7 +76,7 @@ export class Tour {
       },
       get text() {
         return translate(
-          'Review each action in chat. Settings lets you adjust approvals, pair a phone and check token usage.',
+          'Review actions in chat by turning off Autonomous in Settings. You can also pair a phone and check token usage there.',
         );
       },
     },

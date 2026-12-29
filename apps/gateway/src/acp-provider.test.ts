@@ -359,6 +359,23 @@ describe('ACP provider', () => {
     }
   });
 
+  it('masks stdio credentials echoed in ACP diagnostics', async () => {
+    const lines: string[] = [];
+    const mcpServers = [
+      {
+        name: 'search',
+        command: 'npx',
+        args: [],
+        env: [{ name: 'API_KEY', value: 'agent crashed' }],
+      },
+    ];
+    await expect(
+      collect(provider({ log: (line) => lines.push(line) }).complete(turn('FAIL', { mcpServers }))),
+    ).rejects.toThrow('ACP agent failed');
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).not.toContain('agent crashed');
+  });
+
   it('logs the agent stderr without sending it to the chat', async () => {
     const lines: string[] = [];
     await expect(

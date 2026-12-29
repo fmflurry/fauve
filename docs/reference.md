@@ -21,11 +21,11 @@ The model sits behind `ModelProvider` (`apps/gateway/src/echo-provider.ts:16`). 
 
 If a Claude model is missing, choose **Update** next to Claude Code in Settings on the connected gateway. This updates both the adapter and a private copy of Claude Code under `~/.fauve/claude-code`. Your shell’s `claude` installation stays separate. If the gateway sets `CLAUDE_CODE_EXECUTABLE`, update that binary directly. The picker lists only models offered by the signed-in account.
 
-A golem can also be asked to write a workspace file, a shared file, memory, or a skill, to call a host MCP tool, to drive a browser, or to post `send_message` into its own chat. Each of those pauses for approval. Host MCP is a list. `FAUVE_MCP_COMMAND` and `FAUVE_MCP_ARGS` still start the one local stdio server (its name defaults to `local`). `FAUVE_MCP_SERVERS` adds more, including Streamable HTTP on the tailnet, for example `http://pi.tailnet.ts.net:8080/mcp`, or on a network listed in `FAUVE_PRIVATE_NETWORKS`, for example `http://192.168.1.50:8080/mcp`. Off the tailnet, a server that takes a token needs an `https` address, so the token never crosses the network in clear text. A token, when a server needs one, is the value of an `FAUVE_MCP_TOKEN_*` variable in the gateway's environment. It is never stored. Settings › This server can add an HTTP server without a restart. A stdio command stays in the environment. Tools are named `server.tool`, and a bare name still works when only one server is configured. The sidebar shows a status dot for each server. The browser goes through one driver interface. The local driver is Playwright, with one Chromium profile per golem. Set `FAUVE_BROWSER_DRIVER=fake` to record the actions without launching Chromium. The user can take the browser over and release it. Taking over opens it full screen, with back, forward, reload, and an address bar, as in a browser of his own.
+A golem can also be asked to write a workspace file, a shared file, memory, or a skill, to call a host MCP tool, to drive a browser, or to post `send_message` into its own chat. With **Autonomous** on, the gateway approves eligible actions automatically. Actions that require the owner’s approval still pause. Host MCP is a list. `FAUVE_MCP_COMMAND` and `FAUVE_MCP_ARGS` still start the one local stdio server (its name defaults to `local`). `FAUVE_MCP_SERVERS` adds more, including Streamable HTTP on the tailnet, for example `http://pi.tailnet.ts.net:8080/mcp`, or on a network listed in `FAUVE_PRIVATE_NETWORKS`, for example `http://192.168.1.50:8080/mcp`. Off the tailnet, a server that takes a token needs an `https` address, so the token never crosses the network in clear text. A token, when a server needs one, is the value of an `FAUVE_MCP_TOKEN_*` variable in the gateway's environment. It is never stored. Settings › This server can add an HTTP server without a restart. A stdio command stays in the environment. Tools are named `server.tool`, and a bare name still works when only one server is configured. The sidebar shows a status dot for each server. The browser goes through one driver interface. The local driver is Playwright, with one Chromium profile per golem. Set `FAUVE_BROWSER_DRIVER=fake` to record the actions without launching Chromium. The user can take the browser over and release it. Taking over opens it full screen, with back, forward, reload, and an address bar, as in a browser of his own.
 
 The desktop can create a cron routine or a local webhook. The gateway runs due cron rows every 15 seconds while Settings has Run scheduled routines on. `FAUVE_SCHEDULER=off` only turns it off by default. A webhook is `POST /v1/hooks/<routine id>` on this gateway. A quiet routine asks the model to reply `NO_REPLY` and then drops that turn.
 
-A user message records the device that sent it. `in local ` queues the rest on that device. A risky `/do` inside that prefix still waits for approval, and the node writes its own sandbox.
+A user message records the device that sent it. `in local ` queues the rest on that device. A risky `/do` inside that prefix follows the same approval settings, and the node writes to its own sandbox.
 
 ## Provider quotas
 
@@ -59,9 +59,24 @@ curl -fsSL https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/insta
 
 The installer verifies the SHA-256 checksum, installs **Fauve Client** for your user and launches it. The client lives in `%LOCALAPPDATA%\Fauve Client` on Windows, `~/Applications` on macOS, or `$XDG_DATA_HOME/fauve-client` (usually `~/.local/share/fauve-client`) on Linux. Windows adds a Start menu shortcut and Linux adds an applications menu entry. The builds have no publisher signature, so your OS may ask you to confirm the first launch.
 
-On the gateway, open **Settings → This server → Pair a device → Pair a computer**. Paste the pairing link into the client or enter the gateway’s HTTPS address and one-time code. The client leaves your gateway and its data alone.
+On the host or any device paired as the owner, open **Settings → This server → Devices → Use a code or pair a computer**. Select your computer type and press **Pair a computer**. Paste the pairing link into the client or enter the gateway’s HTTPS address and one-time code. The client leaves your gateway and its data alone.
 
 Quit the client and rerun the command to update it. Use `--yes` for installation without launching or `--dry-run` to see the download URL and destination. The older `--client-only` command also uses the prebuilt client and ignores the checkout location.
+
+#### Pair a Mac with a headless gateway
+
+**Gateway found** means the client can reach the gateway. You still need a one-time code to authorize this Mac. Connect to the gateway host over SSH and run the following command there. Replace `4937` with the service's local HTTP port if you changed it. If the service sets `FAUVE_TRUST_LOOPBACK=false`, load its `FAUVE_GATEWAY_TOKEN` into the SSH session's environment first. Keep that token on the host.
+
+```sh
+if [ -n "${FAUVE_GATEWAY_TOKEN:-}" ]; then
+  printf 'Authorization: Bearer %s\n' "$FAUVE_GATEWAY_TOKEN"
+fi | curl -q -fsS --noproxy '*' -H @- \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Mac","platform":"darwin"}' \
+  http://127.0.0.1:4937/v1/pairing
+```
+
+In Fauve Client, check the selected gateway address, enter the eight characters from the JSON `code` field in **One-time code** and choose **Connect** within ten minutes. The code works once. The installer's `pnpm pair` command creates a phone pairing instead.
 
 ### Install a gateway
 
@@ -132,6 +147,18 @@ Open a new session in Fauve and review the project hooks before enabling them. I
 
 Vibe and Antigravity include the upstream CodeMemory MCP configuration. It uses `uvx` to launch the server when enabled.
 
+### Give a local MCP server an API key
+
+Ask the agent to add the server. Fauve reads action lines at the end of the agent’s reply. Any explanation must come first. If you see the raw `ADD MCP:` line followed by more text, ask the agent to retry with the line last. Pasting it into your own message cannot approve a server.
+
+With Autonomous on, Fauve adds the server immediately. Otherwise, review the command on the approval card. For Brave Search, check the command and package in Agent settings before granting access to the key. Only give credentials to a command you trust.
+
+1. In **Settings › Secrets**, save the API key as `BRAVE_API_KEY` and grant it to the agent.
+2. In **Agent settings › MCP servers**, choose **Edit server** for `brave-search`. To add it manually, choose **Local command**, enter `npx` and put `-y` and `@brave/brave-search-mcp-server` on separate argument lines.
+3. Under **Environment variables from Secrets**, enter `BRAVE_API_KEY={{secrets.BRAVE_API_KEY}}`. Choose **Replace server** or **Add server**, then send a new message.
+
+Only the owner can bind variables. Each line maps one environment variable to a single vault reference. The names can differ. Fauve resolves up to ten references per server for the current agent and sends the values to the ACP client to launch the command. If any grant is missing, Fauve omits that server for that turn. This also applies to server-wide commands. Change the key in **Settings › Secrets** to rotate it.
+
 ## Run the host
 
 If the wizard started the gateway, [open Fauve](http://127.0.0.1:4937). The following command is for development with a separate Angular server.
@@ -142,13 +169,13 @@ FAUVE_PROVIDER=echo pnpm dev:host
 
 That builds the web app the gateway serves to phones, then starts the gateway on `http://127.0.0.1:4937` and the Angular app on `http://127.0.0.1:4200`. Connect, then the sidebar names that server and shows a connected dot. Create a golem, select it, and send a message. The reply is `Echo: ` plus your text, and a reload shows the same transcript.
 
-A sandbox write is a chat command:
+New gateways enable **Autonomous** by default. The following command writes a file in the agent’s sandbox without asking for approval. To try the approval flow, first turn off **Autonomous** in **Settings → This server → Behaviour & approvals**. You can also start the gateway with `FAUVE_AUTONOMOUS=off`. A saved setting takes precedence.
 
 ```text
 /do write_file notes/hello.txt hello from fauve
 ```
 
-The gateway pauses and the desktop shows an approval card. Approve once writes the file under `FAUVE_DATA_DIR/sandbox/<bot id>/`. Deny leaves the file unwritten. Always allow remembers that golem and `write_file`, so the next write skips the card. The wait defaults to 60 seconds (`FAUVE_APPROVAL_TIMEOUT_MS`) and then the approval expires. Paths must stay inside that golem's sandbox. The path is a single token, so spaces in the path are not supported.
+With **Autonomous** off, the gateway pauses and the desktop shows an approval card. Approve once writes the file under `FAUVE_DATA_DIR/sandbox/<bot id>/`. Deny leaves the file unwritten. Always allow remembers that golem and `write_file`, so the next write skips the card. The wait defaults to 60 seconds (`FAUVE_APPROVAL_TIMEOUT_MS`) and then the approval expires. Paths must stay inside that golem's sandbox. The path is a single token, so spaces in the path are not supported.
 
 The gateway writes `data/fauve.sqlite`. Change the directory with `FAUVE_DATA_DIR`. The gateway scripts set `NODE_OPTIONS=--experimental-sqlite` because Node 22 still marks `node:sqlite` experimental.
 
@@ -165,7 +192,7 @@ The shell spawns `node --experimental-sqlite` on that script when the saved URL 
 
 ### Parallel sessions
 
-In **Settings → This server → Behaviour & approvals**, turn on **Agents work in several sessions**. Set **Parallel sessions per agent** to a number from 1 to 12. The default is 3. Raising the limit starts waiting work immediately. Lowering it lets active sessions finish before new ones start.
+New gateways enable **Agents work in several sessions** with a limit of 3 sessions per agent. In **Settings → This server → Behaviour & approvals**, you can turn it off or set **Parallel sessions per agent** to a number from 1 to 12. Individual agents can override the server switch. Raising the limit starts waiting work immediately. Lowering it lets active sessions finish before new ones start.
 
 While your agent checks a build, you can keep talking to it.
 
@@ -294,9 +321,9 @@ FAUVE_HOST=0.0.0.0 pnpm --filter @fauve/gateway start
 
 The gateway's `start` (and `pnpm dev:host` or `pnpm dev:gateway`) builds the web app first, so after a `git pull` a restart serves the matching app. A phone's app reloads itself once when its host is newer; Settings › General › About shows both versions, and says to run `pnpm --filter @fauve/desktop build` on the host if the phone is still behind. The gateway serves `apps/desktop/dist/desktop/browser` at `/` with no token, like the pairing route. Every `/v1` call the app makes still needs a token. Set `FAUVE_WEB_ROOT` to serve another build. The desktop's `build` writes into a staging folder next to `dist/desktop` and renames the new `browser` into place only once it built, so the old build is served for the whole build and a failed build leaves it in place. If there is no `index.html` there, a page load (a `GET` outside `/v1` and `/health`) gets a 503 page, "Fauve is updating, try again in a moment", that reloads itself every 5 seconds; the API keeps its 401.
 
-1. On the host, open Settings › This server and press Pair a phone. The code works once, for 10 minutes.
-2. On the phone, open the host's HTTPS address: the `tailscale serve` name, or `https://<host>:4938` when the gateway serves HTTPS itself. HTTPS is what makes Install offered on Android, and what the microphone and notifications need. Add it to the home screen.
-3. The app already points at that host. Enter the code under Pairing code and press Connect. The phone gets its own device token, kept on the phone, and the host can revoke it. A token typed instead of a code is kept only until the page closes.
+1. On the host or any device paired as the owner, open **Settings → This server → Devices**. Check that the gateway’s HTTPS address uses the `tailscale serve` name or `https://<host>:4938` when the gateway serves HTTPS itself. Press **Show pairing QR code**. The code grants owner access, works once and expires in 10 minutes.
+2. Scan the QR code with your phone. To pair manually, choose **Use a code or pair a computer → Pair a phone** instead. Open the host’s HTTPS address on the phone, enter the code under **Pairing code** and press **Connect**.
+3. Add the app to your home screen. HTTPS enables installation on Android, microphone access and notifications. The phone keeps its own device token, which the host can revoke. A token typed instead of a code is kept only until the page closes.
 
 A desktop browser can open the same address. It takes a pairing code or the shared token. On a narrow screen, the golem sidebar and the golem panel cover the chat, and picking a golem closes the sidebar.
 
@@ -384,7 +411,11 @@ The token has no owner rights. A run is an unattended turn of the golem, like a 
 
 ### Standalone client releases
 
-To publish the client, push a dedicated `client-vX.Y.Z` tag on the commit with that project version. The [client-release workflow](../.github/workflows/client-release.yml) uses the `client-only` Tauri configuration and creates a release with a Windows executable, a universal macOS app archive, a Linux AppImage and `SHA256SUMS`. Only the publish job can write releases. Once all assets are available, update the client tag in both install scripts. Keep the desktop updater’s `vX.Y.Z` tags separate.
+To publish the client, push a dedicated `client-vX.Y.Z` tag on the commit with that project version. The [client-release workflow](../.github/workflows/client-release.yml) uses the `client-only` Tauri configuration and creates a release with a Windows executable, a universal macOS app archive, a Linux AppImage and `SHA256SUMS`. Only the publish job can write releases. Keep the desktop updater’s `vX.Y.Z` tags separate.
+
+Before upload, each runner installs the candidate over a running test executable in a temporary directory, starts the new binary and checks its version. The publish job uses the dedicated `FAUVE_CLIENT_SIGNING_KEY` secret to sign the tag and checksums with Ed25519. It verifies the signature against the public key embedded in the client before creating the release. Preserve that key across releases. Key rotation requires a transition version trusted by installed clients.
+
+Promote the release in a separate PR. Download the five release assets into an empty directory, run `node scripts/client-feed.mjs verify <directory>` and verify all three files against `SHA256SUMS`. Copy the exact `client-update.txt` into `scripts/` and update the tag in both installer scripts in the same commit. Installed clients read the signed file from `master`, accept only a newer stable client version and verify their package again before installation. Source builds keep a manual release check.
 
 ### Desktop with a bundled gateway
 
@@ -408,7 +439,7 @@ The installers are unsigned. On macOS, open the app once with Control-click and 
 
 ### Updates
 
-This checkout has no default release repository, update signing key or installer feed. Source updates require an explicitly configured Git remote. Desktop releases need their own signing and update configuration before distribution.
+The full desktop build has no default release repository, update signing key or installer feed. Source updates require an explicitly configured Git remote. Desktop releases need their own signing and update configuration before distribution.
 
 ### What the installed app does
 
@@ -476,7 +507,7 @@ pnpm test:e2e
 
 Lint and production builds fail on warnings. Angular limits the initial bundle to 500 kB and each component stylesheet to 4 kB. A failed web build keeps the last working version in place.
 
-`pnpm test` runs the version script tests, the shared protocol tests, the gateway tests (80% coverage), the Angular unit tests, and the mobile tests. `pnpm test:e2e` starts from the connect prompt, resizes and searches the golem sidebar, creates a golem in the browser, checks the echo, approves a sandbox write, denies one, creates a routine, approves `send_message`, shows a device screenshot, checks the client badge, and adds, switches, and removes a server in Settings without writing the token to `localStorage`. GitHub Actions runs the same checks, plus `cargo test` for `crates/supervisor` and the `version` workflow. The `ci` workflow does not compile the Tauri shell. `desktop-bundle` does, on macOS and Windows, but only when you dispatch it manually. The end-to-end gateway sets `FAUVE_SCHEDULER=off`. Tailscale is mocked. The computer driver is the in-memory one. There is no Apple signing step.
+`pnpm test` runs the version script tests, the shared protocol tests, the gateway tests (80% coverage), the Angular unit tests, and the mobile tests. `pnpm test:e2e` starts from the connect prompt, resizes and searches the golem sidebar, creates a golem in the browser, checks the echo, approves a sandbox write, denies one, creates a routine, approves `send_message`, shows a device screenshot, checks the client badge, and adds, switches, and removes a server in Settings without writing the token to `localStorage`. GitHub Actions runs the same checks, plus `cargo test` for `crates/supervisor` and the `version` workflow. The `client-release` workflow also builds the standalone Tauri shell and tests the upgrade path on macOS, Windows and Linux when the client update code changes. `desktop-bundle` does, on macOS and Windows, but only when you dispatch it manually. The end-to-end gateway sets `FAUVE_SCHEDULER=off`. Tailscale is mocked. The computer driver is the in-memory one. There is no Apple signing step.
 
 ## Licence
 

@@ -3461,7 +3461,7 @@ async function postMessage(
       !followUpCallId &&
       quickCommand.test(parsed.data.content.trim())) ||
     (orchestrates(options, botId) &&
-      routable(parsed.data.content) &&
+      routable(botId, parsed.data.content) &&
       !shoppingIntent(parsed.data.content))
   ) {
     const picked = isRecord(body.value) ? body.value.sessionId : undefined;
@@ -3652,8 +3652,8 @@ function voiceCallId(body: unknown): string | undefined {
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function routable(content: string): boolean {
-  return isPlainChat(content.trim().replace(/^\/new\s+(?=\S)/, ''));
+function routable(botId: string, content: string): boolean {
+  return isPlainChat(content.trim().replace(/^\/new\s+(?=\S)/, ''), botId);
 }
 
 async function streamDispatch(
@@ -3898,7 +3898,7 @@ async function steerMessage(
   const viewing = viewingOf(options, botId, body.value);
   if (
     options.dispatcher !== undefined &&
-    (quick || (orchestrates(options, botId) && routable(parsed.data.content))) &&
+    (quick || (orchestrates(options, botId) && routable(botId, parsed.data.content))) &&
     !(
       isRecord(body.value) &&
       (body.value.screenshotPng !== undefined ||
@@ -3936,7 +3936,7 @@ async function steerMessage(
     return;
   }
   const steerable =
-    isPlainChat(parsed.data.content) &&
+    isPlainChat(parsed.data.content, botId) &&
     !(
       isRecord(body.value) &&
       (body.value.screenshotPng !== undefined ||
@@ -5080,7 +5080,7 @@ async function golemSecretRoute(
     return true;
   }
   const existing = options.store.listSecrets().find((secret) => secret.name === name);
-  if (existing !== undefined && namedInMcpHeader(options, name)) {
+  if (namedInMcpConfig(options, name)) {
     writeJson(res, 409, secretInHeader, options.corsOrigin);
     return true;
   }
@@ -5147,15 +5147,15 @@ async function golemSecretRoute(
   return true;
 }
 
-function namedInMcpHeader(options: GatewayHttpOptions, name: string): boolean {
+function namedInMcpConfig(options: GatewayHttpOptions, name: string): boolean {
   const scopes = [sharedMcpScope, ...options.store.listBots().map((bot) => bot.id)];
   return scopes.some((scope) =>
     options.store
       .listMcpServers(scope)
-      .some(
-        (server) =>
-          !('command' in server) &&
-          server.headers.some((header) => secretRefs(header.value).includes(name)),
+      .some((server) =>
+        ('command' in server ? server.env : server.headers)?.some((field) =>
+          secretRefs(field.value).includes(name),
+        ),
       ),
   );
 }
@@ -5302,16 +5302,17 @@ async function mcpServerRoutes(
     return true;
   }
   if (listMatch !== null) {
-    // Older desktop clients validate every remote server with a strict schema.
-    const includeClient =
-      new URL(req.url ?? '/', 'http://localhost').searchParams.get('includeOAuthClient') === '1';
+    // Older desktop clients reject unknown fields on both transports.
+    const params = new URL(req.url ?? '/', 'http://localhost').searchParams;
+    const includeClient = params.get('includeOAuthClient') === '1';
+    const includeEnv = owner && params.get('includeEnv') === '1';
     writeJson(
       res,
       200,
       {
         servers: options.store
           .listMcpServers(botId)
-          .map((server) => shownServer(options, botId, server, includeClient)),
+          .map((server) => shownServer(options, botId, server, includeClient, includeEnv)),
       },
       options.corsOrigin,
     );
@@ -5330,7 +5331,16 @@ async function mcpServerRoutes(
     writeJson(res, 400, invalidEdit, options.corsOrigin);
     return true;
   }
+  const protectedEnv = () =>
+    !owner &&
+    options.store
+      .listMcpServers(botId)
+      .some((server) => server.name === name && 'command' in server && server.env !== undefined);
   if (req.method === 'DELETE') {
+    if (protectedEnv()) {
+      writeJson(res, 403, secretsOwnerOnly, options.corsOrigin);
+      return true;
+    }
     options.mcpOAuth?.signOut(botId, name);
     if (options.store.deleteMcpServer(botId, name)) {
       res.writeHead(204, corsHeaders(options.corsOrigin));
@@ -5358,9 +5368,11 @@ async function mcpServerRoutes(
       return true;
     }
     if (
-      !owner &&
-      !('command' in parsed.data) &&
-      parsed.data.headers.some((header) => secretRefs(header.value).length > 0)
+      protectedEnv() ||
+      (!owner &&
+        ('command' in parsed.data
+          ? parsed.data.env !== undefined
+          : parsed.data.headers.some((header) => secretRefs(header.value).length > 0)))
     ) {
       writeJson(res, 403, secretsOwnerOnly, options.corsOrigin);
       return true;
@@ -5384,9 +5396,13 @@ function shownServer(
   botId: string,
   server: McpServer,
   includeClient = false,
+  includeEnv = false,
 ) {
   const view = mcpServerView(server);
-  if ('command' in view) return view;
+  if ('command' in view) {
+    const { env, ...stdio } = view;
+    return includeEnv && env ? view : stdio;
+  }
   const { oauthClient, ...remote } = view;
   return {
     ...remote,
@@ -7108,16 +7124,17 @@ async function deviceRoutes(
     writeJson(res, 200, { devices: options.store.listDevices() }, options.corsOrigin);
     return true;
   }
-  if (req.method === 'POST' && path === '/v1/pairing') {
-    if (!requireHost(res, options, actor)) {
-      return true;
-    }
+  const creatingPairing = req.method === 'POST' && path === '/v1/pairing';
+  const pairing = path.match(/^\/v1\/pairing\/([a-f0-9-]{36})$/i);
+  if ((creatingPairing || pairing) && (!access.owner || foreignOrigin(req, options))) {
+    writeJson(res, 403, memberForbidden, options.corsOrigin);
+    return true;
+  }
+  if (creatingPairing) {
     await createPairing(req, res, options);
     return true;
   }
-  const pairing = path.match(/^\/v1\/pairing\/([a-f0-9-]{36})$/i);
   if (pairing && (req.method === 'GET' || req.method === 'DELETE')) {
-    if (!requireHost(res, options, actor)) return true;
     const state = options.store.pairingState(
       pathId(pairing),
       moment(options).toISOString(),

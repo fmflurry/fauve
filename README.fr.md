@@ -34,6 +34,8 @@ Le [client précompilé](docs/reference.md#install) fonctionne sous Windows x64,
 2. [Ouvre Fauve](http://127.0.0.1:4937), clique sur **Se connecter**, puis sur **Créer mon agent**.
 3. À l’étape **Connecte tes agents**, ajoute les agents de ton choix et choisis celui à utiliser par défaut. Si tu préfères commencer sans agent, clique sur **Plus tard**.
 
+Sur une nouvelle gateway, le mode **Autonome** est activé. Les agents peuvent agir sans te demander d’approbation et mener jusqu’à trois sessions en parallèle chacun. Tu peux modifier ces réglages dans **Paramètres → Ce serveur → Comportement et approbations**.
+
 Lier tes agents à Fauve est gratuit. Ton fournisseur peut facturer l’utilisation de ses modèles.
 
 Si Fauve répète tes messages ou si tu veux ajouter d’autres agents, ouvre **Paramètres → Ce serveur → Agents → Connecte tes agents**.
@@ -71,7 +73,7 @@ Choisis **À faire** pour masquer les tâches terminées. Pour relire le brouill
 
 - **Organise tes projets.** Crée un tableau pour Atlas et un autre pour Studio. Filtre les cartes par étiquette, ouvre le canal du projet ou transforme ton croquis du parcours d’achat en schéma Mermaid.
 - **Répartis le travail.** Confie le test à Pixel et fais dépendre la carte « Lancement » de son résultat. Lance les cartes prêtes en parallèle et retrouve le compte rendu de chaque agent sur sa carte.
-- **Avance sur plusieurs sujets.** Demande un plan de démo pendant que Pixel attend de savoir quel téléphone tester. Réponds au message d’origine pour reprendre le bon fil. Tu peux activer jusqu’à 12 [sessions parallèles](docs/reference.md#parallel-sessions) par agent.
+- **Avance sur plusieurs sujets.** Demande un plan de démo pendant que Pixel attend de savoir quel téléphone tester. Réponds au message d’origine pour reprendre le bon fil. Tu peux relever la limite à 12 [sessions parallèles](docs/reference.md#parallel-sessions) par agent.
 - **Partage les décisions.** Enregistre « La bêta est sur invitation » dans la mémoire partagée. Les agents qui rédigent la FAQ et le mail de lancement suivent la même règle.
 
 #### Le tableau Atlas

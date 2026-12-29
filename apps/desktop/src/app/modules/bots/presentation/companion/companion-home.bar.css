@@ -36,6 +36,21 @@
   justify-content: flex-end;
 }
 
+.message-companion {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  margin-inline: auto;
+  color: var(--accent);
+}
+
+.message-companion span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .bar .icon {
   width: 2.5rem;
   height: 2.5rem;

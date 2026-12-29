@@ -1,6 +1,7 @@
 import { tokenUsageTypes, tokenUsageFilterGolemsMax } from './token-usage.js';
 import { callExcerptsSchema, speechSettingsSchema } from './voice.js';
 import { z } from 'zod';
+import { secretNamePattern } from './secrets.js';
 import { contextCompactSchema } from './context.js';
 import { pendingDoneFailed } from './sketches.js';
 import { stripHiddenText } from './hidden-text.js';
@@ -513,10 +514,45 @@ const botDraftSchema = z.strictObject({
 });
 
 const askEachToolSchema = z.boolean().optional();
+const mcpEnvSchema = z
+  .array(
+    z.strictObject({
+      name: z.string().regex(secretNamePattern),
+      value: z
+        .string()
+        .max(100)
+        .regex(/^\{\{[ \t]*secrets\.[A-Za-z_][A-Za-z0-9_]{0,63}[ \t]*\}\}$/),
+    }),
+  )
+  .min(1)
+  .max(10)
+  .refine(
+    (entries) => new Set(entries.map((entry) => entry.name.toUpperCase())).size === entries.length,
+  );
+
+export function parseMcpEnv(lines: string): ParseResult<z.infer<typeof mcpEnvSchema>> {
+  return accept(
+    mcpEnvSchema.safeParse(
+      lines
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const split = line.indexOf('=');
+          return {
+            name: line.slice(0, split).trim(),
+            value: split < 0 ? '' : line.slice(split + 1).trim(),
+          };
+        }),
+    ),
+  );
+}
+
 const mcpStdioSchema = z.strictObject({
   name: mcpNameSchema,
   askEachTool: askEachToolSchema,
   command: mcpTextSchema,
+  env: mcpEnvSchema.optional(),
   args: z.array(mcpTextSchema).max(20).default([]),
 });
 const mcpUrlSchema = z
@@ -589,6 +625,10 @@ function bridgedUrl(command: string, args: readonly string[]): string | null {
 }
 const mcpServerSchema = z
   .union([mcpStdioSchema, mcpRemoteSchema])
+  .refine(
+    (server) =>
+      !('command' in server) || !server.env || bridgedUrl(server.command, server.args) === null,
+  )
   .transform((server): z.infer<typeof mcpStdioSchema> | z.infer<typeof mcpRemoteSchema> => {
     const url = 'command' in server ? bridgedUrl(server.command, server.args) : null;
     if (url === null) {
@@ -1739,7 +1779,8 @@ export function parseMcpServerFlag(input: unknown): ParseResult<McpServerFlag> {
 
 export function mcpServerView(server: McpServer): McpServerView {
   if ('command' in server) {
-    return server;
+    const { env, ...stdio } = server;
+    return env && mcpEnvSchema.safeParse(env).success ? server : stdio;
   }
   const { headers, oauthClient, ...rest } = server;
   return {

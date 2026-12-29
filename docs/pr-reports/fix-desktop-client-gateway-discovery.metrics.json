@@ -1,0 +1,39 @@
+{
+  "feature": {
+    "repo": "fmflurry/fauve",
+    "branch": "fix/desktop-client-gateway-discovery",
+    "pr": 18
+  },
+  "prs": [18],
+  "wall_ms": 3911000,
+  "active_ms": 611000,
+  "idle_gap_min": 5,
+  "sessions": {
+    "cursor": null,
+    "claude": null,
+    "opencode": null,
+    "agy": null,
+    "codex": null
+  },
+  "tools": [],
+  "skills": [],
+  "agents": [],
+  "tool_failures": null,
+  "failure_tools": [],
+  "duration_ms": null,
+  "guard_blocks": 0,
+  "guards": {},
+  "review_rounds": 6,
+  "fix_rounds": 1,
+  "tokens": null,
+  "tokens_known": 0,
+  "events": 36,
+  "first_ts": "2026-12-28T22:22:50Z",
+  "last_ts": "2026-12-28T23:28:01Z",
+  "partial": true,
+  "coverage": {
+    "collected": false,
+    "reason": "no session events for branch",
+    "warnings": ["no session events for branch"]
+  }
+}
