@@ -2,11 +2,11 @@
   "feature": {
     "repo": "fmflurry/fauve",
     "branch": "feat/desktop-fat-chaton-loaf",
-    "pr": null
+    "pr": 4
   },
-  "prs": [],
-  "wall_ms": 3159000,
-  "active_ms": 3159000,
+  "prs": [4],
+  "wall_ms": 82748000,
+  "active_ms": 6522000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": 0,
@@ -18,41 +18,45 @@
   "tools": [
     {
       "name": "Bash",
-      "count": 193
+      "count": 497
     },
     {
       "name": "Read",
-      "count": 64
+      "count": 137
     },
     {
       "name": "mcp__ccd_turn__update_plan",
-      "count": 19
+      "count": 43
     },
     {
       "name": "Write",
+      "count": 38
+    },
+    {
+      "name": "mcp__ccd_turn__wrap_up",
+      "count": 14
+    },
+    {
+      "name": "SubagentHandback",
       "count": 13
     },
     {
       "name": "Skill",
-      "count": 6
+      "count": 9
     },
     {
-      "name": "mcp__ccd_turn__wrap_up",
-      "count": 5
-    },
-    {
-      "name": "SubagentHandback",
-      "count": 5
-    },
-    {
-      "name": "Agent",
-      "count": 3
+      "name": "SendMessage",
+      "count": 7
     }
   ],
   "skills": [
     {
+      "name": "verify",
+      "count": 3
+    },
+    {
       "name": "angular-cop",
-      "count": 1
+      "count": 2
     },
     {
       "name": "comment-judge",
@@ -69,10 +73,6 @@
     {
       "name": "test-behavior-not-implementation",
       "count": 1
-    },
-    {
-      "name": "verify",
-      "count": 1
     }
   ],
   "agents": [
@@ -82,37 +82,37 @@
     },
     {
       "name": "cop",
-      "calls": 319
+      "calls": 781
     },
     {
       "name": "code-reviewer",
-      "calls": 1
+      "calls": 2
     },
     {
       "name": "security-reviewer",
-      "calls": 1
+      "calls": 2
     }
   ],
   "tool_failures": 0,
   "failure_tools": [],
   "duration_ms": {
-    "n": 294,
-    "sum": 886174,
-    "mean": 3014,
-    "max": 146281
+    "n": 718,
+    "sum": 1935581,
+    "mean": 2696,
+    "max": 217147
   },
-  "guard_blocks": 3,
+  "guard_blocks": 7,
   "guards": {
-    "git": 2,
+    "git": 6,
     "pr-visual-report": 1
   },
-  "review_rounds": 2,
+  "review_rounds": 8,
   "fix_rounds": 1,
   "tokens": null,
   "tokens_known": 0,
-  "events": 648,
+  "events": 1613,
   "first_ts": "2026-12-28T15:00:07Z",
-  "last_ts": "2026-12-28T15:52:46Z",
+  "last_ts": "2026-12-29T13:59:15Z",
   "partial": false,
   "coverage": {
     "collected": true,
