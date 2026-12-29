@@ -570,7 +570,7 @@ export class SessionDispatcher {
           'rule',
           '',
           undefined,
-          true,
+          'quick',
         );
       })
       .finally(() => {
@@ -674,7 +674,21 @@ export class SessionDispatcher {
               sessionId: rule.session.id,
               evidence: cue === 'dependency' || cue === 'correction' ? cue : rule.evidence,
             };
-      return this.apply(bot, message, requestId, outcome, 'rule', '', speech);
+      const directReply =
+        plain &&
+        rule.to === 'session' &&
+        replySession?.id === rule.session.id &&
+        !this.running.get(rule.session.id)?.queue.some((entry) => entry.message.id === replied?.id);
+      return this.apply(
+        bot,
+        message,
+        requestId,
+        outcome,
+        'rule',
+        '',
+        speech,
+        directReply ? 'reply' : undefined,
+      );
     }
     if (
       plain &&
@@ -812,13 +826,14 @@ export class SessionDispatcher {
     by: RouteDecider,
     ack: string,
     speech?: CallDelivery,
-    quick = false,
+    interaction?: 'quick' | 'reply',
   ): Promise<ServerEvent[]> {
     const { store } = this.options;
     const deps = this.options.deps();
     const nowIso = deps.clock().toISOString();
     const said = ack.length > 0 ? { ack } : {};
     if (outcome.kind === 'self') {
+      const quick = interaction === 'quick';
       const reply = store.appendMessage({
         id: deps.ids(),
         botId: bot.id,
@@ -931,6 +946,7 @@ export class SessionDispatcher {
     const queueOnly =
       outcome.evidence === 'dependency' ||
       (!!speech && ['topic', 'match', 'continuation'].includes(outcome.evidence));
+    const redirect = outcome.evidence === 'correction' || interaction === 'reply';
     const mode = await this.deliver(
       bot,
       session,
@@ -938,7 +954,7 @@ export class SessionDispatcher {
       requestId,
       opened,
       ack,
-      queueOnly ? 'wait' : outcome.evidence === 'correction' ? 'correct' : 'steer',
+      queueOnly ? 'wait' : redirect ? 'correct' : 'steer',
       speech,
       outcome.kind === 'new' ? outcome.classification : undefined,
     );
