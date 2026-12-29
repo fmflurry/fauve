@@ -59,7 +59,7 @@ curl -fsSL https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/insta
 
 The installer verifies the SHA-256 checksum, installs **Fauve Client** for your user and launches it. The client lives in `%LOCALAPPDATA%\Fauve Client` on Windows, `~/Applications` on macOS, or `$XDG_DATA_HOME/fauve-client` (usually `~/.local/share/fauve-client`) on Linux. Windows adds a Start menu shortcut and Linux adds an applications menu entry. The builds have no publisher signature, so your OS may ask you to confirm the first launch.
 
-On the gateway, open **Settings → This server → Pair a device → Pair a computer**. Paste the pairing link into the client or enter the gateway’s HTTPS address and one-time code. The client leaves your gateway and its data alone.
+On the host or any device paired as the owner, open **Settings → This server → Devices → Use a code or pair a computer**. Select your computer type and press **Pair a computer**. Paste the pairing link into the client or enter the gateway’s HTTPS address and one-time code. The client leaves your gateway and its data alone.
 
 Quit the client and rerun the command to update it. Use `--yes` for installation without launching or `--dry-run` to see the download URL and destination. The older `--client-only` command also uses the prebuilt client and ignores the checkout location.
 
@@ -321,9 +321,9 @@ FAUVE_HOST=0.0.0.0 pnpm --filter @fauve/gateway start
 
 The gateway's `start` (and `pnpm dev:host` or `pnpm dev:gateway`) builds the web app first, so after a `git pull` a restart serves the matching app. A phone's app reloads itself once when its host is newer; Settings › General › About shows both versions, and says to run `pnpm --filter @fauve/desktop build` on the host if the phone is still behind. The gateway serves `apps/desktop/dist/desktop/browser` at `/` with no token, like the pairing route. Every `/v1` call the app makes still needs a token. Set `FAUVE_WEB_ROOT` to serve another build. The desktop's `build` writes into a staging folder next to `dist/desktop` and renames the new `browser` into place only once it built, so the old build is served for the whole build and a failed build leaves it in place. If there is no `index.html` there, a page load (a `GET` outside `/v1` and `/health`) gets a 503 page, "Fauve is updating, try again in a moment", that reloads itself every 5 seconds; the API keeps its 401.
 
-1. On the host, open Settings › This server and press Pair a phone. The code works once, for 10 minutes.
-2. On the phone, open the host's HTTPS address: the `tailscale serve` name, or `https://<host>:4938` when the gateway serves HTTPS itself. HTTPS is what makes Install offered on Android, and what the microphone and notifications need. Add it to the home screen.
-3. The app already points at that host. Enter the code under Pairing code and press Connect. The phone gets its own device token, kept on the phone, and the host can revoke it. A token typed instead of a code is kept only until the page closes.
+1. On the host or any device paired as the owner, open **Settings → This server → Devices**. Check that the gateway’s HTTPS address uses the `tailscale serve` name or `https://<host>:4938` when the gateway serves HTTPS itself. Press **Show pairing QR code**. The code grants owner access, works once and expires in 10 minutes.
+2. Scan the QR code with your phone. To pair manually, choose **Use a code or pair a computer → Pair a phone** instead. Open the host’s HTTPS address on the phone, enter the code under **Pairing code** and press **Connect**.
+3. Add the app to your home screen. HTTPS enables installation on Android, microphone access and notifications. The phone keeps its own device token, which the host can revoke. A token typed instead of a code is kept only until the page closes.
 
 A desktop browser can open the same address. It takes a pairing code or the shared token. On a narrow screen, the golem sidebar and the golem panel cover the chat, and picking a golem closes the sidebar.
 
