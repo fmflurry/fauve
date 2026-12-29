@@ -523,6 +523,30 @@ describe('a bot changing another bot', () => {
     );
   });
 
+  it('blocks another agent from adding, replacing or removing a vault-backed stdio server', async () => {
+    const keyed = {
+      name: 'search',
+      command: 'npx',
+      args: ['search'],
+      env: [{ name: 'API_KEY', value: '{{secrets.KEY}}' }],
+    };
+    const { store, deps } = await setup({
+      [alice.id]: () =>
+        [
+          { addMcp: { ...keyed, name: 'other' } },
+          { addMcp: { name: 'search', command: 'other' } },
+          { removeMcp: ['search'] },
+        ]
+          .map((change) => `UPDATE BOT: ${JSON.stringify({ bot: 'Bob', ...change })}`)
+          .join('\n'),
+    });
+    store.saveMcpServer(bob.id, keyed);
+    const events = await send(deps, alice.id, 'change servers');
+    expect(cards(events)).toEqual([]);
+    expect(reply(events)).toContain('addMcp.env');
+    expect(store.listMcpServers(bob.id)).toEqual([keyed]);
+  });
+
   it("follows the MCP rules: no headers, the owner's keyed servers stay, a new one shows whole", async () => {
     const { store, deps } = await setup({
       [alice.id]: () =>

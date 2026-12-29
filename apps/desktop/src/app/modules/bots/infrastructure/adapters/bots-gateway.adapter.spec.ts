@@ -808,13 +808,16 @@ describe('BotsGatewayAdapter MCP servers', () => {
   it('lists, saves, and deletes a server under the bot, with the name in the path only', async () => {
     const calls: unknown[] = [];
     const base = `/v1/bots/${botId}/mcp-servers`;
-    const port = adapter({ [base + '?includeOAuthClient=1']: { servers: [fetchServer] } }, calls);
+    const port = adapter(
+      { [base + '?includeOAuthClient=1&includeEnv=1']: { servers: [fetchServer] } },
+      calls,
+    );
     expect(await first(port.mcpServers(botId))).toEqual([fetchServer]);
     await first(port.saveMcpServer(botId, fetchServer));
     await first(port.deleteMcpServer(botId, 'fetch-1'));
     await first(port.setMcpAskEachTool(botId, 'fetch-1', true));
     expect(calls).toEqual([
-      ['GET', base + '?includeOAuthClient=1'],
+      ['GET', base + '?includeOAuthClient=1&includeEnv=1'],
       ['PUT', `${base}/fetch-1`, { command: 'uvx', args: ['mcp-server-fetch'] }],
       ['DELETE', `${base}/fetch-1`],
       ['PUT', `${base}/fetch-1`, { askEachTool: true }],
@@ -826,7 +829,7 @@ describe('BotsGatewayAdapter MCP servers', () => {
     const access = `/v1/bots/${botId}/shared-mcp-servers`;
     const port = adapter(
       {
-        '/v1/mcp-servers?includeOAuthClient=1': { servers: [fetchServer] },
+        '/v1/mcp-servers?includeOAuthClient=1&includeEnv=1': { servers: [fetchServer] },
         [access]: { servers: [{ name: 'fetch-1', enabled: true }] },
       },
       calls,
@@ -836,7 +839,7 @@ describe('BotsGatewayAdapter MCP servers', () => {
     expect(await first(port.sharedMcpAccess(botId))).toEqual([{ name: 'fetch-1', enabled: true }]);
     await first(port.setSharedMcpEnabled(botId, 'fetch-1', false));
     expect(calls).toEqual([
-      ['GET', '/v1/mcp-servers?includeOAuthClient=1'],
+      ['GET', '/v1/mcp-servers?includeOAuthClient=1&includeEnv=1'],
       ['PUT', '/v1/mcp-servers/fetch-1', { command: 'uvx', args: ['mcp-server-fetch'] }],
       ['GET', access],
       ['PUT', `${access}/fetch-1`, { enabled: false }],

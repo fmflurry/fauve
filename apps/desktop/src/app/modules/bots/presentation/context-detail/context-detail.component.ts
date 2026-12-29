@@ -22,6 +22,7 @@ import {
 import {
   fileTextMaxLength,
   hookSignatureHeaders,
+  parseMcpEnv,
   parseMcpServer,
   sharedMcpScope,
   skillBodyMaxLength,
@@ -231,6 +232,10 @@ export class ContextDetail {
   readonly mcpName = signal('');
   readonly mcpCommand = signal('');
   readonly mcpArgs = signal('');
+  readonly mcpEnv = signal('');
+  readonly envExample = 'BRAVE_API_KEY={{secrets.BRAVE_API_KEY}}';
+  readonly envDraft = computed(() => (this.mcpEnv().trim() ? parseMcpEnv(this.mcpEnv()) : null));
+  private readonly mcpNameField = viewChild<ElementRef<HTMLInputElement>>('mcpNameField');
   readonly mcpTransports: readonly ComboOption[] = [
     {
       id: 'stdio',
@@ -260,6 +265,8 @@ export class ContextDetail {
   readonly mcpClientScope = signal('');
   readonly mcpDraft = computed<McpServer | null>(() => {
     const transport = this.mcpTransport();
+    const env = transport === 'stdio' ? this.envDraft() : null;
+    if (env && !env.success) return null;
     const header = { name: this.mcpHeaderName(), value: this.mcpHeaderValue() };
     const clientId = this.mcpClientId();
     const clientSecret = this.mcpClientSecret();
@@ -279,6 +286,7 @@ export class ContextDetail {
         ? {
             name: this.mcpName(),
             command: this.mcpCommand(),
+            ...(env ? { env: env.data } : {}),
             args: this.mcpArgs()
               .split('\n')
               .map((line) => line.trim())
@@ -681,6 +689,19 @@ export class ContextDetail {
     this.mcpArgs.set(inputValue(event));
   }
 
+  onMcpEnv(event: Event): void {
+    this.mcpEnv.set(inputValue(event));
+  }
+
+  editCommand(server: Extract<McpServer, { command: string }>): void {
+    this.mcpTransport.set('stdio');
+    this.mcpName.set(server.name);
+    this.mcpCommand.set(server.command);
+    this.mcpArgs.set(server.args.join('\n'));
+    this.mcpEnv.set((server.env ?? []).map(({ name, value }) => `${name}=${value}`).join('\n'));
+    this.mcpNameField()?.nativeElement.focus();
+  }
+
   saveMcpServer(): void {
     const server = this.mcpDraft();
     if (server === null) {
@@ -690,6 +711,7 @@ export class ContextDetail {
       this.mcpName.set('');
       this.mcpCommand.set('');
       this.mcpArgs.set('');
+      this.mcpEnv.set('');
       this.mcpUrl.set('');
       this.mcpHeaderName.set('');
       this.mcpHeaderValue.set('');

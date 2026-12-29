@@ -105,6 +105,59 @@ async function untilCard(iterator: AsyncGenerator<ServerEvent>): Promise<ServerE
 }
 
 describe('a bot adding its own MCP server', () => {
+  it('explains a misplaced ADD MCP once to the agent and only asks for approval on a correct retry', async () => {
+    const store = await freshStore();
+    const turns: ModelTurn[] = [];
+    const gate = new ReleaseGate();
+    const line =
+      'ADD MCP: {"name":"brave-search","command":"npx","args":["-y","@brave/brave-search-mcp-server"]}';
+    const events: ServerEvent[] = [];
+    for await (const event of turnWith(
+      store,
+      gate,
+      replying('acp', `Je te l’ajoute.\n\n${line}\n\nTu valides la carte.`, turns),
+    )) {
+      events.push(event);
+    }
+    expect(events.some((event) => event.type === 'approval.required')).toBe(false);
+    expect(store.listMcpServers(bot.id)).toEqual([]);
+    const reason = 'Put each ADD MCP: line at the end of the reply, with no explanation after it.';
+    expect(events.at(-1)).toMatchObject({
+      assistantMessage: { content: expect.stringContaining(reason) },
+    });
+    const retry = turnWith(store, gate, replying('acp', `Tu valides la carte.\n\n${line}`, turns));
+    expect(await untilCard(retry)).toMatchObject({ approval: { action: 'mcp_add' } });
+    expect(turns[1]?.messages.at(-1)?.content).toContain(reason);
+    const finishing = finishApproval(retry);
+    gate.settle('any', 'approve');
+    expect((await finishing).assistantMessage.content).toContain('Added MCP server brave-search.');
+    expect(store.listMcpServers(bot.id)).toEqual([JSON.parse(line.slice('ADD MCP: '.length))]);
+    expect(await untilCard(turnWith(store, gate, replying('acp', 'OK', turns)))).toBeUndefined();
+    expect(turns[2]?.messages.at(-1)?.content).not.toContain(reason);
+    for (const autonomous of [true, false]) {
+      expect(mcpInstruction([], autonomous)).toContain('Never write prose after an action line');
+      expect(mcpInstruction([], autonomous)).toContain('Settings › Secrets');
+    }
+  });
+
+  it('keeps vault bindings owner-only, including during approval', async () => {
+    const store = await freshStore();
+    const gate = new ReleaseGate();
+    const keyed = { ...fetchServer, env: [{ name: 'API_KEY', value: '{{secrets.KEY}}' }] };
+    const add = (server: typeof fetchServer) =>
+      turnWith(store, gate, replying('acp', `ok.\nADD MCP: ${JSON.stringify(server)}`));
+    expect(await untilCard(add(keyed))).toBeUndefined();
+    expect(store.listMcpServers(bot.id)).toEqual([]);
+    const pending = add(fetchServer);
+    expect(await untilCard(pending)).toMatchObject({ approval: { action: 'mcp_add' } });
+    store.saveMcpServer(bot.id, keyed);
+    const finishing = finishApproval(pending);
+    gate.settle('any', 'approve');
+    expect((await finishing).assistantMessage.content).toContain("holds the owner's key");
+    expect(await untilCard(add(fetchServer))).toBeUndefined();
+    expect(store.listMcpServers(bot.id)).toEqual([keyed]);
+  });
+
   it('asks on a card an always-allow rule never skips, then saves the server', async () => {
     const store = await freshStore();
     store.insertAllowRule({
