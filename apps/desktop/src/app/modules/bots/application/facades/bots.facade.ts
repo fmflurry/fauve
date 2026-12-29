@@ -22,6 +22,7 @@ import { ReloadGuard } from '@/core/reload-guard';
 import { ScreenHistory } from '@/core/screen-history';
 import {
   isSpecialist,
+  viewedBoard,
   agentSignedOutCode,
   doctorGolemId,
   type AgentSignIn,
@@ -184,7 +185,7 @@ export class BotsFacade {
   private readonly decisionsHeldState = signal(false);
   readonly decisionsHeld = this.decisionsHeldState.asReadonly();
   private readonly sendingIds = signal<
-    ReadonlyMap<string, { id: string; startedAt: number; callId?: string }>
+    ReadonlyMap<string, { id: string; startedAt: number; callId?: string; boardId?: string }>
   >(new Map());
   readonly sendingTurn = computed(() => {
     const id = this.selected();
@@ -1103,11 +1104,17 @@ export class BotsFacade {
     });
   }
 
-  private setSending(botId: string, requestId: string | null, callId?: string): void {
+  private setSending(botId: string, entry: OutboxEntry | null): void {
     this.sendingIds.update((all) => {
       const next = new Map(all);
-      if (requestId !== null) {
-        next.set(botId, { id: requestId, startedAt: Date.now(), ...(callId ? { callId } : {}) });
+      if (entry !== null) {
+        const boardId = viewedBoard(entry.viewing);
+        next.set(botId, {
+          id: entry.id,
+          startedAt: Date.now(),
+          ...(entry.voiceCallId ? { callId: entry.voiceCallId } : {}),
+          ...(boardId ? { boardId } : {}),
+        });
       } else {
         next.delete(botId);
       }
@@ -1245,6 +1252,8 @@ export class BotsFacade {
     let started = false;
     for (const [botId, entry] of first) {
       if (
+        // A follow-up from a different board needs a reply of its own.
+        viewedBoard(entry.viewing) !== this.sendingIds().get(botId)?.boardId ||
         (onlyCallId !== undefined && entry.voiceCallId !== onlyCallId) ||
         !running.has(botId) ||
         entry.followUpCallId !== undefined ||
@@ -1376,7 +1385,7 @@ export class BotsFacade {
     this.localError.set(null);
     this.setLiveApproval(botId, null);
     if (this.selected() === botId) this.clearResult();
-    this.setSending(botId, entry.id, callId);
+    this.setSending(botId, entry);
     let confirmed = false;
     let announcedApproval: string | null = null;
     let ending: ChatMessage | null = null;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.238.0
+
+- Drag the divider to widen the chat beside a board. Update the gateway to record new conversations and activity against the open board. Each board shows only its own activity. Older conversations remain on Home.
+
 ## 0.237.4
 
 - Messages to a running session now redirect the task immediately, including questions, attachments and replies. If the agent cannot take a live update, Fauve interrupts the prompt and continues in the same session.

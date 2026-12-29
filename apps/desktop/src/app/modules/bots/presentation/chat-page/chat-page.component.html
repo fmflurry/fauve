@@ -1054,6 +1054,7 @@
       }
       <fauve-chat-composer
         [withTurns]="true"
+        [boardId]="boardId()"
         [sender]="report?.send ?? null"
         [replyQuote]="report?.quote ?? null"
         [placeholderText]="report?.placeholder ?? null"

@@ -1,3 +1,4 @@
+import { forBoard } from '../../core/rules/places';
 import { translate } from '@/core/i18n';
 import {
   ChangeDetectionStrategy,
@@ -227,6 +228,7 @@ export class ChatComposer {
   readonly draftKey = input<string | null>(null);
   readonly sender = input<ComposerSender | null>(null);
   readonly withTurns = input(false);
+  readonly boardId = input<string>();
   readonly placeholderText = input<string | null>(null);
   readonly locked = input(false);
   readonly replyQuote = input<string | null>(null);
@@ -273,7 +275,7 @@ export class ChatComposer {
   readonly photoMenuOpen = signal(false);
   readonly stopMenuOpen = signal(false);
   readonly confirmingStop = signal<BotTurn | null>(null);
-  readonly availableTurns = this.facade.openTurns;
+  readonly availableTurns = computed(() => forBoard(this.facade.openTurns(), this.boardId()));
   readonly stoppingTurn = this.facade.stoppingTurn;
   readonly working = computed(
     () => (!this.hosted() || this.withTurns()) && this.availableTurns().length > 0,
@@ -411,6 +413,7 @@ export class ChatComposer {
     });
     effect(() => {
       this.facade.selectedBotId();
+      this.boardId();
       this.preferences.vimKeys();
       untracked(() => {
         this.resetVim();

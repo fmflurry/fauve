@@ -517,6 +517,15 @@ describe('what the owner looks at', () => {
     await say('What is late here?', { viewing: null });
     await say('What is late here?', { viewing: { kind: 'boards', id } }, builder);
 
+    expect(store.listMessages(moss)?.map((message) => message.boardId)).toEqual([
+      id,
+      id,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(store.listMessages(builder)?.every((message) => !message.boardId)).toBe(true);
     expect(turns[0]?.context).toContain('Built with Astro');
     expect(turns[1]?.context).toContain('has their boards open beside you');
     expect(turns[2]?.context ?? '').not.toContain('open beside you while they write');

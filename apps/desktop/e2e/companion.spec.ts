@@ -332,6 +332,18 @@ test('a board opens beside the golem, which knows what is on screen', async ({ p
   await expect(page.getByRole('heading', { name: 'Regatta' })).toBeVisible();
   await expect(page.locator('fauve-golem-stage')).toBeVisible();
 
+  const divider = page.getByRole('separator', { name: 'Resize agent panel' });
+  const chat = page.locator('.scene > .talk');
+  const width = () => chat.evaluate((element) => element.clientWidth);
+  const initial = await width();
+  await divider.dragTo(divider, { targetPosition: { x: 120, y: 30 }, force: true });
+  await expect.poll(width).toBeGreaterThan(initial + 80);
+  const wider = await width();
+  await divider.press('ArrowRight');
+  await expect.poll(width).toBe(wider + 16);
+  await divider.dblclick();
+  await expect.poll(width).toBe(initial);
+
   const sent = page.waitForRequest(
     (call) => call.method() === 'POST' && /\/v1\/bots\/[^/]+\/messages$/.test(call.url()),
   );
@@ -341,6 +353,12 @@ test('a board opens beside the golem, which knows what is on screen', async ({ p
   expect((await sent).postDataJSON()).toMatchObject({ viewing: { kind: 'boards', id } });
   const words = page.getByRole('region', { name: 'What your agent says' });
   await expect(words).toContainText('Echo: What is left to do here?');
+
+  await words.getByRole('button', { name: 'Open the conversation' }).click();
+  const transcript = page.locator('fauve-chat-page .transcript');
+  await expect(transcript).toContainText('Echo: What is left to do here?');
+  await expect(transcript).not.toContainText('Which boat should I rent?');
+  await page.getByRole('button', { name: 'Back to Boards' }).click();
 
   await places.getByRole('button', { name: 'Onyx' }).click();
   await expect(page.getByRole('heading', { name: 'Regatta' })).toBeHidden();

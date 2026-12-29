@@ -1192,6 +1192,7 @@ function draftMessage(
   return {
     id,
     botId: user.botId,
+    ...(user.boardId ? { boardId: user.boardId } : {}),
     role: 'assistant',
     content,
     createdAt,
@@ -1322,6 +1323,7 @@ function parseMessageRow(payload: unknown): ChatMessage | null {
       : {}),
     ...(payload['spoken'] === true ? { spoken: true as const } : {}),
     ...(payload['origin'] === 'routine' ? { origin: 'routine' as const } : {}),
+    ...(typeof payload['boardId'] === 'string' ? { boardId: payload['boardId'] } : {}),
     ...(typeof payload['sessionId'] === 'string' ? { sessionId: payload['sessionId'] } : {}),
   };
 }

@@ -283,6 +283,7 @@ export async function runCard(
   const leave =
     deps.trackTurn?.(golemId, stop, {
       kind: 'other',
+      boardId: board.id,
       label: `${checking === null ? 'Board' : 'Board check'}: ${card.title}`,
     }) ?? (() => undefined);
   const steerable = (_botId: string, steer: SteerTurn): (() => void) => {
@@ -307,6 +308,7 @@ export async function runCard(
         steerable: true,
         steerRows: 'plain',
         cardRun: true,
+        viewing: { kind: 'boards', id: board.id },
         checkout,
         codeSource: checking === null ? [card.title, card.description, feedback].join('\n') : '',
         codeRequest,

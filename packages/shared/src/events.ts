@@ -33,6 +33,7 @@ const botTurnSchema = z.object({
   label: z.string().min(1).max(200),
   startedAt: z.string().min(1).max(40),
   sessionId: z.string().min(1).max(100).optional(),
+  boardId: z.string().min(1).max(100).optional(),
   status: z.string().min(1).max(200).optional(),
   preview: z.string().min(1).max(200).optional(),
 });

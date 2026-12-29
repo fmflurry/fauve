@@ -25,6 +25,7 @@ import { CompanionFacade } from '@/modules/bots/application/facades/companion.fa
 import { WorkFacade } from '@/modules/bots/application/facades/work.facade';
 import type { ChatMessage } from '@/modules/bots/core/models/bot.model';
 import { readableGlow, type Job } from '@/modules/bots/core/rules/companion';
+import { forBoard } from '../../core/rules/places';
 import { shortWhen } from '@/modules/bots/core/rules/short-when';
 import { sinceWords } from '@/modules/bots/core/rules/work-trail';
 import { ApprovalCard } from '@/modules/bots/presentation/approval-card/approval-card.component';
@@ -63,6 +64,8 @@ export class CompanionWork {
   private readonly bots = inject(BotsFacade);
   /** A golem to show first, with a job in hand or without. */
   readonly golem = input<string | null>(null);
+  readonly boardId = input<string>();
+  protected readonly jobs = computed(() => forBoard(this.companion.jobs(), this.boardId()));
   readonly closed = output<void>();
   readonly talk = output<void>();
   readonly ask = output<string>();
@@ -75,15 +78,17 @@ export class CompanionWork {
   protected readonly open = computed(() => {
     const chosen = this.chosen();
     if (chosen === null) return null;
-    const jobs = this.companion.jobs();
+    const jobs = this.jobs();
     if (jobs.some((job) => job.id === chosen.card)) return chosen.card;
     return jobs.find((job) => job.botId === chosen.botId)?.id ?? chosen.botId;
   });
   protected readonly name = computed(() => this.companion.golem()?.name ?? translate('your agent'));
   protected readonly lately = computed<readonly Bot[]>(() => {
+    // The global recent list has no board information.
+    if (this.boardId()) return [];
     const lately = this.work.lately();
     const golem = this.golem();
-    const busy = this.companion.jobs().some((job) => job.botId === golem);
+    const busy = this.jobs().some((job) => job.botId === golem);
     const asked = this.bots.bots().find((bot) => bot.id === golem);
     return asked === undefined || busy || lately.some((bot) => bot.id === golem)
       ? lately
@@ -93,7 +98,7 @@ export class CompanionWork {
   private readonly read = computed<Read | null>(
     () => {
       const open = this.open();
-      const job = this.companion.jobs().find((one) => one.id === open);
+      const job = this.jobs().find((one) => one.id === open);
       const bot = this.bots.bots().find((one) => one.id === (job?.botId ?? open));
       return bot === undefined || bot.id === this.companion.id()
         ? null
@@ -103,7 +108,14 @@ export class CompanionWork {
   );
   protected readonly told = computed(() => {
     const read = this.read();
-    return read === null ? null : this.work.toldBy(read.botId, read.sessionId);
+    const told = read === null ? null : this.work.toldBy(read.botId, read.sessionId);
+    const id = this.boardId();
+    if (!id || !told) return told;
+    return {
+      ...told,
+      asked: told.asked?.boardId === id ? told.asked : null,
+      answer: told.answer?.boardId === id ? told.answer : null,
+    };
   });
   private readonly now = signal(Date.now());
 
@@ -130,7 +142,8 @@ export class CompanionWork {
 
   /** Approvals that no single job explains, because their golem does several things at once. */
   protected readonly apart = computed<readonly Approval[]>(() => {
-    const jobs = this.companion.jobs();
+    if (this.boardId()) return [];
+    const jobs = this.jobs();
     return this.companion
       .approvals()
       .filter(({ botId }) => !jobs.some((job) => job.botId === botId && job.waiting));
