@@ -122,6 +122,56 @@ async function readUntil(
 }
 
 describe('devices and pairing', () => {
+  it('lets a paired owner issue, track and cancel codes for other devices', async () => {
+    const { baseUrl } = await start({ token: 'shared-secret', peerAddress: '100.64.0.2' });
+    const url = `${baseUrl}/v1/pairing`;
+    const issue = async (token: string, name: string, platform: string) => {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${token}`,
+          'content-type': 'application/json',
+          origin: 'tauri://localhost',
+        },
+        body: JSON.stringify({ name, platform }),
+      });
+      expect(response.status).toBe(201);
+      return (await response.json()) as { id: string; code: string };
+    };
+    const redeem = (code: string) =>
+      fetch(`${url}/redeem`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+
+    const desktop = await issue('shared-secret', 'Mac', 'darwin');
+    const session = await redeem(desktop.code);
+    expect(session.status).toBe(201);
+    const { token } = (await session.json()) as { token: string };
+    const headers = { authorization: `Bearer ${token}` };
+    const me = await fetch(`${baseUrl}/v1/me`, { headers });
+    expect(await me.json()).toMatchObject({ member: { owner: true }, hostDevice: false });
+
+    const phone = await issue(token, 'Phone', 'ios');
+    const statusUrl = `${url}/${phone.id}`;
+    const status = () => fetch(statusUrl, { headers }).then((res) => res.json());
+    const foreign = await fetch(statusUrl, {
+      method: 'DELETE',
+      headers: { ...headers, origin: 'https://other.example' },
+    });
+    expect(foreign.status).toBe(403);
+    expect(await status()).toEqual({ state: 'pending' });
+    expect((await redeem(phone.code)).status).toBe(201);
+    expect(await status()).toEqual({ state: 'paired' });
+    expect((await redeem(phone.code)).status).toBe(400);
+
+    const pc = await issue(token, 'PC', 'linux');
+    const cancelled = await fetch(`${url}/${pc.id}`, { method: 'DELETE', headers });
+    expect(await cancelled.json()).toEqual({ state: 'expired' });
+    expect((await redeem(pc.code)).status).toBe(400);
+  });
+
   it('cancels a pending QR without putting the code in the URL', async () => {
     const { baseUrl } = await start();
     const headers = { 'content-type': 'application/json' };
@@ -202,8 +252,9 @@ describe('devices and pairing', () => {
     expect(await (await fetch(statusUrl, { headers: hostHeaders })).json()).toEqual({
       state: 'paired',
     });
-    expect((await fetch(statusUrl, { headers: phoneHeaders })).status).toBe(403);
-    expect((await fetch(statusUrl, { method: 'DELETE', headers: phoneHeaders })).status).toBe(403);
+    expect(await (await fetch(statusUrl, { headers: phoneHeaders })).json()).toEqual({
+      state: 'paired',
+    });
     const forbidden = await fetch(`${baseUrl}/v1/devices`, { headers: phoneHeaders });
     expect(forbidden.status).toBe(403);
     const signIn = await fetch(`${baseUrl}/v1/agents/opencode/sign-ins/opencode-go`, {

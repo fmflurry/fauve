@@ -66,6 +66,8 @@ describe('authorizeRoute', () => {
       ['POST', '/v1/members'],
       ['PATCH', `/v1/members/${other}`],
       ['POST', '/v1/pairing'],
+      ['GET', `/v1/pairing/${other}`],
+      ['DELETE', `/v1/pairing/${other}`],
       ['GET', '/v1/devices'],
       ['DELETE', `/v1/devices/${other}`],
       ['GET', '/v1/plugins'],
