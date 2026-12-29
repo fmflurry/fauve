@@ -2,11 +2,11 @@
   "feature": {
     "repo": "fmflurry/fauve",
     "branch": "chore/installer-promote-client-updates",
-    "pr": null
+    "pr": 25
   },
-  "prs": [],
-  "wall_ms": 1762000,
-  "active_ms": 2000,
+  "prs": [25],
+  "wall_ms": 4682000,
+  "active_ms": 167000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": null,
@@ -23,13 +23,13 @@
   "duration_ms": null,
   "guard_blocks": 0,
   "guards": {},
-  "review_rounds": 0,
+  "review_rounds": 2,
   "fix_rounds": 0,
   "tokens": null,
   "tokens_known": 0,
-  "events": 5,
+  "events": 11,
   "first_ts": "2026-12-29T11:44:18Z",
-  "last_ts": "2026-12-29T12:13:40Z",
+  "last_ts": "2026-12-29T13:02:20Z",
   "partial": true,
   "coverage": {
     "collected": false,
