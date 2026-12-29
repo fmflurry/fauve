@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { URL } from 'node:url';
 import { makeFeed, verifyFeed } from './client-feed.mjs';
 
 test('the client release gate signs all three artifacts with the stable tag', (t) => {
@@ -26,5 +27,20 @@ test('the client release gate signs all three artifacts with the stable tag', (t
   assert.throws(() => verifyFeed(feed.replace('windows', 'linux'), publicKey), /signature/);
   for (const invalid of ['v0.236.10', tag + '-beta', tag + '/extra']) {
     assert.throws(() => verifyFeed(sign(invalid), publicKey), /stable/);
+  }
+});
+
+test('both installers and the signed in-app channel promote the same client', () => {
+  const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
+  const { tag } = verifyFeed(read('client-update.txt'));
+  for (const script of ['install.sh', 'install.ps1']) {
+    const releases = read(script).match(
+      /https:\/\/github\.com\/fmflurry\/fauve\/releases\/download\/client-v[^\s'"]+/g,
+    );
+    assert.deepEqual(
+      releases,
+      ['https://github.com/fmflurry/fauve/releases/download/' + tag],
+      script,
+    );
   }
 });

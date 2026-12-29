@@ -99,16 +99,7 @@ fn upgrade_installed_client_and_launch_the_promised_version() {
     let root = temp.path();
     let data = root.join("setup.json");
     fs::write(&data, b"preserve my settings").unwrap();
-    #[cfg(target_os = "macos")]
-    let (app, binary, launch) = (
-        "Fauve Client.app",
-        "Contents/MacOS/fauve-desktop",
-        "Contents/MacOS/fauve-desktop",
-    );
-    #[cfg(target_os = "linux")]
-    let (app, binary, launch) = ("fauve-client", "usr/bin/fauve-desktop", "AppRun");
-    #[cfg(windows)]
-    let (app, binary, launch) = ("Fauve Client.exe", "", "");
+    let (app, binary, launch) = installed_layout();
     let app = root.join(app);
     let path = |name: &str| {
         if name.is_empty() {
@@ -187,4 +178,72 @@ fn the_standalone_https_client_starts_without_the_full_updater() {
         http_client().unwrap();
         assert_eq!(STANDARD.decode(KEY.trim()).unwrap().len(), 32);
     });
+}
+
+fn installed_layout() -> (&'static str, &'static str, &'static str) {
+    #[cfg(target_os = "macos")]
+    let (app, binary, launch) = (
+        "Fauve Client.app",
+        "Contents/MacOS/fauve-desktop",
+        "Contents/MacOS/fauve-desktop",
+    );
+    #[cfg(target_os = "linux")]
+    let (app, binary, launch) = ("fauve-client", "usr/bin/fauve-desktop", "AppRun");
+    #[cfg(windows)]
+    let (app, binary, launch) = ("Fauve Client.exe", "", "");
+    (app, binary, launch)
+}
+
+fn promoted() -> Release {
+    let path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../scripts/client-update.txt");
+    let feed = fs::read(path).unwrap();
+    let key = STANDARD.decode(KEY.trim()).unwrap();
+    let release = latest(&feed, &key, &Version::new(0, 0, 0))
+        .unwrap()
+        .unwrap();
+    let version = Version::parse(&release.version).unwrap();
+    assert!(latest(&feed, &key, &version).unwrap().is_none());
+    release
+}
+
+#[test]
+fn the_production_key_accepts_the_promoted_release_without_an_update_loop() {
+    let release = promoted();
+    let built = Version::parse(env!("CARGO_PKG_VERSION")).unwrap();
+    assert!(Version::parse(&release.version).unwrap() <= built);
+}
+
+// Exercise the public URL and actual production signature separately from
+// the disposable key used for the unreleased candidate in the same CI job.
+#[test]
+#[ignore = "downloads the promoted platform asset from GitHub"]
+fn download_verify_and_launch_the_promoted_client() {
+    let release = promoted();
+    let bytes = tauri::async_runtime::block_on(async {
+        get(
+            &http_client().unwrap(),
+            &release.url(),
+            256 * 1024 * 1024,
+            900,
+        )
+        .await
+    })
+    .unwrap();
+    let temp = tempfile::tempdir().unwrap();
+    let (name, _, launch) = installed_layout();
+    let app = temp.path().join(name);
+    if launch.is_empty() {
+        fs::write(&app, b"previous").unwrap();
+    } else {
+        fs::create_dir(&app).unwrap();
+    }
+    let mut package = release.stage(&bytes, app.clone()).unwrap();
+    package.install().unwrap();
+    let exe = if launch.is_empty() {
+        app
+    } else {
+        app.join(launch)
+    };
+    install::probe(&exe, &package.version()).unwrap();
 }
