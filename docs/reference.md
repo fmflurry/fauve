@@ -151,7 +151,7 @@ Vibe and Antigravity include the upstream CodeMemory MCP configuration. It uses 
 
 Ask the agent to add the server. Fauve reads action lines at the end of the agent’s reply. Any explanation must come first. If you see the raw `ADD MCP:` line followed by more text, ask the agent to retry with the line last. Pasting it into your own message cannot approve a server.
 
-For Brave Search, check the command and package before approving. Only give credentials to a command you trust.
+With Autonomous on, Fauve adds the server immediately. Otherwise, review the command on the approval card. For Brave Search, check the command and package in Agent settings before granting access to the key. Only give credentials to a command you trust.
 
 1. In **Settings › Secrets**, save the API key as `BRAVE_API_KEY` and grant it to the agent.
 2. In **Agent settings › MCP servers**, choose **Edit server** for `brave-search`. To add it manually, choose **Local command**, enter `npx` and put `-y` and `@brave/brave-search-mcp-server` on separate argument lines.
