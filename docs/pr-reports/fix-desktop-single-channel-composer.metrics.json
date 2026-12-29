@@ -2,11 +2,11 @@
   "feature": {
     "repo": "fmflurry/fauve",
     "branch": "fix/desktop-single-channel-composer",
-    "pr": null
+    "pr": 22
   },
-  "prs": [],
-  "wall_ms": 348000,
-  "active_ms": 348000,
+  "prs": [22],
+  "wall_ms": 2983000,
+  "active_ms": 624000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": null,
@@ -23,13 +23,13 @@
   "duration_ms": null,
   "guard_blocks": 0,
   "guards": {},
-  "review_rounds": 0,
-  "fix_rounds": 2,
+  "review_rounds": 2,
+  "fix_rounds": 3,
   "tokens": null,
   "tokens_known": 0,
-  "events": 10,
+  "events": 25,
   "first_ts": "2026-12-29T00:03:53Z",
-  "last_ts": "2026-12-29T00:09:41Z",
+  "last_ts": "2026-12-29T00:53:36Z",
   "partial": true,
   "coverage": {
     "collected": false,
