@@ -1265,7 +1265,12 @@ describe('an orchestrating golem over HTTP', () => {
     const events = await send(baseUrl, { content: 'Leave the settings as they are', sessionId });
     expect(events[1]).toMatchObject({ mode: 'steered', sessionId });
     await until(() => settled(baseUrl, 'Review the settings'), 'the revised task');
-    expect(store.getApproval(approvalId)?.status).toBe('denied');
+    expect(store.getApproval(approvalId)?.status).toBe('expired');
+    expect(store.listMessages(botId)?.map((row) => row.role)).toEqual([
+      'user',
+      'user',
+      'assistant',
+    ]);
     expect((await sessions(baseUrl)).queued).toBeUndefined();
     expect(model.workerTurns.at(-1)?.messages.at(-1)?.content).toContain('Leave the settings');
   });
