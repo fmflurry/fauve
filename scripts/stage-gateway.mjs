@@ -164,10 +164,11 @@ function cleanDeployment(folder) {
     } else if (
       entry === '.env.example' ||
       // dotenv's README and SKILL contain example private keys.
-      (path.basename(folder) === 'dotenv' && /^(?:readme.*|skill)\.md$/i.test(entry)) ||
+      (path.basename(folder) === 'dotenv' &&
+        (entry === 'skills' || /^readme.*\.md$/i.test(entry))) ||
       /\.test\.(js|d\.ts|js\.map)$/.test(entry)
     ) {
-      rmSync(full, { force: true });
+      rmSync(full, { recursive: true, force: true });
     } else if (info.isDirectory()) {
       dropped += cleanDeployment(full);
     }
