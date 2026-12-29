@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.239.0
+
+- Le Fat Chaton has a new body: a cat loaf cut from the same stones as its head. It wears a beret and a tricolor bandana, and holds a baguette. Existing companions change with the update. [#4](https://github.com/fmflurry/fauve/pull/4)
+- Small portraits are taken again when a mascot is redrawn. [#4](https://github.com/fmflurry/fauve/pull/4)
+
 ## 0.238.0
 
 - Ask your agent to take back its browser in chat. Approve once to continue on the same tab.

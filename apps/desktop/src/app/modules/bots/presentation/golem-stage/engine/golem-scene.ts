@@ -640,6 +640,7 @@ export class GolemScene {
   private useProp(body: Body, action: WorkProp | null, delta: number, ease: number): void {
     if (!this.tools) {
       this.tools = new WorkProps(body.plan, body.stone.uGlow.value, body.arms.right.geometry);
+      this.tools.group.position.y = -(body.feline?.sink ?? 0);
       body.torso.add(this.tools.group);
     }
     const tools = this.tools;
@@ -877,6 +878,7 @@ export class GolemScene {
       torso.add(feline.group);
       feline.group.position.y = -plan.standing;
       feline.group.scale.setScalar(0.78);
+      handset.group.position.y = -feline.sink;
     }
     const warmth: IUniform<number> = { value: 0 };
     if (aura === 'embers') {
@@ -887,6 +889,8 @@ export class GolemScene {
     }
     const rubble = mesh(plan.rubble, loose, 'rough');
     rubble.customDepthMaterial = undefined;
+    // The tail of the loaf lies on the ground, where a stone would run through it.
+    if (feline?.sink) rubble.scale.set(1.2, 1, 1.2);
     this.stand.add(rubble);
     return this.finish(
       {
@@ -895,7 +899,7 @@ export class GolemScene {
         feline,
         torso,
         legs,
-        holds: holdsOf(plan, torso, left.pivot, right.pivot, legs),
+        holds: holdsOf(plan, torso, left.pivot, right.pivot, legs, feline?.sink),
         arms: { left, right },
         crown: top,
         moss: tuft,

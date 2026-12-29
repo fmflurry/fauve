@@ -6,7 +6,7 @@ import { holdsOf, partUnder } from './holds';
 describe('partUnder', () => {
   const plan = anatomy('round', 7);
 
-  function stand(turn = 0) {
+  function stand(turn = 0, sink = 0) {
     const figure = new Group();
     const torso = new Group();
     torso.position.y = plan.standing;
@@ -24,7 +24,7 @@ describe('partUnder', () => {
     figure.add(torso, ...legs);
     figure.rotation.y = turn;
     figure.updateMatrixWorld(true);
-    const holds = holdsOf(plan, torso, left, right, legs);
+    const holds = holdsOf(plan, torso, left, right, legs, sink);
     /** What a straight look from the front meets, `up` from the middle of the body. */
     const at = (x: number, up: number) =>
       partUnder(new Ray(new Vector3(x, plan.standing + up, 9), new Vector3(0, 0, -1)), holds);
@@ -49,5 +49,10 @@ describe('partUnder', () => {
     const { at, hand } = stand(Math.PI);
     expect(at(0, 0.1)).toBe('side');
     expect(at(hand.x, hand.y)).toBe('left hand');
+  });
+
+  it('looks for the head lower on a figure whose head sits lower', () => {
+    expect(stand().at(0, 0.45)).toBe('face');
+    expect(stand(0, 0.22).at(0, 0.45)).toBe('head');
   });
 });
