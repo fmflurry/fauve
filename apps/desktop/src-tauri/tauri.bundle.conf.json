@@ -1,5 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
+  "build": {
+    "beforeBundleCommand": "node ../../scripts/bundle-safety.mjs dist/desktop/browser src-tauri/gateway-bundle"
+  },
   "bundle": {
     "resources": {
       "gateway-bundle/": "gateway/"

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.237.1
+
+- Keep local credentials and databases out of desktop bundles. Parakeet can install from a verified fallback if its archive changes.
+
 ## 0.237.0
 
 - Ask a private agent to add a coding destination on a paired computer, keep the gateway available and choose where each task runs. Review the proposed change before saving.

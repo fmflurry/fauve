@@ -12,13 +12,13 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
-  statSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { stageBundle } from './bundle-safety.mjs';
 import { binCommand } from './command.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -153,7 +153,7 @@ async function fetchNode(version, target, out) {
   cpSync(path.join(source, 'LICENSE'), path.join(node, 'LICENSE'));
 }
 
-function dropSymlinks(folder) {
+function cleanDeployment(folder) {
   let dropped = 0;
   for (const entry of readdirSync(folder)) {
     const full = path.join(folder, entry);
@@ -161,8 +161,16 @@ function dropSymlinks(folder) {
     if (info.isSymbolicLink()) {
       rmSync(full, { force: true });
       dropped += 1;
+    } else if (
+      entry === '.env.example' ||
+      // dotenv's README and SKILL contain example private keys.
+      (path.basename(folder) === 'dotenv' &&
+        (entry === 'skills' || /^readme.*\.md$/i.test(entry))) ||
+      /\.test\.(js|d\.ts|js\.map)$/.test(entry)
+    ) {
+      rmSync(full, { recursive: true, force: true });
     } else if (info.isDirectory()) {
-      dropped += dropSymlinks(full);
+      dropped += cleanDeployment(full);
     }
   }
   return dropped;
@@ -172,7 +180,7 @@ function folderBytes(folder) {
   let total = 0;
   for (const entry of readdirSync(folder)) {
     const full = path.join(folder, entry);
-    const info = statSync(full);
+    const info = lstatSync(full);
     total += info.isDirectory() ? folderBytes(full) : info.size;
   }
   return total;
@@ -197,8 +205,15 @@ async function main() {
       throw new Error(`${path.relative(root, needed)} is missing: build first`);
     }
   }
-  rmSync(out, { recursive: true, force: true });
-  mkdirSync(out, { recursive: true });
+  await stageBundle(out, async (stage) => {
+    await populateGateway(stage, { web, gatewayDist, version, target, macCpu });
+  });
+  process.stdout.write(
+    `stage-gateway: ${target}, Node ${version} in ${path.relative(root, out)}\n`,
+  );
+}
+
+async function populateGateway(out, { web, gatewayDist, version, target, macCpu }) {
   const app = path.join(out, 'app');
   run('pnpm', [
     '--config.node-linker=hoisted',
@@ -211,17 +226,12 @@ async function main() {
     '--prod',
     app,
   ]);
-  for (const extra of ['src', 'fixtures', 'scripts', 'tsconfig.json', 'vitest.config.ts']) {
-    rmSync(path.join(app, extra), { recursive: true, force: true });
-  }
-  rmSync(path.join(app, 'dist'), { recursive: true, force: true });
-  cpSync(gatewayDist, path.join(app, 'dist'), {
-    recursive: true,
-    filter: (source) => !/\.test\.(js|d\.ts|js\.map)$/.test(source),
-  });
-  const dropped = dropSymlinks(app);
+  const dropped = cleanDeployment(app);
+  if (!existsSync(path.join(app, 'dist', 'index.js'))) throw new Error('Missing deployed gateway');
   cpSync(web, path.join(out, 'web'), { recursive: true });
   await fetchNode(version, target, out);
+  const npmDir = target.startsWith('win-') ? 'node' : 'node/lib';
+  rmSync(path.join(out, npmDir, 'node_modules', 'npm', '.npmrc'), { force: true });
   const manifest = {
     target,
     node: version,
@@ -232,9 +242,6 @@ async function main() {
     bytes: folderBytes(out),
   };
   writeFileSync(path.join(out, 'bundle.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-  process.stdout.write(
-    `stage-gateway: ${target}, Node ${version}, ${(manifest.bytes / 1e6).toFixed(1)} MB in ${path.relative(root, out)}\n`,
-  );
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

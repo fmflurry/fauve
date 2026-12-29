@@ -71,6 +71,22 @@ describe('deployWebBuild', () => {
     assert.deepEqual(readdirSync(dirname(distDir)), ['desktop']);
   });
 
+  it('keeps private files out of the web app and the standalone client', async () => {
+    const { distDir, browser } = makeDesktop();
+    await assert.rejects(
+      deployWebBuild({
+        distDir,
+        build: async (staging) => {
+          writeBuild(staging, 'new');
+          writeFileSync(join(staging, 'browser', '.env.local'), 'private');
+        },
+      }),
+      /unsafe bundle/i,
+    );
+    assert.match(shell(browser), /old/);
+    assert.deepEqual(readdirSync(dirname(distDir)), ['desktop']);
+  });
+
   it('keeps the old build when the build fails', async () => {
     const { distDir, browser } = makeDesktop();
     await assert.rejects(

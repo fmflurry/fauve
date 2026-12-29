@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fauve • Desktop packaging and Parakeet</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #faf6ee;
+        color: #263e36;
+        font:
+          18px/1.48 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1120px;
+        padding: 48px 45px;
+        margin: auto;
+      }
+      header {
+        border-top: 3px solid #264e40;
+        padding-top: 22px;
+      }
+      header div,
+      small {
+        font:
+          650 13px/1.4 system-ui,
+          sans-serif;
+        text-transform: uppercase;
+        letter-spacing: 0.13em;
+        color: #476957;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Georgia, serif;
+        font-weight: normal;
+        line-height: 1.13;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(34px, 4vw, 48px);
+        margin: 14px 0 24px;
+        letter-spacing: -0.03em;
+      }
+      h2 {
+        font-size: 30px;
+        margin: 12px 0;
+      }
+      h3 {
+        font-size: 23px;
+        margin: 6px 0;
+      }
+      article {
+        padding: 26px 28px;
+        background: #fffcf6;
+        border: 1px solid #e1dece;
+        border-radius: 16px;
+        box-shadow: 0 6px 14px #594e2a08;
+      }
+      section {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      p {
+        margin: 12px 0 0;
+        font-size: 16px;
+        color: #40534a;
+      }
+      ol {
+        margin: 22px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      li {
+        margin: 10px 0 0;
+        padding-left: 34px;
+        position: relative;
+        font-size: 16px;
+      }
+      li::before {
+        content: counter(list-item);
+        position: absolute;
+        left: 0;
+        top: 1px;
+        width: 23px;
+        height: 23px;
+        background: #d8e6d9;
+        border-radius: 50%;
+        font: 600 13px/23px system-ui;
+        text-align: center;
+      }
+      aside {
+        margin-top: 20px;
+        padding: 24px 28px;
+        background: #dfeada;
+        border-radius: 16px;
+      }
+      aside p {
+        color: #304a3b;
+      }
+      code {
+        font:
+          14px ui-monospace,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      footer {
+        margin-top: 22px;
+        display: flex;
+        gap: 12px 25px;
+        flex-wrap: wrap;
+        font-size: 14px;
+        color: #476957;
+      }
+      @media (max-width: 740px) {
+        main {
+          padding: 25px 18px;
+        }
+        section {
+          grid-template-columns: 1fr;
+        }
+        article {
+          padding: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>Fauve &nbsp; / &nbsp; 0.237.1 &nbsp; / &nbsp; Desktop and gateway</div>
+        <h1>Private files stay local.<br />Parakeet has a second download source.</h1>
+      </header>
+      <section>
+        <article>
+          <small>Desktop packaging</small>
+          <h2>Check before publishing</h2>
+          <p>
+            A local build could include a gateway database and the file needed to decrypt its saved
+            speech key.
+          </p>
+          <ol>
+            <li>Deploy only <code>dist</code> from the gateway and shared packages.</li>
+            <li>Inspect the web app, embedded worker and staged gateway for keys and databases.</li>
+            <li>
+              Recheck the files before Tauri packages the gateway, even when reusing an old build.
+            </li>
+          </ol>
+        </article>
+        <article>
+          <small>Voice installation</small>
+          <h2>Verify both sources</h2>
+          <p>
+            The publisher replaced the archive at the same URL. It exceeded the previous limit by
+            929,505 bytes.
+          </p>
+          <ol>
+            <li>Check the 488,140,948-byte GitHub archive against its SHA-256 digest.</li>
+            <li>
+              If it changes or becomes unavailable, fetch four files from a fixed revision on
+              Hugging Face.
+            </li>
+            <li>Verify each file before installing. Discard incomplete downloads.</li>
+          </ol>
+        </article>
+      </section>
+      <aside>
+        <small>Local verification</small>
+        <h3>Both installations transcribed the same French recording.</h3>
+        <p>
+          All 70 voice and authorization tests and 20 packaging tests passed. The staged macOS
+          gateway contained none of the synthetic secrets. Gitleaks reported no leaks.
+        </p>
+        <p>
+          Member permissions are unchanged. The fallback downloads about 672 MB and depends on
+          access to Hugging Face.
+        </p>
+      </aside>
+      <footer>
+        <code>scripts/bundle-safety.mjs</code><code>scripts/stage-gateway.mjs</code
+        ><code>apps/gateway/src/voice.ts</code>
+      </footer>
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve fix/gateway-secure-bundles-and-parakeet pr n/a. Status: partial. Coverage:
+          no session events for branch.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">52s</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              52s (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+        </table>
+        <p style="margin: 10px 0 0">Tools: N/A</p>
+        <p style="margin: 4px 0 0">Skills: N/A</p>
+        <p style="margin: 4px 0 0">Agents: N/A</p>
+        <p style="margin: 4px 0 0">Failure tools: N/A. Durations: n/a.</p>
+      </section>
+    </main>
+  </body>
+</html>
