@@ -311,6 +311,7 @@ test('home and settings share one brain picker', async ({ page, request }) => {
   await expect(chip).toBeVisible();
   await expect(chip).toHaveAttribute('title', 'Claude Code · Opus · High');
   await chip.click();
+  await expect(menu).toBeInViewport({ ratio: 1 });
   await menu.getByRole('combobox', { name: 'Effort' }).click();
   await menu.getByRole('option', { name: 'Low' }).click();
   await expect(chip).toHaveAttribute('title', 'Claude Code · Opus · Low');

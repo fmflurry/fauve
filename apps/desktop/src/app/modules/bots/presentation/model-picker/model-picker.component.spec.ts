@@ -141,6 +141,17 @@ describe('ModelPicker', () => {
     expect(chip?.getAttribute('aria-label')).toContain('Claude Code · Haiku 5.5 · Low');
   });
 
+  it('uses Default when the companion provider offers choices without naming defaults', () => {
+    const { host } = render({
+      companion: true,
+      agents,
+      agent: 'claude',
+      label: 'Claude Code',
+      list: { ...claude, defaultId: null },
+    });
+    expect(read(host.querySelector('.chip'))).toBe('Claude Code · Default · Default');
+  });
+
   it('names the browsed harness without repeating the logo from the rail', () => {
     const { fixture, host } = render({ agents, agent: 'codex', list: null });
     expect(host.querySelector('button.chip .harness-logo-codex')).not.toBeNull();
