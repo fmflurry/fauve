@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -12,7 +13,8 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { URL } from 'node:url';
+import process from 'node:process';
+import { fileURLToPath, URL } from 'node:url';
 import { assertSafeBundle, stageBundle } from './bundle-safety.mjs';
 
 function scratch(t) {
@@ -41,6 +43,7 @@ test('rejects private files at every depth, including database sidecars and back
     '.env.production.backup',
     'voice.api-key',
     'prod.env',
+    'prod.env.backup',
     'fauve.sqlite',
     'fauve.sqlite-wal',
     'fauve.sqlite-shm',
@@ -74,6 +77,7 @@ test('rejects renamed databases, private key data and embedded environment secre
   const value = 'synthetic-' + 'canary'.repeat(5);
   for (const body of [
     'SQLite format 3\0ignored',
+    'VOXTRAL_API_KEY=' + 'example'.repeat(5),
     ['-----BEGIN', 'OPENSSH PRIVATE KEY-----'].join(' ') + '\n' + 'x'.repeat(64),
     'const injected="' + value + '";',
   ]) {
@@ -116,4 +120,27 @@ test('blocks embedded credentials in the standalone worker without requiring a s
   assert.throws(() => assertSafeBundle(worker, {}), /unsafe bundle/i);
   writeFileSync(worker, 'let config = { apiKey: process.env.MISTRAL_API_KEY };');
   assert.doesNotThrow(() => assertSafeBundle(worker, {}));
+});
+
+test('Tauri rechecks a previously staged gateway before bundling', (t) => {
+  const root = scratch(t);
+  const config = JSON.parse(
+    readFileSync(
+      new URL('../apps/desktop/src-tauri/tauri.bundle.conf.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  const [node, script, ...inputs] = config.build.beforeBundleCommand.split(' ');
+  assert.equal(node, 'node');
+  const safety = fileURLToPath(new URL('../apps/desktop/' + script, import.meta.url));
+  const check = () =>
+    spawnSync(process.execPath, [safety, ...inputs], { cwd: root, encoding: 'utf8' });
+  const gateway = path.join(root, 'src-tauri', 'gateway-bundle');
+  mkdirSync(gateway, { recursive: true });
+  mkdirSync(path.join(root, 'dist', 'desktop', 'browser'), { recursive: true });
+  assert.equal(check().status, 0);
+  writeFileSync(path.join(gateway, 'stale.sqlite.stt-key'), 'test');
+  const blocked = check();
+  assert.notEqual(blocked.status, 0);
+  assert.match(blocked.stderr, /unsafe bundle/i);
 });
