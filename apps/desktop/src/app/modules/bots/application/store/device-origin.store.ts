@@ -5,4 +5,4 @@ interface DeviceOriginStoreConfig {
   DEVICE: DeviceDescriptor | null;
 }
 
-export const DeviceOriginStore = Store.for<DeviceOriginStoreConfig>().build();
+export const DeviceOriginStore = Store.for<DeviceOriginStoreConfig>().build({ historyLimit: 0 });

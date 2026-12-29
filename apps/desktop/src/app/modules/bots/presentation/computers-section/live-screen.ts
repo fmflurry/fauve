@@ -123,6 +123,17 @@ export class LiveScreen {
   close(): void {
     clearTimeout(this.timeout);
     this.stop.abort();
+    if (this.socket) {
+      this.socket.onclose = null;
+      this.socket.onmessage = null;
+      if (
+        this.socket.readyState === WebSocket.OPEN ||
+        this.socket.readyState === WebSocket.CONNECTING
+      ) {
+        this.socket.close();
+      }
+      this.socket = undefined;
+    }
     if (this.decoder && this.decoder.state !== 'closed') this.decoder.close();
     this.latest = undefined;
   }

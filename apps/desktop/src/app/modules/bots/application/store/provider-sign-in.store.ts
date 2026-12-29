@@ -5,4 +5,6 @@ interface ProviderSignInStoreConfig {
   SIGN_IN: ProviderSignIn;
 }
 
-export const ProviderSignInStore = Store.for<ProviderSignInStoreConfig>().build();
+export const ProviderSignInStore = Store.for<ProviderSignInStoreConfig>().build({
+  historyLimit: 0,
+});

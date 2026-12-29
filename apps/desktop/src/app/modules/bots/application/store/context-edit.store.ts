@@ -22,4 +22,4 @@ interface ContextEditStoreConfig {
   CONNECTORS: Pick<ConnectorList, 'connectors' | 'hostDevice'>;
 }
 
-export const ContextEditStore = Store.for<ContextEditStoreConfig>().build();
+export const ContextEditStore = Store.for<ContextEditStoreConfig>().build({ historyLimit: 0 });

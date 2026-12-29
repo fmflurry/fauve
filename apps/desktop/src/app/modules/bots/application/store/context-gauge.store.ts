@@ -6,4 +6,4 @@ interface ContextGaugeStoreConfig {
   GAUGES: KeyedResourceData<string, BotContext>;
 }
 
-export const ContextGaugeStore = Store.for<ContextGaugeStoreConfig>().build();
+export const ContextGaugeStore = Store.for<ContextGaugeStoreConfig>().build({ historyLimit: 0 });

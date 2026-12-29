@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>perf(desktop): curb WebView memory leaks and GPU churn</title>
+    <style>
+      :root {
+        --bg: #faf6ee;
+        --surface: #fffdf8;
+        --ink: #231f1a;
+        --muted: #655d52;
+        --border: #e5dccb;
+        --accent: #9a4a24;
+        --ok: #2d6a4f;
+        --ok-bg: #eaf5ee;
+        --bad: #9b2c2c;
+        --bad-bg: #fceeee;
+        --warn: #8a5a00;
+        --warn-bg: #fef6e4;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 32px 24px 48px;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.55 Georgia,
+          'Iowan Old Style',
+          'Palatino Linotype',
+          serif;
+      }
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+      }
+      header {
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 18px;
+        margin-bottom: 24px;
+      }
+      .kicker {
+        font:
+          600 11px/1.2 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin: 0 0 6px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+        line-height: 1.2;
+        font-weight: 700;
+      }
+      .subtitle {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+      .stat {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      .stat .num {
+        font:
+          700 22px/1.15 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        color: var(--ink);
+        margin-bottom: 4px;
+      }
+      .stat .lbl {
+        font:
+          500 12px/1.3 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        color: var(--muted);
+      }
+      section {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 20px 22px;
+        margin-bottom: 18px;
+      }
+      h2 {
+        margin: 0 0 14px;
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .compare {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .pane {
+        border-radius: 8px;
+        padding: 14px 16px;
+        border: 1px solid var(--border);
+      }
+      .pane.before {
+        background: var(--bad-bg);
+        border-color: #efcbcb;
+      }
+      .pane.after {
+        background: var(--ok-bg);
+        border-color: #c7e3d1;
+      }
+      .pane h3 {
+        margin: 0 0 10px;
+        font:
+          700 12px/1.2 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .pane.before h3 {
+        color: var(--bad);
+      }
+      .pane.after h3 {
+        color: var(--ok);
+      }
+      .pane ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+      .pane li {
+        margin-bottom: 6px;
+        font-size: 14px;
+      }
+      svg {
+        width: 100%;
+        height: auto;
+        display: block;
+        margin-top: 8px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font:
+          13px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      code {
+        font:
+          12px/1.4 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+        background: #f3ece0;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .pill {
+        display: inline-block;
+        font:
+          600 11px/1 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        padding: 4px 8px;
+        border-radius: 999px;
+        background: var(--ok-bg);
+        color: var(--ok);
+      }
+      .risk-list {
+        margin: 0;
+        padding-left: 18px;
+        font-size: 14px;
+      }
+      .risk-list li {
+        margin-bottom: 6px;
+      }
+      @media (max-width: 740px) {
+        body {
+          padding: 18px 14px 32px;
+        }
+        .grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .compare {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="kicker">Fauve Desktop · Performance &amp; Memory · v0.239.1</p>
+        <h1>Curb WKWebView memory leaks and WebGL/GPU resource churn</h1>
+        <p class="subtitle">
+          Addresses multi-gigabyte RSS growth observed in
+          <code>Fauve Client Web Content</code> (2.61 GB) across long desktop sessions.
+        </p>
+      </header>
+
+      <div class="grid">
+        <div class="stat">
+          <div class="num">25 stores</div>
+          <div class="lbl">Switched from infinite history to <code>historyLimit: 0</code></div>
+        </div>
+        <div class="stat">
+          <div class="num">4.2M px</div>
+          <div class="lbl">High-DPI WebGL pixel cap (was <code>Infinity</code>)</div>
+        </div>
+        <div class="stat">
+          <div class="num">12 bots</div>
+          <div class="lbl">LRU cap on cached inactive chat histories</div>
+        </div>
+        <div class="stat">
+          <div class="num">3,333 / 3,333</div>
+          <div class="lbl">Desktop unit tests passing (287 files)</div>
+        </div>
+      </div>
+
+      <section>
+        <h2>Before vs. After: Memory &amp; GPU Lifecycle</h2>
+        <div class="compare">
+          <div class="pane before">
+            <h3>Before (2.61 GB Web Content)</h3>
+            <ul>
+              <li>
+                25 Flurryx stores defaulted to <code>historyLimit: Infinity</code>, retaining
+                deep-cloned state snapshots on every poll and SSE event.
+              </li>
+              <li>
+                <code>ChatPage</code> never revoked <code>screenshotUrls</code>/<code
+                  >screenshotBlobs</code
+                >
+                and re-fetched in-flight screenshots on every streaming token.
+              </li>
+              <li>
+                <code>AttachmentShelf</code> retained all channel blobs across channel switches
+                until component destroy.
+              </li>
+              <li>
+                <code>GolemStage</code> rendered WebGL at <code>pixels: Infinity</code> and
+                <code>high-performance</code> GPU even when hidden; <code>RestartAura</code> kept
+                rAF/WebGL alive after <code>rise()</code>.
+              </li>
+              <li>
+                <code>BotsStore</code> cached every visited bot's full transcript forever;
+                <code>LiveScreen</code> did not close its WebSocket.
+              </li>
+            </ul>
+          </div>
+          <div class="pane after">
+            <h3>After (Bounded &amp; Reclaimed)</h3>
+            <ul>
+              <li>
+                All 27 workspace Flurryx stores enforce <code>historyLimit: 0</code> with regression
+                coverage in <code>bots.store.spec.ts</code>.
+              </li>
+              <li>
+                <code>ChatPage</code> tracks <code>requestedScreenshots</code> with generation
+                guards, revokes all screenshot/attachment URLs on switch/destroy, and prunes
+                off-window blobs.
+              </li>
+              <li>
+                <code>AttachmentShelf.release()</code> revokes and clears blobs on every
+                <code>ChannelsPage</code> route change.
+              </li>
+              <li>
+                <code>grades.high</code> caps pixels at 4.2M, uses
+                <code>powerPreference: 'default'</code>, pauses rAF on
+                <code>visibilitychange</code>, disconnects observers on context loss, and releases
+                <code>RestartAura</code> WebGL context.
+              </li>
+              <li>
+                <code>BotsFacade</code> applies a 12-bot LRU cap (protecting active/streaming/stage
+                bots), unsubscribes cleanly on destroy, caches <code>MarkdownPipe</code> with
+                <code>@</code>, and <code>LiveScreen.close()</code> closes its socket.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Reclamation Flow</h2>
+        <svg
+          viewBox="0 0 900 185"
+          role="img"
+          aria-label="Memory reclamation pipeline across stores, media blobs, and WebGL"
+        >
+          <defs>
+            <marker
+              id="arrow"
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#9A4A24" />
+            </marker>
+          </defs>
+          <rect x="10" y="16" width="250" height="64" rx="8" fill="#FAF6EE" stroke="#E5DCCB" />
+          <text
+            x="24"
+            y="42"
+            font-family="-apple-system,sans-serif"
+            font-size="12"
+            font-weight="700"
+            fill="#231F1A"
+          >
+            SSE &amp; Pollers (15s / live)
+          </text>
+          <text x="24" y="61" font-family="ui-monospace,monospace" font-size="11" fill="#655D52">
+            27 Flurryx stores · historyLimit: 0
+          </text>
+
+          <rect x="325" y="16" width="250" height="64" rx="8" fill="#FAF6EE" stroke="#E5DCCB" />
+          <text
+            x="339"
+            y="42"
+            font-family="-apple-system,sans-serif"
+            font-size="12"
+            font-weight="700"
+            fill="#231F1A"
+          >
+            Chat &amp; Channel Media
+          </text>
+          <text x="339" y="61" font-family="ui-monospace,monospace" font-size="11" fill="#655D52">
+            revokeObjectURL + window prune
+          </text>
+
+          <rect x="640" y="16" width="250" height="64" rx="8" fill="#FAF6EE" stroke="#E5DCCB" />
+          <text
+            x="654"
+            y="42"
+            font-family="-apple-system,sans-serif"
+            font-size="12"
+            font-weight="700"
+            fill="#231F1A"
+          >
+            3D Stage &amp; Aura WebGL
+          </text>
+          <text x="654" y="61" font-family="ui-monospace,monospace" font-size="11" fill="#655D52">
+            4.2M cap · pause hidden · loseContext
+          </text>
+
+          <line
+            x1="135"
+            y1="80"
+            x2="135"
+            y2="112"
+            stroke="#9A4A24"
+            stroke-width="1.6"
+            marker-end="url(#arrow)"
+          />
+          <line
+            x1="450"
+            y1="80"
+            x2="450"
+            y2="112"
+            stroke="#9A4A24"
+            stroke-width="1.6"
+            marker-end="url(#arrow)"
+          />
+          <line
+            x1="765"
+            y1="80"
+            x2="765"
+            y2="112"
+            stroke="#9A4A24"
+            stroke-width="1.6"
+            marker-end="url(#arrow)"
+          />
+
+          <rect x="10" y="118" width="880" height="52" rx="8" fill="#EAF5EE" stroke="#C7E3D1" />
+          <text
+            x="450"
+            y="141"
+            text-anchor="middle"
+            font-family="-apple-system,sans-serif"
+            font-size="13"
+            font-weight="700"
+            fill="#2D6A4F"
+          >
+            Bounded WKWebView Footprint (No Unbounded Snapshots · No Orphaned Blobs · Idle GPU)
+          </text>
+          <text
+            x="450"
+            y="159"
+            text-anchor="middle"
+            font-family="ui-monospace,monospace"
+            font-size="11"
+            fill="#2D6A4F"
+          >
+            BotsFacade LRU(12) · MarkdownPipe @ cache · BotsGatewayAdapter cached baseMessages ·
+            LiveScreen socket.close()
+          </text>
+        </svg>
+      </section>
+
+      <section>
+        <h2>Key Changed Files</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Area</th>
+              <th>Files</th>
+              <th>Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Flurryx Stores</td>
+              <td><code>application/store/*.store.ts</code> (25 files)</td>
+              <td>
+                Pass <code>&#123; historyLimit: 0 &#125;</code> to disable unbounded
+                snapshot/message history.
+              </td>
+            </tr>
+            <tr>
+              <td>Media &amp; Blobs</td>
+              <td>
+                <code>chat-page.component.ts</code>, <code>attachment-shelf.ts</code>,
+                <code>channels-page.component.ts</code>
+              </td>
+              <td>
+                Deduplicate screenshot loads, guard stale async completions, revoke URLs on
+                switch/destroy, prune evicted rows.
+              </td>
+            </tr>
+            <tr>
+              <td>WebGL / GPU</td>
+              <td>
+                <code>grades.ts</code>, <code>golem-scene.ts</code>,
+                <code>golem-stage.component.ts</code>, <code>restart-aura.ts</code>
+              </td>
+              <td>
+                Cap pixel counts, default GPU preference, pause rAF when hidden, dispose scene on
+                context loss &amp; aura GL context.
+              </td>
+            </tr>
+            <tr>
+              <td>Facade &amp; Streaming</td>
+              <td>
+                <code>bots.facade.ts</code>, <code>bots-gateway.adapter.ts</code>,
+                <code>markdown.pipe.ts</code>, <code>live-screen.ts</code>,
+                <code>host-mcp.component.ts</code>
+              </td>
+              <td>
+                12-bot LRU eviction for <code>MESSAGES</code>, destroy cleanup with
+                <code>resetting</code> guard, cached stream base array &amp;
+                <code>@</code> markdown, close live socket, pause hidden MCP polling.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Verification &amp; Residual Risks</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Check</th>
+              <th>Status</th>
+              <th>Detail</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>pnpm format:check</code></td>
+              <td><span class="pill">PASS</span></td>
+              <td>All files formatted with Prettier</td>
+            </tr>
+            <tr>
+              <td><code>pnpm lint</code></td>
+              <td><span class="pill">PASS</span></td>
+              <td><code>eslint . --max-warnings=0</code></td>
+            </tr>
+            <tr>
+              <td><code>pnpm typecheck</code></td>
+              <td><span class="pill">PASS</span></td>
+              <td>All 6 workspace projects clean</td>
+            </tr>
+            <tr>
+              <td><code>pnpm --filter @fauve/desktop build</code></td>
+              <td><span class="pill">PASS</span></td>
+              <td>Angular production bundle built</td>
+            </tr>
+            <tr>
+              <td><code>pnpm --filter @fauve/desktop test</code></td>
+              <td><span class="pill">PASS</span></td>
+              <td>287 files / 3,333 tests passed (+5 new regression specs)</td>
+            </tr>
+            <tr>
+              <td><code>scripts/version.mjs verify</code></td>
+              <td><span class="pill">PASS</span></td>
+              <td><code>0.239.0 -&gt; 0.239.1</code> + <code>version.test.mjs</code> 29/29</td>
+            </tr>
+          </tbody>
+        </table>
+        <ul class="risk-list" style="margin-top: 12px">
+          <li>
+            <strong>Pruning off-window attachments:</strong> When a long chat trims back to the
+            latest page, evicted attachment/screenshot blobs are revoked and reloaded cleanly if the
+            user scrolls back up via <code>showEarlier()</code>.
+          </li>
+          <li>
+            <strong>LRU eviction of inactive bots:</strong> After visiting more than 12 inactive
+            bots, the oldest inactive bot's <code>MESSAGES</code> slot is cleared and refetched on
+            revisit; selected, staged, streaming, and outbox-backed bots are always protected.
+          </li>
+        </ul>
+      </section>
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve perf/desktop-webview-memory pr n/a. Status: partial. Coverage: empty
+          selection.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+        </table>
+        <p style="margin: 10px 0 0">Tools: N/A</p>
+        <p style="margin: 4px 0 0">Skills: N/A</p>
+        <p style="margin: 4px 0 0">Agents: N/A</p>
+        <p style="margin: 4px 0 0">Failure tools: N/A. Durations: n/a.</p>
+      </section>
+    </main>
+  </body>
+</html>
