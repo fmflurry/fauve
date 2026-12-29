@@ -270,14 +270,17 @@ test('the golem list stays one step behind, with a door back', async ({ page }) 
   await expect(page.getByRole('region', { name: 'What your agent says' })).toBeVisible();
 });
 
-test('its settings change the provider and the model', async ({ page, request }) => {
+test('home and settings share one brain picker', async ({ page, request }) => {
   const agent = (id: string, label: string) => ({ id, label, installed: true, installHint: null });
   const models = (provider: string, id: string, label: string) => ({
     provider,
     models: [{ id, label }],
-    defaultId: null,
-    efforts: [],
-    defaultEffort: null,
+    defaultId: provider === 'claude' ? id : null,
+    efforts: [
+      { id: 'high', label: 'High' },
+      { id: 'low', label: 'Low' },
+    ],
+    defaultEffort: 'high',
   });
   const { bots } = (await (await request.get(`${gatewayUrl}/v1/bots`)).json()) as {
     bots: { id: string; name: string }[];
@@ -303,22 +306,56 @@ test('its settings change the provider and the model', async ({ page, request })
 
   await connect(page);
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible({ timeout: 45_000 });
-  // The bar that holds the menu stays out of the companion's home.
-  await expect(page.locator('fauve-model-picker .chip')).toBeHidden();
+  const chip = page.locator('fauve-model-picker button.chip');
+  const menu = page.locator('#fauve-model-menu');
+  await expect(chip).toBeVisible();
+  await expect(chip).toHaveAttribute('title', 'Claude Code · Opus · High');
+  await chip.click();
+  await menu.getByRole('combobox', { name: 'Effort' }).click();
+  await menu.getByRole('option', { name: 'Low' }).click();
+  await expect(chip).toHaveAttribute('title', 'Claude Code · Opus · Low');
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(menu).toHaveCount(1);
   await expect(page.locator('fauve-chat-page .tabbar .tab')).toBeHidden();
   await page.getByRole('button', { name: 'Behind the scenes' }).click();
   await page.getByRole('button', { name: /memory, routines and model/ }).click();
   const panel = page.getByRole('region', { name: 'Agent panel' });
   await panel.getByRole('button', { name: /^Model/ }).click();
-  const menu = page.locator('#fauve-model-menu');
+  await expect(menu.getByRole('combobox', { name: 'Effort' })).toHaveText('Low');
   await menu.getByRole('button', { name: 'Codex' }).click();
   await menu.getByRole('combobox', { name: 'Model' }).click();
   await menu.getByRole('option', { name: 'GPT' }).click();
   await menu.getByRole('button', { name: 'Use Codex' }).click();
-  await expect.poll(() => changes).toEqual([{ agent: 'codex', model: 'gpt' }]);
+  await expect.poll(() => changes).toEqual([{ effort: 'low' }, { agent: 'codex', model: 'gpt' }]);
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await expect(panel).toBeVisible();
+});
+
+test('companion usage opens quotas and links to token history on a narrow screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.route('**/v1/providers/usage*', (route) =>
+    route.fulfill({
+      json: {
+        providers: [
+          {
+            id: 'codex',
+            label: 'Codex',
+            state: 'ok',
+            windows: [{ id: '5h', usedPercent: 34, resetsAt: null }],
+          },
+        ],
+      },
+    }),
+  );
+  await connect(page);
+  await page.getByRole('button', { name: 'Usage', exact: true }).click();
+  await expect(page.getByRole('meter')).toHaveAttribute('aria-valuenow', '34');
+  await page.getByRole('link', { name: 'Token usage' }).click();
+  await expect(page.getByRole('heading', { name: 'Token usage' })).toBeVisible();
 });
 
 test('a board opens beside the golem, which knows what is on screen', async ({ page, request }) => {

@@ -123,6 +123,24 @@ describe('ModelPicker', () => {
     expect(chip?.getAttribute('aria-label')).toBe('Model: Opus 5.5, Medium. Change model');
   });
 
+  it('shows the active companion brain even while previewing another provider', () => {
+    const { fixture, host } = render({
+      companion: true,
+      agents,
+      list: { ...claude, defaultEffort: 'medium' },
+      browseAgent: 'opencode',
+      browseList: opencode,
+    });
+    const chip = host.querySelector('button.chip');
+    expect(read(chip)).toBe('Claude Code · Opus 5.5 · Medium');
+    expect(chip?.getAttribute('title')).toBe('Claude Code · Opus 5.5 · Medium');
+    fixture.componentRef.setInput('value', 'haiku');
+    fixture.componentRef.setInput('effort', 'low');
+    fixture.detectChanges();
+    expect(read(chip)).toBe('Claude Code · Haiku 5.5 · Low');
+    expect(chip?.getAttribute('aria-label')).toContain('Claude Code · Haiku 5.5 · Low');
+  });
+
   it('names the browsed harness without repeating the logo from the rail', () => {
     const { fixture, host } = render({ agents, agent: 'codex', list: null });
     expect(host.querySelector('button.chip .harness-logo-codex')).not.toBeNull();
