@@ -8,7 +8,6 @@ import {
   input,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { isTauriRuntime } from '@/connection/gateway-connection';
 import { DesktopUpdates } from '@/core/desktop-updates';
 import { UpdatePrompt } from '@/update-prompt.component';
 import { HostUpdateCard } from '../host-update/host-update.component';
@@ -27,8 +26,11 @@ export class UpdateBadge {
   readonly home = input(false, { transform: booleanAttribute });
   protected readonly update = inject(UpdateCheck);
   protected readonly desktop = inject(DesktopUpdates);
-  protected readonly manual = computed(
-    () => isTauriRuntime() || this.update.freshness() === 'rebuild-host',
+  protected readonly clientCheck = computed(
+    () =>
+      this.desktop.standalone() &&
+      !this.desktop.clientCurrent() &&
+      this.update.freshness() === 'update-app',
   );
   private readonly router = inject(Router);
   readonly available = this.update.available;
@@ -39,10 +41,11 @@ export class UpdateBadge {
   }
 
   open(): void {
-    if (this.manual()) {
-      void this.router.navigateByUrl('/settings');
-      return;
+    if (this.available()) {
+      this.update.reload();
+    } else if (this.update.freshness() !== 'current') {
+      if (this.clientCheck()) void this.desktop.check();
+      void this.router.navigateByUrl('/settings?section=general#app-version');
     }
-    this.update.reload();
   }
 }
