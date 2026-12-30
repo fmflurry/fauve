@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.244.3
+
+- Sync approval cards across devices, clear them on decision or expiry, and dismiss stale cards immediately.
+
 ## 0.244.2
 
 - The machine control stop button now fits its text and stays below the navigation, so you can still reach every control.
