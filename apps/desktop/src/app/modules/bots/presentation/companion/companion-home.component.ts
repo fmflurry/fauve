@@ -58,7 +58,6 @@ import {
   forPlace,
   hasOwnConversation,
   placeLink,
-  homeIdeas,
   placeNames,
   samePlace,
   workIdeas,
@@ -342,9 +341,8 @@ export class CompanionHome {
   });
   protected readonly said = computed(() => (this.side() === 'place' ? this.stage.talk() : null));
   protected readonly ideas = computed<readonly Idea[]>(() => {
-    if (this.side() === 'work' && !this.boardId())
-      return this.jobs().length > 0 ? workIdeas : homeIdeas;
-    return this.place() ? (this.said()?.ideas ?? []) : homeIdeas;
+    if (this.side() === 'work' && !this.boardId()) return this.jobs().length > 0 ? workIdeas : [];
+    return this.said()?.ideas ?? [];
   });
   protected readonly look = computed(() => {
     const act = this.act();

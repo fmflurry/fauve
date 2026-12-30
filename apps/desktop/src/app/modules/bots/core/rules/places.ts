@@ -22,49 +22,6 @@ export function forBoard<T extends { readonly boardId?: string }>(
 /** Something to ask the golem, ready to be finished in the composer. */
 export type Idea = { readonly label: string; readonly text: string };
 
-export const homeIdeas: readonly Idea[] = [
-  {
-    get label() {
-      return translate('Look into something');
-    },
-    get text() {
-      return translate('Look into ');
-    },
-  },
-  {
-    get label() {
-      return translate('Fix a bug');
-    },
-    get text() {
-      return translate('Find and fix this bug: ');
-    },
-  },
-  {
-    get label() {
-      return translate('Plan a feature');
-    },
-    get text() {
-      return translate('Write the plan for ');
-    },
-  },
-  {
-    get label() {
-      return translate('Remind me');
-    },
-    get text() {
-      return translate('Remind me to ');
-    },
-  },
-  {
-    get label() {
-      return translate('Keep watch');
-    },
-    get text() {
-      return translate('Every morning, check ');
-    },
-  },
-];
-
 export const workIdeas: readonly Idea[] = [
   {
     get label() {

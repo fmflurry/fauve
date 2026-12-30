@@ -114,8 +114,20 @@ class RecapStub {
   readonly presented = input<unknown>();
 }
 
-@Component({ selector: 'fauve-companion-results', template: '' })
-class ResultsStub {}
+const openRead = vi.fn();
+const hasRead = signal(false);
+@Component({
+  selector: 'fauve-companion-results',
+  template: '',
+  providers: [{ provide: CompanionResults, useExisting: forwardRef(() => ResultsStub) }],
+})
+class ResultsStub {
+  readonly visibleCount = signal(0);
+  readonly results = signal([]);
+  readonly reading = signal(false);
+  readonly available = hasRead;
+  readonly open = openRead;
+}
 @Component({ selector: 'fauve-personal-follow-ups', template: '' })
 class FollowStub {}
 @Component({ selector: 'fauve-automations', template: '' })
@@ -196,6 +208,7 @@ describe('CompanionHome', () => {
   beforeEach(async () => {
     localStorage.clear();
     vi.clearAllMocks();
+    hasRead.set(false);
     accounts.mockReturnValue(of([]));
     golem.set(moss);
     remembered.set(null);
@@ -713,8 +726,22 @@ describe('CompanionHome', () => {
     expect(words()).toContain('Ada');
     expect(words()).toContain('What can I take off your hands?');
     expect(talking()).toBe(false);
-    press('Remind me');
-    expect(prefill).toHaveBeenCalledWith('Remind me to ');
+  });
+
+  it('suggests nothing at home, and keeps the read updates in the menu', () => {
+    HTMLElement.prototype.hidePopover ??= vi.fn();
+    const entry = () =>
+      [...host().querySelectorAll('nav button')].find((button) =>
+        button.textContent?.includes('View read updates'),
+      );
+    open();
+    expect(host().querySelector('.ideas')).toBeNull();
+    expect(entry()).toBeUndefined();
+    hasRead.set(true);
+    fixture.detectChanges();
+    expect(entry()).toBeDefined();
+    press('View read updates');
+    expect(openRead).toHaveBeenCalledOnce();
   });
 
   it('asks its stage for one picture of each look, for the pages without a stage', () => {

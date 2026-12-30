@@ -229,6 +229,11 @@
                 <fauve-rune name="work" />{{ tr('Personal follow-ups') }}
               </button>
             }
+            @if (deliveries()?.available()) {
+              <button type="button" (click)="menu.hidePopover(); deliveries()?.open()">
+                <fauve-rune name="history" />{{ tr('View read updates') }}
+              </button>
+            }
             <button type="button" (click)="menu.hidePopover(); openPanel()">
               <fauve-rune name="memory" />{{ tr('{0}’s memory, routines and model', name()) }}
             </button>
@@ -438,7 +443,7 @@
         <fauve-chat-page [class.composer-hidden]="threaded()" />
       </div>
 
-      @if (side() !== 'talk' && !phonePlugins() && !threaded()) {
+      @if (side() !== 'talk' && !phonePlugins() && !threaded() && ideas().length) {
         <div
           class="ideas"
           role="group"
