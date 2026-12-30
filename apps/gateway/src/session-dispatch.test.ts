@@ -449,7 +449,7 @@ describe('routing an orchestrating golem', () => {
   });
 
   it.each([undefined, 'new'])(
-    'keeps maximum Auto effort on unclassified work (explicit = %s)',
+    'keeps maximum Auto effort on demanding unclassified work (explicit = %s)',
     async (explicit) => {
       const s = await setup();
       s.store.updateBot(botId, { agent: 'vibe', effort: 'fauve-auto' });
@@ -491,7 +491,7 @@ describe('routing an orchestrating golem', () => {
       const turn = s.model.turns.at(-1)!;
       expect(turn.question).toBeUndefined();
       expect(turn.definitionContext).toBeUndefined();
-      expect(turn.autoEffort).toBe('max');
+      expect(turn.autoEffort).toBe('high');
     },
   );
 

@@ -77,6 +77,12 @@ TASK STATUS: failed: <why, in one short sentence>
 Without that line the report says done, unless your turn breaks or runs out of time.`;
 }
 
+export const researchScope =
+  'Match the depth to the question. For a quick or casual question, stop once two or three good sources agree, open at most five pages, and say what stays uncertain. Go further only when the request asks for thorough work.';
+
+export const leadHandedOver =
+  'Do not work on this part yourself meanwhile. Once every part is handed out, tell the owner in one short sentence what is under way and end your turn.';
+
 const maxFollowUps = 3;
 
 // A worker can get several independent assignments from the same owner turn.
