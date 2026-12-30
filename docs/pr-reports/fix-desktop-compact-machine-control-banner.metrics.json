@@ -5,8 +5,8 @@
     "pr": 45
   },
   "prs": [45],
-  "wall_ms": 7558000,
-  "active_ms": 906000,
+  "wall_ms": 15616000,
+  "active_ms": 970000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": null,
@@ -24,8 +24,8 @@
   "duration_ms": null,
   "guard_blocks": 0,
   "guards": {},
-  "review_rounds": 6,
-  "fix_rounds": 2,
+  "review_rounds": 8,
+  "fix_rounds": 3,
   "tokens": null,
   "input_tokens": null,
   "output_tokens": null,
@@ -38,9 +38,9 @@
   "models": [],
   "reasoning_efforts": [],
   "tokens_known": 0,
-  "events": 38,
+  "events": 50,
   "first_ts": "2026-12-30T15:07:57Z",
-  "last_ts": "2026-12-30T17:13:55Z",
+  "last_ts": "2026-12-30T19:28:13Z",
   "partial": true,
   "coverage": {
     "collected": false,
