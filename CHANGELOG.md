@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.242.3
+
+- The machine control stop button now fits its text and stays below the navigation, so you can still reach every control.
+
 ## 0.242.2
 
 - Add graceful `SIGTERM`/`SIGINT` and update shutdown to the gateway, send `SIGTERM` before `SIGKILL` (and apply mode changes on reconfigure) in the supervisor, stop Coder child processes on desktop exit, automatically restart the chat search indexer after crashes, and count the SQLite WAL file in backup disk-space checks.

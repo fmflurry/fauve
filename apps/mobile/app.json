@@ -2,7 +2,7 @@
   "expo": {
     "name": "Fauve",
     "slug": "fauve",
-    "version": "0.242.2",
+    "version": "0.242.3",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "icon": "./assets/icon.png",
