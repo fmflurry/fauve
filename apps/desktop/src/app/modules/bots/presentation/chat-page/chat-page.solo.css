@@ -12,14 +12,29 @@
   display: none;
 }
 
-/* The bar shows nothing here, but it holds the model menu that Golem settings opens. */
-.solo .tabbar,
-.solo .tabbar > fauve-model-picker {
-  display: contents;
+.solo .tabbar {
+  display: none;
 }
 
-.solo .tabbar > :not(fauve-model-picker) {
-  display: none;
+.brain-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.6rem;
+  container-type: inline-size;
+}
+
+.brain-tools fauve-model-picker {
+  min-width: 0;
+}
+
+.brain-tools a {
+  display: block;
+  padding: 0.65rem 0.3rem 0.2rem;
+  color: var(--accent);
+  font-size: 0.85rem;
 }
 
 .solo.folded .transcript-frame {
@@ -31,7 +46,9 @@
 }
 
 /* Keep the draft, model picker and settings panel mounted beside a channel or thread. */
-:host(.composer-hidden) .solo.folded :is(fauve-chat-composer, .session-limit) {
+:host(.composer-hidden)
+  .solo.folded
+  :is(fauve-chat-composer, .session-limit, .brain-tools:not(:has(:popover-open))) {
   display: none;
 }
 

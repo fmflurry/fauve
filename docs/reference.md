@@ -29,9 +29,13 @@ The desktop can create a cron routine or a local webhook. The gateway runs due c
 
 A user message records the device that sent it. `in local ` queues the rest on that device. A risky `/do` inside that prefix follows the same approval settings, and the node writes to its own sandbox.
 
+## Companion model and usage
+
+Above the companion message box, select the current brain to change the harness, model or thinking effort. The same picker is available in **Agent settings → Brain**. Browsing another provider leaves the current selection in place until you choose **Use**. Available models and effort levels depend on the provider.
+
 ## Provider quotas
 
-As the server owner, open **Behind the scenes → Usage** from the companion or **Settings → Usage**. Each gauge shows how much of a provider allowance you have used, how much is left and when it resets, when available. Use **Refresh provider usage** to bypass the gateway’s one-minute cache. The period and golem filters apply only to the local token history below the gauges.
+As the server owner, choose **Usage** beside the model to check provider limits. On narrow screens, tap the gauge icon. Choose **Token usage** in the popover for the full history. You can also open **Behind the scenes → Usage** from the companion or **Settings → Usage**. Each gauge shows how much of a provider allowance you have used, how much is left and when it resets, when available. Use **Refresh provider usage** to bypass the gateway’s one-minute cache. The period and golem filters apply only to the local token history below the gauges.
 
 Claude Code, OpenCode Go and Codex report the limits of the account connected on the host. Antigravity CLI 1.5.22 or later can report separate limits for each model group through [`agy usage --json`](https://antigravity.google/docs/cli/commands/usage/). Mistral Vibe can report a monthly budget and a weekly limit through its ACP account interface. These readings depend on the installed version and plan. A signed-in account may have no reported quota.
 

@@ -176,8 +176,8 @@ h1 {
 }
 
 @media (max-height: 610px) {
-  :host(.phone) .delivered h1 {
-    font-size: 1.4rem;
+  :host(.phone) .delivered .words > h1 {
+    display: none;
   }
 }
 
@@ -192,10 +192,6 @@ h1 {
 :host(.phone) .ideas button {
   flex: none;
   min-height: 40px;
-}
-
-:host(.phone.talking) {
-  --golem-row: max(calc(env(safe-area-inset-top) + 4.8rem), 18%);
 }
 
 :host(.phone.talking) .words {

@@ -227,6 +227,52 @@
       (swipeBack)="goHome()"
       (swipeReply)="replyToId($event)"
     >
+      <ng-template #modelPicker>
+        @if (modelLabel()) {
+          <fauve-model-picker
+            [companion]="!!solo"
+            [label]="modelLabel()"
+            [agents]="agents()"
+            [agentsFailed]="agentsFailed()"
+            [agent]="selectedBot()?.agent ?? null"
+            [browseAgent]="browsing()?.agent ?? null"
+            [browseList]="browsing()?.list ?? null"
+            [browseModel]="browsing()?.model"
+            [browseEffort]="browsing()?.effort ?? null"
+            [working]="busyIds().has(selectedBotId() ?? '')"
+            (preview)="browse($event.agent, $event.model)"
+            [browseLoading]="browsing() !== null && !browsing()?.loaded"
+            [browseError]="browsing()?.error ?? null"
+            [listError]="modelsError()"
+            (retry)="retryModels()"
+            [listSignedOut]="modelsSignedOut()"
+            [browseSignedOut]="browsing()?.signedOut === true"
+            [hostSignInAgents]="hostSignInAgents()"
+            [hostSignIn]="hostSignIn()"
+            (hostSignInStarted)="startHostSignIn($event)"
+            (hostSignInCode)="submitHostSignInCode($event)"
+            (hostSignInDone)="confirmHostSignIn()"
+            (hostSignInCancelled)="cancelHostSignIn()"
+            (accountsRequested)="loadSignIns($event)"
+            [signIns]="signIns()"
+            [signingIn]="signingIn()"
+            [signInError]="signInError()"
+            [signInsFailed]="signInsFailed()"
+            (signedIn)="signIn($event)"
+            (browsed)="browse($event)"
+            (chosen)="choose($event)"
+            [list]="models()"
+            [loading]="!modelsLoaded()"
+            [loadingEfforts]="loadingEfforts()"
+            [value]="selectedModel()"
+            (picked)="setModel($event)"
+            [effort]="selectedEffort()"
+            (effortPicked)="setEffort($event)"
+            [saving]="saving()"
+            [saveError]="saveError()"
+          />
+        }
+      </ng-template>
       <div class="tabbar" [class.with-panel]="panelOpen() && !phone()">
         @if (phone()) {
           <button
@@ -323,48 +369,8 @@
         @if (!phone()) {
           <fauve-update-badge />
         }
-        @if (modelLabel()) {
-          <fauve-model-picker
-            [label]="modelLabel()"
-            [agents]="agents()"
-            [agentsFailed]="agentsFailed()"
-            [agent]="selectedBot()?.agent ?? null"
-            [browseAgent]="browsing()?.agent ?? null"
-            [browseList]="browsing()?.list ?? null"
-            [browseModel]="browsing()?.model"
-            [browseEffort]="browsing()?.effort ?? null"
-            [working]="busyIds().has(selectedBotId() ?? '')"
-            (preview)="browse($event.agent, $event.model)"
-            [browseLoading]="browsing() !== null && !browsing()?.loaded"
-            [browseError]="browsing()?.error ?? null"
-            [listError]="modelsError()"
-            (retry)="retryModels()"
-            [listSignedOut]="modelsSignedOut()"
-            [browseSignedOut]="browsing()?.signedOut === true"
-            [hostSignInAgents]="hostSignInAgents()"
-            [hostSignIn]="hostSignIn()"
-            (hostSignInStarted)="startHostSignIn($event)"
-            (hostSignInCode)="submitHostSignInCode($event)"
-            (hostSignInDone)="confirmHostSignIn()"
-            (hostSignInCancelled)="cancelHostSignIn()"
-            (accountsRequested)="loadSignIns($event)"
-            [signIns]="signIns()"
-            [signingIn]="signingIn()"
-            [signInError]="signInError()"
-            [signInsFailed]="signInsFailed()"
-            (signedIn)="signIn($event)"
-            (browsed)="browse($event)"
-            (chosen)="choose($event)"
-            [list]="models()"
-            [loading]="!modelsLoaded()"
-            [loadingEfforts]="loadingEfforts()"
-            [value]="selectedModel()"
-            (picked)="setModel($event)"
-            [effort]="selectedEffort()"
-            (effortPicked)="setEffort($event)"
-            [saving]="saving()"
-            [saveError]="saveError()"
-          />
+        @if (!solo) {
+          <ng-container [ngTemplateOutlet]="modelPicker" />
         }
         @if (!phone()) {
           <button
@@ -1041,7 +1047,16 @@
         }
         <fauve-mini-player />
       </div>
-      @if (!solo) {
+      @if (solo) {
+        <div class="brain-tools">
+          <ng-container [ngTemplateOutlet]="modelPicker" />
+          <fauve-provider-usage [companion]="true">
+            <a routerLink="/settings" [queryParams]="{ section: 'usage' }">{{
+              tr('Token usage')
+            }}</a>
+          </fauve-provider-usage>
+        </div>
+      } @else {
         <div class="session-tools">
           <fauve-session-strip />
           <fauve-context-gauge />
