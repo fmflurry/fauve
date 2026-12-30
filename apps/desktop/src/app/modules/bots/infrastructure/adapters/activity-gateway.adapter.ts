@@ -67,7 +67,7 @@ export class ActivityGatewayAdapter extends ActivityPort {
           }
           heard();
           buffer += decoder.decode(chunk.value, { stream: true });
-          const events = buffer.split('\n\n');
+          const events = buffer.split(/\r?\n\r?\n/);
           buffer = events.pop() ?? '';
           for (const event of events) {
             const frame = frameOf(event);
@@ -94,7 +94,7 @@ export class ActivityGatewayAdapter extends ActivityPort {
 
 function frameOf(event: string): TmuxFrame | null {
   const data = event
-    .split('\n')
+    .split(/\r?\n/)
     .filter((line) => line.startsWith('data:'))
     .map((line) => line.slice('data:'.length).trim())
     .join('');

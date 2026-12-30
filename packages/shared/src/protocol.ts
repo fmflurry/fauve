@@ -1979,17 +1979,25 @@ const knownServerEventTypes = new Set<string>(
   serverEventSchema.options.map((option) => option.shape.type.value),
 );
 
+const sseFrameBoundary = /\r?\n\r?\n/g;
+
 export function consumeSseBuffer(buffer: string): { events: ServerEvent[]; rest: string } {
-  const separator = '\n\n';
-  const completeEnd = buffer.lastIndexOf(separator);
+  let completeEnd = -1;
+  let restStart = 0;
+  sseFrameBoundary.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = sseFrameBoundary.exec(buffer)) !== null) {
+    completeEnd = match.index;
+    restStart = match.index + match[0].length;
+  }
   if (completeEnd === -1) {
     return { events: [], rest: buffer };
   }
   const complete = buffer.slice(0, completeEnd);
-  const rest = buffer.slice(completeEnd + separator.length);
-  const events = complete.split(separator).flatMap((frame) => {
+  const rest = buffer.slice(restStart);
+  const events = complete.split(/\r?\n\r?\n/).flatMap((frame) => {
     const data = frame
-      .split('\n')
+      .split(/\r?\n/)
       .filter((line) => line.startsWith('data:'))
       .map((line) => line.slice('data:'.length).trim())
       .join('\n');

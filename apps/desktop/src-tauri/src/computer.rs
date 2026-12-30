@@ -142,8 +142,8 @@ pub fn screen_point(x: u32, y: u32, points: (f64, f64)) -> (f64, f64) {
     )
 }
 
-pub fn key_code(key: &str) -> Option<u16> {
-    let named = match key {
+pub fn named_key_code(key: &str) -> Option<u16> {
+    match key {
         "Return" => Some(36),
         "Tab" => Some(48),
         "space" => Some(49),
@@ -159,9 +159,12 @@ pub fn key_code(key: &str) -> Option<u16> {
         "Down" => Some(125),
         "Up" => Some(126),
         _ => None,
-    };
-    if named.is_some() {
-        return named;
+    }
+}
+
+pub fn key_code(key: &str) -> Option<u16> {
+    if let Some(named) = named_key_code(key) {
+        return Some(named);
     }
     let mut chars = key.chars();
     let (Some(only), None) = (chars.next(), chars.next()) else {
@@ -251,20 +254,75 @@ pub fn computer_request_permission(kind: String) -> Result<bool, String> {
     platform::request(&kind)
 }
 
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn find_layout_key_code<F>(key: &str, mut translate: F) -> Option<u16>
+where
+    F: FnMut(u16, u32) -> Option<char>,
+{
+    if let Some(named) = named_key_code(key) {
+        return Some(named);
+    }
+    let mut chars = key.chars();
+    let (Some(target), None) = (chars.next(), chars.next()) else {
+        return None;
+    };
+    // Scan main-keyboard virtual keycodes first (excluding keypad codes 65..=92) across the
+    // unshifted layer (modifier_state = 0) and Shift layer (shiftKey >> 8 = 2) so French AZERTY
+    // digits on the main row (codes 18..=29) are not shadowed by unshifted keypad digits (82..=92).
+    for modifier_state in [0u32, 2u32] {
+        for code in (0u16..65).chain(93u16..128) {
+            if let Some(produced) = translate(code, modifier_state) {
+                if produced == target
+                    || (target.is_ascii_lowercase() && produced.to_ascii_lowercase() == target)
+                {
+                    return Some(code);
+                }
+            }
+        }
+    }
+    key_code(key)
+}
+
 #[tauri::command]
-pub async fn computer_perform(action: serde_json::Value) -> Result<tauri::ipc::Response, String> {
+pub async fn computer_perform(
+    app: tauri::AppHandle,
+    action: serde_json::Value,
+) -> Result<tauri::ipc::Response, String> {
     let action: Action =
         serde_json::from_value(action).map_err(|_| "The action is invalid".to_string())?;
     action.check()?;
-    tauri::async_runtime::spawn_blocking(move || platform::perform(&action))
-        .await
-        .map_err(|_| "The action stopped".to_string())?
-        .map(tauri::ipc::Response::new)
+    let key_rx = match &action {
+        Action::Key { key, .. } => {
+            let key_owned = key.clone();
+            let (tx, rx) = std::sync::mpsc::channel();
+            app.run_on_main_thread(move || {
+                let _ = tx.send(platform::resolve_key_code(&key_owned));
+            })
+            .ok()
+            .map(|()| rx)
+        }
+        _ => None,
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        let resolved_key = match (&action, key_rx) {
+            (Action::Key { key, .. }, Some(rx)) => rx
+                .recv_timeout(std::time::Duration::from_millis(500))
+                .ok()
+                .flatten()
+                .or_else(|| key_code(key)),
+            (Action::Key { key, .. }, None) => key_code(key),
+            _ => None,
+        };
+        platform::perform(&action, resolved_key)
+    })
+    .await
+    .map_err(|_| "The action stopped".to_string())?
+    .map(tauri::ipc::Response::new)
 }
 
 #[cfg(not(target_os = "macos"))]
 mod platform {
-    use super::{Action, ComputerStatus};
+    use super::{key_code, Action, ComputerStatus};
 
     pub fn status() -> ComputerStatus {
         ComputerStatus {
@@ -287,7 +345,11 @@ mod platform {
         Ok(false)
     }
 
-    pub fn perform(_action: &Action) -> Result<Vec<u8>, String> {
+    pub fn resolve_key_code(key: &str) -> Option<u16> {
+        key_code(key)
+    }
+
+    pub fn perform(_action: &Action, _resolved_key: Option<u16>) -> Result<Vec<u8>, String> {
         Err("Computer use needs Fauve on macOS".into())
     }
 }
@@ -295,10 +357,11 @@ mod platform {
 #[cfg(target_os = "macos")]
 mod platform {
     use super::{
-        key_code, screen_point, screenshot_width, utf16_chunks, Action, Button, ComputerStatus,
-        Modifier, Size,
+        find_layout_key_code, key_code, named_key_code, screen_point, screenshot_width,
+        utf16_chunks, Action, Button, ComputerStatus, Modifier, Size,
     };
     use std::ffi::c_void;
+    use std::os::unix::fs::DirBuilderExt;
     use std::process::Command;
     use std::thread::sleep;
     use std::time::Duration;
@@ -370,7 +433,33 @@ mod platform {
             key_callbacks: *const CallBacks,
             value_callbacks: *const CallBacks,
         ) -> *const c_void;
+        fn CFDataGetLength(the_data: *const c_void) -> isize;
+        fn CFDataGetBytePtr(the_data: *const c_void) -> *const u8;
         fn CFRelease(value: *const c_void);
+    }
+
+    #[link(name = "Carbon", kind = "framework")]
+    extern "C" {
+        static kTISPropertyUnicodeKeyLayoutData: *const c_void;
+        fn TISCopyCurrentKeyboardLayoutInputSource() -> *mut c_void;
+        fn TISCopyCurrentASCIICapableKeyboardLayoutInputSource() -> *mut c_void;
+        fn TISGetInputSourceProperty(
+            input_source: *const c_void,
+            property_key: *const c_void,
+        ) -> *const c_void;
+        fn LMGetKbdType() -> u8;
+        fn UCKeyTranslate(
+            key_layout_ptr: *const u8,
+            virtual_key_code: u16,
+            key_action: u16,
+            modifier_key_state: u32,
+            keyboard_type: u32,
+            key_translate_options: u32,
+            dead_key_state: *mut u32,
+            max_string_length: usize,
+            actual_string_length: *mut usize,
+            unicode_string: *mut u16,
+        ) -> i32;
     }
 
     #[link(name = "ApplicationServices", kind = "framework")]
@@ -481,7 +570,73 @@ mod platform {
         }
     }
 
-    pub fn perform(action: &Action) -> Result<Vec<u8>, String> {
+    const UC_KEY_ACTION_DOWN: u16 = 0;
+    const UC_KEY_TRANSLATE_NO_DEAD_KEYS_MASK: u32 = 1;
+
+    /// Must be called on the main thread (HIToolbox TIS API requirement).
+    pub fn resolve_key_code(key: &str) -> Option<u16> {
+        if let Some(named) = named_key_code(key) {
+            return Some(named);
+        }
+        unsafe {
+            let mut source = TISCopyCurrentKeyboardLayoutInputSource();
+            let mut data = if source.is_null() {
+                std::ptr::null()
+            } else {
+                TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData)
+            };
+            if data.is_null() {
+                if !source.is_null() {
+                    CFRelease(source);
+                }
+                source = TISCopyCurrentASCIICapableKeyboardLayoutInputSource();
+                data = if source.is_null() {
+                    std::ptr::null()
+                } else {
+                    TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData)
+                };
+            }
+            if data.is_null() {
+                if !source.is_null() {
+                    CFRelease(source);
+                }
+                return key_code(key);
+            }
+            let layout_len = CFDataGetLength(data);
+            let layout_ptr = CFDataGetBytePtr(data);
+            let kbd_type = u32::from(LMGetKbdType());
+            let resolved = if layout_len <= 0 || layout_ptr.is_null() {
+                key_code(key)
+            } else {
+                find_layout_key_code(key, |code, modifier_state| {
+                    let mut dead_state: u32 = 0;
+                    let mut actual_len: usize = 0;
+                    let mut chars = [0u16; 4];
+                    let status = UCKeyTranslate(
+                        layout_ptr,
+                        code,
+                        UC_KEY_ACTION_DOWN,
+                        modifier_state,
+                        kbd_type,
+                        UC_KEY_TRANSLATE_NO_DEAD_KEYS_MASK,
+                        &mut dead_state,
+                        chars.len(),
+                        &mut actual_len,
+                        chars.as_mut_ptr(),
+                    );
+                    if status == 0 && actual_len == 1 {
+                        char::from_u32(u32::from(chars[0]))
+                    } else {
+                        None
+                    }
+                })
+            };
+            CFRelease(source);
+            resolved
+        }
+    }
+
+    pub fn perform(action: &Action, resolved_key: Option<u16>) -> Result<Vec<u8>, String> {
         if !screen_recording() {
             let _ = ask("screenRecording", false);
             return Err("Fauve asked macOS for Screen Recording on this computer. Allow Fauve in System Settings › Privacy & Security › Screen Recording, reopen Fauve, then try again.".into());
@@ -514,7 +669,9 @@ mod platform {
             }
             Action::Type { text } => type_text(text),
             Action::Key { key, modifiers } => {
-                let code = key_code(key).ok_or_else(|| "Unknown key".to_string())?;
+                let code = resolved_key
+                    .or_else(|| key_code(key))
+                    .ok_or_else(|| "Unknown key".to_string())?;
                 press(code, flags(modifiers));
             }
             Action::Release {} => release(),
@@ -641,7 +798,10 @@ mod platform {
                 .map(|elapsed| elapsed.as_nanos())
                 .unwrap_or(0)
         ));
-        std::fs::create_dir(&dir).map_err(|_| "Could not take a screenshot".to_string())?;
+        std::fs::DirBuilder::new()
+            .mode(0o700)
+            .create(&dir)
+            .map_err(|_| "Could not take a screenshot".to_string())?;
         let file = dir.join("screen.png");
         let result = (|| {
             let shot = Command::new("/usr/sbin/screencapture")
@@ -770,5 +930,34 @@ mod tests {
         assert_eq!(key_code("/"), Some(44));
         assert_eq!(key_code("A"), None);
         assert_eq!(key_code("ab"), None);
+    }
+
+    #[test]
+    fn resolves_active_keyboard_layout_before_us_qwerty_fallback() {
+        let azerty = |code: u16, modifiers: u32| -> Option<char> {
+            match (code, modifiers) {
+                (12, 0) => Some('a'),
+                (0, 0) => Some('q'),
+                (13, 0) => Some('z'),
+                (6, 0) => Some('w'),
+                (18, 0) => Some('&'),
+                (18, 2) => Some('1'),
+                // Numeric keypad keys also emit digits/slashes on layer 0 and must not shadow
+                // shifted main-row keys such as AZERTY '1' (18) or '/' (47).
+                (83, 0) => Some('1'),
+                (75, 0) => Some('/'),
+                (47, 2) => Some('/'),
+                _ => None,
+            }
+        };
+        assert_eq!(find_layout_key_code("a", azerty), Some(12));
+        assert_eq!(find_layout_key_code("q", azerty), Some(0));
+        assert_eq!(find_layout_key_code("z", azerty), Some(13));
+        assert_eq!(find_layout_key_code("w", azerty), Some(6));
+        assert_eq!(find_layout_key_code("1", azerty), Some(18));
+        assert_eq!(find_layout_key_code("/", azerty), Some(47));
+        assert_eq!(find_layout_key_code("Return", azerty), Some(36));
+        // Falls back to US QWERTY map when layout does not report the key.
+        assert_eq!(find_layout_key_code("c", azerty), Some(8));
     }
 }

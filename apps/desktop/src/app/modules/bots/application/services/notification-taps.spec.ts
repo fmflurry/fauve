@@ -20,7 +20,7 @@ describe('NotificationTaps', () => {
   let selected: string[];
   const clearFilter = vi.fn();
   let launched: string | null;
-  let tap: ((botId: string, target?: PushTarget) => void) | null;
+  let tap: ((botId: string | null, target?: PushTarget) => void) | null;
   let stopped: number;
   let navigations: unknown[];
   let ready: () => void;
@@ -52,7 +52,7 @@ describe('NotificationTaps', () => {
           provide: BrowserPushPort,
           useValue: {
             launchBot: () => launched,
-            onTap: (handler: (botId: string) => void) => {
+            onTap: (handler: (botId: string | null, target?: PushTarget) => void) => {
               tap = handler;
               return () => (stopped += 1);
             },
@@ -136,6 +136,19 @@ describe('NotificationTaps', () => {
     await Promise.resolve();
     expect(navigate).toHaveBeenCalledWith(['/plugins'], {
       queryParams: { plugin: 'fauve.agenda', day: '2098-01-31' },
+    });
+    expect(selected).toEqual([]);
+  });
+
+  it('opens the day in Agenda even when the notification has no botId', async () => {
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate');
+    TestBed.inject(NotificationTaps).follow();
+    ready();
+    tap?.(null, { kind: 'agenda', day: '2026-12-30' });
+    await Promise.resolve();
+    expect(navigate).toHaveBeenCalledWith(['/plugins'], {
+      queryParams: { plugin: 'fauve.agenda', day: '2026-12-30' },
     });
     expect(selected).toEqual([]);
   });

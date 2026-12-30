@@ -45,7 +45,7 @@ export class BotEventsAdapter implements BotEventsPort {
           }
           heard();
           buffer += decoder.decode(chunk.value, { stream: true });
-          const events = buffer.split('\n\n');
+          const events = buffer.split(/\r?\n\r?\n/);
           buffer = events.pop() ?? '';
           for (const event of events) {
             const named = streamEvent(event);
@@ -72,7 +72,7 @@ export class BotEventsAdapter implements BotEventsPort {
 
 function streamEvent(event: string): BotEvent | null {
   const data = event
-    .split('\n')
+    .split(/\r?\n/)
     .filter((line) => line.startsWith('data:'))
     .map((line) => line.slice('data:'.length).trim())
     .join('');

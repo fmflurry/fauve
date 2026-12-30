@@ -122,11 +122,29 @@ fn open_tmux(session: String, host: tauri::State<'_, Arc<HostSetup>>) -> Result<
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
-        std::process::Command::new("x-terminal-emulator")
-            .args(["-e", "tmux", "attach-session", "-t", &format!("${session}")])
-            .spawn()
-            .map(|_| ())
-            .map_err(|e| e.to_string())
+        let target = format!("${session}");
+        let candidates: &[(&str, &[&str])] = &[
+            ("x-terminal-emulator", &["-e"]),
+            ("gnome-terminal", &["--"]),
+            ("konsole", &["-e"]),
+            ("xfce4-terminal", &["-x"]),
+            ("kitty", &["--"]),
+            ("alacritty", &["-e"]),
+            ("wezterm", &["start", "--"]),
+            ("xterm", &["-e"]),
+        ];
+        for (bin, prefix) in candidates {
+            match std::process::Command::new(bin)
+                .args(*prefix)
+                .args(["tmux", "attach-session", "-t", &target])
+                .spawn()
+            {
+                Ok(_) => return Ok(()),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(error) => return Err(error.to_string()),
+            }
+        }
+        Err("No supported terminal emulator found".into())
     }
 }
 
