@@ -12,7 +12,6 @@ import { Subscription, catchError, forkJoin, of, throwError } from 'rxjs';
 import { GatewayConnection } from '@/connection/gateway-connection';
 import { BotsFacade } from '@/modules/bots/application/facades/bots.facade';
 import { CompanionUseCase } from '@/modules/bots/application/use-cases/companion.use-case';
-import { ListApprovalsUseCase } from '@/modules/bots/application/use-cases/list-approvals.use-case';
 import { MembersUseCase } from '@/modules/bots/application/use-cases/members.use-case';
 import { ServerSettingsUseCase } from '@/modules/bots/application/use-cases/server-settings.use-case';
 import { StopTurnUseCase } from '@/modules/bots/application/use-cases/stop-turn.use-case';
@@ -42,7 +41,6 @@ export class CompanionFacade {
   private readonly port = inject(CompanionUseCase).port;
   private readonly settingsPort = inject(ServerSettingsUseCase).port;
   private readonly members = inject(MembersUseCase);
-  private readonly listApprovals = inject(ListApprovalsUseCase);
   private readonly stopTurn = inject(StopTurnUseCase);
   private readonly home = inject(HomeViewState);
 
@@ -59,13 +57,10 @@ export class CompanionFacade {
   private readonly refused = signal<string | null>(null);
   /** A companion that the settings still name, and that is gone from the server. */
   private readonly lost = signal<string | null>(null);
-  private readonly approvalState = signal<readonly Approval[]>([]);
   private readonly stoppingState = signal<ReadonlySet<string>>(new Set());
   private readonly busyState = signal(false);
   private readonly errorState = signal<string | null>(null);
   private reading: Subscription | null = null;
-  private approvalTicket = 0;
-  private approvalServer: string | null = null;
 
   /** The forge is open on the companion that exists. */
   readonly reshaping = signal(false);
@@ -102,9 +97,13 @@ export class CompanionFacade {
     );
   });
   /** What the golems behind the companion wait for. Its own cards are in its chat. */
-  readonly approvals = computed(() => {
+  readonly approvals = computed<readonly Approval[]>(() => {
     const id = this.id();
-    return id === null ? [] : this.approvalState().filter((approval) => approval.botId !== id);
+    return id === null
+      ? []
+      : this.bots
+          .pendingApprovals()
+          .filter((approval) => approval.botId !== id && approval.status === 'pending');
   });
   readonly jobs = computed<readonly Job[]>(() => {
     const id = this.id();
@@ -127,10 +126,6 @@ export class CompanionFacade {
       const server = this.server();
       const connected = this.connected();
       untracked(() => {
-        if (this.approvalServer !== server) {
-          this.approvalServer = server;
-          this.approvalState.set([]);
-        }
         if (connected) this.read(server);
       });
     });
@@ -140,13 +135,6 @@ export class CompanionFacade {
       untracked(() => {
         if (this.lost() !== id) this.read(this.server(), () => this.lost.set(id));
       });
-    });
-    effect(() => {
-      this.bots.turns();
-      this.bots.approvalIds();
-      if (this.id() !== null) {
-        untracked(() => this.readApprovals());
-      }
     });
   }
 
@@ -233,18 +221,6 @@ export class CompanionFacade {
         }
       },
       error: () => this.refused.set(server),
-    });
-  }
-
-  private readApprovals(): void {
-    const ticket = ++this.approvalTicket;
-    this.listApprovals.execute().subscribe({
-      next: (approvals) => {
-        if (ticket === this.approvalTicket) {
-          this.approvalState.set(approvals.filter((approval) => approval.status === 'pending'));
-        }
-      },
-      error: () => undefined,
     });
   }
 }

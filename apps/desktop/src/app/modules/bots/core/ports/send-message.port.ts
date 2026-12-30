@@ -15,6 +15,8 @@ export type ChatTurnSnapshot = {
   /** Rows from this request only. The snapshot also includes unrelated history. */
   requestMessageIds?: readonly string[];
   pendingApproval: Approval | null;
+  pendingApprovals?: readonly Approval[];
+  settledApprovalIds?: readonly string[];
   streaming?: boolean;
   draftId?: string | null;
   status?: string | null;

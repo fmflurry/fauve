@@ -90,6 +90,7 @@ class FakeNotch extends NotchPort {
 
 class FakeBots {
   readonly attention = new Subject<Attention>();
+  readonly approvalSettled = new Subject<string>();
   readonly bots = signal<Bot[]>([fixer, scout]);
   readonly selectedBotId = signal<string | null>(scout.id);
   readonly calls: string[] = [];
@@ -156,6 +157,10 @@ describe('NotchFacade', () => {
         text: 'write_file notes/hello.txt (5 bytes)',
       },
     ]);
+    bots.approvalSettled.next('other-approval-id');
+    expect(notch.hides).toBe(0);
+    bots.approvalSettled.next(approval.id);
+    expect(notch.hides).toBe(1);
   });
 
   it('lets the companion speak for the golems behind it', () => {

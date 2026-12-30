@@ -110,7 +110,9 @@ describe('risky chat action', () => {
     ]);
     const finishing = iterator.next();
     gate.release('approve_once');
-    const finishedStep = await finishing;
+    const settledStep = await finishing;
+    expect(settledStep.value).toMatchObject({ type: 'approval.settled', status: 'approved' });
+    const finishedStep = await iterator.next();
     if (finishedStep.done || finishedStep.value === undefined) {
       throw new Error('chat turn ended early');
     }
@@ -151,7 +153,9 @@ describe('risky chat action', () => {
     await take(iterator, 2);
     const denying = iterator.next();
     gate.release('deny');
-    const deniedStep = await denying;
+    const deniedSettled = await denying;
+    expect(deniedSettled.value).toMatchObject({ type: 'approval.settled', status: 'denied' });
+    const deniedStep = await iterator.next();
     if (deniedStep.done || deniedStep.value === undefined) {
       throw new Error('chat turn ended early');
     }
@@ -181,7 +185,9 @@ describe('risky chat action', () => {
     await take(expiredTurn, 2);
     const expiring = expiredTurn.next();
     expiry.release('expired');
-    const expiredStep = await expiring;
+    const expiredSettled = await expiring;
+    expect(expiredSettled.value).toMatchObject({ type: 'approval.settled', status: 'expired' });
+    const expiredStep = await expiredTurn.next();
     if (expiredStep.done || expiredStep.value === undefined) {
       throw new Error('chat turn ended early');
     }
@@ -340,13 +346,18 @@ describe('risky chat action', () => {
     expect(gate.waits).toBe(1);
     await expect(readFile(path.join(sandbox, bot.id, 'held.txt'), 'utf8')).rejects.toThrow();
     gate.settle('', 'deny');
-    const ending = await resumed;
+    const settled = await resumed;
+    if (!settled.done) {
+      events.push(settled.value);
+    }
+    const ending = await iterator.next();
     if (!ending.done) {
       events.push(ending.value);
     }
     expect(events.map((event) => event.type)).toEqual([
       'chat.ack',
       'approval.required',
+      'approval.settled',
       'chat.done',
     ]);
     store.close();

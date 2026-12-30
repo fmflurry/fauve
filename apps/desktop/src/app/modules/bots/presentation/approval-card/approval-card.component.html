@@ -47,7 +47,7 @@
       type="button"
       class="primary"
       [attr.aria-label]="tr('Approve once: {0}', view.label)"
-      [disabled]="held()"
+      [disabled]="disabled()"
       (click)="decide('approve_once')"
     >
       {{ tr('Approve once') }}
@@ -55,7 +55,7 @@
     <button
       type="button"
       [attr.aria-label]="tr('Deny: {0}', view.label)"
-      [disabled]="held()"
+      [disabled]="disabled()"
       (click)="decide('deny')"
     >
       {{ tr('Deny') }}
@@ -73,7 +73,7 @@
       <button
         type="button"
         [attr.aria-label]="tr('Always allow: {0}', view.label)"
-        [disabled]="held()"
+        [disabled]="disabled()"
         (click)="decide('always_allow')"
       >
         {{ tr('Always allow') }}

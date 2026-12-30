@@ -1,4 +1,4 @@
-import { parseBotStreamEvent, type BotStreamEvent } from '@fauve/shared';
+import { parseBotStreamEvent, type ApprovalEventStatus, type BotStreamEvent } from '@fauve/shared';
 import { GatewayError } from './gateway-client';
 import { retryDelayMs } from './tab-link';
 
@@ -126,6 +126,11 @@ export type LiveAction =
   | { readonly kind: 'reload' }
   | { readonly kind: 'working'; readonly working: boolean }
   | { readonly kind: 'bots' }
+  | {
+      readonly kind: 'approval';
+      readonly approvalId: string;
+      readonly status: ApprovalEventStatus;
+    }
   | { readonly kind: 'none' };
 
 export function liveAction(
@@ -141,6 +146,9 @@ export function liveAction(
   }
   if (event.type === 'bot.working' && event.botId === shownBotId) {
     return { kind: 'working', working: event.working };
+  }
+  if (event.type === 'approval.changed' && event.botId === shownBotId) {
+    return { kind: 'approval', approvalId: event.approvalId, status: event.status };
   }
   return { kind: 'none' };
 }

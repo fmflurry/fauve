@@ -52,4 +52,22 @@ describe('mobile approvals', () => {
       'Approval list is invalid',
     );
   });
+
+  it('surfaces HTTP 409 status, code, and message when deciding a stale approval', async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ error: { code: 'expired', message: 'Approval expired' } }), {
+          status: 409,
+        }),
+    );
+    await expect(
+      decideApproval(
+        'http://127.0.0.1:4937',
+        'device-token',
+        approval.id,
+        'approve_once',
+        fetchImpl,
+      ),
+    ).rejects.toMatchObject({ status: 409, code: 'expired', message: 'Approval expired' });
+  });
 });

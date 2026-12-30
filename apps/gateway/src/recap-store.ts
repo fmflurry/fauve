@@ -7,6 +7,7 @@ import {
   type RecapItem,
   type RecapOutcome,
 } from '@fauve/shared';
+import { isOwnerOnlyApprovalAction } from './approval-lifecycle.js';
 
 export type RecapStore = {
   recap(sinceIso: string, nowIso: string, golemIds: ReadonlySet<string> | null): Recap;
@@ -60,7 +61,10 @@ export function createRecapStore(db: DatabaseSync): RecapStore {
       const sees = (botId: unknown): boolean => golemIds === null || golemIds.has(text(botId));
       const items: RecapItem[] = [];
       for (const row of approvals.all(nowIso)) {
-        if (sees(row['bot_id'])) {
+        if (
+          sees(row['bot_id']) &&
+          (golemIds === null || !isOwnerOnlyApprovalAction(text(row['action'])))
+        ) {
           items.push({
             outcome: 'waiting',
             source: 'approval',

@@ -1245,3 +1245,81 @@ describe('on-demand companion preferences', () => {
     expect(JSON.stringify(sent)).not.toMatch(/Secret|invalid|token/i);
   });
 });
+
+describe('streamed approval settlement', () => {
+  it('clears latched pendingApproval on approval.settled before chat.done and keeps sibling parallel approvals', async () => {
+    const first = {
+      id: '11111111-2222-4333-8444-555555555551',
+      botId,
+      action: 'write_file',
+      riskLevel: 'high' as const,
+      argsSummary: 'first.txt',
+      status: 'pending' as const,
+      createdAt: '2026-11-03T21:00:00.000Z',
+      expiresAt: '2026-11-03T21:01:00.000Z',
+      decidedAt: null,
+    };
+    const second = {
+      ...first,
+      id: '11111111-2222-4333-8444-555555555552',
+      argsSummary: 'second.txt',
+    };
+    const endpoint = new StreamingEndpoint();
+    endpoint.events = [
+      ack,
+      { type: 'approval.required', requestId: 'req-1', approval: first },
+      { type: 'approval.required', requestId: 'req-1', approval: second },
+      {
+        type: 'approval.settled',
+        requestId: 'req-1',
+        approvalId: first.id,
+        botId,
+        status: 'approved',
+        decidedAt: '2026-11-03T21:00:10.000Z',
+      },
+      { type: 'chat.status', requestId: 'req-1', status: 'Still working' },
+      {
+        type: 'approval.settled',
+        requestId: 'req-1',
+        approvalId: second.id,
+        botId,
+        status: 'expired',
+        decidedAt: '2026-11-03T21:01:00.000Z',
+      },
+      { type: 'chat.delta', requestId: 'req-1', delta: 'Done.' },
+      { type: 'chat.done', requestId: 'req-1', assistantMessage: reply },
+    ];
+    TestBed.configureTestingModule({
+      providers: [BotsGatewayAdapter, { provide: GatewayEndpoint, useValue: endpoint }],
+    });
+    const snapshots = await new Promise<
+      {
+        pendingApproval: { id: string } | null;
+        pendingApprovals?: readonly { id: string }[];
+        settledApprovalIds?: readonly string[];
+      }[]
+    >((resolve, reject) => {
+      const seen: {
+        pendingApproval: { id: string } | null;
+        pendingApprovals?: readonly { id: string }[];
+        settledApprovalIds?: readonly string[];
+      }[] = [];
+      TestBed.inject(BotsGatewayAdapter)
+        .send(botId, 'hello', undefined, 'req-1')
+        .subscribe({
+          next: (snap) => seen.push(snap),
+          complete: () => resolve(seen),
+          error: reject,
+        });
+    });
+    const last = snapshots.at(-1);
+    expect(last?.pendingApproval).toBeNull();
+    expect(last?.pendingApprovals).toEqual([]);
+    expect(last?.settledApprovalIds).toEqual([first.id, second.id]);
+    // After both settled, the delta snapshot must have pendingApproval === null.
+    const deltaSnap = snapshots.find(
+      (snap) => snap.settledApprovalIds?.length === 2 && snap.pendingApproval === null,
+    );
+    expect(deltaSnap).toBeDefined();
+  });
+});

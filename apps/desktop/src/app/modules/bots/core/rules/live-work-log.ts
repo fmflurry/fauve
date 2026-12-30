@@ -80,6 +80,15 @@ export class LiveWorkLog {
         return this.update(id, translate('Choose a session in chat'));
       case 'approval.required':
         return this.update(id, translate('Waiting for approval'));
+      case 'approval.settled':
+        return this.update(
+          id,
+          {
+            approved: translate('Approval granted'),
+            denied: translate('Approval denied'),
+            expired: translate('Approval expired'),
+          }[event.status],
+        );
       case 'chat.status':
         return this.update(
           id,

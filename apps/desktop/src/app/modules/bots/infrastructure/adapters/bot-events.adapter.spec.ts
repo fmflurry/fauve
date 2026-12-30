@@ -116,6 +116,21 @@ describe('BotEventsAdapter', () => {
     ]);
   });
 
+  it('names a changed approval for real-time multi-device sync', async () => {
+    const approvalId = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+    const events = adapter(() =>
+      streamResponse([
+        ': open\n\n',
+        `data: ${JSON.stringify({ type: 'approval.changed', botId: 'bot-a', approvalId, status: 'approved' })}\n\n`,
+      ]),
+    ).events();
+
+    expect(await firstValueFrom(events.pipe(toArray()))).toEqual([
+      { type: 'open' },
+      { type: 'approval', botId: 'bot-a', approvalId, status: 'approved' },
+    ]);
+  });
+
   it('parses CRLF-delimited live stream frames across chunks', async () => {
     const events = adapter(() =>
       streamResponse([

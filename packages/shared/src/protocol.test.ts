@@ -781,6 +781,32 @@ describe('protocol', () => {
     expect(parseServerEvent(event)).toEqual({ success: true, data: event });
   });
 
+  it('round-trips an approval.settled event and rejects pending', () => {
+    for (const status of ['approved', 'denied', 'expired'] as const) {
+      const event = {
+        type: 'approval.settled' as const,
+        requestId: 'req-1',
+        approvalId: 'cccccccc-dddd-4eee-8fff-111111111111',
+        botId: nimbus.id,
+        status,
+        decidedAt: '2026-11-03T21:00:30.000Z',
+      };
+      const frame = encodeServerEvent(event);
+      expect(consumeSseBuffer(frame).events).toEqual([event]);
+      expect(parseServerEvent(event)).toEqual({ success: true, data: event });
+    }
+    expect(
+      parseServerEvent({
+        type: 'approval.settled',
+        requestId: 'req-1',
+        approvalId: 'cccccccc-dddd-4eee-8fff-111111111111',
+        botId: nimbus.id,
+        status: 'pending',
+        decidedAt: '2026-11-03T21:00:30.000Z',
+      }).success,
+    ).toBe(false);
+  });
+
   it('accepts workspace files, memory, skills, MCP tools, and browser status', () => {
     const file = { path: 'notes/hello.txt', bytes: 11 };
     const memory = { botId: nimbus.id, text: 'the port is 4937', updatedAt: nimbus.createdAt };
