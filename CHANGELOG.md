@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.240.1
+
+- Review and approve a new agent directly in your companion chat without seeing the raw draft.
+
 ## 0.240.0
 
 - See and change the harness, model and thinking effort above the companion message box. Open Usage beside it to check provider limits and token history.
