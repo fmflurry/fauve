@@ -1,5 +1,4 @@
 import { coderChoices, type CoderChoices, type CodeTarget } from '@fauve/shared';
-import { printable } from './printable.js';
 
 // Never translate an alias to "latest". A versioned name needs an exact,
 // unique ID or display name in the worker's own session.
@@ -36,10 +35,11 @@ function agentId(value: string) {
 
 export class CodeChoiceError extends Error {}
 
-/** What an agent answered when it gave a cause, otherwise the message of the error. */
+/** What an agent answered when it gave a cause, otherwise the message. Mask it before cleaning it. */
 export function failureCause(error: unknown): string {
   const { cause, message } = error instanceof Error ? error : new Error(String(error));
-  return printable(typeof cause === 'string' ? cause : message);
+  // Without the name and password an address can carry.
+  return (typeof cause === 'string' ? cause : message).replace(/\/\/[^\s/@]+@/g, '//');
 }
 
 // Only read execution directives in the source request. In particular never

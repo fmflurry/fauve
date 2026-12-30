@@ -3,6 +3,7 @@
 ## 0.242.1
 
 - When a coding session fails on a paired computer, Coder now shows the cause instead of a general message. Update Fauve on the gateway and on the paired computer.
+- Private values on several lines, such as keys, are now masked in these messages too.
 
 ## 0.242.0
 

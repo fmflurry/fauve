@@ -19,6 +19,7 @@ import { shipInstructions, workerRules } from './coder-rules.js';
 import { missingTmux, type WorkerPane } from './tmux-worker.js';
 import { HarnessUpdates } from './harness-updates.js';
 import { profile } from './coder-profiles.js';
+import { printable } from './printable.js';
 import { redactOwnerMessage } from './owner-secrets.js';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
@@ -876,11 +877,11 @@ export class CodeSessions {
     } catch (error) {
       if (error instanceof CodeChoiceError) return refused(error.message);
       const reason = failureCause(error);
-      // Mask before the cut, or half of a private value would no longer match.
+      // Mask first: a private value on several lines, or cut in half, would no longer match.
       const masked = this.store ? redactOwnerMessage(this.store, bot.id, reason) : reason;
       return refused(
         'Coding session failed: ' +
-          masked.slice(0, 400) +
+          printable(masked).slice(0, 400) +
           '\nCheck project access, agent sign-in, adapter and model before retrying.',
       );
     } finally {

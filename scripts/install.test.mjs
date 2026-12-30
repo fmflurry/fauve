@@ -643,7 +643,7 @@ function runWizard(args, env = {}) {
     let stderr = '';
     child.stdout.on('data', (chunk) => (stdout += chunk));
     child.stderr.on('data', (chunk) => (stderr += chunk));
-    child.on('exit', (code) => resolveRun({ code, stdout, stderr }));
+    child.on('close', (code) => resolveRun({ code, stdout, stderr }));
   });
 }
 

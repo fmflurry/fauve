@@ -2165,9 +2165,7 @@ export class AcpModelProvider implements ModelProvider {
           log(`acp: ${printable(detail)}`);
           // The agent's own answer. Its stderr goes to the log above.
           const cause = masked(
-            printable(
-              event.error instanceof AcpRequestError ? event.error.answer : event.error.message,
-            ),
+            event.error instanceof AcpRequestError ? event.error.answer : event.error.message,
           );
           if (steps.size > 0) {
             throw new LastingProviderError('ACP agent failed', { cause });

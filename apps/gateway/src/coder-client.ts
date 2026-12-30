@@ -169,7 +169,7 @@ async function connect(url: string, token: string) {
               ? 'settings'
               : undefined,
         // The gateway masks its secrets in it. An empty one is a refusal, not a failure.
-        ...(causes ? { cause: failureCause(error).slice(0, 8000) } : {}),
+        ...(failureCauses ? { cause: failureCause(error).slice(0, 8000) } : {}),
       }).catch(() => undefined);
     } finally {
       release?.();
@@ -178,11 +178,11 @@ async function connect(url: string, token: string) {
   }
   let published = '';
   let refresh = false;
-  // Old gateways reject unknown poll fields. Advertise only after negotiation.
+  // Old gateways reject unknown fields. Send new ones only after negotiation.
   let verified = false;
   let cardWorktrees = false;
   let cardNames = false;
-  let causes = false;
+  let failureCauses = false;
   let folderChecks = false;
   let folderReply: { id: string; valid: boolean } | undefined;
   let latestQuery: string | undefined;
@@ -234,7 +234,7 @@ async function connect(url: string, token: string) {
       verified = answer.verifiedSettings === true;
       cardWorktrees = answer.cardWorktrees === true;
       cardNames = answer.cardNames === true;
-      causes = answer.failureCauses === true;
+      failureCauses = answer.failureCauses === true;
       if (refresh || answer.publish) wait = 120;
       for (const [id, controller] of running) if (!answer.active.includes(id)) controller.abort();
       for (const job of answer.jobs) {
@@ -252,7 +252,7 @@ async function connect(url: string, token: string) {
       folderReply = undefined;
       cardWorktrees = false;
       cardNames = false;
-      causes = false;
+      failureCauses = false;
       wait = 8000;
     }
     await delay(wait);
