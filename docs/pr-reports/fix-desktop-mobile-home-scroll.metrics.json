@@ -2,11 +2,11 @@
   "feature": {
     "repo": "fmflurry/fauve",
     "branch": "fix/desktop-mobile-home-scroll",
-    "pr": null
+    "pr": 49
   },
-  "prs": [],
-  "wall_ms": 550000,
-  "active_ms": 248000,
+  "prs": [49],
+  "wall_ms": 2725000,
+  "active_ms": 266000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": null,
@@ -23,13 +23,13 @@
   "duration_ms": null,
   "guard_blocks": 0,
   "guards": {},
-  "review_rounds": 0,
-  "fix_rounds": 2,
+  "review_rounds": 2,
+  "fix_rounds": 3,
   "tokens": null,
   "tokens_known": 0,
-  "events": 6,
+  "events": 18,
   "first_ts": "2026-12-30T17:46:41Z",
-  "last_ts": "2026-12-30T17:55:51Z",
+  "last_ts": "2026-12-30T18:32:06Z",
   "partial": true,
   "coverage": {
     "collected": false,
