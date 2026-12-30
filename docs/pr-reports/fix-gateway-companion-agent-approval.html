@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agent approval in companion chat · Fauve</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #faf6ee;
+        color: #192f2d;
+        margin: 0 auto;
+        padding: 52px 7%;
+        max-width: 1280px;
+        font:
+          22px/1.45 system-ui,
+          sans-serif;
+      }
+      header,
+      footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #b1b9ad;
+        padding-bottom: 16px;
+      }
+      header,
+      b,
+      footer {
+        font: bold 16px/1.4 system-ui;
+        letter-spacing: 1.6px;
+        text-transform: uppercase;
+      }
+      h1,
+      h2 {
+        font:
+          normal 64px/1.07 Georgia,
+          serif;
+        letter-spacing: -1.6px;
+        text-wrap: balance;
+        margin: 36px 0 16px;
+      }
+      h2 {
+        font-size: 35px;
+        letter-spacing: -0.7px;
+        margin: 12px 0;
+      }
+      p {
+        margin: 0 0 20px;
+      }
+      article {
+        border: 1px solid #d5d6c9;
+        border-radius: 20px;
+        background: #fffdf9;
+        padding: 26px 30px;
+      }
+      .flow {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        margin: 32px 0;
+      }
+      .start {
+        grid-column: 1/-1;
+        background: #193f3c;
+        color: #fffefa;
+      }
+      .start b {
+        color: #fac59d;
+      }
+      .yes {
+        background: #dcebe1;
+      }
+      .no {
+        background: #f7e5d7;
+      }
+      article p {
+        margin: 0;
+      }
+      small {
+        display: block;
+        font: 19px/1.5 system-ui;
+      }
+      footer {
+        border: 0;
+        border-top: 1px solid #b1b9ad;
+        padding: 21px 0;
+        margin-top: 30px;
+      }
+      @media (max-width: 720px) {
+        body {
+          font-size: 18px;
+          padding: 24px;
+        }
+        h1 {
+          font-size: 42px;
+        }
+        .flow {
+          grid-template-columns: 1fr;
+        }
+        header,
+        footer {
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header><span>Fauve / Gateway</span><span>0.240.1</span></header>
+    <main>
+      <h1>Approve a new agent in companion chat</h1>
+      <p>
+        Only Medic’s replies used to trigger an approval card. A companion’s draft appeared as raw
+        JSON, leaving the owner with no way to approve it.
+      </p>
+      <section class="flow" aria-label="Owner decision">
+        <article class="start">
+          <b>01 &nbsp; Private owner request</b>
+          <h2>“Create a Coder agent.”</h2>
+          <p>
+            The gateway validates the companion’s draft and shows the name, instructions and access
+            on a card. It waits for the owner, even in autonomous mode.
+          </p>
+        </article>
+        <article class="yes">
+          <b>02 A &nbsp; Approve</b>
+          <h2>Create one agent</h2>
+          <p>
+            The gateway checks the companion still holds the role, then creates Coder and confirms
+            it in chat.
+          </p>
+        </article>
+        <article class="no">
+          <b>02 B &nbsp; Deny or expire</b>
+          <h2>Keep the team unchanged</h2>
+          <p>
+            The gateway discards the proposal. The chat shows the outcome without the raw draft.
+          </p>
+        </article>
+      </section>
+      <h2>What stays private</h2>
+      <p>
+        News, delegated work, routine follow-ups and channel messages cannot start this flow. Medic
+        keeps its separate administration and deletion permissions.
+      </p>
+      <small
+        ><strong>Gateway changes</strong> &nbsp; companion.ts guides the reply. model-context.ts
+        extracts the draft. chat-turn.ts checks the owner’s decision and the companion’s
+        role.</small
+      >
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve fix/gateway-companion-agent-approval pr n/a. Status: partial. Coverage: no
+          session events for branch.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">1m08s</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              1m08s (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Models
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Reasoning effort
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Token breakdown
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              input N/A, output N/A, cache read N/A, cache write N/A, reasoning N/A
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              User turns
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Model iterations
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Questions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tools
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Skills
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+        </table>
+        <p style="margin: 4px 0 0">Agents: N/A</p>
+        <p style="margin: 4px 0 0">Failure tools: N/A. Durations: n/a.</p>
+      </section>
+    </main>
+    <footer><span>67 focused tests passed</span><span>Build and type checks passed</span></footer>
+  </body>
+</html>
