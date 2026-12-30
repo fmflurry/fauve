@@ -95,6 +95,45 @@ async function openBrief(page: Page, request: APIRequestContext) {
   return { card, play, full, reader, report, hide, show, morning, other, read, updateResults };
 }
 
+test.describe('phone home', () => {
+  test.use({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true });
+
+  test('a long reply and the brief share the space above the editor', async ({ page, request }) => {
+    const { card } = await openBrief(page, request);
+    const editor = page.getByRole('textbox', { name: 'Message', exact: true });
+    const composer = page.locator('.talk .composer');
+    const dock = page.getByRole('navigation', { name: 'Places' });
+    await expect(page.getByRole('group', { name: 'Ideas to start from' })).toHaveCount(0);
+
+    const question = 'Please review the changes before the next meeting. '.repeat(6).trim();
+    await editor.fill(question);
+    await page.getByRole('button', { name: 'Send', exact: true }).tap();
+    await editor.blur();
+    const reply = page.locator('.words .reply');
+    await expect(reply).toContainText(question);
+    await expect(reply).toBeInViewport({ ratio: 1 });
+    await expect(card).toBeInViewport({ ratio: 0.99 });
+
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(card).not.toBeInViewport({ ratio: 0.99 });
+    await expect(composer).toBeInViewport({ ratio: 1 });
+    const box = (await composer.boundingBox())!;
+    const gap = (await dock.boundingBox())!.y - (box.y + box.height);
+    expect(gap).toBeGreaterThan(0);
+    expect(gap).toBeLessThan(20);
+
+    const updates = page.locator('.updates');
+    await expect(updates).toHaveCSS('overflow-y', 'auto');
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toBeInViewport({ ratio: 0.99 });
+    expect(await updates.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    expect(await composer.boundingBox()).toEqual(box);
+    await updates.evaluate((element) => element.scrollTo(0, 0));
+    await expect(reply).toBeInViewport();
+    expect(await composer.boundingBox()).toEqual(box);
+  });
+});
+
 test('the morning brief keeps its playback and scroll position across readers', async ({
   page,
   request,
