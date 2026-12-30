@@ -181,6 +181,12 @@
         bounds and the stop button at least 44 px tall. The extra height temporarily reduces the
         space for messages.
       </footer>
+      <footer>
+        <strong>Browser test reliability</strong> The mobile WebKit bookmarks scenario has a
+        120-second limit in CI. The routine reply test can retry each read-only history request once
+        if its connection resets. All message counts, saved content and navigation assertions still
+        run.
+      </footer>
 
       <section id="kpi-metrics" style="margin-top: 28px">
         <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
@@ -200,14 +206,14 @@
             <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
               Wall
             </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">37m20s</td>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">2h02m</td>
           </tr>
           <tr>
             <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
               Active
             </th>
             <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              2m59s (gaps over 5m excluded)
+              11m37s (gaps over 5m excluded)
             </td>
           </tr>
           <tr>
@@ -288,13 +294,13 @@
             <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
               Review rounds
             </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">2</td>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">4</td>
           </tr>
           <tr>
             <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
               Fix rounds
             </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">2</td>
           </tr>
         </table>
         <p style="margin: 4px 0 0">Agents: N/A</p>

@@ -640,14 +640,14 @@ test('replies to a routine in the main mascot conversation and restores its draf
   await expect(page.locator('.reply-bar')).toContainText('Please check it.');
   await expect(editor).toHaveText('For my companion');
   expect(posts).toEqual([url, url]);
-  const history = await (await request.get(url)).json();
+  const history = await (await request.get(url, { maxRetries: 1 })).json();
   expect(history.messages).toContainEqual(
     expect.objectContaining({
       role: 'user',
       content: '> Daily QA · Reviewer · The build is ready for QA.\n\nPlease check it.',
     }),
   );
-  expect(
-    (await (await request.get(`${gatewayUrl}/v1/bots/${botId}/messages`)).json()).messages,
-  ).toEqual([]);
+  const reviewerUrl = `${gatewayUrl}/v1/bots/${botId}/messages`;
+  const reviewerHistory = await (await request.get(reviewerUrl, { maxRetries: 1 })).json();
+  expect(reviewerHistory.messages).toEqual([]);
 });
