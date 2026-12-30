@@ -5,10 +5,6 @@
   row-gap: 0.5rem;
 }
 
-.phone-home .ideas {
-  display: none;
-}
-
 /* golemSpot starts at 9% or below the update prompt. standIn needs 18% to draw the agent. */
 .phone-home .room {
   margin-top: calc(var(--visual-height, 100dvh) * 0.09);
