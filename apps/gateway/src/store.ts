@@ -236,6 +236,7 @@ export type BotStore = StoreParts & {
   ): ChatMessage[];
   onBotChange(listener: (botId: string) => void): () => void;
   onContextChange(listener: (botId: string) => void): () => void;
+  onApprovalChange(listener: (approval: Approval) => void): () => void;
   insertApproval(approval: Approval): Approval;
   getApproval(id: string): Approval | null;
   listApprovals(filter?: ApprovalFilter): Approval[];
@@ -1562,6 +1563,20 @@ export function openBotStore(dbPath: string): BotStore {
     }
     changedBots.add(botId);
   }
+  const approvalListeners = new Set<(approval: Approval) => void>();
+  function notifyApprovalChange(approval: Approval): void {
+    if (approvalListeners.size === 0) {
+      return;
+    }
+    const snapshot: Approval = { ...approval };
+    for (const listener of [...approvalListeners]) {
+      try {
+        listener(snapshot);
+      } catch {
+        // One broken client stream must not keep the others from hearing it.
+      }
+    }
+  }
   const contextListeners = new Set<(botId: string) => void>();
   const contextBots = new Set<string>();
   function contextChanged(botId: string): void {
@@ -2653,7 +2668,11 @@ export function openBotStore(dbPath: string): BotStore {
         approval.expiresAt,
         approval.decidedAt,
       );
-      return { ...approval };
+      const stored: Approval = { ...approval };
+      if (stored.status === 'pending') {
+        notifyApprovalChange(stored);
+      }
+      return stored;
     },
     getApproval(id) {
       const row = selectApproval.get(id);
@@ -2685,7 +2704,11 @@ export function openBotStore(dbPath: string): BotStore {
         approval.id,
         'pending',
       );
-      return result.changes === 1;
+      if (result.changes === 1) {
+        notifyApprovalChange(approval);
+        return true;
+      }
+      return false;
     },
     insertAllowRule(rule) {
       if (selectAllowRule.get(rule.botId, rule.action)) {
@@ -3476,6 +3499,12 @@ export function openBotStore(dbPath: string): BotStore {
       contextListeners.add(listener);
       return () => {
         contextListeners.delete(listener);
+      };
+    },
+    onApprovalChange(listener) {
+      approvalListeners.add(listener);
+      return () => {
+        approvalListeners.delete(listener);
       };
     },
     ensureHostDevice(nowIso) {

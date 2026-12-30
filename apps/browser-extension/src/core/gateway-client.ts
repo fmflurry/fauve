@@ -1,6 +1,7 @@
 import {
   consumeSseBuffer,
   consumeTabStream,
+  parseApproval,
   parseBot,
   parseMessageList,
   transcriptionPath,
@@ -8,6 +9,7 @@ import {
   parseVoiceTranscript,
   voiceContentType,
   voiceMaxBytes,
+  type Approval,
   type Bot,
   type BotStreamEvent,
   type ChatMessage,
@@ -266,6 +268,26 @@ export class GatewayClient {
 
   async decideApproval(approvalId: string, decision: 'approve_once' | 'deny'): Promise<void> {
     await this.postJson(`/v1/approvals/${encodeURIComponent(approvalId)}`, { decision });
+  }
+
+  async listApprovals(botId: string): Promise<Approval[]> {
+    const query = new URLSearchParams({ status: 'pending', botId });
+    const payload = await this.json(`/v1/approvals?${query.toString()}`);
+    if (
+      typeof payload !== 'object' ||
+      payload === null ||
+      !('approvals' in payload) ||
+      !Array.isArray(payload.approvals)
+    ) {
+      throw new GatewayError(200, 'invalid_json', 'The approval list is invalid');
+    }
+    return payload.approvals.map((item) => {
+      const parsed = parseApproval(item);
+      if (!parsed.success) {
+        throw new GatewayError(200, 'invalid_json', 'The approval list is invalid');
+      }
+      return parsed.data;
+    });
   }
 
   private static readVoiceStatus(payload: unknown): VoiceStatus {

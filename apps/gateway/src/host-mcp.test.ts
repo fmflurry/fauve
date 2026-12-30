@@ -247,7 +247,9 @@ describe('host mcp approvals', () => {
     });
     const finishing = iterator.next();
     gate.release('always_allow');
-    const done = await finishing;
+    const settled = await finishing;
+    expect(settled.value).toMatchObject({ type: 'approval.settled', status: 'approved' });
+    const done = await iterator.next();
     expect(done.value).toMatchObject({ type: 'chat.done' });
     const again = await turn(store, gate, mcp, ids, botId, '/do mcp_call pi.echo {"text":"ping"}');
     expect(again).toBe('MCP pi.echo: ok');

@@ -79,8 +79,13 @@
   pointer-events: none;
 }
 
-.scene > * {
+.scene > *,
+.updates > * {
   pointer-events: auto;
+}
+
+.updates {
+  display: contents;
 }
 
 .words {
@@ -135,20 +140,12 @@
   grid-template-rows: minmax(28dvh, 1fr) minmax(0, auto) auto;
 }
 
-.scene.reading :is(.words, .ideas, fauve-away-recap, fauve-personal-follow-ups) {
+.scene.reading :is(.words, fauve-away-recap, fauve-personal-follow-ups) {
   display: none;
 }
 
 :host(.phone) .recap {
   margin-inline: 0.8rem;
-}
-
-:host(.phone) .scene:has(.talk [contenteditable]:focus) .recap {
-  display: none;
-}
-
-:host(.phone) .scene.delivered:has(.talk [contenteditable]:focus) {
-  grid-template-rows: minmax(0, 1fr);
 }
 
 .asks {
@@ -180,8 +177,8 @@
 
 :host(.talking) .scene {
   grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
-  grid-template-rows: minmax(0, 1fr) auto auto;
-  grid-template-areas: '. talk' 'words talk' 'asks talk';
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'bar bar' '. talk' 'words talk' 'asks talk';
   align-content: stretch;
   justify-content: stretch;
   padding: 0;
@@ -190,6 +187,7 @@
 :host(.talking) .talk {
   --workspace-height: 100%;
   --bar-height: 3.8rem;
+  grid-row-start: 1;
   height: 100%;
 }
 
@@ -212,11 +210,6 @@
   grid-template-rows: var(--golem-row) auto minmax(0, 1fr);
   grid-template-areas: 'words' 'asks' 'talk';
   gap: 0;
-}
-
-:host(.phone.talking) .talk {
-  --bar-height: 0rem;
-  --bar-shade: 1.2rem;
 }
 
 :host(.phone.talking) .asks {

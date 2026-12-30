@@ -4,7 +4,7 @@ const gatewayUrl = process.env['FAUVE_E2E_GATEWAY_URL'] ?? 'http://127.0.0.1:493
 
 test.use({ storageState: { cookies: [], origins: [] }, reducedMotion: 'reduce' });
 
-test('hiding the companion reply gives the space back to the channel thread', async ({
+test('private replies stay out of an open channel and wait in the conversation', async ({
   page,
   request,
 }, testInfo) => {
@@ -35,6 +35,14 @@ test('hiding the companion reply gives the space back to the channel thread', as
   await page.getByRole('link', { name: title }).tap();
   const thread = page.getByRole('list', { name: 'Thread' });
   await expect(thread).toContainText('The ferry leaves');
+  const height = () => thread.evaluate((list) => list.clientHeight);
+  const initial = await height();
+  const updated = page.waitForResponse(
+    async (response) =>
+      response.url().includes(`/bots/${companion.id}/messages`) &&
+      response.request().method() === 'GET' &&
+      (await response.text()).includes('Echo: Please review'),
+  );
   const reply = await request.post(`${gatewayUrl}/v1/bots/${companion.id}/messages`, {
     data: {
       content:
@@ -42,21 +50,23 @@ test('hiding the companion reply gives the space back to the channel thread', as
     },
   });
   expect(reply.ok()).toBe(true);
-  const words = page.getByRole('region', { name: 'What your agent says' });
-  await expect(words).toContainText('Echo: Please review');
-  const height = () => thread.evaluate((list) => list.clientHeight);
-  const expanded = await height();
-  const hide = words.getByRole('button', { name: 'Hide' });
-  await hide.tap();
-  const show = words.getByRole('button', { name: /Show again/ });
-  await expect(show).toBeVisible();
-  const top = () =>
-    page.locator('.thread-head').evaluate((head) => head.getBoundingClientRect().top);
-  await page.screenshot({ path: testInfo.outputPath('hidden.png'), scale: 'css' });
-  expect(await top()).toBeLessThan(80);
-  expect(await height()).toBeGreaterThan(expanded + 150);
+  const view = page.locator('.thread-view');
+  await updated;
+  await expect(view).not.toContainText('Please review');
+  const words = page.locator('.scene .updates > .words');
+  await expect(words).toHaveCount(1);
+  await expect(words).toBeHidden();
+  expect(await height()).toBe(initial);
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeInViewport();
-  await show.tap();
-  await expect(hide).toBeVisible();
-  expect(await height()).toBe(expanded);
+  const chat = page.getByRole('button', { name: /Message Reef .* privately/ });
+  await expect(chat).toBeInViewport();
+  expect((await chat.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await thread.evaluate((list) => (list.scrollTop = 0));
+  await expect.poll(() => thread.evaluate((list) => list.scrollTop)).toBe(0);
+  await chat.tap();
+  await expect(page.locator('fauve-chat-page .transcript')).toContainText('Echo: Please review');
+  await page.getByRole('button', { name: 'Back to Channels' }).tap();
+  await expect(thread).toContainText('The ferry leaves');
+  await expect.poll(() => thread.evaluate((list) => list.scrollTop)).toBe(0);
+  await expect(view).not.toContainText('Please review');
 });

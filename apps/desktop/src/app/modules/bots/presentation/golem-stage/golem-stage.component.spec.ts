@@ -143,11 +143,25 @@ describe('GolemStage in the hands of the owner', () => {
       vi.advanceTimersByTime(60);
       expect(scene.setLook).toHaveBeenCalledTimes(1);
       expect(host.querySelector('.skeleton')).toBeNull();
+      // A look changed behind a full conversation is only drawn once the stage is back.
+      scene.render.mockClear();
+      fixture.componentRef.setInput('resting', true);
       fixture.componentRef.setInput('look', first);
+      fixture.detectChanges();
+      await vi.advanceTimersByTimeAsync(500);
+      expect(scene.setLook).toHaveBeenCalledTimes(2);
+      expect(scene.render).not.toHaveBeenCalled();
+      fixture.componentRef.setInput('resting', false);
+      fixture.detectChanges();
+      vi.advanceTimersToNextFrame();
+      fixture.detectChanges();
+      expect(scene.render).toHaveBeenCalledExactlyOnceWith(0.016, false);
+      expect(host.querySelector('.skeleton')).toBeNull();
+      fixture.componentRef.setInput('look', next);
       fixture.detectChanges();
       fixture.destroy();
       vi.advanceTimersByTime(60);
-      expect(scene.setLook).toHaveBeenCalledTimes(1);
+      expect(scene.setLook).toHaveBeenCalledTimes(2);
     } finally {
       if (!fixture.componentRef.hostView.destroyed) fixture.destroy();
       vi.useRealTimers();

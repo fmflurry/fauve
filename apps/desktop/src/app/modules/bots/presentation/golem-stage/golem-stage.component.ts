@@ -146,6 +146,8 @@ export class GolemStage {
   readonly loudness = input<() => number | null>(() => null);
   /** Asks for one picture of the golem, at a moment when nothing moves. */
   readonly portrait = input(false);
+  /** Only draw requested portraits while a conversation has the whole panel. */
+  readonly resting = input(false);
   /** Another golem to picture, when nothing moves either. */
   readonly sitter = input<MascotAppearance | null>(null);
   /** The owner pointed at the light of a job. */
@@ -531,6 +533,10 @@ export class GolemStage {
       this.loop = 0;
       if (this.gone || this.broken() || document.visibilityState === 'hidden') return;
       this.loop = requestAnimationFrame(draw);
+      if (this.resting() && !this.portrait() && !this.sitter()) {
+        this.last = 0;
+        return;
+      }
       if (this.preparing) return;
       const goal = stageFrame(this.spot(), this.size);
       if (glides(goal, now)) {

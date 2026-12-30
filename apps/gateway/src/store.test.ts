@@ -344,6 +344,25 @@ describe('bot store', () => {
     expect(store.insertApproval(approval)).toEqual(approval);
     expect(store.getApproval(approval.id)).toEqual(approval);
     expect(store.listApprovals({ botId: nimbus.id, status: 'pending' })).toEqual([approval]);
+    const heard: { id: string; status: string }[] = [];
+    const leaveBroken = store.onApprovalChange(() => {
+      throw new Error('broken listener');
+    });
+    const leave = store.onApprovalChange((changed) =>
+      heard.push({ id: changed.id, status: changed.status }),
+    );
+    const secondPending: Approval = {
+      ...approval,
+      id: '11111111-2222-4333-8444-555555555555',
+    };
+    const autoApproved: Approval = {
+      ...approval,
+      id: '22222222-3333-4444-8555-666666666666',
+      status: 'approved',
+      decidedAt: approval.createdAt,
+    };
+    store.insertApproval(secondPending);
+    store.insertApproval(autoApproved);
     expect(
       store.saveApprovalIfPending({
         ...approval,
@@ -354,6 +373,19 @@ describe('bot store', () => {
     expect(
       store.saveApprovalIfPending({ ...approval, status: 'denied', decidedAt: approval.expiresAt }),
     ).toBe(false);
+    leave();
+    leaveBroken();
+    expect(
+      store.saveApprovalIfPending({
+        ...secondPending,
+        status: 'expired',
+        decidedAt: approval.expiresAt,
+      }),
+    ).toBe(true);
+    expect(heard).toEqual([
+      { id: secondPending.id, status: 'pending' },
+      { id: approval.id, status: 'approved' },
+    ]);
     expect(store.getApproval(approval.id)?.status).toBe('approved');
 
     const rule: AllowRule = {

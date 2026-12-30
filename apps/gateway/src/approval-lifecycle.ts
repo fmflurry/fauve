@@ -32,6 +32,26 @@ const oneShotActions = new Set([
   'agent_computer_scroll',
 ]);
 
+const ownerOnlyApprovalActions: ReadonlySet<string> = new Set([
+  'board_coder',
+  'plugin_proposal',
+  'agenda_invite',
+  'app_settings',
+  'agent_browser_reclaim',
+  'bot_delete',
+  'channel_delete',
+  'medic_admin',
+  'bot_create',
+  'bot_update',
+  'shared_write',
+  'skill_save',
+  'skill_enable',
+]);
+
+export function isOwnerOnlyApprovalAction(action: string): boolean {
+  return ownerOnlyApprovalActions.has(action) || action.startsWith('agent_tool_coder_');
+}
+
 export function allowsRule(action: string): boolean {
   return !oneShotActions.has(action);
 }

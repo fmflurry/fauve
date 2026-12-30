@@ -671,7 +671,8 @@ test('a phone shows the golem above, then the conversation under it', async ({
   await page.getByRole('link', { name: /Mooring/ }).click();
   await expect(page.getByRole('heading', { name: 'Mooring' })).toBeVisible();
   await expect(page.locator('.talk')).toBeHidden();
-  await page.getByRole('button', { name: 'Open the conversation' }).first().click();
+  const privateChat = page.getByRole('button', { name: 'Message Onyx privately' });
+  await privateChat.tap();
   await expect(page.locator('.talk').getByRole('textbox', { name: 'Message' })).toBeVisible();
 
   // The work covers the conversation, and the back gesture leads back to it over the channel.
@@ -687,8 +688,10 @@ test('a phone shows the golem above, then the conversation under it', async ({
   await page.getByRole('button', { name: 'Close the conversation' }).tap();
   await expect(talk).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Mooring' })).toBeVisible();
-  await page.getByRole('button', { name: 'Open the conversation' }).first().tap();
+  await privateChat.tap();
   await expect(talk).toBeVisible();
+  await expect(field).toBeFocused();
+  await field.blur(); // Dismiss the phone keyboard to reach the navigation.
 
   // The channel does not come by on the way home.
   await home.evaluate((element) => {
@@ -696,17 +699,18 @@ test('a phone shows the golem above, then the conversation under it', async ({
       if (element.classList.contains('placed')) element.setAttribute('data-came-by', '');
     }).observe(element, { attributeFilter: ['class'] });
   });
-  await page
+  const portrait = page
     .getByRole('navigation', { name: 'Places' })
-    .getByRole('button', { name: 'Onyx' })
-    .click();
+    .getByRole('button', { name: 'Onyx' });
+  await portrait.tap();
   await expect(page).toHaveURL(/\/$/);
   await expect(talk).toHaveCount(0);
   await expect(home).not.toHaveAttribute('data-came-by');
 
   await page.getByRole('button', { name: 'Channels' }).tap();
   await page.getByRole('link', { name: /Mooring/ }).tap();
-  await page.getByRole('button', { name: 'Back to Onyx' }).tap();
+  await expect(privateChat).toBeVisible();
+  await portrait.tap();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('heading', { name: 'Mooring' })).toBeHidden();
   await expect(field).toHaveText('First draft');

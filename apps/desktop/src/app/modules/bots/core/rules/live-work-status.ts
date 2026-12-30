@@ -102,6 +102,7 @@ export class LiveWorkStatus {
         return this.update('choice');
       case 'approval.required':
         return this.update('approval');
+      case 'approval.settled':
       case 'chat.status':
       case 'chat.delta':
       case 'chat.message':

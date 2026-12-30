@@ -131,6 +131,18 @@ const botShowSchema = z.object({
 /** A golem opens a part of the app on the client the owner wrote from. */
 export type BotShowEvent = z.infer<typeof botShowSchema>;
 
+export const approvalStatuses = ['pending', 'approved', 'denied', 'expired'] as const;
+export type ApprovalEventStatus = (typeof approvalStatuses)[number];
+
+const approvalChangedSchema = z.object({
+  type: z.literal('approval.changed'),
+  botId: z.string().min(1).max(200),
+  approvalId: z.uuid(),
+  status: z.enum(approvalStatuses),
+});
+
+export type ApprovalChanged = z.infer<typeof approvalChangedSchema>;
+
 export type BotStreamEvent =
   | BotChanged
   | BotWorking
@@ -144,7 +156,8 @@ export type BotStreamEvent =
   | BotContextEvent
   | BotComputerEvent
   | BotShowEvent
-  | ActivityChanged;
+  | ActivityChanged
+  | ApprovalChanged;
 
 const botStreamEventSchema = z.discriminatedUnion('type', [
   botChangedSchema,
@@ -160,6 +173,7 @@ const botStreamEventSchema = z.discriminatedUnion('type', [
   botComputerSchema,
   botShowSchema,
   activityChangedSchema,
+  approvalChangedSchema,
 ]);
 
 export function parseBotStreamEvent(input: unknown): ParseResult<BotStreamEvent> {

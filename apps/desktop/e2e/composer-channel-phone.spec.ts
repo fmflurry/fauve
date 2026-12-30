@@ -106,7 +106,7 @@ test('a phone keeps the speakers and latest replies in sight while writing in a 
   await expect(
     thread.locator('fauve-working-row, fauve-work-actor, fauve-companion-activity'),
   ).toHaveCount(0);
-  const progress = page.locator('fauve-companion-home .words fauve-companion-activity');
+  const progress = view.locator('.people fauve-companion-activity');
   await expect(progress.getByRole('status')).toHaveText('Tester · Working on it');
   await field.tap();
   await frame(page, 100, 400);
@@ -148,23 +148,24 @@ test('a phone keeps the speakers and latest replies in sight while writing in a 
   await expect(field).toContainText('What is next?');
   await expect.poll(() => field.evaluate((e) => e.clientHeight)).toBeGreaterThan(160);
 
-  // A folded companion reply normally has a dedicated row above the channel.
+  // A private reply should never displace the active channel or its draft.
   await page.keyboard.press('Escape');
   const reply = await request.post(`${gatewayUrl}/v1/bots/${companion.id}/messages`, {
     data: { content: 'Check the release notes.' },
   });
   expect(reply.ok()).toBe(true);
-  const words = page.getByRole('region', { name: 'What your agent says' });
-  await words.getByRole('button', { name: 'Hide' }).tap();
-  const preview = words.getByRole('button', { name: /Show again/ });
-  await expect(preview).toBeVisible();
+  const words = page.locator('.scene .updates > .words');
+  await expect(words).toHaveCount(1);
+  await expect(words).toBeHidden();
+  await expect(view).not.toContainText('Check the release notes.');
   await expect(progress).toBeVisible();
   await field.tap();
   await frame(page, 100, 400);
   await expect(bar).toBeHidden();
-  await expect(preview).toBeHidden();
+  await expect(progress).toBeHidden();
   expect(await thread.evaluate((e) => e.clientHeight)).toBeGreaterThan(170);
   await frame(page, 0, 844);
-  await expect(preview).toBeVisible();
+  await expect(view).not.toContainText('Check the release notes.');
+  await expect(field).toContainText('What is next?');
   await expect(progress).toBeVisible();
 });

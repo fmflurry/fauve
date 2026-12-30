@@ -105,8 +105,11 @@ function caretOf(root: Node): { container: Node; offset: number } | null {
   return { container: range.startContainer, offset: range.startOffset };
 }
 
-function scan(root: Node, toCaret: boolean): { chars: DraftChar[]; caret: number | null } {
-  const caret = toCaret ? caretOf(root) : null;
+function scan(
+  root: Node,
+  toCaret: boolean,
+  caret = toCaret ? caretOf(root) : null,
+): { chars: DraftChar[]; caret: number | null } {
   const chars: DraftChar[] = [];
   let caretRaw: number | null = null;
   let stopped = false;
@@ -408,9 +411,64 @@ function markDraftEnd(root: Node): void {
   }
 }
 
-export function needsSpaceAtCaret(root: Node): boolean {
-  const before = readBeforeCaret(root);
-  return before !== null && before.view.length > 0 && !/\s$/.test(before.view);
+/** Where the caret is in the draft: a point that stays in place while the draft around it changes. */
+export function caretRange(root: Node): Range | null {
+  if (caretOf(root) === null) {
+    return null;
+  }
+  const range = root.ownerDocument?.getSelection()?.getRangeAt(0).cloneRange() ?? null;
+  range?.collapse(false);
+  return range;
+}
+
+/**
+ * Adds words at a point, or at the end, and returns the point after them. Only a caret in use at
+ * that very point follows: moving any other one takes the focus or breaks up what is being typed.
+ */
+export function insertWords(root: Node, point: Range | null, words: string, room: number): Range {
+  const document = ownerOf(root);
+  const at = point ?? document.createRange();
+  // A draft written anew, as by an undo, throws the point back to its start.
+  if (!root.contains(at.startContainer) || (at.startContainer === root && at.startOffset === 0)) {
+    const end = endOf(root);
+    at.setStart(end.node, end.offset);
+    at.collapse(true);
+  }
+  const index = indexAt(root, at);
+  const follows =
+    document.activeElement === root &&
+    document.getSelection()?.isCollapsed === true &&
+    draftCaret(root) === index;
+  const view = draftView(root);
+  const lead = /\S$/u.test(view.slice(0, index)) ? ' ' : '';
+  const trail = /^[^\s\p{P}]/u.test(view.slice(index)) ? ' ' : '';
+  const text = (lead + words + trail).slice(0, room);
+  const { startContainer: node, startOffset: offset } = at;
+  // WebKit leaves a caret behind when the text node it is in gets split.
+  if (isText(node) && offset < node.length) {
+    node.insertData(offset, text);
+  } else {
+    at.insertNode(document.createTextNode(text));
+  }
+  moveTo(root, at, index + Math.min(text.length, lead.length + words.length));
+  if (follows) {
+    select(root, at.cloneRange());
+  }
+  return at;
+}
+
+/** How much of the draft is before a point, counted as in its view. */
+function indexAt(root: Node, point: Range): number {
+  const at = { container: point.startContainer, offset: point.startOffset };
+  return scan(root, true, at).caret ?? 0;
+}
+
+function moveTo(root: Node, point: Range, index: number): void {
+  const chars = scan(root, false).chars;
+  const last = chars[index - 1];
+  const to = last?.kind === 'text' ? pointAfter(root, last) : pointAt(root, chars, index);
+  point.setStart(to.node, to.offset);
+  point.collapse(true);
 }
 
 export function selectedDraftLength(root: Node): number {
@@ -665,7 +723,9 @@ function chipsOf(root: Node): HTMLElement[] {
   return found;
 }
 
-export function settleDraft(root: Node): void {
+/** `kept` is a point that stays where it is in the text, though the text nodes are written anew. */
+export function settleDraft(root: Node, kept: Range | null = null): void {
+  const index = kept !== null && root.contains(kept.startContainer) ? indexAt(root, kept) : 0;
   const selection = root.ownerDocument?.getSelection() ?? null;
   const ends =
     selection !== null && selection.rangeCount > 0 && selection.anchorNode !== null
@@ -728,6 +788,9 @@ export function settleDraft(root: Node): void {
   }
   markDraftEnd(root);
   settleCaret(root);
+  if (kept !== null && index > 0) {
+    moveTo(root, kept, index);
+  }
 }
 
 export function removeChip(root: Node, chip: HTMLElement): void {

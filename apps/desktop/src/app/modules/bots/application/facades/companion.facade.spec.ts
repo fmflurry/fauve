@@ -46,6 +46,7 @@ class FakeBots {
   readonly turnIds = signal<ReadonlySet<string>>(new Set());
   readonly turns = signal<ReadonlyMap<string, readonly BotTurn[]>>(new Map());
   readonly approvalIds = signal<ReadonlySet<string>>(new Set());
+  readonly pendingApprovals = signal<readonly Approval[]>([]);
   readonly keepBot = vi.fn((kept: Bot) => this.bots.update((all) => [...all, kept]));
   readonly markTurns = vi.fn();
 }
@@ -157,15 +158,15 @@ describe('CompanionFacade', () => {
   });
 
   it('forgets the approvals of the server it left', () => {
-    approvals = [{ id: 'a1', botId: coderId, status: 'pending' }] as Approval[];
+    bots.pendingApprovals.set([{ id: 'a1', botId: coderId, status: 'pending' }] as Approval[]);
     const facade = open();
     expect(facade.approvals()).toHaveLength(1);
     bots.connectionStatus.set(null);
+    bots.pendingApprovals.set([]);
     url.set('http://studio');
     TestBed.tick();
     bots.bots.set([moss, coder]);
     served = () => of(settings(mossId));
-    approvals = [];
     bots.connectionStatus.set('Connected to http://studio');
     TestBed.tick();
     expect(facade.approvals()).toEqual([]);
@@ -202,11 +203,11 @@ describe('CompanionFacade', () => {
   });
 
   it('gathers the work and the approvals of the others, not its own', () => {
-    approvals = [
+    bots.pendingApprovals.set([
       { id: 'a1', botId: coderId, status: 'pending' },
       { id: 'a2', botId: mossId, status: 'pending' },
       { id: 'a3', botId: coderId, status: 'approved' },
-    ] as Approval[];
+    ] as Approval[]);
     bots.turns.set(new Map([[coderId, [turn]]]));
     const facade = open();
     expect(facade.approvals().map((approval) => approval.id)).toEqual(['a1']);

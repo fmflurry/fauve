@@ -22,11 +22,13 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import {
+  felineAppearance,
   mascotAppearance,
   type Approval,
   type BotTurn,
   type Bot,
   type MascotAppearance,
+  type Place,
 } from '@fauve/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Preferences } from '@/core/preferences';
@@ -83,6 +85,7 @@ class StageStub {
   readonly rubble = input(false);
   readonly loudness = input<unknown>();
   readonly portrait = input(false);
+  readonly resting = input(false);
   readonly phone = input(false);
   readonly sitter = input<MascotAppearance | null>(null);
   readonly portrayed = output<string>();
@@ -99,6 +102,7 @@ const prefill = vi.fn();
 })
 class ChatStub {
   readonly prefill = prefill;
+  readonly focusComposer = vi.fn();
 }
 @Component({ selector: 'fauve-approval-card', template: 'card' })
 class CardStub {
@@ -110,8 +114,20 @@ class RecapStub {
   readonly presented = input<unknown>();
 }
 
-@Component({ selector: 'fauve-companion-results', template: '' })
-class ResultsStub {}
+const openRead = vi.fn();
+const hasRead = signal(false);
+@Component({
+  selector: 'fauve-companion-results',
+  template: '',
+  providers: [{ provide: CompanionResults, useExisting: forwardRef(() => ResultsStub) }],
+})
+class ResultsStub {
+  readonly visibleCount = signal(0);
+  readonly results = signal([]);
+  readonly reading = signal(false);
+  readonly available = hasRead;
+  readonly open = openRead;
+}
 @Component({ selector: 'fauve-personal-follow-ups', template: '' })
 class FollowStub {}
 @Component({ selector: 'fauve-automations', template: '' })
@@ -164,10 +180,19 @@ describe('CompanionHome', () => {
   const reshaping = signal(false);
   const awaken = vi.fn((_request: unknown, _done: () => void) => undefined);
   const messages = signal<readonly ChatMessage[]>([]);
+  const places = new Map<string, Place>();
+  const session = signal<string | null>(null);
+  const liveApproval = signal<Approval | null>(null);
   const chatApprovals = signal<readonly Approval[]>([]);
   const openTurns = signal<readonly BotTurn[]>([]);
   const turnIds = signal<ReadonlySet<string>>(new Set());
-  const sendingTurn = signal<{ id: string; startedAt: number; boardId?: string } | null>(null);
+  const sendingTurn = signal<{
+    id: string;
+    startedAt: number;
+    boardId?: string;
+    viewing?: Place;
+    sessionId?: string;
+  } | null>(null);
   const liveStatus = signal<string | null>(null);
   const statusSource = signal<'tool' | 'intent' | 'reasoning' | 'delta' | undefined>(undefined);
   const selectedBotId = signal<string | null>(null);
@@ -183,6 +208,7 @@ describe('CompanionHome', () => {
   beforeEach(async () => {
     localStorage.clear();
     vi.clearAllMocks();
+    hasRead.set(false);
     accounts.mockReturnValue(of([]));
     golem.set(moss);
     remembered.set(null);
@@ -192,6 +218,9 @@ describe('CompanionHome', () => {
     approvals.set([]);
     reshaping.set(false);
     messages.set([]);
+    places.clear();
+    session.set(null);
+    liveApproval.set(null);
     chatApprovals.set([]);
     openTurns.set([]);
     turnIds.set(new Set());
@@ -235,7 +264,10 @@ describe('CompanionHome', () => {
             installResult: signal(null),
           },
         },
-        { provide: SessionsFacade, useValue: { clearFilter: vi.fn() } },
+        {
+          provide: SessionsFacade,
+          useValue: { filter: session, clearFilter: () => session.set(null) },
+        },
         { provide: InsightUseCase, useValue: { bookmarks: () => of([]) } },
         provideRouter([
           { path: 'boards', component: BoardsStub },
@@ -271,7 +303,8 @@ describe('CompanionHome', () => {
             chipBots: signal([moss, { id: 'coder', name: 'Coder', appearance: null }]),
             messages,
             chatApprovals,
-            liveApproval: signal(null),
+            messagePlace: (id: string) => places.get(id),
+            liveApproval,
             turnIds,
             openTurns,
             selectedBotId,
@@ -284,7 +317,8 @@ describe('CompanionHome', () => {
             statusSource,
             liveStatus,
             lastTurnResult: signal(null),
-            signedOutAgent,
+            signedOutFor: (place: Place | null, only: string | null) =>
+              place || only ? null : signedOutAgent(),
           },
         },
         { provide: WorkFacade, useValue: {} },
@@ -360,6 +394,38 @@ describe('CompanionHome', () => {
     expect(menu?.querySelector('a[href="/settings?section=usage"]')?.textContent?.trim()).toBe(
       'Usage',
     );
+  });
+
+  it('keeps the mascot on the same session as the open private conversation', () => {
+    const page = open();
+    press('Open the conversation');
+    session.set('one');
+    turnIds.set(new Set([mossId]));
+    sendingTurn.set({ id: 'foreign', sessionId: 'two', startedAt: Date.now() });
+    liveStatus.set('Reading files');
+    fixture.detectChanges();
+    expect(page.querySelector('fauve-companion-activity')).toBeNull();
+    expect(words()).not.toContain('Reading files');
+
+    openTurns.set([
+      {
+        id: 'current',
+        kind: 'chat',
+        sessionId: 'one',
+        label: 'Compare flights',
+        status: 'Searching the web',
+        startedAt: inSeconds(-2),
+      },
+    ]);
+    fixture.detectChanges();
+    expect(words()).toContain('Searching the web');
+    expect(words()).not.toContain('Reading files');
+    session.set('two');
+    fixture.detectChanges();
+    expect(words()).toContain('Reading files');
+    expect(words()).not.toContain('Searching the web');
+    press('Close the conversation');
+    expect(session()).toBeNull();
   });
 
   it('shows only observed steps, counts from send and resets even on back-to-back requests', () => {
@@ -577,40 +643,24 @@ describe('CompanionHome', () => {
     expect(elapsed()).toBe('6 s');
   });
 
-  it('animates the visible channel only, clearing it on a route change or a call', async () => {
+  it('rests the main stage in a channel and brings it back for a call', async () => {
     const page = open();
     const actor = fixture.debugElement.query(By.directive(StageStub)).injector.get(StageStub);
-    const stage = fixture.debugElement.injector.get(PlaceStage);
-    await TestBed.inject(Router).navigateByUrl('/channels/c1');
-    const work = { id: 'row1', channelId: 'c1', startedAt: Date.now() - 15000 };
-    const show = (text: string) => {
-      stage.talk.set({
-        line: 'Channel',
-        ideas: [],
-        channelWork: { ...work, step: companionStep(text) },
-      });
-      fixture.detectChanges();
-    };
-    show('Working on it');
-    expect(actor.prop()).toBeNull();
-    expect(actor.mood()).toBe('working');
-    show('Recherche sur le web');
-    expect(actor.prop()).toBe('search');
-    expect(words()).toContain('Recherche sur le web');
-    expect(page.querySelector('fauve-companion-activity .seconds')?.textContent).toBe('15 s');
-    show('Writing the reply');
-    expect(actor.prop()).toBe('write');
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/channels/c1');
+    fixture.detectChanges();
+    expect(actor.resting()).toBe(true);
+    expect(page.querySelector('.words fauve-companion-activity')).toBeNull();
     onCall.set({ botId: mossId, mood: 'speaking', label: 'Speaking', caption: null });
     fixture.detectChanges();
     expect(actor.phone()).toBe(true);
-    expect(actor.prop()).toBeNull();
+    expect(actor.resting()).toBe(false);
     onCall.set(null);
     fixture.detectChanges();
-    expect(actor.prop()).toBe('write');
-    await TestBed.inject(Router).navigateByUrl('/channels/c2');
+    expect(actor.resting()).toBe(true);
+    await router.navigateByUrl('/');
     fixture.detectChanges();
-    expect(actor.prop()).toBeNull();
-    expect(page.querySelector('fauve-companion-activity')).toBeNull();
+    expect(actor.resting()).toBe(false);
   });
 
   it('shows activity when voice work starts and returns to the handset for speech', () => {
@@ -676,8 +726,22 @@ describe('CompanionHome', () => {
     expect(words()).toContain('Ada');
     expect(words()).toContain('What can I take off your hands?');
     expect(talking()).toBe(false);
-    press('Remind me');
-    expect(prefill).toHaveBeenCalledWith('Remind me to ');
+  });
+
+  it('suggests nothing at home, and keeps the read updates in the menu', () => {
+    HTMLElement.prototype.hidePopover ??= vi.fn();
+    const entry = () =>
+      [...host().querySelectorAll('nav button')].find((button) =>
+        button.textContent?.includes('View read updates'),
+      );
+    open();
+    expect(host().querySelector('.ideas')).toBeNull();
+    expect(entry()).toBeUndefined();
+    hasRead.set(true);
+    fixture.detectChanges();
+    expect(entry()).toBeDefined();
+    press('View read updates');
+    expect(openRead).toHaveBeenCalledOnce();
   });
 
   it('asks its stage for one picture of each look, for the pages without a stage', () => {
@@ -689,9 +753,18 @@ describe('CompanionHome', () => {
     fixture.detectChanges();
     expect(stage.portrait()).toBe(false);
     expect(readPortrait(stage.look())).toBe('data:image/webp;base64,AAAA');
-    golem.set({ ...moss, appearance: { eyes: '#7eb6ff' } } as unknown as Bot);
+    expect(host().querySelector('.dock .home img')?.getAttribute('src')).toBe(
+      'data:image/webp;base64,AAAA',
+    );
+    golem.set({ ...moss, appearance: felineAppearance('fat-chaton') });
     fixture.detectChanges();
     expect(stage.portrait()).toBe(true);
+    expect(host().querySelector('.dock .home fauve-bot-avatar')).not.toBeNull();
+    stage.portrayed.emit('data:image/webp;base64,BBBB');
+    fixture.detectChanges();
+    expect(host().querySelector('.dock .home img')?.getAttribute('src')).toBe(
+      'data:image/webp;base64,BBBB',
+    );
   });
 
   it('takes its chat back when another golem was open', () => {
@@ -1440,6 +1513,125 @@ describe('CompanionHome', () => {
       expect(handle()?.getAttribute('aria-valuenow')).toBe('368');
     });
 
+    it.each(['/threads/t1', '/channels/t1'])(
+      'keeps private replies, work and approvals out of %s until private chat opens',
+      async (path) => {
+        const page = open();
+        const actor = fixture.debugElement.query(By.directive(StageStub)).injector.get(StageStub);
+        const stage = fixture.debugElement.injector.get(PlaceStage);
+        const router = TestBed.inject(Router);
+        await router.navigateByUrl(path);
+        stage.talk.set({ line: 'Lane matchup', ideas: [] });
+        await settle();
+        messages.set([
+          reply('Private question', { id: 'q', role: 'user' }),
+          reply('Unrelated update', { id: 'a', boardId: 't1' }),
+        ]);
+        fixture.detectChanges();
+        expect(page.querySelector('.bar .message-companion')?.getAttribute('aria-label')).toBe(
+          'Message Moss privately',
+        );
+        expect(page.querySelector('.room button')).toBeNull();
+        expect(page.querySelector('.words .row')).toBeNull();
+
+        jobs.set([oneJob]);
+        approvals.set([{ id: 'other', botId: 'coder' } as Approval]);
+        chatApprovals.set([{ id: 'private', botId: mossId } as Approval]);
+        signedOutAgent.set({ agent: 'codex' });
+        sendingTurn.set({ id: 's1', startedAt: Date.now() });
+        turnIds.set(new Set([mossId]));
+        liveStatus.set('Reading files');
+        statusSource.set('tool');
+        fixture.detectChanges();
+        expect(words()).toBe('');
+        expect(actor.sparks()).toEqual([]);
+        expect(page.querySelector('.hand')).toBeNull();
+        expect(actor.prop()).toBeNull();
+        expect(actor.mood()).not.toBe('asking');
+
+        press('Message Moss privately');
+        expect(talking()).toBe(true);
+        expect(words()).toContain('Waiting for your OK');
+        press('Close the conversation');
+        expect(words()).toBe('');
+        await router.navigateByUrl(path.replace('t1', 't2'));
+        await settle();
+        expect(words()).not.toContain('Searching the web');
+        expect(actor.prop()).toBeNull();
+      },
+    );
+
+    it.each([
+      '/sketches/draft',
+      '/plugins?plugin=agenda',
+      '/threads',
+      '/boards',
+      '/channels',
+      '/sketches',
+      '/plugins',
+    ])(
+      'keeps unrelated local and remote chat off %s and leaves the unread answer at home',
+      async (path) => {
+        open();
+        const router = TestBed.inject(Router);
+        await router.navigateByUrl(path);
+        await settle();
+        messages.set([reply('Private answer')]);
+        turnIds.set(new Set([mossId]));
+        openTurns.set([
+          {
+            id: 't',
+            kind: 'chat',
+            label: 'Task',
+            status: 'Reading files',
+            startedAt: inSeconds(-2),
+          },
+        ]);
+        fixture.detectChanges();
+        expect(words()).not.toContain('Private answer');
+        expect(words()).not.toContain('Reading files');
+        expect(host().querySelector('fauve-companion-activity')).toBeNull();
+        openTurns.set([]);
+        turnIds.set(new Set());
+        await router.navigateByUrl('/');
+        await settle();
+        expect(words()).toContain('Private answer');
+      },
+    );
+
+    it('matches side requests by kind and id and keeps each dismissal local', async () => {
+      open();
+      const router = TestBed.inject(Router);
+      const plugin = { kind: 'plugins', id: 'shared' } as const;
+      const sketch = { kind: 'sketches', id: 'shared' } as const;
+      await router.navigateByUrl('/plugins?plugin=shared');
+      await settle();
+      places.set('p', plugin);
+      places.set('s', sketch);
+      messages.set([
+        reply('Shopping', { id: 'p' }),
+        reply('Diagram', { id: 's' }),
+        reply('Unrelated'),
+      ]);
+      fixture.detectChanges();
+      expect(words()).toContain('Shopping');
+      expect(words()).not.toContain('Diagram');
+      press('Done');
+      await router.navigateByUrl('/sketches/shared');
+      await settle();
+      expect(words()).toContain('Diagram');
+      await router.navigateByUrl('/plugins?plugin=shared');
+      await settle();
+      expect(words()).not.toContain('Shopping');
+      sendingTurn.set({ id: 'request', startedAt: Date.now(), viewing: plugin });
+      liveStatus.set('Reading files');
+      fixture.detectChanges();
+      expect(words()).toContain('Reading files');
+      await router.navigateByUrl('/plugins?plugin=other');
+      await settle();
+      expect(words()).not.toContain('Reading files');
+    });
+
     it('keeps replies on their board when other work arrives and boards change', async () => {
       open();
       const router = TestBed.inject(Router);
@@ -1533,23 +1725,31 @@ describe('CompanionHome', () => {
       expect(host().querySelector('[aria-label="Back to Moss"]')).toBeNull();
     });
 
-    it('says that something waits instead of hiding the place', async () => {
+    it('shows only approvals for the live request beside a place', async () => {
       open();
       press('Boards');
       await settle();
       chatApprovals.set([{ id: 'a1' } as Approval]);
       fixture.detectChanges();
       expect(placed()).toBe(true);
+      expect(words()).toBe('One card at work.');
+      sendingTurn.set({
+        id: 'request',
+        startedAt: Date.now(),
+        viewing: { kind: 'boards', id: null },
+      });
+      liveApproval.set({ id: 'a1' } as Approval);
+      fixture.detectChanges();
       press('See what needs your OK');
       expect(talking()).toBe(true);
       chatApprovals.set([]);
+      liveApproval.set(null);
+      sendingTurn.set(null);
       press('Close the conversation');
       expect(placed()).toBe(true);
       signedOutAgent.set({ agent: 'claude-code' });
       fixture.detectChanges();
-      expect(words()).toContain('An agent has to be signed in');
-      press('See which one');
-      expect(talking()).toBe(true);
+      expect(words()).toBe('One card at work.');
     });
 
     it('leaves the conversation for what the golem shows, and for a place that is chosen', async () => {
@@ -1660,6 +1860,7 @@ describe('CompanionHome', () => {
       open();
       dock('Boards');
       await settle();
+      places.set('r1', { kind: 'boards', id: null });
       messages.set([reply('```ts\nconst a = 1;\n```')]);
       fixture.detectChanges();
       press('Done');
@@ -1678,6 +1879,7 @@ describe('CompanionHome', () => {
       press('Open the conversation');
       dock('Boards');
       await settle();
+      places.set('r1', { kind: 'boards', id: null });
       messages.set([reply('```ts\nconst a = 1;\n```')]);
       fixture.detectChanges();
       press('Done');
@@ -1709,6 +1911,8 @@ describe('CompanionHome', () => {
         ideas: [{ label: 'Sum it up', text: 'Sum up this channel' }],
       });
       await settle();
+      HTMLElement.prototype.hidePopover ??= vi.fn();
+      expect(host().querySelector('#fauve-backstage')?.textContent).toContain('Sum it up');
       press('Sum it up');
       expect(talking()).toBe(true);
       await settle();
@@ -1792,7 +1996,9 @@ describe('CompanionHome', () => {
       it('shows the place that the owner or the golem asks for, and the conversation at home', async () => {
         dock('Boards');
         expect(placed()).toBe(true);
-        press('1 in hand. See what');
+        expect(host().querySelector('.hand')).toBeNull();
+        HTMLElement.prototype.hidePopover ??= vi.fn();
+        press('What is in hand');
         work()?.closed.emit();
         fixture.detectChanges();
         expect(work()).toBeUndefined();

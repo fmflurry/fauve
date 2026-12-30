@@ -60,23 +60,10 @@ svg {
   min-width: 2.75rem;
 }
 
-/* The eyes of the golem. */
-.home i {
-  display: flex;
-  flex: none;
-  gap: 0.22rem;
-  width: 1.1rem;
-  justify-content: center;
-}
-
-.home i::before,
-.home i::after {
-  width: 0.32rem;
-  height: 0.46rem;
-  border-radius: 0.16rem;
-  background: var(--accent);
-  box-shadow: 0 0 0.5rem color-mix(in srgb, var(--accent) 80%, transparent);
-  content: '';
+.home fauve-companion-portrait {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-block: -0.325rem;
 }
 
 .home span {
@@ -120,9 +107,10 @@ svg {
     color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
-:host(.phone) .home i {
-  align-items: center;
-  height: 1.1rem;
+:host(.phone) .home fauve-companion-portrait {
+  width: 1.55rem;
+  height: 1.55rem;
+  margin-block: -0.225rem;
 }
 
 :host(.phone) span {

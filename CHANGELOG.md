@@ -1,8 +1,30 @@
 # Changelog
 
-## 0.243.0
+## 0.245.0
 
 - Add immediate press feedback and a delayed top progress bar for user-initiated requests and navigations, show loading placeholders and pending labels in Companion Presets and Marketplace, and display a loading silhouette while 3D mascot shaders compile.
+
+## 0.244.3
+
+- Sync approval cards across devices, clear them on decision or expiry, and dismiss stale cards immediately.
+
+## 0.244.2
+
+- The machine control stop button now fits its text and stays below the navigation, so you can still reach every control.
+
+## 0.244.1
+
+- Scroll through long replies and routine cards together on a phone. Home keeps the message field in reach and frees up the space below it.
+
+## 0.244.0
+
+- Dictation now writes into the message while you speak. Pause for a moment and the phrase appears; there is no need to press stop first.
+- The microphone is always visible in the message field. Beside it there is one button: Call while the field is empty, Send once it holds text or a file. To call, start from an empty field.
+- Home is lighter. The suggestions under the message field are gone, and read updates open from the ☰ menu. New updates still show on Home.
+
+## 0.243.0
+
+- Keep updates in the conversation they belong to. Threads and channels now use the full width, with a shortcut to private chat and the current step beside the participants.
 
 ## 0.242.2
 

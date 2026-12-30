@@ -80,6 +80,8 @@ export function applyChatEvent(state: Transcript, event: ServerEvent): Transcrip
       };
     case 'approval.required':
       return { ...state, approval: event.approval };
+    case 'approval.settled':
+      return state.approval?.id === event.approvalId ? { ...state, approval: null } : state;
     case 'chat.routed':
       return {
         ...state,
@@ -112,8 +114,15 @@ export function endTurn(state: Transcript, error: string | null): Transcript {
   };
 }
 
-export function resolveApproval(state: Transcript): Transcript {
+export function resolveApproval(state: Transcript, approvalId?: string): Transcript {
+  if (approvalId !== undefined && state.approval?.id !== approvalId) {
+    return state;
+  }
   return { ...state, approval: null };
+}
+
+export function syncPendingApproval(state: Transcript, approval: Approval | null): Transcript {
+  return { ...state, approval };
 }
 
 export function runningPreview(state: Transcript): string | null {

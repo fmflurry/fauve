@@ -71,7 +71,6 @@ import { CompanionActivity } from '@/modules/bots/presentation/companion/compani
 import { Workbench } from '@/modules/bots/presentation/atelier/workbench.component';
 import { GolemPortrait } from '@/modules/bots/presentation/golem-portrait/golem-portrait.component';
 import { MachineControlBanner } from '@/modules/bots/presentation/machine-control-banner/machine-control-banner.component';
-import { ActivityBadge } from '@/modules/bots/presentation/activity-badge/activity-badge.component';
 import {
   ChatComposer,
   type ComposerSender,
@@ -125,7 +124,6 @@ const boardTagStart = boardTag('');
   imports: [
     MachineControlBanner,
     HostSignIn,
-    ActivityBadge,
     RouterLink,
     NgTemplateOutlet,
     WorkspaceSwitch,
@@ -273,6 +271,18 @@ export class ChannelsPage {
   protected readonly activity = computed(() =>
     channelActivity(this.facade.thread(), this.channel()?.working ?? [], this.golemIds()),
   );
+  // Show one action for the current turn, including hand-offs to another participant.
+  protected readonly headerWork = computed(() => {
+    const id = this.routeId();
+    if (!this.asShelf || !id || this.channel()?.id !== id) return [];
+    const people = this.golemIds();
+    const rows = this.activity().rows.filter((row) => row.message.channelId === id);
+    const work = channelWork(rows, people.length === 1 ? people[0] : undefined);
+    // A turn ID can repeat in another conversation or on another gateway.
+    return work
+      ? [{ ...work, key: this.storageKey(this.listPath + '/' + id) + '|' + work.id }]
+      : [];
+  });
   protected readonly participants = computed(() =>
     this.golemIds().map((id) => ({ ...this.person(id), working: this.activity().working.has(id) })),
   );
@@ -283,7 +293,9 @@ export class ChannelsPage {
         ? translate('Reassign the thread to write.')
         : translate('Reassign the channel to write.');
     if (!channel?.running)
-      return translate('Write to {0}…', this.bearer()?.name ?? translate('the bearer'));
+      return this.threads
+        ? translate('Reply in this thread…')
+        : translate('Write to {0}…', this.bearer()?.name ?? translate('the bearer'));
     const steering = channel.steering;
     if (steering === 'queue') return translate('Queue a message for the next turn…');
     if (typeof steering === 'object') {
@@ -343,13 +355,11 @@ export class ChannelsPage {
     this.usage.load();
     effect(() => {
       const channel = this.channel();
+      const id = this.routeId();
       this.staged?.talk.set(
-        channel !== null
-          ? {
-              ...channelTalk(channel, (id) => this.golemsById().get(id)?.name ?? null),
-              channelWork: channelWork(this.activity().rows),
-            }
-          : this.facade.listed()
+        channel !== null && channel.id === id
+          ? channelTalk(channel, (id) => this.golemsById().get(id)?.name ?? null)
+          : id === null && this.facade.listed()
             ? this.threads
               ? { line: translate('Pick a thread to continue the conversation.'), ideas: [] }
               : channelsTalk(this.collection())

@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Approval card multi-device sync · Fauve v0.244.2</title>
+    <style>
+      :root {
+        --bg: #faf6ee;
+        --bg-soft: #f3ede0;
+        --card: #fffcf6;
+        --text: #3a342c;
+        --muted: #7a7164;
+        --line: #d9cfc0;
+        --accent: #8b6f47;
+        --sage: #d7e6df;
+        --sage-stroke: #5a8268;
+        --blue: #d9e4f0;
+        --blue-stroke: #5b7fa6;
+        --amber: #f7ecdd;
+        --amber-stroke: #c4873a;
+        --rose: #f7e4e4;
+        --rose-stroke: #b85c5c;
+        --shadow: 0 8px 28px rgba(58, 52, 44, 0.07);
+        --radius: 16px;
+        --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+        --sans: 'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--serif);
+        line-height: 1.55;
+        padding: 2rem 1.25rem 3.5rem;
+      }
+      main {
+        max-width: 1060px;
+        margin-inline: auto;
+        display: grid;
+        gap: 1.5rem;
+      }
+      header {
+        display: grid;
+        gap: 0.4rem;
+      }
+      .kicker {
+        font-family: var(--sans);
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent);
+        font-weight: 600;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(1.7rem, 3vw, 2.3rem);
+        line-height: 1.15;
+        font-weight: 600;
+      }
+      .lead {
+        margin: 0;
+        color: var(--muted);
+        max-width: 48rem;
+        font-size: 1.05rem;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 1.25rem 1.4rem;
+      }
+      h2 {
+        margin: 0 0 0.85rem;
+        font-family: var(--sans);
+        font-size: 0.95rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--accent);
+      }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.15rem;
+      }
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+      }
+      .pill {
+        display: inline-block;
+        font-family: var(--sans);
+        font-size: 0.74rem;
+        font-weight: 600;
+        padding: 0.16rem 0.55rem;
+        border-radius: 999px;
+        margin-bottom: 0.45rem;
+      }
+      .pill.before {
+        background: var(--rose);
+        color: #8a3a3a;
+        border: 1px solid var(--rose-stroke);
+      }
+      .pill.after {
+        background: var(--sage);
+        color: #2e543d;
+        border: 1px solid var(--sage-stroke);
+      }
+      .pill.guard {
+        background: var(--blue);
+        color: #2e4b68;
+        border: 1px solid var(--blue-stroke);
+      }
+      .box {
+        background: var(--bg-soft);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 0.9rem 1rem;
+      }
+      .box h3 {
+        margin: 0 0 0.35rem;
+        font-size: 1rem;
+        font-family: var(--sans);
+      }
+      .box p {
+        margin: 0;
+        font-size: 0.92rem;
+        color: var(--muted);
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.83em;
+        background: var(--bg-soft);
+        padding: 0.08rem 0.32rem;
+        border-radius: 5px;
+        border: 1px solid #e5ddd0;
+      }
+      .chart-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        min-width: 720px;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.9rem;
+        margin-top: 0.8rem;
+        font-family: var(--sans);
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+      .swatch {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        vertical-align: -2px;
+        margin-right: 0.35rem;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-family: var(--sans);
+        font-size: 0.86rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.5rem 0.65rem;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      footer {
+        font-family: var(--sans);
+        font-size: 0.78rem;
+        color: var(--muted);
+        text-align: center;
+      }
+      @media (max-width: 760px) {
+        body {
+          padding: 1.25rem 0.9rem 2.5rem;
+        }
+        .grid-2,
+        .grid-3 {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="kicker">Fauve v0.244.2 · fix/approvals-multi-device-sync</div>
+        <h1>Sync approval cards across every device and clear them on decision or expiry</h1>
+        <p class="lead">
+          Approvals previously stayed stuck on sibling devices, in Companion Home, and inside active
+          chat streams after being approved, denied, or expired—causing repeated HTTP 409 clicks.
+          Every state transition now broadcasts from one gateway store hook and converges into one
+          canonical desktop signal.
+        </p>
+      </header>
+
+      <section class="card">
+        <h2>Approval Lifecycle Statechart (After Fix)</h2>
+        <div class="chart-wrap">
+          <svg
+            viewBox="0 0 980 340"
+            role="img"
+            aria-label="Approval lifecycle from creation to cross-device dismissal"
+          >
+            <defs>
+              <marker
+                id="arr"
+                viewBox="0 0 10 10"
+                refX="8.5"
+                refY="5"
+                markerWidth="6.5"
+                markerHeight="6.5"
+                orient="auto-start-reverse"
+              >
+                <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#8B6F47" />
+              </marker>
+              <marker
+                id="arr-blue"
+                viewBox="0 0 10 10"
+                refX="8.5"
+                refY="5"
+                markerWidth="6.5"
+                markerHeight="6.5"
+                orient="auto-start-reverse"
+              >
+                <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#5B7FA6" />
+              </marker>
+            </defs>
+
+            <!-- Gateway region -->
+            <rect
+              x="14"
+              y="16"
+              width="540"
+              height="304"
+              rx="14"
+              fill="#F3EDE0"
+              stroke="#D9CFC0"
+              stroke-dasharray="6 4"
+            />
+            <text
+              x="28"
+              y="38"
+              font-family="ui-monospace, Menlo, monospace"
+              font-size="11"
+              fill="#7A7164"
+            >
+              GATEWAY · SINGLE PERSISTENCE CHOKEPOINT
+            </text>
+
+            <!-- Clients region -->
+            <rect
+              x="580"
+              y="16"
+              width="386"
+              height="304"
+              rx="14"
+              fill="#F3EDE0"
+              stroke="#D9CFC0"
+              stroke-dasharray="6 4"
+            />
+            <text
+              x="594"
+              y="38"
+              font-family="ui-monospace, Menlo, monospace"
+              font-size="11"
+              fill="#7A7164"
+            >
+              DEVICES · SINGLE CANONICAL STORE
+            </text>
+
+            <!-- States in Gateway -->
+            <rect
+              x="34"
+              y="64"
+              width="160"
+              height="58"
+              rx="10"
+              fill="#F2E8CC"
+              stroke="#C4873A"
+              stroke-width="1.6"
+            />
+            <text
+              x="114"
+              y="88"
+              text-anchor="middle"
+              font-family="Avenir Next, system-ui, sans-serif"
+              font-size="13"
+              font-weight="600"
+              fill="#3A342C"
+            >
+              Card requested
+            </text>
+            <text
+              x="114"
+              y="107"
+              text-anchor="middle"
+              font-family="ui-monospace, Menlo, monospace"
+              font-size="10.5"
+              fill="#7A7164"
+            >
+              insertApproval(pending)
+            </text>
+
+            <rect
+              x="236"
+              y="64"
+              width="144"
+              height="58"
+              rx="10"
+              fill="#D9E4F0"
+              stroke="#5B7FA6"
+              stroke-width="1.6"
+            />
+            <text
+              x="308"
+              y="88"
+              text-anchor="middle"
+              font-family="Avenir Next, system-ui, sans-serif"
+              font-size="13"
+              font-weight="600"
+              fill="#3A342C"
+            >
+              Waiting in SQLite
+            </text>
+            <text
+              x="308"
+              y="107"
+              text-anchor="middle"
+              font-family="ui-monospace, Menlo, monospace"
+              font-size="10.5"
+              fill="#7A7164"
+            >
+              dynamic sweep armed
+            </text>
+
+            <rect
+              x="236"
+              y="176"
+              width="144"
+              height="62"
+              rx="10"
+              fill="#D7E6DF"
+              stroke="#5A8268"
+              stroke-width="1.8"
+            />
+            <text
+              x="308"
+              y="201"
+              text-anchor="middle"
+              font-family="Avenir Next, system-ui, sans-serif"
+              font-size="13"
+              font-weight="600"
+              fill="#3A342C"
+            >
+              Settled once
+            </text>
+            <text
+              x="308"
+              y="220"
+              text-anchor="middle"
+              font-family="ui-monospace, Menlo, monospace"
+              font-size="10.5"
+              fill="#2E543D"
+            >
+              approved · denied · expired
+            </text>
+
+            <rect
+              x="412"
+              y="116"
+              width="124"
+              height="72"
+              rx="10"
+              fill="#FFFCF6"
+              stroke="#8B6F47"
+              stroke-width="1.6"
+            />
+            <text
+              x="474"
+              y="142"
+              text-anchor="middle"
+              font-family="Avenir Next, system-ui, sans-serif"
+              font-size="12.5"
+              font-weight="600"
+              fill="#3A342C"
+            >
+              RBAC Gate
+            </text>
+            <text
+              x="474"
+              y="160"
+              text-anchor="middle"
+              font-family="ui-monospace, Menlo, monospace"
+              font-size="10"
+              fill="#7A7164"
+            >
+              seesApproval()
+            </text>
+            <text
+              x="474"
+              y="175"
+              text-anchor="middle"
+              font-family="Avenir Next, system-ui, sans-serif"
+              font-size="10"
+              fill="#7A7164"
+            >
+              sync pre-delete
+            </text>
+
+            <rect
+              x="34"
+              y="256"
+              width="174"
+              height="46"
+              rx="9"
+              fill="#F7E4E4"
+              stroke="#B85C5C"
+              stroke-width="1.5"
+            />
+            <text
+              x="121"
+              y="276"
+              text-anchor="middle"
+              font-family="Avenir Next, system-ui, sans-serif"
+              font-size="12"
+              font-weight="600"
+              fill="#8A3A3A"
+            >
+              Late click → 409
+            </text>
+            <text
+              x="121"
+              y="292"
+              text-anchor="middle"
+              font-family="ui-monospace, Menlo, monospace"
+              font-size="10"
+              fill="#8A3A3A"
+            >
+              expired | not_pending
+            </text>
+
+            <!-- States in Clients -->
+            <rect
+              x="602"
+              y="64"
+              width="166"
+              height="62"
+              rx="10"
+              fill="#D9E4F0"
+              stroke="#5B7FA6"
+              stroke-width="1.6"
+            />
+            <text
+              x="685"
+              y="88"
+              text-anchor="middle"
+              font-family="Avenir Next, system-ui, sans-serif"
+              font-size="13"
+              font-weight="600"
+              fill="#3A342C"
+            >
+              BotsFacade store
+            </text>
+            <text
+              x="685"
+              y="108"
+              text-anchor="middle"
+              font-family="ui-monospace, Menlo, monospace"
+              font-size="10.5"
+              fill="#2E4B68"
+            >
+              pendingApprovals()
+            </text>
+
+            <rect
+              x="794"
+              y="64"
+              width="154"
+              height="62"
+              rx="10"
+              fill="#FFFCF6"
+              stroke="#8B6F47"
+              stroke-width="1.4"
+            />
+            <text
+              x="871"
+              y="86"
+              text-anchor="middle"
+              font-family="Avenir Next, system-ui, sans-serif"
+              font-size="12"
+              font-weight="600"
+              fill="#3A342C"
+            >
+              All Views Derived
+            </text>
+            <text
+              x="871"
+              y="103"
+              text-anchor="middle"
+              font-family="Avenir Next, system-ui, sans-serif"
+              font-size="10.5"
+              fill="#7A7164"
+            >
+              Chat · Companion ·
+            </text>
+            <text
+              x="871"
+              y="117"
+              text-anchor="middle"
+              font-family="Avenir Next, system-ui, sans-serif"
+              font-size="10.5"
+              fill="#7A7164"
+            >
+              Sidebar · Notch
+            </text>
+
+            <rect
+              x="602"
+              y="176"
+              width="166"
+              height="62"
+              rx="10"
+              fill="#D7E6DF"
+              stroke="#5A8268"
+              stroke-width="1.8"
+            />
+            <text
+              x="685"
+              y="201"
+              text-anchor="middle"
+              font-family="Avenir Next, system-ui, sans-serif"
+              font-size="13"
+              font-weight="600"
+              fill="#3A342C"
+            >
+              Dismissed everywhere
+            </text>
+            <text
+              x="685"
+              y="220"
+              text-anchor="middle"
+              font-family="ui-monospace, Menlo, monospace"
+              font-size="10.5"
+              fill="#2E543D"
+            >
+              settledApprovalIds
+            </text>
+
+            <rect
+              x="794"
+              y="176"
+              width="154"
+              height="62"
+              rx="10"
+              fill="#F7ECDD"
+              stroke="#C4873A"
+              stroke-width="1.5"
+            />
+            <text
+              x="871"
+              y="199"
+              text-anchor="middle"
+              font-family="Avenir Next, system-ui, sans-serif"
+              font-size="12"
+              font-weight="600"
+              fill="#8A5A20"
+            >
+              Extension &amp; Mobile
+            </text>
+            <text
+              x="871"
+              y="216"
+              text-anchor="middle"
+              font-family="Avenir Next, system-ui, sans-serif"
+              font-size="10.5"
+              fill="#8A5A20"
+            >
+              SSE dismiss · 409 clear
+            </text>
+            <text
+              x="871"
+              y="230"
+              text-anchor="middle"
+              font-family="Avenir Next, system-ui, sans-serif"
+              font-size="10.5"
+              fill="#8A5A20"
+            >
+              focus / AppState sync
+            </text>
+
+            <!-- Arrows -->
+            <path
+              d="M 194 93 L 234 93"
+              fill="none"
+              stroke="#8B6F47"
+              stroke-width="1.8"
+              marker-end="url(#arr)"
+            />
+            <path
+              d="M 308 122 L 308 174"
+              fill="none"
+              stroke="#8B6F47"
+              stroke-width="1.8"
+              marker-end="url(#arr)"
+            />
+            <text
+              x="308"
+              y="154"
+              text-anchor="middle"
+              font-family="Avenir Next, system-ui, sans-serif"
+              font-size="10.5"
+              fill="#7A7164"
+            >
+              decide · timeout · deleteBot
+            </text>
+
+            <path
+              d="M 380 93 L 444 93 L 444 114"
+              fill="none"
+              stroke="#8B6F47"
+              stroke-width="1.6"
+              marker-end="url(#arr)"
+            />
+            <path
+              d="M 380 207 L 444 207 L 444 190"
+              fill="none"
+              stroke="#8B6F47"
+              stroke-width="1.6"
+              marker-end="url(#arr)"
+            />
+
+            <!-- Push from gateway to clients -->
+            <path
+              d="M 536 138 L 600 98"
+              fill="none"
+              stroke="#5B7FA6"
+              stroke-width="2"
+              marker-end="url(#arr-blue)"
+            />
+            <text
+              x="568"
+              y="84"
+              text-anchor="middle"
+              font-family="ui-monospace, Menlo, monospace"
+              font-size="9.5"
+              fill="#2E4B68"
+            >
+              approval.changed
+            </text>
+
+            <path
+              d="M 536 168 L 600 202"
+              fill="none"
+              stroke="#5B7FA6"
+              stroke-width="2"
+              marker-end="url(#arr-blue)"
+            />
+            <text
+              x="566"
+              y="226"
+              text-anchor="middle"
+              font-family="ui-monospace, Menlo, monospace"
+              font-size="9.5"
+              fill="#2E4B68"
+            >
+              approval.settled
+            </text>
+
+            <!-- Client internal arrows -->
+            <path
+              d="M 768 95 L 792 95"
+              fill="none"
+              stroke="#8B6F47"
+              stroke-width="1.8"
+              marker-end="url(#arr)"
+            />
+            <path
+              d="M 685 126 L 685 174"
+              fill="none"
+              stroke="#8B6F47"
+              stroke-width="1.8"
+              marker-end="url(#arr)"
+            />
+            <path
+              d="M 768 207 L 792 207"
+              fill="none"
+              stroke="#8B6F47"
+              stroke-width="1.6"
+              marker-end="url(#arr)"
+            />
+
+            <!-- Late 409 arrow -->
+            <path
+              d="M 208 279 L 685 279 L 685 240"
+              fill="none"
+              stroke="#B85C5C"
+              stroke-width="1.5"
+              stroke-dasharray="4 3"
+              marker-end="url(#arr)"
+            />
+            <text
+              x="358"
+              y="272"
+              font-family="Avenir Next, system-ui, sans-serif"
+              font-size="10.5"
+              fill="#8A3A3A"
+            >
+              immediate purge + tombstone (no second 409)
+            </text>
+          </svg>
+        </div>
+        <div class="legend">
+          <span
+            ><i class="swatch" style="background: #f2e8cc; border: 1px solid #c4873a"></i
+            >Creation</span
+          >
+          <span
+            ><i class="swatch" style="background: #d9e4f0; border: 1px solid #5b7fa6"></i>Pending /
+            Store</span
+          >
+          <span
+            ><i class="swatch" style="background: #d7e6df; border: 1px solid #5a8268"></i>Settled /
+            Dismissed</span
+          >
+          <span
+            ><i class="swatch" style="background: #f7e4e4; border: 1px solid #b85c5c"></i>409
+            Recovery Path</span
+          >
+        </div>
+      </section>
+
+      <section class="grid-2">
+        <div class="card">
+          <span class="pill before">Before · Mac Mini Failure Pattern</span>
+          <div class="box">
+            <h3>Why sibling devices stayed stuck &amp; looped 409</h3>
+            <p>
+              <code>store.ts</code> never emitted SSE events on approval creation, decision, or
+              expiry. On the sending device, <code>BotsGatewayAdapter</code> kept re-emitting
+              <code>pendingApproval</code> on every stream chunk until <code>chat.done</code>.
+              Clicking an expired card (<code>57b0681d</code>, <code>7f72274b</code>) returned
+              <code>409</code>, refreshed <code>pendingState</code>, but left
+              <code>liveApprovals</code> and
+              <code>CompanionFacade.approvalState</code> intact—allowing repeated 409 clicks.
+            </p>
+          </div>
+        </div>
+        <div class="card">
+          <span class="pill after">After · Unified Sync &amp; RBAC</span>
+          <div class="box">
+            <h3>One gateway chokepoint, one desktop store</h3>
+            <p>
+              <code>BotStore.onApprovalChange</code> fires synchronously on pending insert and
+              atomic settle, pushing <code>approval.changed</code> over
+              <code>/v1/events</code> (gated by <code>seesApproval</code>) while
+              <code>askApproval</code> yields <code>approval.settled</code> on chat streams.
+              <code>BotsFacade.pendingApprovals</code> powers Chat, Companion Home/Work, Sidebar,
+              and Notch with a reactive <code>settledApprovalIds</code> tombstone.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Key Changes &amp; Blast-Radius Proofs</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Area</th>
+              <th>Files</th>
+              <th>Verified Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Shared Protocol</strong></td>
+              <td><code>packages/shared/src/events.ts</code>, <code>protocol.ts</code></td>
+              <td>
+                Added thin <code>approval.changed</code> &amp; <code>approval.settled</code>;
+                backward-compatible with older parsers (48/48 test files pass).
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Gateway Sync &amp; RBAC</strong></td>
+              <td>
+                <code>store.ts</code>, <code>server.ts</code>, <code>chat-turn.ts</code>,
+                <code>approval-lifecycle.ts</code>, <code>recap-store.ts</code>
+              </td>
+              <td>
+                Synchronous pre-delete SSE push, dynamic earliest-expiry timer, exact
+                <code>409 expired</code> vs <code>not_pending</code>, duplicate
+                <code>always_allow</code> guard, owner-only filter across SSE/HTTP/recap, and
+                <code>golems.configure</code> gate on <code>always_allow</code>.
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Desktop State &amp; UI</strong></td>
+              <td>
+                <code>bots.facade.ts</code>, <code>companion.facade.ts</code>,
+                <code>notch.facade.ts</code>, <code>bots-gateway.adapter.ts</code>,
+                <code>live-sync.ts</code>, <code>approval-card</code>
+              </td>
+              <td>
+                Single canonical <code>pendingApprovals</code> signal, reactive
+                <code>settledApprovalIds</code> + <code>decidingIds</code>, parallel/delegated live
+                approval map, reconnect/focus reconciliation, and auto-hide Notch (288/288 specs,
+                3,413 tests pass).
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Extension &amp; Mobile</strong></td>
+              <td><code>apps/browser-extension/src/*</code>, <code>apps/mobile/*</code></td>
+              <td>
+                Extension clears cards on <code>approval.settled</code> /
+                <code>approval.changed</code> &amp; 409; Mobile adds typed
+                <code>GatewayHttpError</code>, in-flight lock, <code>AppState</code> foreground
+                refresh, and 409 eviction (212 + 24 tests pass).
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2>Risks Checked &amp; Cleared</h2>
+        <div class="grid-3">
+          <div class="box">
+            <span class="pill guard">RBAC Isolation</span>
+            <h3>No member leaks</h3>
+            <p>
+              Proved via live compiled-dist script: owner-only cards (<code>bot_delete</code>,
+              <code>agent_tool_coder_*</code>) never reach shared member SSE or
+              <code>/v1/recap</code>.
+            </p>
+          </div>
+          <div class="box">
+            <span class="pill guard">Synchronous Cascade</span>
+            <h3><code>deleteBot()</code> ordering</h3>
+            <p>
+              Proved on compiled dist: synchronous <code>onApprovalChange</code> delivers
+              <code>expired</code> to shared members before <code>member_golems</code> deletion.
+            </p>
+          </div>
+          <div class="box">
+            <span class="pill guard">Wire Compatibility</span>
+            <h3>Mixed versions</h3>
+            <p>
+              <code>GET /v1/approvals</code> keeps exact <code>&#123; approvals &#125;</code> shape;
+              older SSE parsers skip new frames without losing adjacent events.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        Visual vocabulary adapted from @poteto's /statechart in backnotprop/pstack (MIT · Lauren
+        Tan).
+      </footer>
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve fix/approvals-multi-device-sync pr n/a. Status: partial. Coverage: no
+          session events for branch.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0s</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              0s (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+        </table>
+        <p style="margin: 10px 0 0">Tools: N/A</p>
+        <p style="margin: 4px 0 0">Skills: N/A</p>
+        <p style="margin: 4px 0 0">Agents: N/A</p>
+        <p style="margin: 4px 0 0">Failure tools: N/A. Durations: n/a.</p>
+      </section>
+    </main>
+  </body>
+</html>

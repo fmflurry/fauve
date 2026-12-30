@@ -5,13 +5,14 @@ import { CompanionDock } from '@/modules/bots/presentation/companion/companion-d
 describe('CompanionDock', () => {
   it('names the golem and every place, marks the one that is open, and leads there', () => {
     const fixture = TestBed.createComponent(CompanionDock);
-    fixture.componentRef.setInput('name', 'Moss');
+    fixture.componentRef.setInput('face', { id: 'moss', name: 'Moss', appearance: null });
     const chosen: unknown[] = [];
     fixture.componentInstance.chosen.subscribe((kind) => chosen.push(kind));
     fixture.detectChanges();
     const buttons = [
       ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'),
     ];
+    expect(buttons[0]?.querySelector('fauve-companion-portrait')).not.toBeNull();
     const current = () =>
       buttons.filter((one) => one.getAttribute('aria-current') === 'page').map(text);
     const text = (button: HTMLElement) => button.textContent?.trim();

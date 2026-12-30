@@ -134,6 +134,17 @@ async function harness(): Promise<{
   };
 }
 
+async function afterSettled(
+  iterator: AsyncGenerator<ServerEvent>,
+  first: Promise<IteratorResult<ServerEvent>>,
+): Promise<IteratorResult<ServerEvent>> {
+  const step = await first;
+  if (!step.done && step.value?.type === 'approval.settled') {
+    return iterator.next();
+  }
+  return step;
+}
+
 async function approve(
   env: Awaited<ReturnType<typeof harness>>,
   content: string,
@@ -161,7 +172,7 @@ async function approve(
   });
   const finishing = iterator.next();
   env.gate.release('approve_once');
-  const done = await finishing;
+  const done = await afterSettled(iterator, finishing);
   if (done.done || done.value === undefined || done.value.type !== 'chat.done') {
     throw new Error('chat turn ended early');
   }
@@ -292,7 +303,7 @@ describe('m2 actions', () => {
     });
     const finishing = iterator.next();
     env.gate.release('approve_once');
-    const done = await finishing;
+    const done = await afterSettled(iterator, finishing);
     expect(done.value).toMatchObject({
       type: 'chat.done',
       assistantMessage: { content: 'Noted, Max turns 6 in June.\n\nSaved memory.' },
@@ -353,7 +364,7 @@ describe('m2 actions', () => {
     env.store.writeMemory(bot.id, 'x'.repeat(memoryMaxLength - 5), '2026-11-03T21:06:30.000Z');
     const finishing = iterator.next();
     env.gate.release('approve_once');
-    expect((await finishing).value).toMatchObject({
+    expect((await afterSettled(iterator, finishing)).value).toMatchObject({
       assistantMessage: { content: 'Ok.\n\nMemory is full.' },
     });
     expect(env.store.readSharedMemory().text).toBe('');
@@ -387,7 +398,7 @@ describe('m2 actions', () => {
     expect((await take(asking, 3))[2]).toMatchObject({ type: 'approval.required' });
     const finishing = asking.next();
     env.gate.release('deny');
-    expect((await finishing).value).toMatchObject({
+    expect((await afterSettled(asking, finishing)).value).toMatchObject({
       assistantMessage: { content: 'Hi.\n\nDenied memory_note.' },
     });
 
@@ -451,7 +462,7 @@ describe('m2 actions', () => {
     await take(iterator, 2);
     const finishing = iterator.next();
     env.gate.release('deny');
-    const step = await finishing;
+    const step = await afterSettled(iterator, finishing);
     const done = step.done || step.value === undefined ? [] : [step.value];
     expect(done[0]).toMatchObject({
       type: 'chat.done',
@@ -880,7 +891,7 @@ describe('Medic', () => {
     });
     const next = iterator.next();
     env.gate.release('approve_once');
-    expect((await next).value).toMatchObject({ type: 'chat.done' });
+    expect((await afterSettled(iterator, next)).value).toMatchObject({ type: 'chat.done' });
     const created = env.store.listBots().find((bot) => bot.templateId === 'inbox')!;
     expect(created.name).toBe('Mail');
     expect(env.store.listRoutines(created.id)).toHaveLength(1);
@@ -921,7 +932,7 @@ describe('Medic', () => {
     );
     const next = iterator.next();
     env.gate.release('approve_once');
-    expect((await next).value).toMatchObject({ type: 'chat.done' });
+    expect((await afterSettled(iterator, next)).value).toMatchObject({ type: 'chat.done' });
     const bot = store.listBots().find((bot) => bot.name === 'Ledger')!;
     expect(bot).toMatchObject({ group: 'Finance', capabilities: ['board'] });
     expect(store.getChannelSummary(id)?.participants).toEqual([doctorGolemId, bot.id]);
@@ -965,7 +976,7 @@ describe('Medic', () => {
     });
     let next = iterator.next();
     env.gate.release('approve_once');
-    expect((await next).value).toMatchObject({
+    expect((await afterSettled(iterator, next)).value).toMatchObject({
       type: 'approval.required',
       approval: {
         action: 'bot_create',
@@ -975,7 +986,7 @@ describe('Medic', () => {
     });
     next = iterator.next();
     env.gate.release('always_allow');
-    expect((await next).value).toMatchObject({
+    expect((await afterSettled(iterator, next)).value).toMatchObject({
       type: 'chat.done',
       assistantMessage: { content: 'on it.\n\nSaved memory.\n\nCreated agent Ledger.' },
     });
@@ -995,7 +1006,7 @@ describe('Medic', () => {
     await take(denied, 3);
     const finishing = denied.next();
     env.gate.release('deny');
-    expect((await finishing).value).toMatchObject({
+    expect((await afterSettled(denied, finishing)).value).toMatchObject({
       assistantMessage: { content: 'ok.\n\nDenied bot_create.' },
     });
 
@@ -1149,7 +1160,7 @@ describe('Medic', () => {
     });
     const finishing = iterator.next();
     env.gate.release('approve_once');
-    expect((await finishing).value).toMatchObject({
+    expect((await afterSettled(iterator, finishing)).value).toMatchObject({
       assistantMessage: {
         content: 'on it.\n\nCreated agent Mail Watch with a routine on "*/30 * * * *".',
       },
@@ -1341,7 +1352,7 @@ describe('Medic drafts with line breaks', () => {
     });
     const finishing = iterator.next();
     env.gate.release('approve_once');
-    expect((await finishing).value).toMatchObject({
+    expect((await afterSettled(iterator, finishing)).value).toMatchObject({
       assistantMessage: { content: 'Created agent Ledger.' },
     });
     const created = env.store.listBots().find((item) => item.name === 'Ledger');

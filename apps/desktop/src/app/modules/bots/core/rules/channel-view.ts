@@ -43,7 +43,7 @@ export function channelStateLabel(channel: Pick<ChannelSummary, 'state' | 'runni
     return translate('Archived');
   }
   if (channel.running) {
-    return 'Running';
+    return translate('Running');
   }
   return channel.state === 'stopped' ? translate('Stopped') : translate('Active');
 }
@@ -91,6 +91,7 @@ export function channelActivity(
       const step = companionStep(message.progress?.text ?? translate('Working on it'));
       return {
         id: message.progress?.turnId ?? message.id,
+        action: step,
         step: { ...step, text: message.authorName + ' · ' + step.text },
         message,
         startedAt: Date.parse(message.progress?.startedAt ?? message.createdAt),
@@ -103,7 +104,10 @@ export function channelActivity(
 export type ChannelWork = CompanionWorkStep & { readonly channelId: string };
 
 /** Keep one clock for the turn as the bearer hands work to a delegate and takes it back. */
-export function channelWork(rows: ReturnType<typeof channelActivity>['rows']): ChannelWork | null {
+export function channelWork(
+  rows: ReturnType<typeof channelActivity>['rows'],
+  soleParticipant?: string,
+): ChannelWork | null {
   const turn = rows.find(({ message }) => message.role === 'bearer') ?? rows[0];
   if (!turn) return null;
   const active = [...rows].reverse().find(({ message }) => message.progress) ?? rows.at(-1) ?? turn;
@@ -111,6 +115,6 @@ export function channelWork(rows: ReturnType<typeof channelActivity>['rows']): C
     id: turn.id,
     channelId: turn.message.channelId,
     startedAt: turn.startedAt,
-    step: active.step,
+    step: active.message.botId === soleParticipant ? active.action : active.step,
   };
 }

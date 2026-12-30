@@ -2,6 +2,7 @@ import { translate } from '@/core/i18n';
 import { Injectable, signal } from '@angular/core';
 import {
   placeKinds,
+  viewedBoard,
   type Board,
   type BoardSummary,
   type Channel,
@@ -9,7 +10,6 @@ import {
   type Place,
   type PlaceKind,
 } from '@fauve/shared';
-import type { ChannelWork } from './channel-view';
 
 /** Keep unscoped history at home. A session may contain work for several boards. */
 export function forBoard<T extends { readonly boardId?: string }>(
@@ -21,49 +21,6 @@ export function forBoard<T extends { readonly boardId?: string }>(
 
 /** Something to ask the golem, ready to be finished in the composer. */
 export type Idea = { readonly label: string; readonly text: string };
-
-export const homeIdeas: readonly Idea[] = [
-  {
-    get label() {
-      return translate('Look into something');
-    },
-    get text() {
-      return translate('Look into ');
-    },
-  },
-  {
-    get label() {
-      return translate('Fix a bug');
-    },
-    get text() {
-      return translate('Find and fix this bug: ');
-    },
-  },
-  {
-    get label() {
-      return translate('Plan a feature');
-    },
-    get text() {
-      return translate('Write the plan for ');
-    },
-  },
-  {
-    get label() {
-      return translate('Remind me');
-    },
-    get text() {
-      return translate('Remind me to ');
-    },
-  },
-  {
-    get label() {
-      return translate('Keep watch');
-    },
-    get text() {
-      return translate('Every morning, check ');
-    },
-  },
-];
 
 export const workIdeas: readonly Idea[] = [
   {
@@ -86,7 +43,6 @@ export const workIdeas: readonly Idea[] = [
 
 /** What the golem says of the place it presents, and what it can do there. */
 export type PlaceTalk = {
-  readonly channelWork?: ChannelWork | null;
   readonly line: string;
   readonly ideas: readonly Idea[];
 };
@@ -115,6 +71,26 @@ export const placeNames: Readonly<Record<PlaceKind, string>> = {
   },
   plugins: 'Plugins',
 };
+
+/** The private conversation can cover a thread, but never belongs to its transcript. */
+export function hasOwnConversation(place: Place | null): boolean {
+  return (place?.kind === 'threads' || place?.kind === 'channels') && place.id !== null;
+}
+
+/** Only boards have a durable association on server messages, jobs and turns. */
+export function forPlace<
+  T extends { readonly boardId?: string; readonly sessionId?: string | null },
+>(rows: readonly T[], place: Place | null, session: string | null = null): readonly T[] {
+  const boardId = viewedBoard(place);
+  if (place && !boardId) return [];
+  const visible = forBoard(rows, boardId);
+  return session ? visible.filter((row) => row.sessionId === session) : visible;
+}
+
+/** Requests sent through the companion composer carry the place open at send time. */
+export function belongsHere(viewing: Place | undefined, place: Place | null): boolean {
+  return !place || (!hasOwnConversation(place) && samePlace(viewing ?? null, place));
+}
 
 export function samePlace(a: Place | null, b: Place | null): boolean {
   return a?.kind === b?.kind && a?.id === b?.id;

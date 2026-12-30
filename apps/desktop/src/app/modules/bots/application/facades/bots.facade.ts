@@ -29,6 +29,7 @@ import {
   type AgentSummary,
   type Approval,
   type ApprovalDecisionName,
+  type ApprovalEventStatus,
   type Bot,
   type CallExcerpts,
   type BotLayout,
@@ -42,6 +43,7 @@ import {
   type MessageReaction,
   type ModelList,
   type OwnerFile,
+  type Place,
 } from '@fauve/shared';
 import {
   Loading,
@@ -107,9 +109,17 @@ import {
 import type { BotContextView, IssuedHookSecret } from '@/modules/bots/core/ports/bot-context.port';
 import type { BotUpdate } from '@/modules/bots/core/ports/update-bot.port';
 import { applyLayout } from '@/modules/bots/core/rules/sidebar-sections';
+import { belongsHere, samePlace } from '@/modules/bots/core/rules/places';
 import { HomeViewState } from '@/modules/bots/core/rules/home-view';
 import { chipBotsOf, sameChipBots } from '@/modules/bots/core/rules/chip-bots';
 import type { Attention } from '@/modules/bots/core/rules/notch-notice';
+
+type Origin = Pick<OutboxEntry, 'botId' | 'sessionId' | 'viewing'>;
+
+// Keep routing information with a failed send without retaining attachments or message text.
+function originOf({ botId, sessionId, viewing }: Origin): Origin {
+  return { botId, ...(sessionId ? { sessionId } : {}), ...(viewing ? { viewing } : {}) };
+}
 
 export type ModelChoice = Pick<BotUpdate, 'agent' | 'model' | 'effort'>;
 
@@ -152,13 +162,18 @@ export class BotsFacade {
   private readonly connectionStatusState = signal<string | GatewayRequestError | null>(null);
   private readonly localError = signal<string | null>(null);
   private readonly signedOutAgentState = signal<{
-    readonly agent: string;
-    readonly message: string;
+    readonly error: { readonly agent: string; readonly message: string };
+    readonly origin: Origin;
   } | null>(null);
   readonly browserChanging = signal<BrowserChange | null>(null);
   readonly issuedHookSecret = signal<IssuedHookSecret | null>(null);
-  private readonly liveApprovals = signal<ReadonlyMap<string, Approval>>(new Map());
-  private readonly decidedLive = new Map<string, Set<string>>();
+  private readonly liveApprovals = signal<ReadonlyMap<string, LiveApprovalEntry>>(new Map());
+  private readonly settledApprovalIds = signal<ReadonlySet<string>>(new Set());
+  private readonly approvalObservedAt = new Map<string, number>();
+  private readonly announcedApprovalIds = new Set<string>();
+  private approvalsInitialized = false;
+  private pendingReconcile = false;
+  private expiryRecheckTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly liveTurns = signal<ReadonlyMap<string, readonly ChatMessage[]>>(new Map());
   private readonly draftIds = signal<ReadonlyMap<string, string>>(new Map());
   private readonly liveStatuses = signal<
@@ -181,11 +196,23 @@ export class BotsFacade {
   private readonly pendingState = signal<Approval[]>([]);
   private readonly contextState = signal<BotContextView>(emptyContext);
   private readonly decisionsInFlight = new Set<string>();
+  private readonly decidingIdsState = signal<ReadonlySet<string>>(new Set());
+  readonly decidingIds = this.decidingIdsState.asReadonly();
   private decisionsHeldTimer?: ReturnType<typeof setTimeout>;
   private readonly decisionsHeldState = signal(false);
   readonly decisionsHeld = this.decisionsHeldState.asReadonly();
   private readonly sendingIds = signal<
-    ReadonlyMap<string, { id: string; startedAt: number; callId?: string; boardId?: string }>
+    ReadonlyMap<
+      string,
+      {
+        id: string;
+        startedAt: number;
+        callId?: string;
+        boardId?: string;
+        viewing?: Place;
+        sessionId?: string;
+      }
+    >
   >(new Map());
   readonly sendingTurn = computed(() => {
     const id = this.selected();
@@ -258,7 +285,7 @@ export class BotsFacade {
   private readonly deliveringByBot = signal<ReadonlyMap<string, string>>(new Map());
   private readonly steeringByBot = signal<ReadonlyMap<string, string>>(new Map());
   private readonly steerSubscriptions = new Set<Subscription>();
-  private readonly noticeState = signal<string | null>(null);
+  private readonly noticeState = signal<{ message: string; origin: Origin | null } | null>(null);
   private readonly deliveries = new Set<Delivery>();
   private readonly inflightState = signal<readonly OutboxEntry[]>([]);
   private readonly sendsState = signal(0);
@@ -281,6 +308,8 @@ export class BotsFacade {
   readonly speech = this.speechSubject.asObservable();
   private readonly attentionSubject = new Subject<Attention>();
   readonly attention = this.attentionSubject.asObservable();
+  private readonly approvalSettledSubject = new Subject<string>();
+  readonly approvalSettled = this.approvalSettledSubject.asObservable();
 
   constructor() {
     const guard = inject(ReloadGuard);
@@ -315,9 +344,16 @@ export class BotsFacade {
         subscription.unsubscribe();
       }
       this.steerSubscriptions.clear();
+      this.serverLeft.next();
+      this.serverLeft.complete();
       this.speechSubject.complete();
       this.attentionSubject.complete();
+      this.approvalSettledSubject.complete();
       clearTimeout(this.decisionsHeldTimer);
+      if (this.expiryRecheckTimer !== null) {
+        clearTimeout(this.expiryRecheckTimer);
+        this.expiryRecheckTimer = null;
+      }
       this.clearResult();
       if (this.listRefreshTimer !== null) {
         clearTimeout(this.listRefreshTimer);
@@ -372,18 +408,27 @@ export class BotsFacade {
     return this.sendingIds().has(botId) ? 'read' : 'work';
   }
   readonly draftId = computed(() => this.draftIdOf(this.selected()));
+  /** Single canonical list of pending approvals across all visible bots. */
+  readonly pendingApprovals = computed<readonly Approval[]>(() => {
+    const settled = this.settledApprovalIds();
+    const byId = new Map<string, Approval>();
+    for (const approval of this.pendingState()) {
+      if (approval.status === 'pending' && !settled.has(approval.id)) {
+        byId.set(approval.id, approval);
+      }
+    }
+    for (const { approval } of this.liveApprovals().values()) {
+      if (approval.status === 'pending' && !settled.has(approval.id) && !byId.has(approval.id)) {
+        byId.set(approval.id, approval);
+      }
+    }
+    return [...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  });
   readonly chatApprovals = computed(() => {
     const botId = this.selected();
-    const asking = this.liveApproval();
-    const live =
-      asking !== null && asking.botId === botId && asking.status === 'pending' ? asking : null;
-    const listed = this.pendingState().filter(
-      (approval) =>
-        approval.botId === botId && approval.status === 'pending' && approval.id !== live?.id,
-    );
-    return [...listed, ...(live === null ? [] : [live])].sort((a, b) =>
-      a.createdAt.localeCompare(b.createdAt),
-    );
+    return botId === null
+      ? []
+      : this.pendingApprovals().filter((approval) => approval.botId === botId);
   });
   readonly context = this.contextState.asReadonly();
   readonly connectionStatus = computed(() => {
@@ -464,20 +509,9 @@ export class BotsFacade {
     const modelLabel = this.models()?.models.find((entry) => entry.id === model)?.label ?? model;
     return `${agentLabel ?? 'Claude'} · ${modelLabel}${effortLabel}`;
   });
-  readonly approvalIds = computed(() => {
-    const ids = new Set<string>();
-    for (const [botId, approval] of this.liveApprovals()) {
-      if (approval.status === 'pending') {
-        ids.add(botId);
-      }
-    }
-    for (const item of this.pendingState()) {
-      if (item.status === 'pending') {
-        ids.add(item.botId);
-      }
-    }
-    return ids;
-  });
+  readonly approvalIds = computed<ReadonlySet<string>>(
+    () => new Set(this.pendingApprovals().map((approval) => approval.botId)),
+  );
   readonly turnIds = computed<ReadonlySet<string>>(
     () => new Set([...this.sendingIds().keys(), ...this.gatewayWorkingIds()]),
   );
@@ -519,13 +553,29 @@ export class BotsFacade {
     return this.liveTurns().get(botId) ?? this.history()?.data ?? [];
   });
   readonly messages = computed(() => chatHistory(this.allRows()));
+
+  // A non-board reply can only be attributed by the client that saw its request stream.
+  private readonly messagePlaces = new Map<string, Place>();
+
+  messagePlace(id: string): Place | undefined {
+    return this.messagePlaces.get(id);
+  }
+
+  private rememberPlace(place: Place, ids: readonly string[]): void {
+    for (const id of ids) this.messagePlaces.set(id, place);
+    for (const oldest of this.messagePlaces.keys()) {
+      if (this.messagePlaces.size <= 300) break;
+      this.messagePlaces.delete(oldest);
+    }
+  }
+
   isCallRequest(id: string): boolean {
     return this.allRows().some((row) => row.id === id && row.spoken);
   }
   readonly error = computed(() => {
     const notice = this.noticeState();
     if (notice !== null) {
-      return notice;
+      return notice.message;
     }
     if (this.offlineState()) {
       return null;
@@ -540,7 +590,31 @@ export class BotsFacade {
     }
     return this.historyStatus() === 'error' ? (this.history()?.errors?.[0]?.message ?? null) : null;
   });
-  readonly signedOutAgent = computed(() => this.signedOutAgentState());
+  readonly signedOutAgent = computed(() => this.signedOutAgentState()?.error ?? null);
+
+  private setNotice(message: string, entry?: Origin): void {
+    this.noticeState.set({ message, origin: entry ? originOf(entry) : null });
+  }
+
+  private matches(origin: Origin | null, place: Place | null, session: string | null): boolean {
+    return (
+      origin?.botId === this.selected() &&
+      (!session || origin.sessionId === session) &&
+      belongsHere(origin.viewing, place)
+    );
+  }
+
+  errorFor(place: Place | null, session: string | null): string | null {
+    if (!place && !session) return this.error();
+    const notice = this.noticeState();
+    return notice && this.matches(notice.origin, place, session) ? notice.message : null;
+  }
+
+  signedOutFor(place: Place | null, session: string | null) {
+    if (!place && !session) return this.signedOutAgent();
+    const out = this.signedOutAgentState();
+    return out && this.matches(out.origin, place, session) ? out.error : null;
+  }
 
   @SkipIfCached('BOTS', (facade: BotsFacade) => facade.store)
   @Loading('BOTS', (facade: BotsFacade) => facade.store)
@@ -561,13 +635,17 @@ export class BotsFacade {
             `Connected to ${url} (${bots.length} ${bots.length === 1 ? 'agent' : 'agents'})`,
           );
           this.stopRetry();
-          if (this.offlineState()) {
+          const wasOffline = this.offlineState();
+          if (wasOffline) {
             this.offlineState.set(false);
             const open = this.selected();
             if (open !== null) {
               this.refreshMessages(open);
-              this.loadPending(open);
             }
+          }
+          if (!this.approvalsInitialized || wasOffline) {
+            this.approvalsInitialized = true;
+            this.loadPending({ reconcileLive: true });
           }
           this.loadGatewayInfo(generation);
         }),
@@ -981,17 +1059,129 @@ export class BotsFacade {
   }
 
   private liveApprovalOf(botId: string | null): Approval | null {
-    return botId === null ? null : (this.liveApprovals().get(botId) ?? null);
+    if (botId === null) {
+      return null;
+    }
+    const settled = this.settledApprovalIds();
+    let match: Approval | null = null;
+    for (const { approval } of this.liveApprovals().values()) {
+      if (approval.botId === botId && approval.status === 'pending' && !settled.has(approval.id)) {
+        match = approval;
+      }
+    }
+    return match;
   }
 
-  private decidedIn(botId: string): Set<string> {
-    const ids = this.decidedLive.get(botId);
-    if (ids !== undefined) {
-      return ids;
+  private rememberSettled(approvalId: string): boolean {
+    if (this.settledApprovalIds().has(approvalId)) {
+      return false;
     }
-    const fresh = new Set<string>();
-    this.decidedLive.set(botId, fresh);
-    return fresh;
+    this.settledApprovalIds.update((all) => {
+      const next = new Set(all);
+      next.add(approvalId);
+      for (const oldest of next) {
+        if (next.size <= maxTrackedApprovalIds) break;
+        next.delete(oldest);
+      }
+      return next;
+    });
+    return true;
+  }
+
+  private rememberAnnounced(approvalId: string): boolean {
+    if (this.announcedApprovalIds.has(approvalId)) {
+      return false;
+    }
+    this.announcedApprovalIds.add(approvalId);
+    for (const oldest of this.announcedApprovalIds) {
+      if (this.announcedApprovalIds.size <= maxTrackedApprovalIds) break;
+      this.announcedApprovalIds.delete(oldest);
+    }
+    return true;
+  }
+
+  private dismissApproval(approvalId: string): void {
+    const fresh = this.rememberSettled(approvalId);
+    this.approvalObservedAt.delete(approvalId);
+    if (this.liveApprovals().has(approvalId)) {
+      this.liveApprovals.update((all) => {
+        if (!all.has(approvalId)) return all;
+        const next = new Map(all);
+        next.delete(approvalId);
+        return next;
+      });
+    }
+    this.pendingState.update((list) =>
+      list.some((item) => item.id === approvalId)
+        ? list.filter((item) => item.id !== approvalId)
+        : list,
+    );
+    if (fresh) {
+      this.approvalSettledSubject.next(approvalId);
+    }
+    this.armExpiryRecheck();
+  }
+
+  private pruneObservedApprovals(): void {
+    if (this.approvalObservedAt.size === 0) {
+      return;
+    }
+    const active = new Set(this.pendingApprovals().map((item) => item.id));
+    for (const id of this.approvalObservedAt.keys()) {
+      if (!active.has(id)) {
+        this.approvalObservedAt.delete(id);
+      }
+    }
+  }
+
+  private armExpiryRecheck(): void {
+    this.pruneObservedApprovals();
+    if (this.expiryRecheckTimer !== null) {
+      clearTimeout(this.expiryRecheckTimer);
+      this.expiryRecheckTimer = null;
+    }
+    const pending = this.pendingApprovals();
+    if (pending.length === 0 || this.offlineState()) {
+      return;
+    }
+    const now = Date.now();
+    let soonestDelay = Number.POSITIVE_INFINITY;
+    for (const item of pending) {
+      const expiresMs = Date.parse(item.expiresAt);
+      if (!Number.isFinite(expiresMs)) {
+        continue;
+      }
+      let delay: number;
+      if (expiresMs > now) {
+        delay = expiresMs - now + expiryRecheckGraceMs;
+      } else {
+        // Client clock ahead of gateway or static test fixture: never hide locally or tight-loop;
+        // recheck once after the card's relative TTL from first observation.
+        const createdMs = Date.parse(item.createdAt);
+        const ttlMs = Number.isFinite(createdMs) ? Math.max(5_000, expiresMs - createdMs) : 60_000;
+        const observedAt = this.approvalObservedAt.get(item.id) ?? now;
+        const targetAt = observedAt + Math.min(ttlMs, 600_000) + 1_000;
+        if (targetAt <= now) {
+          continue;
+        }
+        delay = targetAt - now;
+      }
+      if (delay < soonestDelay) {
+        soonestDelay = delay;
+      }
+    }
+    if (!Number.isFinite(soonestDelay)) {
+      return;
+    }
+    this.expiryRecheckTimer = setTimeout(
+      () => {
+        this.expiryRecheckTimer = null;
+        if (!this.offlineState() && this.pendingApprovals().length > 0) {
+          this.loadPending({ reconcileLive: true });
+        }
+      },
+      Math.min(soonestDelay, maxTimerMs),
+    );
   }
 
   private liveStatusOf(botId: string | null) {
@@ -1042,16 +1232,51 @@ export class BotsFacade {
     });
   }
 
-  private setLiveApproval(botId: string, approval: Approval | null): void {
+  private setDeliveryLiveApprovals(deliveryId: string, incoming: readonly Approval[]): void {
+    const settled = this.settledApprovalIds();
+    const now = Date.now();
+    const valid = incoming.filter(
+      (approval) => approval.status === 'pending' && !settled.has(approval.id),
+    );
     this.liveApprovals.update((all) => {
       const next = new Map(all);
-      if (approval === null) {
-        next.delete(botId);
-      } else if (approval.botId === botId && approval.status === 'pending') {
-        next.set(botId, approval);
+      for (const [id, entry] of next) {
+        if (entry.deliveryId === deliveryId) {
+          next.delete(id);
+        }
+      }
+      for (const approval of valid) {
+        const previous = all.get(approval.id);
+        next.set(approval.id, {
+          approval,
+          deliveryId,
+          ticket: previous?.ticket ?? this.pendingTicket,
+        });
+        if (!this.approvalObservedAt.has(approval.id)) {
+          this.approvalObservedAt.set(approval.id, now);
+        }
       }
       return next;
     });
+    this.armExpiryRecheck();
+  }
+
+  private clearDeliveryLiveApprovals(deliveryId: string, botId?: string): void {
+    this.liveApprovals.update((all) => {
+      let changed = false;
+      const next = new Map(all);
+      for (const [id, entry] of next) {
+        if (
+          entry.deliveryId === deliveryId ||
+          (botId !== undefined && entry.approval.botId === botId)
+        ) {
+          next.delete(id);
+          changed = true;
+        }
+      }
+      return changed ? next : all;
+    });
+    this.armExpiryRecheck();
   }
 
   private setLiveStatus(botId: string, status: string | null, source?: WorkSource): void {
@@ -1133,6 +1358,8 @@ export class BotsFacade {
           startedAt: Date.now(),
           ...(entry.voiceCallId ? { callId: entry.voiceCallId } : {}),
           ...(boardId ? { boardId } : {}),
+          ...(entry.viewing ? { viewing: entry.viewing } : {}),
+          ...(entry.sessionId ? { sessionId: entry.sessionId } : {}),
         });
       } else {
         next.delete(botId);
@@ -1203,6 +1430,13 @@ export class BotsFacade {
     if (typeof replying === 'object' && replying.botId !== botId) return false;
     const replyToId =
       typeof replying === 'object' ? replying.id : replying ? this.replyingTo()?.id : undefined;
+    const stage = this.home.onStage();
+    const viewing = stage?.botId === botId ? stage.place : null;
+    const origin: Origin = {
+      botId,
+      ...(sessionId === undefined ? {} : { sessionId }),
+      ...(viewing === null || voiceCallId || followUpCallId ? {} : { viewing }),
+    };
     const offline = this.offlineState();
     const waiting = offline || this.sendingIds().has(botId);
     if (
@@ -1210,11 +1444,12 @@ export class BotsFacade {
       (screenshotPng !== undefined || (attachments?.length ?? 0) > 0) &&
       this.waitingPayloads().length >= payloadLimit
     ) {
-      this.noticeState.set(
+      this.setNotice(
         translate(
           'At most {0} photos or files can wait for the current reply. Undo one first.',
           payloadLimit,
         ),
+        origin,
       );
       return false;
     }
@@ -1222,8 +1457,9 @@ export class BotsFacade {
       waiting &&
       (this.unsent().length >= outboxLimit || this.outboxState().length >= outboxCap)
     ) {
-      this.noticeState.set(
+      this.setNotice(
         translate('At most {0} messages can wait for the server. Undo one first.', outboxLimit),
+        origin,
       );
       return false;
     }
@@ -1232,19 +1468,15 @@ export class BotsFacade {
     }
     this.noticeState.set(null);
     this.signedOutAgentState.set(null);
-    const stage = this.home.onStage();
-    const viewing = stage?.botId === botId ? stage.place : null;
     const entry: OutboxEntry = {
       id: voiceRequestId ?? crypto.randomUUID(),
       ...(voiceCallId ? { voiceCallId } : {}),
       ...(followUpCallId ? { followUpCallId } : {}),
-      botId,
+      ...origin,
       content,
       ...(replyToId === undefined ? {} : { replyToId }),
       ...(screenshotPng === undefined ? {} : { screenshotPng }),
       ...(attachments === undefined || attachments.length === 0 ? {} : { attachments }),
-      ...(sessionId === undefined ? {} : { sessionId }),
-      ...(viewing === null || voiceCallId || followUpCallId ? {} : { viewing }),
       createdAt: new Date().toISOString(),
     };
     this.sendsState.update((count) => count + 1);
@@ -1289,8 +1521,8 @@ export class BotsFacade {
     let started = false;
     for (const [botId, entry] of first) {
       if (
-        // A follow-up from a different board needs a reply of its own.
-        viewedBoard(entry.viewing) !== this.sendingIds().get(botId)?.boardId ||
+        // A follow-up from a different place needs a reply of its own.
+        !samePlace(entry.viewing ?? null, this.sendingIds().get(botId)?.viewing ?? null) ||
         (onlyCallId !== undefined && entry.voiceCallId !== onlyCallId) ||
         !running.has(botId) ||
         entry.followUpCallId !== undefined ||
@@ -1420,7 +1652,7 @@ export class BotsFacade {
       this.inflightState.update((all) => [...all, entry]);
     }
     this.localError.set(null);
-    this.setLiveApproval(botId, null);
+    this.clearDeliveryLiveApprovals(entry.id, botId);
     if (this.selected() === botId) this.clearResult();
     this.setSending(botId, entry);
     let confirmed = false;
@@ -1445,7 +1677,6 @@ export class BotsFacade {
       this.setSending(botId, null);
       this.setLiveStatus(botId, null);
       this.setDraft(botId, null);
-      this.decidedLive.delete(botId);
       if (queued) {
         this.setDelivering(botId, null);
       }
@@ -1477,6 +1708,9 @@ export class BotsFacade {
       )
       .pipe(
         tap((snapshot) => {
+          if (entry.viewing && snapshot.requestMessageIds && current()) {
+            this.rememberPlace(entry.viewing, snapshot.requestMessageIds);
+          }
           if (!delivery.acknowledged) {
             this.followUpContext.delete(entry.id);
             delivery.acknowledged = true;
@@ -1487,20 +1721,28 @@ export class BotsFacade {
             // Speech can resume before the first acknowledgement arrives.
             if (callId && current()) this.steerNext(callId);
           }
+          if (snapshot.settledApprovalIds?.length) {
+            for (const settledId of snapshot.settledApprovalIds) {
+              this.dismissApproval(settledId);
+            }
+          }
           const previous = this.liveApprovalOf(botId);
-          const asked = snapshot.pendingApproval;
-          this.setLiveApproval(
-            botId,
-            asked !== null && this.decidedLive.get(botId)?.has(asked.id) === true ? null : asked,
-          );
+          const incoming =
+            snapshot.pendingApprovals ??
+            (snapshot.pendingApproval === null ? [] : [snapshot.pendingApproval]);
+          this.setDeliveryLiveApprovals(entry.id, incoming);
           const shown = this.liveApprovalOf(botId);
-          if (shown?.status === 'pending' && shown.id !== announcedApproval) {
+          if (
+            shown?.status === 'pending' &&
+            shown.id !== announcedApproval &&
+            this.rememberAnnounced(shown.id)
+          ) {
             announcedApproval = shown.id;
             this.attentionSubject.next({ kind: 'approval', botId, approval: shown });
           }
           const approvalChanged = (shown?.id ?? null) !== (previous?.id ?? null);
           if (approvalChanged) {
-            this.loadPending(botId);
+            this.loadPending();
           }
           this.setLiveStatus(botId, snapshot.status ?? null, snapshot.source);
           confirmed = snapshot.done === true;
@@ -1527,7 +1769,10 @@ export class BotsFacade {
             error.code === 'chat_error' &&
             error.agent !== undefined
           ) {
-            this.signedOutAgentState.set({ agent: error.agent, message: error.message });
+            this.signedOutAgentState.set({
+              error: { agent: error.agent, message: error.message },
+              origin: originOf(entry),
+            });
           }
           if (current()) this.voiceDelivery(entry, 'unconfirmed');
           if (isUnavailable(error)) {
@@ -1539,9 +1784,9 @@ export class BotsFacade {
             this.refuse(delivery, error);
           }
           if (current()) {
-            this.setLiveApproval(botId, null);
+            this.clearDeliveryLiveApprovals(entry.id);
             if (!this.offlineState()) {
-              this.loadPending(botId);
+              this.loadPending();
             }
           }
           settle();
@@ -1618,8 +1863,9 @@ export class BotsFacade {
       }
       const used = stored ? rows.length : rows.filter((row) => !row.stored).length;
       if (used >= (stored ? outboxCap : outboxLimit)) {
-        this.noticeState.set(
+        this.setNotice(
           translate('Could not keep "{0}": the outbox is full.', excerpt(entry.content)),
+          entry,
         );
         return rows;
       }
@@ -1659,7 +1905,7 @@ export class BotsFacade {
       return false;
     }
     this.updateOutbox(this.outboxConnection, (rows) => rows.filter((row) => row.id !== entry.id));
-    this.noticeState.set(lostPayloadNotice([entry]));
+    this.setNotice(lostPayloadNotice([entry]), entry);
     return true;
   }
 
@@ -1672,7 +1918,7 @@ export class BotsFacade {
     }
     const ids = new Set(lost.map((entry) => entry.id));
     this.updateOutbox(this.outboxConnection, (rows) => rows.filter((row) => !ids.has(row.id)));
-    this.noticeState.set(lostPayloadNotice(lost));
+    this.setNotice(lostPayloadNotice(lost), lost.length === 1 ? lost[0] : undefined);
   }
 
   private dropQueued(delivery: Delivery): void {
@@ -1690,10 +1936,11 @@ export class BotsFacade {
       error instanceof Error && error.message.length > 0
         ? error.message
         : translate('The server did not accept a waiting message');
-    this.noticeState.set(
+    this.setNotice(
       delivery.acknowledged
         ? translate('"{0}" got no reply: {1}', excerpt(delivery.entry.content), reason)
         : reason,
+      delivery.entry,
     );
   }
 
@@ -1776,12 +2023,22 @@ export class BotsFacade {
     this.sendingIds.set(new Map());
     this.gatewayWorkingIds.set(new Set());
     this.liveApprovals.set(new Map());
-    this.decidedLive.clear();
+    this.settledApprovalIds.set(new Set());
+    this.approvalObservedAt.clear();
+    this.announcedApprovalIds.clear();
+    this.approvalsInitialized = false;
+    this.pendingReconcile = false;
+    if (this.expiryRecheckTimer !== null) {
+      clearTimeout(this.expiryRecheckTimer);
+      this.expiryRecheckTimer = null;
+    }
     this.decisionsInFlight.clear();
+    this.decidingIdsState.set(new Set());
     this.liveStatuses.set(new Map());
     this.clearResult();
     this.draftIds.set(new Map());
     this.liveTurns.set(new Map());
+    this.messagePlaces.clear();
     this.refreshing.clear();
     this.messageReads.clear();
     this.stopRetry();
@@ -1815,6 +2072,8 @@ export class BotsFacade {
     this.pendingLayout.set(null);
     this.agentsState.set([]);
     this.agentsFailedState.set(false);
+    this.pendingTicket += 1;
+    this.pendingReconcile = false;
     this.pendingState.set([]);
     this.contextState.set(emptyContext);
     this.replyingToState.set(null);
@@ -1827,23 +2086,58 @@ export class BotsFacade {
     this.store.clearAll();
   }
 
-  loadPending(botId = this.selected()): void {
-    if (botId === null) {
-      this.pendingState.set([]);
-      return;
-    }
-    if (botId !== this.selected()) {
-      return;
+  loadPending(target?: string | null | { readonly reconcileLive?: boolean }): void {
+    if (typeof target === 'object' && target !== null && target.reconcileLive === true) {
+      this.pendingReconcile = true;
     }
     const ticket = ++this.pendingTicket;
-    this.listApprovalsUseCase.execute(botId).subscribe({
-      next: (approvals) => {
-        if (ticket === this.pendingTicket && this.selected() === botId) {
-          this.pendingState.set(approvals);
-        }
-      },
-      error: () => undefined,
-    });
+    const connection = this.connection.activeId();
+    this.listApprovalsUseCase
+      .execute()
+      .pipe(takeUntil(this.serverLeft))
+      .subscribe({
+        next: (approvals) => {
+          if (ticket !== this.pendingTicket || connection !== this.connection.activeId()) {
+            return;
+          }
+          const reconcileLive = this.pendingReconcile;
+          this.pendingReconcile = false;
+          const settled = this.settledApprovalIds();
+          const valid = approvals.filter(
+            (item) => item.status === 'pending' && !settled.has(item.id),
+          );
+          const now = Date.now();
+          for (const item of valid) {
+            if (!this.approvalObservedAt.has(item.id)) {
+              this.approvalObservedAt.set(item.id, now);
+            }
+          }
+          this.pendingState.set(valid);
+          if (reconcileLive) {
+            const activeIds = new Set(valid.map((item) => item.id));
+            for (const [id, entry] of this.liveApprovals()) {
+              if (entry.ticket < ticket && !activeIds.has(id)) {
+                this.dismissApproval(id);
+              }
+            }
+          }
+          this.armExpiryRecheck();
+        },
+        error: () => undefined,
+      });
+  }
+
+  applyApprovalChange(_botId: string, approvalId: string, status: ApprovalEventStatus): void {
+    if (status !== 'pending') {
+      this.dismissApproval(approvalId);
+      return;
+    }
+    if (this.settledApprovalIds().has(approvalId)) {
+      return;
+    }
+    if (!this.pendingApprovals().some((item) => item.id === approvalId)) {
+      this.loadPending();
+    }
   }
 
   // The next request takes the place of the one just answered, so the second half of a
@@ -1855,34 +2149,40 @@ export class BotsFacade {
   }
 
   decide(approvalId: string, decision: ApprovalDecisionName): void {
-    if (this.decisionsInFlight.has(approvalId)) {
+    if (this.decisionsInFlight.has(approvalId) || this.settledApprovalIds().has(approvalId)) {
       return;
     }
     this.decisionsInFlight.add(approvalId);
+    this.decidingIdsState.set(new Set(this.decisionsInFlight));
     this.holdDecisions();
     this.localError.set(null);
-    this.decideApprovalUseCase.execute(approvalId, decision).subscribe({
-      next: () => {
-        this.decisionsInFlight.delete(approvalId);
-        this.holdDecisions();
-        for (const [botId, live] of this.liveApprovals()) {
-          if (live.id === approvalId) {
-            this.decidedIn(botId).add(approvalId);
-            this.setLiveApproval(botId, null);
+    const finish = (): void => {
+      this.decisionsInFlight.delete(approvalId);
+      this.decidingIdsState.set(new Set(this.decisionsInFlight));
+      this.holdDecisions();
+    };
+    this.decideApprovalUseCase
+      .execute(approvalId, decision)
+      .pipe(takeUntil(this.serverLeft))
+      .subscribe({
+        next: () => {
+          finish();
+          this.dismissApproval(approvalId);
+          this.loadPending();
+        },
+        error: (error: unknown) => {
+          finish();
+          if (isTerminalApprovalError(error)) {
+            this.dismissApproval(approvalId);
           }
-        }
-        this.pendingState.update((list) => list.filter((approval) => approval.id !== approvalId));
-        this.loadPending();
-      },
-      error: (error: unknown) => {
-        this.decisionsInFlight.delete(approvalId);
-        this.holdDecisions();
-        this.localError.set(
-          error instanceof Error ? error.message : translate('Could not record the decision'),
-        );
-        this.loadPending();
-      },
-    });
+          this.localError.set(
+            error instanceof Error ? error.message : translate('Could not record the decision'),
+          );
+          if (!this.offlineState() && !isUnavailable(error)) {
+            this.loadPending({ reconcileLive: true });
+          }
+        },
+      });
   }
 
   createRoutine(input: CreateRoutineRequest): void {
@@ -2191,6 +2491,7 @@ export class BotsFacade {
   }
 
   syncOpen(): void {
+    this.loadPending({ reconcileLive: true });
     const open = this.selected();
     if (open !== null) {
       this.syncBot(open);
@@ -2374,17 +2675,47 @@ export class BotsFacade {
   }
 
   announceApproval(botId: string, approvalId: string): void {
+    if (this.settledApprovalIds().has(approvalId) || this.announcedApprovalIds.has(approvalId)) {
+      return;
+    }
+    const existing = this.pendingApprovals().find(
+      (item) => item.id === approvalId && item.botId === botId && item.status === 'pending',
+    );
+    if (existing !== undefined) {
+      if (this.rememberAnnounced(existing.id)) {
+        this.attentionSubject.next({ kind: 'approval', botId, approval: existing });
+      }
+      return;
+    }
     const connection = this.connection.activeId();
-    this.listApprovalsUseCase.execute(botId).subscribe({
-      next: (approvals) => {
-        if (connection !== this.connection.activeId()) return;
-        const approval = approvals.find(
-          (item) => item.id === approvalId && item.botId === botId && item.status === 'pending',
-        );
-        if (approval) this.attentionSubject.next({ kind: 'approval', botId, approval });
-      },
-      error: () => undefined,
-    });
+    const ticket = ++this.pendingTicket;
+    this.listApprovalsUseCase
+      .execute()
+      .pipe(takeUntil(this.serverLeft))
+      .subscribe({
+        next: (approvals) => {
+          if (connection !== this.connection.activeId()) return;
+          const settled = this.settledApprovalIds();
+          const valid = approvals.filter(
+            (item) => item.status === 'pending' && !settled.has(item.id),
+          );
+          if (ticket === this.pendingTicket) {
+            const now = Date.now();
+            for (const item of valid) {
+              if (!this.approvalObservedAt.has(item.id)) {
+                this.approvalObservedAt.set(item.id, now);
+              }
+            }
+            this.pendingState.set(valid);
+            this.armExpiryRecheck();
+          }
+          const approval = valid.find((item) => item.id === approvalId && item.botId === botId);
+          if (approval && this.rememberAnnounced(approval.id)) {
+            this.attentionSubject.next({ kind: 'approval', botId, approval });
+          }
+        },
+        error: () => undefined,
+      });
   }
 
   private announceSessionReplies(
@@ -2532,6 +2863,24 @@ export class BotsFacade {
 const retryIntervalMs = 5000;
 const steerTimeoutMs = 8000;
 const maxCachedMessageBots = 12;
+const maxTrackedApprovalIds = 256;
+const expiryRecheckGraceMs = 500;
+const maxTimerMs = 2_147_483_647;
+
+type LiveApprovalEntry = {
+  readonly approval: Approval;
+  readonly deliveryId: string;
+  readonly ticket: number;
+};
+
+function isTerminalApprovalError(error: unknown): boolean {
+  return (
+    error instanceof GatewayRequestError &&
+    (error.code === 'not_pending' ||
+      error.code === 'expired' ||
+      error.code === 'approval_not_found')
+  );
+}
 
 function lostPayloadNotice(lost: readonly OutboxEntry[]): string {
   if (lost.length > 1) {

@@ -1,3 +1,4 @@
+import { ChatComposer } from '../chat-composer/chat-composer.component';
 import { ContextMenu } from '@/context-menu/context-menu';
 import { BookmarksFacade } from '@/modules/bots/application/facades/bookmarks.facade';
 import { CompanionFacade } from '@/modules/bots/application/facades/companion.facade';
@@ -377,6 +378,9 @@ describe('ChatPage connection feedback', () => {
             calling: signal(false),
             offered: signal(false),
             phase: signal('idle'),
+            draft: signal(null),
+            takeWords: () => '',
+            unsent: signal(false),
             seconds: signal(0),
             notice: signal(null),
             status: signal(null),
@@ -3813,6 +3817,53 @@ describe('ChatPage connection feedback', () => {
       facade.markTurns(nimbus.id, [turn]);
       fixture.detectChanges();
       expect(root.querySelector('fauve-working-row')?.textContent).not.toContain('Bonjour Sam');
+    });
+
+    it('limits progress and stop controls to the session being read', async () => {
+      const { root, fixture } = await open();
+      const facade = TestBed.inject(BotsFacade);
+      facade.markWorking(nimbus.id, true);
+      const turn = {
+        id: 'foreign',
+        kind: 'chat' as const,
+        label: 'Board dropdowns',
+        startedAt: new Date().toISOString(),
+        status: 'Drawing the menu',
+        sessionId: board,
+      };
+      facade.markTurns(nimbus.id, [turn]);
+      TestBed.inject(SessionsFacade).toggleFilter(ci);
+      fixture.detectChanges();
+      expect(root.querySelector('fauve-working-row')).toBeNull();
+      const composer = fixture.debugElement
+        .query(By.directive(ChatComposer))
+        .injector.get(ChatComposer);
+      expect(composer.availableTurns()).toEqual([]);
+      TestBed.inject(ComputerControlStore).updateKeyedOne('CONTROLS', nimbus.id, {
+        computer: { id: 'mac-1', name: 'Mac mini' },
+        active: true,
+        stopped: false,
+      });
+      fixture.detectChanges();
+      expect(root.querySelector('fauve-machine-control-banner button.stop')?.textContent).toContain(
+        'Stop machine control',
+      );
+      const local = {
+        ...turn,
+        id: 'local',
+        sessionId: ci,
+        label: 'CI',
+        status: 'Reading the logs',
+      };
+      facade.markTurns(nimbus.id, [turn, local]);
+      fixture.detectChanges();
+      expect(root.querySelectorAll('fauve-working-row')).toHaveLength(1);
+      expect(root.querySelector('fauve-working-row')?.textContent).toContain('Reading the logs');
+      expect(composer.availableTurns()).toEqual([local]);
+      TestBed.inject(SessionsFacade).clearFilter();
+      fixture.detectChanges();
+      expect(root.querySelectorAll('fauve-working-row')).toHaveLength(2);
+      expect(composer.availableTurns()).toEqual([turn, local]);
     });
 
     it('shows one working row per session at work, each with its own status', async () => {

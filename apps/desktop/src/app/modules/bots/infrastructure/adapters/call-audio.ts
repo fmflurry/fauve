@@ -21,12 +21,12 @@ function resumeOnReturn(context: AudioContext, signal: AbortSignal): void {
 
 // Start both during the click, including on iOS. The abort handler also owns
 // streams that arrive after Hang up while the permission prompt was open.
-async function listen(
+export async function listen(
   signal: AbortSignal,
   frame: (data: Float32Array) => void,
   lost: () => void,
+  context = new AudioContext({ sampleRate: voiceSampleRate }),
 ): Promise<MediaStreamTrack> {
-  const context = new AudioContext({ sampleRate: voiceSampleRate });
   resumeOnReturn(context, signal);
   let stream: MediaStream | undefined;
   const release = () => {

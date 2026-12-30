@@ -90,8 +90,14 @@ export class SketchesPage {
 
   constructor() {
     effect(() => {
+      const id = this.routeId();
+      const sketch = this.facade.sketches().find((row) => row.id === id);
       this.staged?.talk.set(
-        this.facade.listed() ? sketchesTalk(this.facade.sketches().length) : null,
+        sketch
+          ? { line: sketch.title, ideas: [] }
+          : id === null && this.facade.listed()
+            ? sketchesTalk(this.shown().length)
+            : null,
       );
     });
     const route = inject(ActivatedRoute);

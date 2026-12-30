@@ -38,7 +38,12 @@ class FakeFacade {
   readonly loadBots = vi.fn();
   readonly synced: string[] = [];
   readonly working = new Set<string>();
+  readonly approvals: [string, string, string][] = [];
   opened = 0;
+
+  applyApprovalChange(botId: string, approvalId: string, status: string): void {
+    this.approvals.push([botId, approvalId, status]);
+  }
 
   markWorking(botId: string, working: boolean): void {
     if (working) {
@@ -229,7 +234,16 @@ describe('LiveSync', () => {
     events.latest.next({ type: 'working', botId: 'bot-a', working: true });
     events.latest.next({ type: 'working', botId: 'bot-b', working: true });
     events.latest.next({ type: 'working', botId: 'bot-b', working: false });
+    events.latest.next({
+      type: 'approval',
+      botId: 'bot-a',
+      approvalId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+      status: 'approved',
+    });
     expect([...facade.working]).toEqual(['bot-a']);
+    expect(facade.approvals).toEqual([
+      ['bot-a', 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', 'approved'],
+    ]);
     expect(facade.synced).toEqual([]);
 
     events.latest.error(new Error('Gateway unavailable'));

@@ -8,6 +8,7 @@ test('save either side of the chat, jump back after reload and revisit one linke
   page,
   request,
 }, info) => {
+  if (process.env['CI'] && info.project.name === 'webkit-phone') info.setTimeout(120_000);
   const name = 'Moss ' + randomUUID().slice(0, 5);
   const made = await request.post(url + '/v1/bots', { data: { name } });
   const bot = (await made.json()) as { id: string };
@@ -87,8 +88,10 @@ test('save either side of the chat, jump back after reload and revisit one linke
   await button('Threads').click();
   await threadLink.click();
   await expect(page).toHaveURL(channelUrl);
+  await expect(answer).toHaveCount(0);
   await page.getByRole('navigation', { name: 'Places' }).getByRole('button', { name }).click();
   await expect(page).toHaveURL(/\/$/);
+  await expect(answer).toBeVisible();
   await answer.getByRole('button', { name: 'Open thread · Voyage à vélo' }).click();
   await expect(page).toHaveURL(channelUrl);
   await expect(channel).toBeVisible();

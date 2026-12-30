@@ -20,6 +20,7 @@ import { stepLabel, type CompanionStep } from '../../core/rules/companion-activi
   styleUrl: './companion-activity.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
+    '[class.inline]': 'inline()',
     '[class.compact]': 'compact()',
     '[class.discreet]': 'discreet()',
   },
@@ -29,6 +30,8 @@ export class CompanionActivity {
 
   readonly turn = input.required<{ readonly id: string; readonly startedAt: number }>();
   readonly step = input.required<CompanionStep>();
+  readonly scope = input<string>();
+  readonly inline = input(false);
   readonly compact = input(false);
   readonly discreet = input(false);
 
@@ -41,12 +44,12 @@ export class CompanionActivity {
     return Math.max(0, Math.floor((Date.now() - this.turn().startedAt) / 1000));
   });
   protected readonly history = linkedSignal<
-    { id: string; step: CompanionStep },
+    { id: string; scope: string | undefined; step: CompanionStep },
     readonly CompanionStep[]
   >({
-    source: () => ({ id: this.turn().id, step: this.step() }),
-    computation: ({ id, step }, before) => {
-      const earlier = before?.source.id === id ? before.value : [];
+    source: () => ({ id: this.turn().id, scope: this.scope(), step: this.step() }),
+    computation: ({ id, scope, step }, before) => {
+      const earlier = before?.source.id === id && before.source.scope === scope ? before.value : [];
       if (earlier[0]?.text === step.text) return earlier;
       return [step, ...earlier.slice(0, 23)];
     },
@@ -64,7 +67,8 @@ export class CompanionActivity {
   /** Keep the history on the same side as the status, even beside an open conversation. */
   protected placeHistory(panel: HTMLElement): void {
     const box = this.host.nativeElement.getBoundingClientRect();
-    const width = Math.min(336, box.width, window.innerWidth - 24);
+    const maxWidth = Math.min(336, window.innerWidth - 24);
+    const width = this.inline() ? maxWidth : Math.min(maxWidth, box.width);
     const above = box.top > window.innerHeight - box.bottom;
     panel.style.width = width + 'px';
     panel.style.left =

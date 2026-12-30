@@ -97,6 +97,13 @@ function streamEvent(event: string): BotEvent | null {
       return { type: 'working', botId: said.botId, working: said.working };
     case 'bot.turns':
       return { ...said, type: 'turns' };
+    case 'approval.changed':
+      return {
+        type: 'approval',
+        botId: said.botId,
+        approvalId: said.approvalId,
+        status: said.status,
+      };
     case 'board.changed':
       return { type: 'board', boardId: said.boardId };
     case 'bot.sessions':
