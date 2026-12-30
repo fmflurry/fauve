@@ -733,7 +733,8 @@ export class ChatPage implements AttachmentView {
       const all = this.messages();
       const anchor = this.windowAnchor();
       if (all.length === 0) {
-        this.windowAnchor.set(null);
+        // A place can hide the private transcript without closing the page of history we opened.
+        if (!this.scope()) this.windowAnchor.set(null);
       } else if (anchor === null || !all.some((message) => message.id === anchor)) {
         this.windowAnchor.set(all[windowStart(all, null)].id);
       }
