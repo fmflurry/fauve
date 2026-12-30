@@ -42,6 +42,7 @@ import {
   type MessageReaction,
   type ModelList,
   type OwnerFile,
+  type Place,
 } from '@fauve/shared';
 import {
   Loading,
@@ -107,9 +108,17 @@ import {
 import type { BotContextView, IssuedHookSecret } from '@/modules/bots/core/ports/bot-context.port';
 import type { BotUpdate } from '@/modules/bots/core/ports/update-bot.port';
 import { applyLayout } from '@/modules/bots/core/rules/sidebar-sections';
+import { belongsHere, samePlace } from '@/modules/bots/core/rules/places';
 import { HomeViewState } from '@/modules/bots/core/rules/home-view';
 import { chipBotsOf, sameChipBots } from '@/modules/bots/core/rules/chip-bots';
 import type { Attention } from '@/modules/bots/core/rules/notch-notice';
+
+type Origin = Pick<OutboxEntry, 'botId' | 'sessionId' | 'viewing'>;
+
+// Keep routing information with a failed send without retaining attachments or message text.
+function originOf({ botId, sessionId, viewing }: Origin): Origin {
+  return { botId, ...(sessionId ? { sessionId } : {}), ...(viewing ? { viewing } : {}) };
+}
 
 export type ModelChoice = Pick<BotUpdate, 'agent' | 'model' | 'effort'>;
 
@@ -152,8 +161,8 @@ export class BotsFacade {
   private readonly connectionStatusState = signal<string | GatewayRequestError | null>(null);
   private readonly localError = signal<string | null>(null);
   private readonly signedOutAgentState = signal<{
-    readonly agent: string;
-    readonly message: string;
+    readonly error: { readonly agent: string; readonly message: string };
+    readonly origin: Origin;
   } | null>(null);
   readonly browserChanging = signal<BrowserChange | null>(null);
   readonly issuedHookSecret = signal<IssuedHookSecret | null>(null);
@@ -185,7 +194,17 @@ export class BotsFacade {
   private readonly decisionsHeldState = signal(false);
   readonly decisionsHeld = this.decisionsHeldState.asReadonly();
   private readonly sendingIds = signal<
-    ReadonlyMap<string, { id: string; startedAt: number; callId?: string; boardId?: string }>
+    ReadonlyMap<
+      string,
+      {
+        id: string;
+        startedAt: number;
+        callId?: string;
+        boardId?: string;
+        viewing?: Place;
+        sessionId?: string;
+      }
+    >
   >(new Map());
   readonly sendingTurn = computed(() => {
     const id = this.selected();
@@ -258,7 +277,7 @@ export class BotsFacade {
   private readonly deliveringByBot = signal<ReadonlyMap<string, string>>(new Map());
   private readonly steeringByBot = signal<ReadonlyMap<string, string>>(new Map());
   private readonly steerSubscriptions = new Set<Subscription>();
-  private readonly noticeState = signal<string | null>(null);
+  private readonly noticeState = signal<{ message: string; origin: Origin | null } | null>(null);
   private readonly deliveries = new Set<Delivery>();
   private readonly inflightState = signal<readonly OutboxEntry[]>([]);
   private readonly sendsState = signal(0);
@@ -519,13 +538,29 @@ export class BotsFacade {
     return this.liveTurns().get(botId) ?? this.history()?.data ?? [];
   });
   readonly messages = computed(() => chatHistory(this.allRows()));
+
+  // A non-board reply can only be attributed by the client that saw its request stream.
+  private readonly messagePlaces = new Map<string, Place>();
+
+  messagePlace(id: string): Place | undefined {
+    return this.messagePlaces.get(id);
+  }
+
+  private rememberPlace(place: Place, ids: readonly string[]): void {
+    for (const id of ids) this.messagePlaces.set(id, place);
+    for (const oldest of this.messagePlaces.keys()) {
+      if (this.messagePlaces.size <= 300) break;
+      this.messagePlaces.delete(oldest);
+    }
+  }
+
   isCallRequest(id: string): boolean {
     return this.allRows().some((row) => row.id === id && row.spoken);
   }
   readonly error = computed(() => {
     const notice = this.noticeState();
     if (notice !== null) {
-      return notice;
+      return notice.message;
     }
     if (this.offlineState()) {
       return null;
@@ -540,7 +575,31 @@ export class BotsFacade {
     }
     return this.historyStatus() === 'error' ? (this.history()?.errors?.[0]?.message ?? null) : null;
   });
-  readonly signedOutAgent = computed(() => this.signedOutAgentState());
+  readonly signedOutAgent = computed(() => this.signedOutAgentState()?.error ?? null);
+
+  private setNotice(message: string, entry?: Origin): void {
+    this.noticeState.set({ message, origin: entry ? originOf(entry) : null });
+  }
+
+  private matches(origin: Origin | null, place: Place | null, session: string | null): boolean {
+    return (
+      origin?.botId === this.selected() &&
+      (!session || origin.sessionId === session) &&
+      belongsHere(origin.viewing, place)
+    );
+  }
+
+  errorFor(place: Place | null, session: string | null): string | null {
+    if (!place && !session) return this.error();
+    const notice = this.noticeState();
+    return notice && this.matches(notice.origin, place, session) ? notice.message : null;
+  }
+
+  signedOutFor(place: Place | null, session: string | null) {
+    if (!place && !session) return this.signedOutAgent();
+    const out = this.signedOutAgentState();
+    return out && this.matches(out.origin, place, session) ? out.error : null;
+  }
 
   @SkipIfCached('BOTS', (facade: BotsFacade) => facade.store)
   @Loading('BOTS', (facade: BotsFacade) => facade.store)
@@ -1133,6 +1192,8 @@ export class BotsFacade {
           startedAt: Date.now(),
           ...(entry.voiceCallId ? { callId: entry.voiceCallId } : {}),
           ...(boardId ? { boardId } : {}),
+          ...(entry.viewing ? { viewing: entry.viewing } : {}),
+          ...(entry.sessionId ? { sessionId: entry.sessionId } : {}),
         });
       } else {
         next.delete(botId);
@@ -1203,6 +1264,13 @@ export class BotsFacade {
     if (typeof replying === 'object' && replying.botId !== botId) return false;
     const replyToId =
       typeof replying === 'object' ? replying.id : replying ? this.replyingTo()?.id : undefined;
+    const stage = this.home.onStage();
+    const viewing = stage?.botId === botId ? stage.place : null;
+    const origin: Origin = {
+      botId,
+      ...(sessionId === undefined ? {} : { sessionId }),
+      ...(viewing === null || voiceCallId || followUpCallId ? {} : { viewing }),
+    };
     const offline = this.offlineState();
     const waiting = offline || this.sendingIds().has(botId);
     if (
@@ -1210,11 +1278,12 @@ export class BotsFacade {
       (screenshotPng !== undefined || (attachments?.length ?? 0) > 0) &&
       this.waitingPayloads().length >= payloadLimit
     ) {
-      this.noticeState.set(
+      this.setNotice(
         translate(
           'At most {0} photos or files can wait for the current reply. Undo one first.',
           payloadLimit,
         ),
+        origin,
       );
       return false;
     }
@@ -1222,8 +1291,9 @@ export class BotsFacade {
       waiting &&
       (this.unsent().length >= outboxLimit || this.outboxState().length >= outboxCap)
     ) {
-      this.noticeState.set(
+      this.setNotice(
         translate('At most {0} messages can wait for the server. Undo one first.', outboxLimit),
+        origin,
       );
       return false;
     }
@@ -1232,19 +1302,15 @@ export class BotsFacade {
     }
     this.noticeState.set(null);
     this.signedOutAgentState.set(null);
-    const stage = this.home.onStage();
-    const viewing = stage?.botId === botId ? stage.place : null;
     const entry: OutboxEntry = {
       id: voiceRequestId ?? crypto.randomUUID(),
       ...(voiceCallId ? { voiceCallId } : {}),
       ...(followUpCallId ? { followUpCallId } : {}),
-      botId,
+      ...origin,
       content,
       ...(replyToId === undefined ? {} : { replyToId }),
       ...(screenshotPng === undefined ? {} : { screenshotPng }),
       ...(attachments === undefined || attachments.length === 0 ? {} : { attachments }),
-      ...(sessionId === undefined ? {} : { sessionId }),
-      ...(viewing === null || voiceCallId || followUpCallId ? {} : { viewing }),
       createdAt: new Date().toISOString(),
     };
     this.sendsState.update((count) => count + 1);
@@ -1289,8 +1355,8 @@ export class BotsFacade {
     let started = false;
     for (const [botId, entry] of first) {
       if (
-        // A follow-up from a different board needs a reply of its own.
-        viewedBoard(entry.viewing) !== this.sendingIds().get(botId)?.boardId ||
+        // A follow-up from a different place needs a reply of its own.
+        !samePlace(entry.viewing ?? null, this.sendingIds().get(botId)?.viewing ?? null) ||
         (onlyCallId !== undefined && entry.voiceCallId !== onlyCallId) ||
         !running.has(botId) ||
         entry.followUpCallId !== undefined ||
@@ -1477,6 +1543,9 @@ export class BotsFacade {
       )
       .pipe(
         tap((snapshot) => {
+          if (entry.viewing && snapshot.requestMessageIds && current()) {
+            this.rememberPlace(entry.viewing, snapshot.requestMessageIds);
+          }
           if (!delivery.acknowledged) {
             this.followUpContext.delete(entry.id);
             delivery.acknowledged = true;
@@ -1527,7 +1596,10 @@ export class BotsFacade {
             error.code === 'chat_error' &&
             error.agent !== undefined
           ) {
-            this.signedOutAgentState.set({ agent: error.agent, message: error.message });
+            this.signedOutAgentState.set({
+              error: { agent: error.agent, message: error.message },
+              origin: originOf(entry),
+            });
           }
           if (current()) this.voiceDelivery(entry, 'unconfirmed');
           if (isUnavailable(error)) {
@@ -1618,8 +1690,9 @@ export class BotsFacade {
       }
       const used = stored ? rows.length : rows.filter((row) => !row.stored).length;
       if (used >= (stored ? outboxCap : outboxLimit)) {
-        this.noticeState.set(
+        this.setNotice(
           translate('Could not keep "{0}": the outbox is full.', excerpt(entry.content)),
+          entry,
         );
         return rows;
       }
@@ -1659,7 +1732,7 @@ export class BotsFacade {
       return false;
     }
     this.updateOutbox(this.outboxConnection, (rows) => rows.filter((row) => row.id !== entry.id));
-    this.noticeState.set(lostPayloadNotice([entry]));
+    this.setNotice(lostPayloadNotice([entry]), entry);
     return true;
   }
 
@@ -1672,7 +1745,7 @@ export class BotsFacade {
     }
     const ids = new Set(lost.map((entry) => entry.id));
     this.updateOutbox(this.outboxConnection, (rows) => rows.filter((row) => !ids.has(row.id)));
-    this.noticeState.set(lostPayloadNotice(lost));
+    this.setNotice(lostPayloadNotice(lost), lost.length === 1 ? lost[0] : undefined);
   }
 
   private dropQueued(delivery: Delivery): void {
@@ -1690,10 +1763,11 @@ export class BotsFacade {
       error instanceof Error && error.message.length > 0
         ? error.message
         : translate('The server did not accept a waiting message');
-    this.noticeState.set(
+    this.setNotice(
       delivery.acknowledged
         ? translate('"{0}" got no reply: {1}', excerpt(delivery.entry.content), reason)
         : reason,
+      delivery.entry,
     );
   }
 
@@ -1782,6 +1856,7 @@ export class BotsFacade {
     this.clearResult();
     this.draftIds.set(new Map());
     this.liveTurns.set(new Map());
+    this.messagePlaces.clear();
     this.refreshing.clear();
     this.messageReads.clear();
     this.stopRetry();
