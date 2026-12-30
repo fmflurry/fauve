@@ -1,9 +1,7 @@
 /* Keep the editor in reach. The stage shrinks first, then the whole update scrolls. */
 :host(.phone) .phone-home {
-  /* golemSpot starts at 9% and standIn needs at least 18% of the visible height. */
-  --min-room: calc(var(--visual-height, 100dvh) * 0.27);
   grid-template-areas: 'room' 'updates' 'talk';
-  grid-template-rows: minmax(var(--min-room), 1fr) minmax(0, auto) max-content;
+  grid-template-rows: 1fr minmax(0, auto) max-content;
   row-gap: 0.5rem;
 }
 
@@ -11,9 +9,11 @@
   display: none;
 }
 
-/* Leave the stones at the agent's feet clear of the first line. */
+/* golemSpot starts at 9% or below the update prompt. standIn needs 18% to draw the agent. */
 .phone-home .room {
-  margin-bottom: 0.5rem;
+  margin-top: calc(var(--visual-height, 100dvh) * 0.09);
+  min-height: calc(var(--visual-height, 100dvh) * 0.18);
+  margin-bottom: 0.375rem;
 }
 
 .phone-home .updates {
