@@ -911,8 +911,11 @@ function codingTool(
             title:
               input.checkout.card.title &&
               redactSecretValues(
-                redactOwnerMessage(deps.store, bot.id, input.checkout.card.title),
-                deps.store.secretsKeptFrom(bot.id),
+                input.checkout.card.title,
+                new Map([
+                  ...deps.store.secretsKeptFrom(bot.id),
+                  ...deps.store.redactableSecretsFor(bot.id),
+                ]),
               ).text,
           },
         },

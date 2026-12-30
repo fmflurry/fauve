@@ -393,6 +393,7 @@ describe('ACP provider', () => {
     ['Internal error', 'No binary', 'No binary'],
     ['Internal error', 'stderr: trace', 'Internal error'],
     ['Exited with code 1\nStderr output: trace', '', 'Exited with code 1'],
+    ['Exited\n\u001b[31mstderr: trace', '', 'Exited\n\u001b[31m'],
     ['', 'trace', 'The agent gave no reason.'],
   ])('reads the answer %j with details %j as %j', (reason, details, answer) => {
     expect(new AcpRequestError('{}', -32603, reason, details).answer).toBe(answer);

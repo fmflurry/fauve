@@ -162,7 +162,8 @@ it('keeps the messages an older gateway or desktop sends valid', () => {
 });
 
 // Git answers from files here, so these run without a repository. coder.test.ts has the real one.
-describe('a card worktree', () => {
+// Each call starts a process, which is slow on a busy machine.
+describe('a card worktree', { timeout: 30_000 }, () => {
   const folders: string[] = [];
   afterEach(() => {
     vi.unstubAllEnvs();

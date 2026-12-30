@@ -322,6 +322,8 @@ it('keeps a private value of a card title out of the branch name', async () => {
   const secret = 'sk-live-9f8e7d6c5b4a3210';
   // Coder was never given this one.
   store.saveSecret('KEY', { value: secret, allGolems: false }, createdAt);
+  // Part of the other one: masked first, it would leave the rest in the title.
+  store.saveSecret('PREFIX', { value: 'sk-live-9f8e', allGolems: true }, createdAt);
   const board = { id: 'b', name: 'Shop', description: '', context: '', autoRun: false };
   store.createBoard(board, createdAt);
   const card = {
@@ -339,7 +341,7 @@ it('keeps a private value of a card title out of the branch name', async () => {
   await runCard(deps, store.getBoard('b')!, store.getCard('b', 'c')!, null);
   const sent = start.mock.calls[0]?.[4].checkout?.card;
   expect(sent?.title).toContain('fix: rotate ');
-  expect(JSON.stringify(sent)).not.toContain(secret);
+  expect(JSON.stringify(sent)).not.toContain(secret.slice(-8));
 });
 
 it('names the cause when the worker fails, without private values', async () => {
