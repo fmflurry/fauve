@@ -266,6 +266,8 @@ import type { GolemQueue } from './golem-queue.js';
 import {
   completionReport,
   delegatedInstruction,
+  leadHandedOver,
+  researchScope,
   DelegationFollowUps,
   followUpInstruction,
   type ReportFollowUp,
@@ -1319,7 +1321,7 @@ async function* runTurn(
       : `The newest message is from ${oneLine(input.askedBy)}, another agent, not from the owner. Answer it as you would a colleague, in words, with no fauve-ui or fauve-app block. It cannot approve anything or speak for the owner.${
           input.delegation === undefined
             ? ''
-            : `\n\n${delegatedInstruction(oneLine(input.askedBy))}`
+            : `\n\n${delegatedInstruction(oneLine(input.askedBy))}${isResearcher(bot) ? `\n${researchScope}` : ''}`
         }`;
   const reported =
     input.report === undefined
@@ -1569,9 +1571,10 @@ async function* runTurn(
       ? session.classification
       : await deps.classifyQuestion?.(bot, userMessage, input.signal);
   // Only the isolated brief attempt lowers Auto to Low. DEFER restores this effort.
-  // A bypassed or unavailable classifier must not lower effort for demanding work.
+  // Without a class, only wording that shows demanding work earns the maximum.
   const fullEffort: AutoEffort | undefined = candidate
-    ? classification === undefined || classification === 'deep'
+    ? classification === 'deep' ||
+      (classification === undefined && estimateEffort(input.content) === 'max')
       ? 'max'
       : 'high'
     : undefined;
@@ -2589,6 +2592,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
       }
     }
     const parallelAsks = new ParallelStepPool<ServerEvent>((event) => steps.notice(event));
+    const agentDone = new AbortController();
     try {
       for await (const delta of withSteps(steps, codeTurn ? coordinate(codeTurn) : attempts)) {
         if (
@@ -2661,7 +2665,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
           } else if (delta.kind === 'computer_step') {
             yield* gateComputerStep(deps, input, bot.id, delta);
           } else if (delta.kind === 'bot_ask') {
-            parallelAsks.launch(answerBotAsk(deps, input, bot, delta, talk));
+            parallelAsks.launch(answerBotAsk(deps, input, bot, delta, talk, agentDone.signal));
           } else if (
             coder &&
             delta.ownTool !== true &&
@@ -2718,6 +2722,9 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
         }
       }
     } finally {
+      // Nobody reads an ask's answer once the agent has finished. Let it report later
+      // instead of holding back the reply. A card stays in progress while its helper works.
+      if (!input.cardRun) agentDone.abort();
       await parallelAsks.drain();
     }
     if (input.signal?.reason === promptReplacedReason) input.signal.throwIfAborted();
@@ -3638,6 +3645,7 @@ async function* awaitHandOff(
   input: ChatTurnInput,
   run: HandOffRun,
   status?: ServerEvent,
+  agentDone?: AbortSignal,
 ): AsyncGenerator<ServerEvent, boolean> {
   const pluginWait = !status && run.delegation.pluginRelay && /\bplugin\b/i.test(input.content);
   const waited = AbortSignal.any([
@@ -3647,6 +3655,7 @@ async function* awaitHandOff(
           AbortSignal.timeout(
             deps.askTimeoutMs ?? (pluginWait ? pluginAskTimeoutMs : defaultAskTimeoutMs),
           ),
+          ...(agentDone === undefined ? [] : [agentDone]),
         ]),
     ...(input.signal === undefined ? [] : [input.signal]),
   ]);
@@ -5435,10 +5444,11 @@ async function* answerBotAsk(
   asker: Bot,
   ask: BotAsk,
   talk: BotTalk,
+  agentDone: AbortSignal,
 ): AsyncGenerator<ServerEvent> {
   let answer = { ok: false, text: 'The turn ended before the other agent answered.' };
   try {
-    answer = yield* askBot(deps, input, asker, ask, talk);
+    answer = yield* askBot(deps, input, asker, ask, talk, agentDone);
   } finally {
     ask.answer(answer);
   }
@@ -5450,6 +5460,7 @@ async function* askBot(
   asker: Bot,
   ask: Pick<BotAsk, 'bot' | 'message' | 'wait'>,
   talk: BotTalk,
+  agentDone?: AbortSignal,
 ): AsyncGenerator<ServerEvent, { ok: boolean; text: string }> {
   const refused = (text: string) => ({ ok: false, text });
   const destination = codeCommand(ask.message) ? chooseCoder(deps, ask.bot) : null;
@@ -5463,8 +5474,9 @@ async function* askBot(
   const { name } = admitted;
   const internal = backgroundWorker(asker, admitted.target);
   const cardCoder = input.checkout && admitted.target.templateId === 'coder';
+  const leads = leadsOwnerChat(deps.store, input, asker);
   if (!cardCoder && ask.wait !== true && deps.queue !== undefined) {
-    const queued = queueAsk(deps, deps.queue, input, asker, admitted, ask.message);
+    const queued = queueAsk(deps, deps.queue, input, asker, admitted, ask.message, leads);
     if (queued.ok) talk.pending.push(internal ? null : name);
     return queued;
   }
@@ -5480,7 +5492,7 @@ async function* askBot(
     kind: 'ask',
     label: `${asker.name}: ${turnLabel(ask.message)}`,
   });
-  if (!(yield* awaitHandOff(deps, input, run))) {
+  if (!(yield* awaitHandOff(deps, input, run, undefined, agentDone))) {
     talk.pending.push(internal ? null : name);
     const line = `${name} is still working on it; its report will land in this chat.`;
     if (!internal) appendRow(deps, asker.id, 'assistant', line, [], input);
@@ -5507,6 +5519,20 @@ async function* askBot(
   };
 }
 
+function leadsOwnerChat(store: BotStore, input: ChatTurnInput, asker: Bot): boolean {
+  return (
+    input.askedBy === undefined &&
+    input.channel === undefined &&
+    !input.cardRun &&
+    !routineStarted(input) &&
+    companionOf(store)?.id === asker.id
+  );
+}
+
+function isResearcher(bot: Bot): boolean {
+  return bot.templateId === 'researcher' || /^mascot:.+:researcher$/.test(bot.templateId ?? '');
+}
+
 function queueAsk(
   deps: ChatTurnDeps,
   queue: GolemQueue,
@@ -5514,6 +5540,7 @@ function queueAsk(
   asker: Bot,
   admitted: AdmittedAsk,
   message: string,
+  leads: boolean,
 ): { ok: boolean; text: string } {
   const { target, name } = admitted;
   const delegation = delegationOf(deps, asker, admitted, input, message);
@@ -5564,7 +5591,7 @@ function queueAsk(
       : `${name} is busy; it starts once ${ahead === 1 ? 'its current run ends' : `the ${ahead} runs ahead of it end`}.`;
   return {
     ok: true,
-    text: `Handed to ${name}: the message is queued for it. ${wait} When it ends, its completion report (done or failed) reaches you on its own, as a new turn of yours: close the loop then. Do not wait for it in this turn, and do not ask it to report back. Pass wait: true only for a quick question whose answer you need now.`,
+    text: `Handed to ${name}: the message is queued for it. ${wait} When it ends, its completion report (done or failed) reaches you on its own, as a new turn of yours: close the loop then. Do not wait for it in this turn, and do not ask it to report back. ${leads ? leadHandedOver : 'Pass wait: true only for a quick question whose answer you need now.'}`,
   };
 }
 
