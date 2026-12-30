@@ -1,0 +1,39 @@
+{
+  "feature": {
+    "repo": "fmflurry/fauve",
+    "branch": "fix/desktop-mobile-home-scroll",
+    "pr": 49
+  },
+  "prs": [49],
+  "wall_ms": 2725000,
+  "active_ms": 266000,
+  "idle_gap_min": 5,
+  "sessions": {
+    "cursor": null,
+    "claude": null,
+    "opencode": null,
+    "agy": null,
+    "codex": null
+  },
+  "tools": [],
+  "skills": [],
+  "agents": [],
+  "tool_failures": null,
+  "failure_tools": [],
+  "duration_ms": null,
+  "guard_blocks": 0,
+  "guards": {},
+  "review_rounds": 2,
+  "fix_rounds": 3,
+  "tokens": null,
+  "tokens_known": 0,
+  "events": 18,
+  "first_ts": "2026-12-30T17:46:41Z",
+  "last_ts": "2026-12-30T18:32:06Z",
+  "partial": true,
+  "coverage": {
+    "collected": false,
+    "reason": "no session events for branch",
+    "warnings": ["no session events for branch"]
+  }
+}

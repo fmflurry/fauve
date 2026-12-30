@@ -4,7 +4,12 @@
 
 @media (max-width: 650px) {
   :host-context(fauve-root:has(fauve-update-prompt)):not(.placed, .talking) .room {
-    margin-top: min(calc(14rem + env(safe-area-inset-top)), 34dvh);
+    /* Leave room for the agent, a scrollable update and a multiline editor above the keyboard. */
+    margin-top: min(
+      calc(14rem + env(safe-area-inset-top)),
+      34dvh,
+      max(0px, var(--visual-height, 100dvh) - 20rem)
+    );
   }
 }
 

@@ -167,6 +167,7 @@ type Said = {
     './companion-home.place.css',
     './companion-home.thread.css',
     './companion-home.call.css',
+    './companion-home.phone.css',
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

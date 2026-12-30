@@ -124,7 +124,8 @@ test('a private reply cannot interrupt a thread with the same agent', async ({ p
   await send('Review the invoice');
   await updated;
   const home = page.locator('fauve-companion-home');
-  const words = home.locator('.scene > .words');
+  const words = home.locator('.scene .updates > .words');
+  await expect(words).toHaveCount(1);
   await expect(words).toBeHidden();
   await expect(home.locator('.room')).toBeHidden();
   await expect(home.locator('.dock .home fauve-companion-portrait')).toBeVisible();
