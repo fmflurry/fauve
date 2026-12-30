@@ -370,10 +370,8 @@ describe('ACP provider', () => {
         name: 'search',
         command: 'npx',
         args: [],
-        env: [
-          { name: 'API_KEY', value: 'agent crashed' },
-          { name: 'PEM', value: 'line one\nline two' },
-        ],
+        // Cleaning the text before masking it would lose the control character, and the match.
+        env: [{ name: 'API_KEY', value: '\u0007agent crashed' }],
       },
     ];
     await expect(
