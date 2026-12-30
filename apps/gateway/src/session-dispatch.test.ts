@@ -654,6 +654,38 @@ describe('routing an orchestrating golem', () => {
     expect(s.rows(id)).toContain('user: Corrige ça !');
   });
 
+  it('labels written work from the prompt when the router names the session Voice call', async () => {
+    const s = await setup();
+    await s.send('Review the changelog');
+    await until(() => !s.turns.has(botId));
+    s.routes.push(() => ({ kind: 'new', title: 'Voice call', intent: '', ack: '' }));
+    const events = await s.send('Ask Medic hold:medic');
+    await until(() => s.model.holding('medic'));
+    const turns = s.turns.list(botId);
+    s.model.release('medic');
+    await until(() => !s.turns.has(botId));
+    expect(routed(events)).toMatchObject({ title: 'Voice call', by: 'orchestrator' });
+    expect(turns).toMatchObject([{ label: 'Ask Medic hold:medic' }]);
+  });
+
+  it('keeps speech private and labels a later written turn in the same session', async () => {
+    const s = await setup();
+    const labels: string[] = [];
+    s.turns.onWorking((_id, working, turns) => {
+      if (working) labels.push(...turns.map((turn) => turn.label));
+    });
+    await s.send('Private details', {
+      voiceCallId: crypto.randomUUID(),
+      sourceDeviceId: crypto.randomUUID(),
+    });
+    await until(() => !s.turns.has(botId));
+    const session = s.session('Voice call');
+    await s.send('Check the results', { explicit: session.id });
+    await until(() => !s.turns.has(botId));
+    expect(labels).toEqual(['Voice call', 'Check the results']);
+    expect(s.store.getSession(session.id)?.title).toBe('Voice call');
+  });
+
   it('pins overlapping phrases per call and device, respecting a deliberate session change', async () => {
     const s = await setup();
     const voice = { voiceCallId: crypto.randomUUID(), sourceDeviceId: crypto.randomUUID() };
@@ -1882,6 +1914,33 @@ describe('the place open beside the companion', () => {
     };
     return { s, sourceDeviceId, garden: board('Garden'), house: board('House') };
   }
+
+  it('keeps the board and masks secrets before shortening a resumed call preview', async () => {
+    const { s, sourceDeviceId, garden } = await companion();
+    const value = 'private-test-value-across-the-cutoff';
+    s.store.saveSecret('KEY', { value, botIds: [botId] }, new Date(start).toISOString());
+    const turns: { boardId?: string; label: string }[] = [];
+    s.turns.onWorking((_id, working, active) => {
+      if (working) turns.push(...active);
+    });
+    await s.send('Private details', {
+      sourceDeviceId,
+      viewing: garden,
+      voiceCallId: crypto.randomUUID(),
+    });
+    await until(() => !s.turns.has(botId));
+    const prefix = 'Check the following configuration using ';
+    await s.send(prefix + value, {
+      sourceDeviceId,
+      viewing: garden,
+      explicit: s.session('Voice call').id,
+    });
+    await until(() => !s.turns.has(botId));
+    expect(turns).toMatchObject([
+      { boardId: garden.id, label: 'Voice call' },
+      { boardId: garden.id, label: prefix + '{{secrets.KEY}}' },
+    ]);
+  });
 
   it('keeps board IDs on turns and replies even when two boards share a session', async () => {
     const { s, sourceDeviceId, garden, house } = await companion();

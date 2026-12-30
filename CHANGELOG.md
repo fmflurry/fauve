@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.241.2
+
+- In hand now shows a preview of your typed prompt when the session is titled “Voice call”.
+
 ## 0.241.1
 
 - Fix desktop Tauri permissions for opening tmux sessions (with Linux terminal fallbacks), resolve active macOS keyboard layouts for computer use, prevent dismissing the notch from hiding the main window, route non-bot push notification taps, and handle CRLF-delimited SSE streams.
