@@ -195,7 +195,6 @@
               {{ open.cardTitle }}
             </button>
           }
-          <fauve-activity-badge [botIds]="golemIds()" [compact]="sidebar.phone()" />
           <span class="spacer"></span>
           <div class="actions">
             <button
@@ -362,6 +361,14 @@
               </li>
             }
           </ul>
+          @for (work of headerWork(); track work.key) {
+            <fauve-companion-activity
+              [turn]="work"
+              [step]="work.step"
+              [inline]="true"
+              [discreet]="discreet()"
+            />
+          }
         </div>
         @if (reassigning()) {
           <div
@@ -566,7 +573,7 @@
               {{ tr('No message yet. Write the first one below.') }}
             </li>
           }
-          @if (!staged) {
+          @if (!asShelf) {
             @for (row of activity().rows; track row.id) {
               <li [class.in-participants]="row.inParticipants">
                 <fauve-companion-activity

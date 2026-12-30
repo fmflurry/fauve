@@ -5,6 +5,7 @@
 ></div>
 <fauve-golem-stage
   [look]="look()"
+  [resting]="fullThread()"
   [mood]="mood()"
   [prop]="prop()"
   [phone]="call() !== null && !prop()"
@@ -133,13 +134,13 @@
         @if (!phone()) {
           <fauve-companion-dock
             class="dock"
-            [name]="name()"
+            [face]="companion.face()"
             [open]="place()?.kind ?? null"
             (chosen)="choose($event)"
           />
         }
         <div class="side end">
-          @let compact = phone() && side() !== 'none';
+          @let compact = threaded() || (phone() && side() !== 'none');
           @if (!compact) {
             <button
               type="button"
@@ -160,7 +161,7 @@
             type="button"
             class="icon bookmarks"
             [disabled]="!companion.id()"
-            [class.has-saved]="bookmarks.hasSaved()"
+            [class.has-saved]="!contextual() && bookmarks.hasSaved()"
             [attr.aria-label]="tr('Saved messages')"
             [title]="tr('Saved messages')"
             aria-haspopup="dialog"
@@ -171,18 +172,20 @@
           <button
             type="button"
             #chatter
-            class="icon"
-            [attr.aria-label]="
-              talking() ? tr('Close the conversation') : tr('Open the conversation')
-            "
+            [class.icon]="!threaded()"
+            [class.message-companion]="threaded()"
+            [attr.aria-label]="chatLabel()"
             [attr.aria-pressed]="talking()"
-            [title]="talking() ? tr('Close the conversation') : tr('Conversation')"
-            (click)="talking() ? fold() : unfold()"
+            [title]="chatLabel()"
+            (click)="talking() ? fold() : threaded() ? writeToCompanion() : unfold()"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 4h14q3 0 3 3v7q0 3-3 3h-8l-5 4v-4H5q-3 0-3-3V7q0-3 3-3z" />
               <path d="M7 9h10M7 12.5h6" />
             </svg>
+            @if (threaded()) {
+              <span>{{ chatLabel() }}</span>
+            }
           </button>
           <button
             type="button"
@@ -208,7 +211,7 @@
                 <fauve-rune name="golems" />{{ tr('Change {0}', name()) }}
               </button>
             }
-            @if (phonePlugins() && ideas().length) {
+            @if ((phonePlugins() || threaded()) && ideas().length) {
               @for (idea of ideas(); track idea.label) {
                 <button type="button" (click)="menu.hidePopover(); suggest(idea.text)">
                   <fauve-rune name="spark" />{{ idea.label }}
@@ -251,7 +254,7 @@
       </header>
 
       <div #room class="room">
-        @if (side() === 'place' || side() === 'work') {
+        @if (!fullThread() && (side() === 'place' || side() === 'work')) {
           <button
             type="button"
             [attr.aria-label]="tr('Back to {0}', name())"
@@ -261,15 +264,6 @@
         }
       </div>
       <section class="words" [attr.aria-label]="tr('What your agent says')">
-        @if (channelWork(); as work) {
-          <fauve-companion-activity
-            class="channel"
-            [turn]="work"
-            [step]="work.step"
-            [compact]="phone() || !!spoken()"
-            [discreet]="discreet()"
-          />
-        }
         @if (
           (call() || side() === 'talk' || statusSource() !== 'delta' || !spoken()) && activity();
           as turn
@@ -279,6 +273,7 @@
           }
           <fauve-companion-activity
             [turn]="turn"
+            [scope]="scopeKey()"
             [step]="turn.step"
             [compact]="side() !== 'none'"
             [discreet]="discreet()"
@@ -366,15 +361,11 @@
             </div>
           }
         } @else if (side() === 'place' || side() === 'work') {
-          @if (boardId()) {
-            <p class="said" role="status">{{ status() ?? said()?.line }}</p>
-          } @else if (side() === 'place' && companion.approvals().length > 0) {
-            <p class="said" role="status">{{ line() }}</p>
-            <button type="button" class="primary" (click)="see()">
-              {{ tr('See what needs your OK') }}
-            </button>
-          } @else if (!channelWork()) {
-            <p class="said" role="status">{{ status() ?? said()?.line ?? line() }}</p>
+          @if (
+            !fullThread() && (status() ?? said()?.line ?? (contextual() ? null : line()));
+            as text
+          ) {
+            <p class="said" role="status">{{ text }}</p>
           }
         } @else {
           @if (
@@ -384,7 +375,7 @@
             (companion.stage() === 'loading' || bots.historyStatus() === 'loading')
           ) {
             <div class="greeting-skeleton" role="status" [attr.aria-label]="tr('Loading…')"></div>
-          } @else if (companion.approvals().length === 0) {
+          } @else if (approvals().length === 0) {
             <h1>{{ hello() }}</h1>
             <p class="line" role="status">{{ status() ?? line() }}</p>
           } @else {
@@ -428,11 +419,9 @@
           <fauve-away-recap [presented]="deliveries()?.results() ?? []" />
         </div>
       }
-      @if (
-        !boardId() && companion.approvals().length > 0 && side() !== 'place' && side() !== 'work'
-      ) {
+      @if (approvals().length > 0 && side() !== 'work') {
         <ul class="asks" [attr.aria-label]="tr('Waiting for your OK')">
-          @for (approval of companion.approvals(); track approval.id) {
+          @for (approval of approvals(); track approval.id) {
             <li>
               <p class="asker">{{ tr('{0} asks', asker(approval.botId)) }}</p>
               <fauve-approval-card [approval]="approval" [showActor]="false" />
@@ -447,14 +436,9 @@
 
       <div class="talk" (input)="typed()">
         <fauve-chat-page [class.composer-hidden]="threaded()" />
-        @if (threaded() && !phone() && !wire()) {
-          <button type="button" class="quiet message-companion" (click)="writeToCompanion()">
-            <fauve-rune name="spark" /><span>{{ tr('Message {0}', name()) }}</span>
-          </button>
-        }
       </div>
 
-      @if (side() !== 'talk' && !phonePlugins()) {
+      @if (side() !== 'talk' && !phonePlugins() && !threaded()) {
         <div
           class="ideas"
           role="group"
@@ -492,7 +476,7 @@
     @if (phone()) {
       <fauve-companion-dock
         class="dock phone"
-        [name]="name()"
+        [face]="companion.face()"
         [open]="place()?.kind ?? null"
         (chosen)="choose($event)"
       />

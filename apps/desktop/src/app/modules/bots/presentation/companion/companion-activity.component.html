@@ -1,17 +1,23 @@
-<p role="status" [title]="step().text">{{ step().text }}</p>
-@if (showTrail()) {
-  @if (previous().length) {
+@if (!inline()) {
+  <p role="status" [title]="step().text">{{ step().text }}</p>
+}
+@if (inline() || showTrail()) {
+  @if (inline() || previous().length) {
     <button
       type="button"
       class="trail"
       #trigger
       [attr.popovertarget]="historyId"
-      [attr.aria-label]="tr('{0} · Show activity steps', label())"
+      [attr.aria-label]="tr('{0} · Show activity steps', inline() ? step().text : label())"
       aria-haspopup="dialog"
       (mousedown)="$event.preventDefault()"
       (click)="trigger.focus({ preventScroll: true })"
     >
-      <ng-container [ngTemplateOutlet]="indicator" />
+      @if (inline()) {
+        <span class="action" role="status" [title]="step().text">{{ step().text }}</span>
+      } @else {
+        <ng-container [ngTemplateOutlet]="indicator" />
+      }
       <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
     </button>
     <div
@@ -25,7 +31,7 @@
       (window:resize)="details.hidePopover()"
     >
       <div class="top">
-        <strong>{{ tr('Previous steps') }}</strong>
+        <strong>{{ inline() ? tr('Activity steps') : tr('Previous steps') }}</strong>
         <button
           type="button"
           class="icon"
@@ -37,9 +43,13 @@
         </button>
       </div>
       <ol>
-        @for (entry of previous(); track $index) {
+        @for (entry of inline() ? history() : previous(); track $index) {
           <li>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5 11-11" /></svg>
+            @if (inline() && $first) {
+              <i class="pulse" aria-hidden="true"></i>
+            } @else {
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5 11-11" /></svg>
+            }
             <span>{{ entry.text }}</span>
           </li>
         }

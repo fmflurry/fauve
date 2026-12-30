@@ -1,5 +1,5 @@
 import { InjectionToken, type Signal } from '@angular/core';
-import type { Approval } from '@fauve/shared';
+import type { Approval, Place } from '@fauve/shared';
 import type { ComposerSender } from '../chat-composer/chat-composer.component';
 
 export type ReportReply = {
@@ -15,7 +15,7 @@ export type SoloChat = {
   readonly open: Signal<boolean>;
   /** A page is open beside the golem: it is the main one, and the conversation a region. */
   readonly aside: Signal<boolean>;
-  readonly boardId?: Signal<string | undefined>;
+  readonly scope?: Signal<Place | null>;
   readonly approvals?: Signal<readonly Approval[]>;
   reportReply(): ReportReply | null;
   fold(): void;

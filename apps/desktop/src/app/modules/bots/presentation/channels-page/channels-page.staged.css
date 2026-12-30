@@ -67,6 +67,16 @@
   border-color: var(--glass-edge);
 }
 
+:host(.staged) .people:has(fauve-companion-activity) {
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+}
+
+:host(.staged) .people:has(fauve-companion-activity) .participants {
+  min-width: 0;
+  max-width: 55%;
+}
+
 :host(.staged) .participants li {
   border-color: transparent;
   background: color-mix(in srgb, var(--text) 6%, transparent);
@@ -77,6 +87,21 @@
 }
 
 @media (max-width: 700px) {
+  :host(.staged) .people:has(fauve-companion-activity) .participants {
+    max-width: 38%;
+    flex-shrink: 0;
+  }
+
+  @container channel-frame (height < 80dvh) {
+    .people fauve-companion-activity {
+      display: none;
+    }
+
+    :host(.staged) .people:has(fauve-companion-activity) .participants {
+      max-width: 100%;
+    }
+  }
+
   :host(.staged) .content:not(.threaded) {
     padding: 0.25rem 0.9rem;
   }

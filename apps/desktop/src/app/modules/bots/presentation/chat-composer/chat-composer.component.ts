@@ -1,4 +1,4 @@
-import { forBoard } from '../../core/rules/places';
+import { forPlace } from '../../core/rules/places';
 import { translate } from '@/core/i18n';
 import {
   ChangeDetectionStrategy,
@@ -20,7 +20,13 @@ import {
   afterNextRender,
   afterRenderEffect,
 } from '@angular/core';
-import { attachmentMaxLabel, messageMaxLength, type BotTurn, type OwnerFile } from '@fauve/shared';
+import {
+  attachmentMaxLabel,
+  messageMaxLength,
+  type BotTurn,
+  type OwnerFile,
+  type Place,
+} from '@fauve/shared';
 import { Preferences } from '@/core/preferences';
 import { ReloadGuard } from '@/core/reload-guard';
 import { ComposerDraftsFacade } from '@/modules/bots/application/facades/composer-drafts.facade';
@@ -228,7 +234,7 @@ export class ChatComposer {
   readonly draftKey = input<string | null>(null);
   readonly sender = input<ComposerSender | null>(null);
   readonly withTurns = input(false);
-  readonly boardId = input<string>();
+  readonly scope = input<Place | null>(null);
   readonly placeholderText = input<string | null>(null);
   readonly locked = input(false);
   readonly replyQuote = input<string | null>(null);
@@ -275,7 +281,9 @@ export class ChatComposer {
   readonly photoMenuOpen = signal(false);
   readonly stopMenuOpen = signal(false);
   readonly confirmingStop = signal<BotTurn | null>(null);
-  readonly availableTurns = computed(() => forBoard(this.facade.openTurns(), this.boardId()));
+  readonly availableTurns = computed(() =>
+    forPlace(this.facade.openTurns(), this.scope(), this.sessions.filter()),
+  );
   readonly stoppingTurn = this.facade.stoppingTurn;
   readonly working = computed(
     () => (!this.hosted() || this.withTurns()) && this.availableTurns().length > 0,
@@ -356,7 +364,9 @@ export class ChatComposer {
       return this.replyQuote();
     }
     const target = this.facade.replyingTo();
-    return target === null ? null : messageExcerpt(target.content);
+    return target && forPlace([target], this.scope(), this.sessions.filter()).length
+      ? messageExcerpt(target.content)
+      : null;
   });
 
   constructor() {
@@ -413,7 +423,7 @@ export class ChatComposer {
     });
     effect(() => {
       this.facade.selectedBotId();
-      this.boardId();
+      this.scope();
       this.preferences.vimKeys();
       untracked(() => {
         this.resetVim();
@@ -1456,7 +1466,7 @@ export class ChatComposer {
       this.facade.send(
         text,
         photo,
-        true,
+        this.replyingTo() !== null,
         target,
         photo === undefined && files.length > 0 ? files : undefined,
       ) === false

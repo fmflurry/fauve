@@ -362,7 +362,7 @@
             </div>
           </div>
         }
-        @if (selectedBot(); as bot) {
+        @if (!contextual() && selectedBot(); as bot) {
           <fauve-activity-badge [botIds]="[bot.id]" />
         }
         <span class="tab-spacer"></span>
@@ -969,7 +969,7 @@
               </li>
             }
           }
-          @if (lastTurnResult(); as end) {
+          @if (!contextual() && lastTurnResult(); as end) {
             @if (
               activeGolem &&
               end.botId === activeGolem.id &&
@@ -1062,14 +1062,14 @@
           <fauve-context-gauge />
         </div>
       }
-      @if (!offline() && sessions.atCapacity(); as limit) {
+      @if (!contextual() && !offline() && sessions.atCapacity(); as limit) {
         <div class="session-limit" role="status">
           {{ tr('Parallel session limit reached ({0})', limit) }}
         </div>
       }
       <fauve-chat-composer
         [withTurns]="true"
-        [boardId]="boardId()"
+        [scope]="scope()"
         [sender]="report?.send ?? null"
         [replyQuote]="report?.quote ?? null"
         [placeholderText]="report?.placeholder ?? null"

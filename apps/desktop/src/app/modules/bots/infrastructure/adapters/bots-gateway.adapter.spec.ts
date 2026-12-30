@@ -953,6 +953,46 @@ describe('BotsGatewayAdapter chat stream', () => {
       .slice(1, 1 + events.length)
       .map((snapshot) => snapshot.status);
 
+  it('identifies only the rows from this place request, including the streaming draft', async () => {
+    const endpoint = new StreamingEndpoint();
+    endpoint.stored = [{ ...hello, id: 'older' }];
+    endpoint.events = [
+      ack,
+      delta('Hi'),
+      { type: 'chat.done', requestId: 'req-1', assistantMessage: reply },
+    ];
+    TestBed.configureTestingModule({
+      providers: [BotsGatewayAdapter, { provide: GatewayEndpoint, useValue: endpoint }],
+    });
+    const snapshots: ChatTurnSnapshot[] = [];
+    await new Promise<void>((resolve, reject) => {
+      TestBed.inject(BotsGatewayAdapter)
+        .send(
+          botId,
+          'hello',
+          undefined,
+          'req-1',
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { kind: 'plugins', id: 'agenda' },
+        )
+        .subscribe({
+          next: (snapshot) => snapshots.push(snapshot),
+          error: reject,
+          complete: resolve,
+        });
+    });
+    expect(snapshots[1]?.draftId).toBeTruthy();
+    expect(snapshots.map((row) => row.requestMessageIds)).toEqual([
+      [hello.id],
+      [hello.id, snapshots[1]?.draftId],
+      [hello.id, reply.id],
+    ]);
+  });
+
   it("keeps the bot's intent shown while its reply text streams, even after a tool title", async () => {
     expect(
       await shown([

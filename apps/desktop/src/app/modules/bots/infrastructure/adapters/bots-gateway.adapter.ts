@@ -1006,6 +1006,7 @@ export class BotsGatewayAdapter
       requestId?: string;
       screenshotPng?: string;
       sessionId?: string;
+      viewing?: Place;
       attachment?: OwnerFile;
       attachments?: OwnerFile[];
     },
@@ -1074,6 +1075,16 @@ export class BotsGatewayAdapter
         baseDirty = false;
         return baseMessages;
       };
+      const requestRows = (last?: string) =>
+        body.viewing && user
+          ? {
+              requestMessageIds: [
+                user.id,
+                ...finished.map((row) => row.id),
+                ...(last ? [last] : []),
+              ],
+            }
+          : {};
       const live = (): ChatTurnSnapshot => {
         const messages = grown();
         const writing = draft.length > 0 && user !== null;
@@ -1085,6 +1096,7 @@ export class BotsGatewayAdapter
           pendingApproval,
           status,
           ...(source ? { source } : {}),
+          ...requestRows(writing ? draftId : undefined),
           draftId: writing ? draftId : null,
           ...(writing || finished.length > 0 ? { streaming: true } : {}),
         };
@@ -1161,6 +1173,7 @@ export class BotsGatewayAdapter
             pendingApproval = null;
             subscriber.next({
               messages: withRow(prior, user, finished, event.assistantMessage),
+              ...requestRows(event.assistantMessage.id),
               done: true,
               pendingApproval,
               ...(event.notify === undefined ? {} : { notify: event.notify }),

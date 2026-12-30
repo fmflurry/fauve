@@ -439,10 +439,11 @@ describe('the background service', () => {
     const home = mkdtempSync(resolve(tmpdir(), "fauve Zoé O'Neil "));
     const file = (name) => resolve(home, name);
     mkdirSync(file('dist'));
+    // The test treats each PID as a ready signal, so write the startup log first.
     writeFileSync(
       file('dist/index.js'),
-      `require('node:fs').appendFileSync('pids', process.pid + '\\n');
-console.log('port ' + process.env.FAUVE_PORT);
+      `console.log('port ' + process.env.FAUVE_PORT);
+require('node:fs').appendFileSync('pids', process.pid + '\\n');
 setInterval(() => {}, 1000);`,
     );
     const config = { cwd: home, logFile: file('gateway.log'), env: { FAUVE_PORT: '4800' } };

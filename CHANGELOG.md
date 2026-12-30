@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.243.0
+
+- Keep updates in the conversation they belong to. Threads and channels now use the full width, with a shortcut to private chat and the current step beside the participants.
+
 ## 0.242.2
 
 - Add graceful `SIGTERM`/`SIGINT` and update shutdown to the gateway, send `SIGTERM` before `SIGKILL` (and apply mode changes on reconfigure) in the supervisor, stop Coder child processes on desktop exit, automatically restart the chat search indexer after crashes, and count the SQLite WAL file in backup disk-space checks.
