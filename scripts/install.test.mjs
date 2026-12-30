@@ -1,12 +1,13 @@
 /* global fetch */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
+import { tmpdir, userInfo } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import process from 'node:process';
 import { describe, it } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import {
   atLeast,
@@ -26,6 +27,10 @@ import {
   urlFromTailscaleServe,
   waitForGateway,
   watchdogPlist,
+  windowsLauncher,
+  windowsServiceConfig,
+  windowsTaskName,
+  windowsTaskXml,
 } from './install-lib.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -377,6 +382,109 @@ describe('the background service', () => {
     assert.match(odd, /^WorkingDirectory=\/a"b\$HOME%%\/apps\/gateway$/m);
     assert.match(odd, /"\/a\\"b\$\$HOME%%\/apps\/gateway\/dist\/index\.js"/);
   });
+
+  const profile = "C:\\Users\\Zoé & O'Neil 🐈";
+
+  it('writes a Windows task that needs no administrator and never expires', () => {
+    const task = windowsTaskXml({ user: 'S-1-5-21-7', launcher: `${profile}\\gateway.js` });
+    assert.ok(task.startsWith('\ufeff<?xml version="1.0" encoding="UTF-16"?>'));
+    assert.match(task, /<LogonTrigger>\s+<Enabled>true<\/Enabled>\s+<UserId>S-1-5-21-7<\/UserId>/);
+    assert.match(task, /<LogonType>InteractiveToken<\/LogonType>/);
+    assert.match(task, /<RunLevel>LeastPrivilege<\/RunLevel>/);
+    assert.match(task, /<DisallowStartIfOnBatteries>false</);
+    assert.match(task, /<StopIfGoingOnBatteries>false</);
+    assert.match(task, /<ExecutionTimeLimit>PT0S</);
+    assert.ok(
+      task.includes(
+        `//B //Nologo //E:JScript &quot;C:\\Users\\Zoé &amp; O'Neil 🐈\\gateway.js&quot;<`,
+      ),
+    );
+    assert.equal(windowsTaskName("Zoé O'Neil"), "Fauve gateway Zoé O'Neil");
+  });
+
+  it('writes a hidden Windows launcher that survives any code page', () => {
+    const files = {
+      node: 'C:\\Program Files\\nodejs\\node.exe',
+      runner: `${profile}\\fauve\\scripts\\gateway-service.mjs`,
+      config: `${profile}\\.fauve\\service\\gateway.json`,
+    };
+    const launcher = windowsLauncher(files);
+    assert.match(launcher, /^[\n -~]+$/);
+    const runs = [];
+    class Shell {
+      constructor(name) {
+        assert.equal(name, 'WScript.Shell');
+      }
+      Run(...args) {
+        runs.push(args);
+      }
+    }
+    new Function('ActiveXObject', launcher)(Shell);
+    const command = `"${files.node}" "${files.runner}" "${files.config}"`;
+    assert.deepEqual(runs, [[command, 0, true]]);
+  });
+
+  it('gives the Windows service the environment of the others, without a token', () => {
+    const env = { FAUVE_DATA_DIR: `${profile}\\data`, FAUVE_GATEWAY_TOKEN: 'secret' };
+    const options = { repo: profile, path: 'C:\\bin', port: 4800, logFile: 'gateway.log', env };
+    assert.deepEqual(JSON.parse(windowsServiceConfig(options)), {
+      cwd: `${profile}/apps/gateway`,
+      logFile: 'gateway.log',
+      env: serviceEnv(options),
+    });
+    assert.doesNotMatch(windowsServiceConfig(options), /secret/);
+  });
+
+  it('starts a crashed gateway again and stops it with the Windows task', async (t) => {
+    const home = mkdtempSync(resolve(tmpdir(), "fauve Zoé O'Neil "));
+    const file = (name) => resolve(home, name);
+    mkdirSync(file('dist'));
+    writeFileSync(
+      file('dist/index.js'),
+      `require('node:fs').appendFileSync('pids', process.pid + '\\n');
+console.log('port ' + process.env.FAUVE_PORT);
+setInterval(() => {}, 1000);`,
+    );
+    const config = { cwd: home, logFile: file('gateway.log'), env: { FAUVE_PORT: '4800' } };
+    writeFileSync(file('gateway.json'), JSON.stringify(config));
+    // Stands in for wscript.exe.
+    const task = spawn(process.execPath, [
+      '-e',
+      `require('node:child_process').spawn(process.execPath, process.argv.slice(1));
+setInterval(() => {}, 1000);`,
+      resolve(repoRoot, 'scripts/gateway-service.mjs'),
+      file('gateway.json'),
+    ]);
+    const pids = () =>
+      existsSync(file('pids')) ? readFileSync(file('pids'), 'utf8').trim().split('\n') : [];
+    const alive = (pid) => {
+      try {
+        return process.kill(Number(pid), 0);
+      } catch {
+        return false;
+      }
+    };
+    const until = async (done) => {
+      for (let tries = 0; tries < 150 && !done(); tries += 1) {
+        await delay(100);
+      }
+      assert.ok(done());
+    };
+    t.after(() => {
+      task.kill('SIGKILL');
+      rmSync(home, { recursive: true, force: true });
+    });
+    await until(() => pids().length === 1);
+    process.kill(Number(pids()[0]), 'SIGKILL');
+    await until(() => pids().length === 2);
+    assert.match(
+      readFileSync(file('gateway.log'), 'utf8'),
+      /^port 4800\n\S+ Gateway stopped \(SIGKILL\)\. Next start in 5 s\.\nport 4800\n$/,
+    );
+    assert.ok(alive(pids()[1]));
+    task.kill('SIGKILL');
+    await until(() => !alive(pids()[1]));
+  });
 });
 
 function fakeGateway({
@@ -649,6 +757,86 @@ esac
         .split('\n')
         .filter((line) => !line.startsWith('print '));
       assert.deepEqual(changes, [`bootstrap gui/${process.getuid()} ${file}`]);
+    },
+  );
+
+  it(
+    'registers and replaces the Windows task, and says so when Windows refuses it',
+    { skip: process.platform === 'win32' },
+    async (t) => {
+      const home = mkdtempSync(resolve(tmpdir(), "fauve Zoé O'Neil "));
+      t.after(() => rmSync(home, { recursive: true, force: true }));
+      const file = (name) => resolve(home, name);
+      const { server, port } = await fakeGateway({ running: () => existsSync(file('running')) });
+      t.after(() => server.close());
+      const stub = (name, body) => writeFileSync(file(name), '#!/bin/sh\n' + body, { mode: 0o755 });
+      stub('git', 'echo git version 2.45.0');
+      stub('pnpm', 'echo 10.33.4');
+      stub('whoami', `echo '"pc\\zoe","S-1-5-21-7"'`);
+      stub(
+        'schtasks',
+        `echo "$1" >> "$HOME/calls"
+case "$1" in
+  /Query) test -f "$HOME/registered" ;;
+  /Create)
+    if [ -n "$REFUSE" ]; then echo 'Access is denied.' >&2; exit 1; fi
+    : > "$HOME/registered" ;;
+  /Run)
+    if [ -n "$STUCK" ]; then echo 'The task cannot start.' >&2; exit 1; fi
+    : > "$HOME/running" ;;
+  /Delete) /bin/rm "$HOME/registered" ;;
+  /End) /bin/rm "$HOME/running" ;;
+esac`,
+      );
+      const windows = `Object.defineProperty(process, 'platform', { value: 'win32' })`;
+      const env = {
+        HOME: home,
+        PATH: home,
+        comspec: '/bin/sh',
+        FAUVE_PORT: String(port),
+        NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(windows)}`,
+      };
+      const install = async (extra) => {
+        writeFileSync(file('calls'), '');
+        const run = await runWizard(['--yes', '--no-pair', '--gateway-only'], { ...env, ...extra });
+        return { ...run, calls: readFileSync(file('calls'), 'utf8').trim().split('\n') };
+      };
+
+      const first = await install();
+      assert.equal(first.code, 0, first.stdout + first.stderr);
+      assert.deepEqual(first.calls, ['/Query', '/Create', '/Run']);
+      assert.match(first.stdout, /Logs: .*gateway\.log/);
+      for (const action of ['Restart: schtasks \\/Run', 'Stop .*\\/End', 'Remove: .*\\/Delete']) {
+        assert.match(first.stdout, new RegExp(action));
+      }
+      const task = readFileSync(file('.fauve/service/task.xml'), 'utf16le');
+      assert.match(task, /<UserId>S-1-5-21-7<\/UserId>/);
+
+      stub('whoami', 'exit 1');
+      const again = await install({ USERDOMAIN: 'CORP' });
+      assert.equal(again.code, 0, again.stdout + again.stderr);
+      assert.deepEqual(again.calls, ['/Query', '/End', '/Create', '/Run']);
+      assert.match(
+        readFileSync(file('.fauve/service/task.xml'), 'utf16le'),
+        new RegExp(`<UserId>CORP\\\\${userInfo().username}</UserId>`),
+      );
+
+      rmSync(file('registered'));
+      const byHand = await install();
+      assert.equal(byHand.code, 1);
+      assert.deepEqual(byHand.calls, ['/Query']);
+      assert.match(byHand.stdout, /A gateway already answers/);
+
+      rmSync(file('running'));
+      const refused = await install({ REFUSE: '1' });
+      assert.equal(refused.code, 0, refused.stdout + refused.stderr);
+      assert.match(refused.stdout, /Windows refused the background service: Access is denied\./);
+      assert.match(refused.stdout, /Start it yourself and keep that terminal open/);
+
+      const stuck = await install({ STUCK: '1' });
+      assert.equal(stuck.code, 0, stuck.stdout + stuck.stderr);
+      assert.deepEqual(stuck.calls, ['/Query', '/Create', '/Run', '/Delete']);
+      assert.match(stuck.stdout, /Windows refused the background service: The task cannot start\./);
     },
   );
 

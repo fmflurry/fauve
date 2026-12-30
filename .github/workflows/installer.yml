@@ -4,7 +4,9 @@ on:
   pull_request:
     paths:
       - '.github/workflows/installer.yml'
+      - 'apps/gateway/src/coder-worktrees.ts'
       - 'scripts/command.mjs'
+      - 'scripts/gateway-service.mjs'
       - 'scripts/install*'
       - 'scripts/client-update.txt'
       - 'scripts/node-shasums.txt'
@@ -66,6 +68,75 @@ jobs:
           cd "$RUNNER_TEMP/Fauve test"
           test -s apps/gateway/dist/index.js
           test -s apps/desktop/dist/desktop/browser/index.html
+      # Git prints C:/x where Node says C:\x. The other Coder tests only run on Linux.
+      - name: Give a board card its worktree on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/Fauve test"
+          cat > "$RUNNER_TEMP/card.mjs" <<'EOF'
+          import { existsSync } from 'node:fs';
+          import path from 'node:path';
+          import { pathToFileURL } from 'node:url';
+          const root = process.cwd();
+          const { planWorktree, prepareWorktree } = await import(
+            pathToFileURL(path.join(root, 'apps/gateway/dist/coder-worktrees.js'))
+          );
+          const card = { id: 'ci', title: 'fix: empty cart' };
+          const tree = await planWorktree(root, card);
+          await prepareWorktree(tree, card.id);
+          await prepareWorktree(tree, card.id);
+          if (!existsSync(path.join(tree.directory, 'package.json'))) throw Error('No worktree');
+          console.log(tree);
+          EOF
+          node "$RUNNER_TEMP/card.mjs"
+      - name: Keep the gateway running as a Windows service
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot;$env:ProgramFiles\Git\cmd"
+          # The service files go under this profile. The accent is escaped for Windows PowerShell.
+          $env:USERPROFILE = "$env:SystemDrive\Users\Zo$([char]0xE9) O'Neil"
+          New-Item -ItemType Directory $env:USERPROFILE | Out-Null
+          $log = "$env:USERPROFILE\.fauve\service\gateway.log"
+          $task = "Fauve gateway $env:USERNAME"
+          $options = '--dir', "$env:RUNNER_TEMP\Fauve test", '--gateway-only', '--yes', '--no-pair'
+          $installer = [scriptblock]::Create((Get-Content -Raw scripts/install.ps1))
+          function Get-Listener {
+            Get-NetTCPConnection -LocalPort 4937 -State Listen -ErrorAction Ignore |
+              Select-Object -First 1 -ExpandProperty OwningProcess
+          }
+          function Wait-Gateway($previous) {
+            for ($i = 0; $i -lt 60; $i++) {
+              $listener = Get-Listener
+              if ($listener -and $listener -ne $previous) {
+                try {
+                  if ((Invoke-RestMethod http://127.0.0.1:4937/health).ok) { return $listener }
+                } catch { Write-Host $_ }
+              }
+              Start-Sleep 1
+            }
+            if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 50 | Write-Host }
+            throw 'The gateway does not answer.'
+          }
+
+          if (Get-ScheduledTask $task -ErrorAction Ignore) { throw '--no-service registered a task' }
+          & $installer @options
+          $first = Wait-Gateway
+          if (Get-Process node, wscript | Where-Object MainWindowHandle -ne 0) {
+            throw 'The service opened a window.'
+          }
+
+          Stop-Process -Id $first -Force
+          $second = Wait-Gateway $first
+
+          & $installer @options
+          Wait-Gateway $second | Out-Null
+
+          schtasks /End /TN $task
+          for ($i = 0; (Get-Listener) -and $i -lt 20; $i++) { Start-Sleep 1 }
+          if (Get-Listener) { throw 'The gateway outlived its task.' }
+          schtasks /Delete /TN $task /F
 
   client:
     strategy:
