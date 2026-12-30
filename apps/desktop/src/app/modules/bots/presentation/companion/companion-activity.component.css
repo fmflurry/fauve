@@ -129,12 +129,36 @@ li svg {
   color: var(--lit);
   font-weight: 450;
 }
-:host(.channel:not(.compact)) p {
-  font-size: 1.16rem;
+:host(.inline) {
+  flex: 0 1 auto;
+  min-width: 0;
+  width: auto;
+  align-items: flex-start;
 }
-:host(.channel.compact) p {
-  display: -webkit-box;
-  white-space: normal;
+
+:host(.inline) .trail {
+  border: none;
+  background: transparent;
+  padding: 0 0.4rem;
+  min-height: 2rem;
+  color: var(--lit);
+  font-weight: 550;
+}
+
+:host(.inline) .trail:hover {
+  background: var(--stone-hover);
+}
+
+.action {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  :host(.inline) .trail {
+    min-height: 44px;
+  }
 }
 :host(.compact) .trail {
   flex: none;
