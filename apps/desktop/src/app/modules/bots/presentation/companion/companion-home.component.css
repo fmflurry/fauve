@@ -79,8 +79,13 @@
   pointer-events: none;
 }
 
-.scene > * {
+.scene > *,
+.updates > * {
   pointer-events: auto;
+}
+
+.updates {
+  display: contents;
 }
 
 .words {
@@ -141,14 +146,6 @@
 
 :host(.phone) .recap {
   margin-inline: 0.8rem;
-}
-
-:host(.phone) .scene:has(.talk [contenteditable]:focus) .recap {
-  display: none;
-}
-
-:host(.phone) .scene.delivered:has(.talk [contenteditable]:focus) {
-  grid-template-rows: minmax(0, 1fr);
 }
 
 .asks {
