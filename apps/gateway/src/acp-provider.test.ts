@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ServerEvent } from '@fauve/shared';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import { AcpRequestError } from './acp-connection.js';
 import {
   AcpModelProvider,
   acpMcpServers,
@@ -386,6 +387,15 @@ describe('ACP provider', () => {
       message: 'ACP agent failed',
       cause: 'Claude Code process exited with code 1.',
     });
+  });
+
+  it.each([
+    ['Internal error', 'No binary', 'No binary'],
+    ['Internal error', 'stderr: trace', 'Internal error'],
+    ['Exited with code 1\nStderr output: trace', '', 'Exited with code 1'],
+    ['', 'trace', 'The agent gave no reason.'],
+  ])('reads the answer %j with details %j as %j', (reason, details, answer) => {
+    expect(new AcpRequestError('{}', -32603, reason, details).answer).toBe(answer);
   });
 
   it('logs the agent stderr without sending it to the chat', async () => {

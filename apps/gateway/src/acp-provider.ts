@@ -2163,7 +2163,7 @@ export class AcpModelProvider implements ModelProvider {
             connection.overflow ??
             (connection.stderrTail.trim().length > 0 ? connection.stderrTail : event.error.message);
           log(`acp: ${printable(detail)}`);
-          // The agent's own answer, never its stderr, which only the log gets.
+          // The agent's own answer. Its stderr goes to the log above.
           const cause = masked(
             printable(
               event.error instanceof AcpRequestError ? event.error.answer : event.error.message,

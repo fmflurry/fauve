@@ -320,7 +320,8 @@ it('answers MCP before its deadline and holds the board run through late permiss
 it('keeps a private value of a card title out of the branch name', async () => {
   const { deps, coder, sessions, store, createdAt } = setup(true);
   const secret = 'sk-live-9f8e7d6c5b4a3210';
-  store.saveSecret('KEY', { value: secret, allGolems: true }, createdAt);
+  // Coder was never given this one.
+  store.saveSecret('KEY', { value: secret, allGolems: false }, createdAt);
   const board = { id: 'b', name: 'Shop', description: '', context: '', autoRun: false };
   store.createBoard(board, createdAt);
   const card = {

@@ -51,6 +51,7 @@ import {
   codeCommand,
   maskedSecret,
   redactSecrets,
+  redactSecretValues,
   channelParticipantsMax,
   defaultGolemCapabilities,
   type ChannelSummary,
@@ -909,7 +910,10 @@ function codingTool(
             ...input.checkout.card,
             title:
               input.checkout.card.title &&
-              redactOwnerMessage(deps.store, bot.id, input.checkout.card.title),
+              redactSecretValues(
+                redactOwnerMessage(deps.store, bot.id, input.checkout.card.title),
+                deps.store.secretsKeptFrom(bot.id),
+              ).text,
           },
         },
         source: redactOwnerMessage(deps.store, bot.id, input.codeSource ?? input.content),

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const namesFile = '.fauve-branches.json';
-export const namesHelp = `Fix ${namesFile} at the root of the project and commit it. Expected: {"branch": "<type>/[<id>-]<slug>", "defaultType": "feat"}. The name needs one <slug>, an <id> only goes between brackets, and other characters are letters, digits, "-", "_" and "/".`;
+export const namesHelp = `Fix ${namesFile} at the root of the project and commit it. Expected: {"branch": "<type>/[<id>-]<slug>", "defaultType": "feat"}. The name needs one <slug>, an <id> only goes between brackets, and other characters are letters, digits, "-", "_" and "/". No part can be a reserved name such as "con" or "head", and the name cannot start with "origin/", "refs/", "heads/", "tags/" or "remotes/".`;
 
 const types = [
   'build',

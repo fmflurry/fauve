@@ -40,8 +40,13 @@ export class AcpRequestError extends Error {
 
   /** The ACP SDK files a plain exception under "Internal error", with its text in the details. */
   get answer(): string {
-    const details = this.details.split(/\bstderr:/i)[0]!.trim();
-    return (/^internal error$/i.test(this.reason) && details) || this.reason || this.message;
+    // Agents quote their stderr after its name. It belongs in the log only.
+    const own = (text: string) => text.split(/\bstderr\b/i)[0]!.trim();
+    return (
+      (/^internal error$/i.test(this.reason) && own(this.details)) ||
+      own(this.reason) ||
+      'The agent gave no reason.'
+    );
   }
 
   get authRequired(): boolean {

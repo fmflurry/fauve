@@ -253,6 +253,17 @@ esac
     );
   });
 
+  it('never hides a remote branch behind a local one', async () => {
+    const { root } = project('{"branch":"upstream/<slug>"}', ['refs/remotes/upstream/main']);
+    expect((await planWorktree(root, { id: 'one', title: 'main' }))?.branch).toMatch(
+      /^upstream\/main-[a-f0-9]{6}$/,
+    );
+    const plain = project('{"branch":"<slug>"}', ['refs/remotes/upstream/main']);
+    expect((await planWorktree(plain.root, { id: 'two', title: 'upstream' }))?.branch).toMatch(
+      /^upstream-[a-f0-9]{6}$/,
+    );
+  });
+
   it('leaves the name another card has saved, even when its branch is gone', async () => {
     const { root } = project(convention);
     const card = { id: 'one', title: 'fix: cart' };

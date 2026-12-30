@@ -212,9 +212,13 @@ async function namedTree(
   const file = await readConvention(root);
   if (file === null) return null;
   const refs = await git(root, 'for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes');
+  // A remote branch counts under both of its names: Git would read a local upstream/main first.
   const branches = refs
     .split(/\r?\n/)
-    .map((ref) => ref.replace(/^refs\/(?:heads|remotes\/[^/]+)\//, ''));
+    .flatMap((ref) => [
+      ref.replace(/^refs\/(?:heads|remotes\/[^/]+)\//, ''),
+      ref.replace(/^refs\/(?:heads|remotes)\//, ''),
+    ]);
   if (branches.includes(automated(root, card.id).branch)) return null;
   const convention = parseConvention(file);
   if (!convention) throw new WorktreeNamesError(namesHelp);
@@ -235,7 +239,7 @@ async function namedTree(
   });
   if (!branch)
     throw new WorktreeError(
-      'No branch name is free for this card. Rename the card, or a branch such as "feat" that blocks "feat/...".',
+      'No branch name is free for this card. Rename the card, or a branch such as "feat" that blocks "feat/...". Another card can also hold that name.',
     );
   const tree = treeOf(root, card.id, branch);
   planned.set(owner, tree.directory);

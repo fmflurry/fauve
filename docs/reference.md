@@ -234,13 +234,14 @@ Coder gives each board card its own branch and worktree in `<project>-wt`. By de
 
 - `<type>` is the prefix of the card title when it is `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, `test` or your own `defaultType`. Otherwise it is `defaultType`, which is `feat` unless you set it.
 - `<id>` is the number of the Azure DevOps work item linked to the card. It goes between square brackets, and everything between them disappears when the card has none.
+- No part of the name can be reserved by Windows, such as `con`, and it cannot start with `origin/`, `refs/`, `heads/`, `tags/` or `remotes/`.
 - `<slug>` is required and comes from the rest of the title, in up to 40 letters, digits and hyphens.
 
 `fix(cart): empty cart` linked to work item 12345 gets the branch `fix/12345-empty-cart` in the folder `fix-12345-empty-cart`. If a local or already fetched branch, a folder or another card of this gateway has that name, the card adds six characters of its own key.
 
 A card keeps the names it got on its first run. Changing its title, its work item or the file only affects cards that have not run yet. Each computer reads the file from the commit its project folder is on. With a file Fauve cannot read, new cards stop with a message and no branch is made. A paired desktop needs a version with this feature, and an older one keeps the default names.
 
-Fauve records which card owns a branch as `branch.<name>.fauveCard` in the local Git configuration. If you rename that branch, or delete and create it again, it becomes yours. Fauve then refuses to run the card again rather than work on your branch.
+Fauve records which card owns a branch as `branch.<name>.fauveCard` in the local Git configuration. If you rename that branch, or delete and create it again, it becomes yours and Fauve never works on it. The card may then refuse to run, or get a new branch.
 
 ### Source updates
 
