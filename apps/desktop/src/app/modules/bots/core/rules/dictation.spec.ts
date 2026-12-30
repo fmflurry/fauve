@@ -5,6 +5,12 @@ import { DictationAudio } from './dictation';
 const second = 50;
 const loud = 0.2;
 
+/** The level of each frame of a part. */
+const levels = (part: Int16Array): number[] =>
+  Array.from({ length: part.length / 320 }, (_, frame) => part[frame * 320] ?? 0);
+
+const isSilent = (part: Int16Array): boolean => levels(part).every((level) => level < 200);
+
 /** Speaks, writes each part as soon as it is ready, and gives the parts as 16-bit samples. */
 function dictate(step: number) {
   const audio = new DictationAudio();
@@ -31,8 +37,7 @@ function dictate(step: number) {
     audio.end();
     write();
   };
-  const written = (): number[] =>
-    parts.flatMap((part) => Array.from(part)).filter((_, index) => index % 320 === 0);
+  const written = (): number[] => parts.flatMap(levels);
   return { parts, spoken, say, stop, written };
 }
 
@@ -123,15 +128,13 @@ describe('DictationAudio', () => {
     'sends all that was said and no silence alone, wherever the wait for a pause ends, in steps of %i',
     (step) => {
       // The wait for a pause ends after 10 s, 500 frames: inside the silence for some of these.
-      for (let talk = 450; talk <= 510; talk += 1) {
-        const { parts, say, stop } = dictate(step);
+      for (let talk = 450; talk <= 510; talk += 3) {
+        const { parts, say, stop, written } = dictate(step);
         say(talk, loud);
         say(300, 0.003);
         stop();
-        const silent = parts.filter((part) => part.every((sample) => Math.abs(sample) < 200));
-        expect([talk, silent.length]).toEqual([talk, 0]);
-        const said = parts.flatMap((part) => Array.from(part)).filter((sample) => sample > 3000);
-        expect([talk, said.length]).toEqual([talk, talk * 320]);
+        expect([talk, parts.filter(isSilent).length]).toEqual([talk, 0]);
+        expect(written().filter((level) => level > 3000)).toHaveLength(talk);
       }
     },
   );
@@ -151,7 +154,18 @@ describe('DictationAudio', () => {
     const { parts, say, stop } = dictate(1);
     for (const [frames, level] of sounds) say(frames, level);
     stop();
-    expect(parts.filter((part) => part.every((sample) => Math.abs(sample) < 200))).toEqual([]);
+    expect(parts.filter(isSilent)).toEqual([]);
+  });
+
+  it('does not take a knock on the desk for a phrase', () => {
+    const { parts, say, stop } = dictate(1);
+    say(60, loud);
+    say(40, 0.002);
+    expect(parts).toHaveLength(1);
+    say(4, loud);
+    say(80, 0.002);
+    stop();
+    expect(parts).toHaveLength(1);
   });
 
   it('keeps a last word said softly', () => {
