@@ -2,7 +2,12 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { consumeSseBuffer, type ServerEvent } from '@fauve/shared';
+import {
+  consumeSseBuffer,
+  parseBotStreamEvent,
+  type BotStreamEvent,
+  type ServerEvent,
+} from '@fauve/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import { AcpModelProvider } from './acp-provider.js';
@@ -413,5 +418,205 @@ describe('approval http', () => {
   it('lets a loopback peer through without the shared token', async () => {
     const { baseUrl } = await start({ token: 'fauve-shared-token' });
     expect((await fetch(`${baseUrl}/health`)).status).toBe(200);
+  });
+
+  it('broadcasts approval.changed to all /v1/events devices and yields approval.settled on the turn stream', async () => {
+    const { baseUrl } = await start({ approvalTimeoutMs: 60_000 });
+    const botId = await createBot(baseUrl);
+    const openEvents = async () => {
+      const controller = new AbortController();
+      const response = await fetch(`${baseUrl}/v1/events`, { signal: controller.signal });
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error('missing stream');
+      const decoder = new TextDecoder();
+      const heard: BotStreamEvent[] = [];
+      let buffer = '';
+      const pump = (async () => {
+        try {
+          for (;;) {
+            const chunk = await reader.read();
+            if (chunk.done) break;
+            buffer += decoder.decode(chunk.value, { stream: true });
+            const frames = buffer.split('\n\n');
+            buffer = frames.pop() ?? '';
+            for (const frame of frames) {
+              const data = frame
+                .split('\n')
+                .filter((line) => line.startsWith('data:'))
+                .map((line) => line.slice(5).trim())
+                .join('');
+              if (!data) continue;
+              const parsed = parseBotStreamEvent(JSON.parse(data));
+              if (parsed.success) heard.push(parsed.data);
+            }
+          }
+        } catch {
+          // Aborted on cleanup
+        }
+      })();
+      return { heard, close: async () => (controller.abort(), await pump) };
+    };
+    const deviceA = await openEvents();
+    const deviceB = await openEvents();
+    try {
+      const turn = await fetch(`${baseUrl}/v1/bots/${botId}/messages`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ content: '/do write_file sync.txt ok', requestId: 'req-sync' }),
+      });
+      const paused = await readUntil(turn, (events) =>
+        events.some((event) => event.type === 'approval.required'),
+      );
+      const required = paused.events.find((event) => event.type === 'approval.required');
+      if (required?.type !== 'approval.required') throw new Error('missing approval');
+      const id = required.approval.id;
+
+      await expect
+        .poll(() =>
+          deviceB.heard.some(
+            (e) => e.type === 'approval.changed' && e.approvalId === id && e.status === 'pending',
+          ),
+        )
+        .toBe(true);
+
+      const decided = await fetch(`${baseUrl}/v1/approvals/${id}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ decision: 'approve_once' }),
+      });
+      expect(decided.status).toBe(200);
+
+      for (const feed of [deviceA, deviceB]) {
+        await expect
+          .poll(() =>
+            feed.heard.some(
+              (e) =>
+                e.type === 'approval.changed' && e.approvalId === id && e.status === 'approved',
+            ),
+          )
+          .toBe(true);
+      }
+      const events = await paused.finish();
+      const settledIndex = events.findIndex(
+        (e) => e.type === 'approval.settled' && e.approvalId === id && e.status === 'approved',
+      );
+      const doneIndex = events.findIndex((e) => e.type === 'chat.done');
+      expect(settledIndex).toBeGreaterThan(-1);
+      expect(settledIndex).toBeLessThan(doneIndex);
+
+      const secondClick = await fetch(`${baseUrl}/v1/approvals/${id}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ decision: 'approve_once' }),
+      });
+      expect(secondClick.status).toBe(409);
+      expect(await secondClick.json()).toMatchObject({ error: { code: 'not_pending' } });
+    } finally {
+      await deviceA.close();
+      await deviceB.close();
+    }
+  });
+
+  it('proactively sweeps orphaned approvals, pushes approval.changed(expired), and returns 409 expired', async () => {
+    const { baseUrl, store } = await start({ approvalTimeoutMs: 60_000 });
+    const botId = await createBot(baseUrl);
+    const controller = new AbortController();
+    const response = await fetch(`${baseUrl}/v1/events`, { signal: controller.signal });
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error('missing stream');
+    const decoder = new TextDecoder();
+    const heard: BotStreamEvent[] = [];
+    let buffer = '';
+    const pump = (async () => {
+      try {
+        for (;;) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          buffer += decoder.decode(chunk.value, { stream: true });
+          const frames = buffer.split('\n\n');
+          buffer = frames.pop() ?? '';
+          for (const frame of frames) {
+            const data = frame
+              .split('\n')
+              .filter((line) => line.startsWith('data:'))
+              .map((line) => line.slice(5).trim())
+              .join('');
+            if (!data) continue;
+            const parsed = parseBotStreamEvent(JSON.parse(data));
+            if (parsed.success) heard.push(parsed.data);
+          }
+        }
+      } catch {
+        // Aborted
+      }
+    })();
+    try {
+      const id = '11111111-2222-4333-8444-555555555555';
+      const now = Date.now();
+      store.insertApproval({
+        id,
+        botId,
+        action: 'write_file',
+        riskLevel: 'high',
+        argsSummary: 'orphan write',
+        status: 'pending',
+        createdAt: new Date(now).toISOString(),
+        expiresAt: new Date(now + 120).toISOString(),
+        decidedAt: null,
+      });
+      await expect
+        .poll(
+          () =>
+            heard.some(
+              (e) => e.type === 'approval.changed' && e.approvalId === id && e.status === 'expired',
+            ),
+          { timeout: 2_000 },
+        )
+        .toBe(true);
+      const late = await fetch(`${baseUrl}/v1/approvals/${id}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ decision: 'approve_once' }),
+      });
+      expect(late.status).toBe(409);
+      expect(await late.json()).toMatchObject({ error: { code: 'expired' } });
+    } finally {
+      controller.abort();
+      await pump;
+    }
+  });
+
+  it('allows two concurrent always_allow decisions for the same bot action without failing', async () => {
+    const { baseUrl, store } = await start({ approvalTimeoutMs: 60_000 });
+    const botId = await createBot(baseUrl);
+    const createdAt = new Date().toISOString();
+    const expiresAt = new Date(Date.now() + 60_000).toISOString();
+    const id1 = '22222222-2222-4333-8444-555555555551';
+    const id2 = '22222222-2222-4333-8444-555555555552';
+    for (const id of [id1, id2]) {
+      store.insertApproval({
+        id,
+        botId,
+        action: 'write_file',
+        riskLevel: 'high',
+        argsSummary: `write ${id}`,
+        status: 'pending',
+        createdAt,
+        expiresAt,
+        decidedAt: null,
+      });
+    }
+    const first = await fetch(`${baseUrl}/v1/approvals/${id1}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ decision: 'always_allow' }),
+    });
+    const second = await fetch(`${baseUrl}/v1/approvals/${id2}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ decision: 'always_allow' }),
+    });
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
   });
 });

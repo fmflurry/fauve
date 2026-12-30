@@ -380,6 +380,7 @@ describe('per-bot agents', () => {
     expect(events.map((event) => event.type)).toEqual([
       'chat.ack',
       'approval.required',
+      'approval.settled',
       'chat.error',
     ]);
     expect(events.at(-1)).toMatchObject({ message: "Stopped: this agent's provider was changed" });

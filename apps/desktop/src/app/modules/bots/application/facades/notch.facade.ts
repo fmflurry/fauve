@@ -20,6 +20,7 @@ export class NotchFacade {
   private readonly router = inject(Router);
   private readonly home = inject(HomeViewState);
   private subscription: Subscription | null = null;
+  private shownApprovalId: string | null = null;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.subscription?.unsubscribe());
@@ -44,6 +45,19 @@ export class NotchFacade {
         .subscribe(),
     );
     subscription.add(this.notch.events().subscribe((event) => this.handle(event)));
+    if (this.bots.approvalSettled) {
+      subscription.add(
+        this.bots.approvalSettled
+          .pipe(
+            filter((id) => id === this.shownApprovalId),
+            mergeMap(() => {
+              this.shownApprovalId = null;
+              return this.notch.hide().pipe(catchError(() => EMPTY));
+            }),
+          )
+          .subscribe(),
+      );
+    }
     this.subscription = subscription;
   }
 
@@ -55,13 +69,16 @@ export class NotchFacade {
     // that the owner wrote to answers in its own name.
     if (behind && attention.kind === 'reply' && attention.direct !== true) return EMPTY;
     const bot = behind && attention.kind === 'approval' ? companion : own;
-    return bot === undefined || !attentionNotifies(bot, attention)
-      ? EMPTY
-      : this.notch.show(notchNotice(bot, attention));
+    if (bot === undefined || !attentionNotifies(bot, attention)) {
+      return EMPTY;
+    }
+    this.shownApprovalId = attention.kind === 'approval' ? attention.approval.id : null;
+    return this.notch.show(notchNotice(bot, attention));
   }
 
   private handle(event: NotchEvent): void {
     if (event.type === 'focus') {
+      this.shownApprovalId = null;
       this.notch
         .hide()
         .pipe(catchError(() => EMPTY))

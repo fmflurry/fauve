@@ -98,6 +98,24 @@ describe('live events', () => {
     expect(waits).toEqual([1_000, 1_000]);
     expect(reads).toBe(1);
   });
+
+  it('routes approval.changed only for the shown bot', () => {
+    const approvalId = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+    expect(
+      liveAction(
+        { type: 'approval.changed', botId: tabPilotId, approvalId, status: 'approved' },
+        tabPilotId,
+        [tabPilotId],
+      ),
+    ).toEqual({ kind: 'approval', approvalId, status: 'approved' });
+    expect(
+      liveAction(
+        { type: 'approval.changed', botId: 'other-bot', approvalId, status: 'approved' },
+        tabPilotId,
+        [tabPilotId],
+      ),
+    ).toEqual({ kind: 'none' });
+  });
 });
 
 describe('ChatScreen live sync', () => {

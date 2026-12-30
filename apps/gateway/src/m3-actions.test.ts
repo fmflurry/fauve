@@ -79,7 +79,9 @@ describe('send_message', () => {
     });
     const finishing = iterator.next();
     gate.settle('ignored', 'approve_once');
-    const done = await finishing;
+    const settled = await finishing;
+    expect(settled.value).toMatchObject({ type: 'approval.settled', status: 'approved' });
+    const done = await iterator.next();
     const event = done.value as ServerEvent;
     expect(event).toMatchObject({ type: 'chat.done' });
     if (event.type === 'chat.done') {

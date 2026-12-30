@@ -29,11 +29,16 @@ export async function decideApproval(
   decision: ApprovalDecisionName,
   fetchImpl: FetchLike = fetch,
 ): Promise<Approval> {
-  const payload = await requestJson(baseUrl, `/v1/approvals/${approvalId}`, fetchImpl, {
-    method: 'POST',
-    headers: authHeaders(token),
-    body: JSON.stringify({ decision }),
-  });
+  const payload = await requestJson(
+    baseUrl,
+    `/v1/approvals/${encodeURIComponent(approvalId)}`,
+    fetchImpl,
+    {
+      method: 'POST',
+      headers: authHeaders(token),
+      body: JSON.stringify({ decision }),
+    },
+  );
   const parsed = parseApproval(payload);
   if (!parsed.success) {
     throw new Error('Approval list is invalid');

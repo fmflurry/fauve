@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,6 +11,7 @@ import {
 } from 'react-native';
 import type { Approval, Bot } from '@fauve/shared';
 import { decideApproval, loadApprovals } from './src/approvals';
+import { GatewayHttpError } from './src/gateway-json';
 import { GolemAvatar } from './src/golem-avatar';
 import { loadBots, visibleBots } from './src/load-bots';
 import { claimLocalCommands } from './src/local-commands';
@@ -27,6 +29,7 @@ export default function App() {
   const [showAll, setShowAll] = useState(false);
   const [bots, setBots] = useState<Bot[]>([]);
   const [approvals, setApprovals] = useState<Approval[]>([]);
+  const [deciding, setDeciding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -51,6 +54,18 @@ export default function App() {
     void refresh(defaultGatewayUrl);
   }, []);
 
+  useEffect(() => {
+    if (deviceToken.length === 0) {
+      return;
+    }
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void loadApprovals(url, deviceToken).then(setApprovals, () => undefined);
+      }
+    });
+    return () => subscription.remove();
+  }, [url, deviceToken]);
+
   async function pair(): Promise<void> {
     setError(null);
     setNotice(null);
@@ -66,15 +81,22 @@ export default function App() {
 
   async function decide(decision: 'approve_once' | 'deny' | 'always_allow'): Promise<void> {
     const approval = approvals[0];
-    if (!approval || deviceToken.length === 0) {
+    if (!approval || deviceToken.length === 0 || deciding) {
       return;
     }
+    setDeciding(true);
     setError(null);
     try {
       await decideApproval(url, deviceToken, approval.id, decision);
       setApprovals(await loadApprovals(url, deviceToken));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Gateway unavailable');
+      if (caught instanceof GatewayHttpError && (caught.status === 409 || caught.status === 404)) {
+        setApprovals((current) => current.filter((item) => item.id !== approval.id));
+        void loadApprovals(url, deviceToken).then(setApprovals, () => undefined);
+      }
+    } finally {
+      setDeciding(false);
     }
   }
 
@@ -177,6 +199,7 @@ export default function App() {
       )}
       <Pressable
         accessibilityRole="button"
+        disabled={deciding || approvals.length === 0}
         onPress={() => void decide('approve_once')}
         style={styles.button}
       >
@@ -184,6 +207,7 @@ export default function App() {
       </Pressable>
       <Pressable
         accessibilityRole="button"
+        disabled={deciding || approvals.length === 0}
         onPress={() => void decide('deny')}
         style={styles.button}
       >
@@ -199,6 +223,7 @@ export default function App() {
       approvals[0]?.action !== 'board_coder' ? (
         <Pressable
           accessibilityRole="button"
+          disabled={deciding || approvals.length === 0}
           onPress={() => void decide('always_allow')}
           style={styles.button}
         >

@@ -152,6 +152,8 @@ export class LiveSync {
           } else if (event.type === 'turns') {
             this.facade.markTurns(event.botId, event.turns, event.reply);
             if (event.approvalId) this.facade.announceApproval(event.botId, event.approvalId);
+          } else if (event.type === 'approval') {
+            this.facade.applyApprovalChange(event.botId, event.approvalId, event.status);
           } else if (event.type === 'context') {
             this.gauges.apply(event.botId, event.context);
           } else if (event.type === 'computer') {

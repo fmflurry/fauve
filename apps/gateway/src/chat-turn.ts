@@ -554,6 +554,8 @@ export async function* runChatTurn(
         taskStatus(event.status);
       } else if (event.type === 'approval.required') {
         pane.write('Waiting for approval');
+      } else if (event.type === 'approval.settled') {
+        pane.write(`Approval ${event.status}`);
       } else if (event.type === 'chat.message' && !event.message.spoken) {
         pane.write('Message sent to chat');
       }
@@ -837,7 +839,8 @@ async function* relayCode(
       } else if (
         event.type === 'chat.error' ||
         event.type === 'chat.status' ||
-        event.type === 'approval.required'
+        event.type === 'approval.required' ||
+        event.type === 'approval.settled'
       ) {
         yield { ...event, requestId: input.requestId };
       }
@@ -5006,14 +5009,32 @@ async function* askApproval(
   const approval = remember(deps, botId, action, 'pending', created, expiresAt);
   recordAudit(deps, approval, 'requested', created);
   deps.notify?.(cardPush(deps, approval));
-  yield { type: 'approval.required', requestId, approval };
 
-  const waited = await waitOrAbort(gate, approval.id, expiresAt.getTime(), signal);
-  const settled = settle(deps, approval.id, waited);
-  if (settled?.status === 'approved') {
-    return waited === 'always_allow' && allowsRule(action.kind) ? 'always' : 'approved';
+  let settled: Approval | null = null;
+  try {
+    yield { type: 'approval.required', requestId, approval };
+    const waited = await waitOrAbort(gate, approval.id, expiresAt.getTime(), signal);
+    settled = settle(deps, approval.id, waited);
+    if (settled !== null && settled.status !== 'pending') {
+      yield {
+        type: 'approval.settled',
+        requestId,
+        approvalId: settled.id,
+        botId: settled.botId,
+        status: settled.status,
+        decidedAt: settled.decidedAt ?? (deps.now ?? deps.clock)().toISOString(),
+      };
+    }
+    if (settled?.status === 'approved') {
+      return waited === 'always_allow' && allowsRule(action.kind) ? 'always' : 'approved';
+    }
+    return settled?.status === 'expired' ? 'expired' : 'denied';
+  } finally {
+    if (settled === null) {
+      gate.settle(approval.id, 'expired');
+      settle(deps, approval.id, 'expired');
+    }
   }
-  return settled?.status === 'expired' ? 'expired' : 'denied';
 }
 
 /** With `notify`, askApproval already pushed this card. */
@@ -5743,6 +5764,9 @@ async function* askedTurn(
     if (event.type === 'approval.required') {
       approvals.push(event.approval.id);
       delegation.voice?.state('approval');
+      yield { ...event, requestId: input.requestId };
+    } else if (event.type === 'approval.settled') {
+      delegation.voice?.state('running');
       yield { ...event, requestId: input.requestId };
     } else if (event.type === 'chat.status' || event.type === 'chat.delta') {
       delegation.voice?.state('running');
@@ -6742,7 +6766,7 @@ function settle(
   if (current === null || current.status !== 'pending') {
     return current;
   }
-  const now = deps.clock();
+  const now = (deps.now ?? deps.clock)();
   if (waited === 'expired') {
     const expired: Approval = { ...current, status: 'expired', decidedAt: now.toISOString() };
     if (deps.store.saveApprovalIfPending(expired)) {
@@ -6755,7 +6779,11 @@ function settle(
   if (!deps.store.saveApprovalIfPending(outcome.approval)) {
     return deps.store.getApproval(approvalId);
   }
-  if (outcome.ok && outcome.createRule) {
+  if (
+    outcome.ok &&
+    outcome.createRule &&
+    deps.store.findAllowRule(current.botId, current.action) === null
+  ) {
     deps.store.insertAllowRule({
       id: deps.ids(),
       botId: current.botId,

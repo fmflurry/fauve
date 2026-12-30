@@ -39,6 +39,33 @@ describe('ApprovalCard', () => {
     expect(decide).toHaveBeenCalledExactlyOnceWith(approval.id, 'approve_once');
   });
 
+  it('keeps buttons disabled while this approval decision is in flight', () => {
+    const decide = vi.fn();
+    const decidingIds = signal<ReadonlySet<string>>(new Set([approval.id]));
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: BotsFacade,
+          useValue: { decide, decisionsHeld: signal(false), decidingIds },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(ApprovalCard);
+    fixture.componentRef.setInput('approval', approval);
+    fixture.detectChanges();
+    const buttons = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')];
+    for (const button of buttons) {
+      expect(button.disabled).toBe(true);
+      button.click();
+    }
+    expect(decide).not.toHaveBeenCalled();
+
+    decidingIds.set(new Set());
+    fixture.detectChanges();
+    buttons[0]?.click();
+    expect(decide).toHaveBeenCalledExactlyOnceWith(approval.id, 'approve_once');
+  });
+
   it('shows the request and posts each decision for it', () => {
     const decisions: [string, ApprovalDecisionName][] = [];
     TestBed.configureTestingModule({
