@@ -1377,6 +1377,14 @@ async function* runTurn(
   );
   const coder = !sealed && bot.templateId === 'coder';
   const directRequest = ownerTurn(input) && usageTrigger(input) === 'owner' && !input.quiet;
+  const privateOwnerRequest =
+    directRequest &&
+    !sealed &&
+    !input.botChain &&
+    !input.news &&
+    !input.cardRun &&
+    !routineStarted(input);
+  const companionDrafts = leads && privateOwnerRequest && !shopping && !deps.unattended;
   const boardAdmin =
     directRequest &&
     !sealed &&
@@ -1703,6 +1711,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
       text: leads
         ? companionInstruction(deps.store.readSettings().companionManner ?? null, {
             askBot: askBotTool,
+            draftAgents: companionDrafts,
             places: mcpCapable && companionDevice !== null && deps.companionMcp !== undefined,
           })
         : companion !== null && companion.id !== bot.id && !sealed && !golem && worksUnseen(input)
@@ -1956,6 +1965,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
   let wordsAfterTool = '';
   const switches = {
     golem,
+    companionDrafts,
     adminLines: !!boardAdmin || !!proposalRelay,
     mcpCapable,
     session: session !== undefined,
@@ -2093,18 +2103,12 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
     pending: [],
     // Only a private owner turn can start an allowance. A report, child task
     // or routine cannot mint another one by delegating again.
-    owner:
-      directRequest &&
-      !sealed &&
-      !input.botChain &&
-      !input.news &&
-      !input.cardRun &&
-      !routineStarted(input)
-        ? {
-            request: redactOwnerMessage(deps.store, bot.id, userMessage.content),
-            workers: new Map(),
-          }
-        : undefined,
+    owner: privateOwnerRequest
+      ? {
+          request: redactOwnerMessage(deps.store, bot.id, userMessage.content),
+          workers: new Map(),
+        }
+      : undefined,
   };
   const steering: TurnSteering = { send: null };
   const leaveSteering =
@@ -4133,6 +4137,9 @@ async function* createDraftedBot(
   botId: string,
   drafts: readonly string[],
 ): AsyncGenerator<ServerEvent, string> {
+  const fromCompanion = botId !== doctorGolemId;
+  const stillCompanion = () => companionOf(deps.store)?.id === botId;
+  if (fromCompanion && !stillCompanion()) return 'The companion changed. Request the draft again.';
   const draft = drafts.length === 1 ? readDraft(drafts[0] ?? '') : null;
   if (draft === null) {
     return 'Agent draft was invalid.';
@@ -4210,10 +4217,12 @@ async function* createDraftedBot(
     botId,
     { kind: 'bot_create', riskLevel: 'high', argsSummary: summary },
     input.signal,
+    fromCompanion,
   );
   if (outcome !== 'approved') {
     return outcome === 'expired' ? 'Expired bot_create.' : 'Denied bot_create.';
   }
+  if (fromCompanion && !stillCompanion()) return 'The companion changed. Request the draft again.';
   if (
     routine?.once === true &&
     nextRun !== null &&
