@@ -265,12 +265,13 @@ export class VoiceFacade {
       },
       dictation.microphone.signal,
     );
+    // It may fail while the status is read, before anyone waits for it.
+    asked.catch(() => undefined);
     if (this.statusState()?.state !== 'ready') {
       await this.refresh();
     }
     if (dictation !== this.dictation || !this.ready()) {
       dictation.microphone.abort();
-      asked.catch(() => undefined);
       return;
     }
     dictation.provider = this.statusState()?.provider ?? 'parakeet';

@@ -248,6 +248,7 @@ export class ChatComposer {
   protected readonly draftId = computed(() => this.golemKey() ?? this.draftKey() ?? '');
   private spokenAt: Range | null = null;
   private ending: Promise<boolean> | null = null;
+  private meant: readonly unknown[] = [];
   private clearedAt = -Infinity;
   private binding?: { editor: HTMLElement; golem: string | null; key: string | null };
   private attachmentIds = 0;
@@ -450,6 +451,11 @@ export class ChatComposer {
       const editor = this.field()?.nativeElement;
       if (editor && this.voice.draft() === this.draftId()) this.spokenAt = caretRange(editor);
     });
+    // Home stays under a thread or a channel with its composer hidden: the microphone must not.
+    effect((onCleanup) => {
+      this.scope();
+      onCleanup(() => untracked(() => this.leaveDictation()));
+    });
     afterRenderEffect(() => {
       this.tagOptions()[this.activeChoice()]?.nativeElement.scrollIntoView?.({ block: 'nearest' });
     });
@@ -470,7 +476,6 @@ export class ChatComposer {
       untracked(() => this.drawCursor());
     });
     inject(DestroyRef).onDestroy(() => {
-      this.leaveDictation();
       this.draftEpoch += 1;
       cursorHighlights()?.delete(cursorHighlight);
       guard.hold('composer', false);
@@ -1494,14 +1499,14 @@ export class ChatComposer {
     const draft = this.draftId();
     if (this.voice.draft() === draft && this.voice.phase() !== 'idle') {
       const ending = this.voice.finish();
+      this.meant = this.destination();
       if (ending === this.ending) return;
       this.ending = ending;
-      const meant = this.destination();
       void ending.then((written) => {
         if (ending !== this.ending) return;
         this.ending = null;
         const now = this.destination();
-        if (written && meant.every((part, index) => part === now[index])) this.send(event);
+        if (written && this.meant.every((part, index) => part === now[index])) this.send(event);
       });
       return;
     }

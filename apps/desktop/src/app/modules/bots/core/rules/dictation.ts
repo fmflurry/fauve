@@ -9,20 +9,24 @@ const settled = 25;
 // How long to wait for a pause. In a trial, Parakeet lost words with 7 s and none with 10 s.
 const longest = 10 * second;
 const around = 5;
-/** The level of a microphone that is muted. */
+/** The level of a microphone that is muted, and the level that opens a call to speech. */
 const mute = 0.0005;
+const gate = 0.005;
 
 function level(frame: Float32Array): number {
   return Math.sqrt(frame.reduce((sum, sample) => sum + sample * sample, 0) / frame.length);
 }
 
-/** The loudest level that lasts 100 ms: speech does, a click does not. */
-function loudness(levels: readonly number[]): number {
+/** The loudest and the calmest level that last 100 ms: speech does, a click does not. */
+function extremes(levels: readonly number[]): { loudest: number; calmest: number } {
   let loudest = 0;
+  let calmest = Infinity;
   for (let at = around; at <= levels.length; at += 1) {
-    loudest = Math.max(loudest, Math.min(...levels.slice(at - around, at)));
+    const span = levels.slice(at - around, at);
+    loudest = Math.max(loudest, Math.min(...span));
+    calmest = Math.min(calmest, Math.max(...span));
   }
-  return loudest;
+  return { loudest, calmest };
 }
 
 /**
@@ -36,7 +40,6 @@ export class DictationAudio {
   private frames: Float32Array[] = [];
   private levels: number[] = [];
   private loudest = 0;
-  private room = Infinity;
   private recorded = 0;
   private speech: number | null = null;
   private pause: number | null = null;
@@ -60,9 +63,7 @@ export class DictationAudio {
     this.recorded += 1;
     this.frames.push(frame);
     this.levels.push(level(frame));
-    const latest = this.levels.slice(-around);
-    this.loudest = Math.max(this.loudest, loudness(latest));
-    if (latest.length === around) this.room = Math.min(this.room, Math.max(...latest));
+    this.loudest = Math.max(this.loudest, extremes(this.levels.slice(-around)).loudest);
     const heard = this.detector.push(frame, false);
     if (heard === 'start') {
       this.pause = null;
@@ -104,10 +105,15 @@ export class DictationAudio {
     this.pause = this.pause === null ? null : this.pause - count;
   }
 
-  /** Whether nothing was said from a frame on. Even a soft word stands out from its room. */
+  /**
+   * Whether nothing was said from a frame on. Even a soft word stands out from the calm around it.
+   * That calm is measured here, since the room and the gain change during a dictation.
+   */
   private silent(from: number): boolean {
-    const said = loudness(this.levels.slice(from));
-    return said < mute || (said < this.loudest / 10 && said < 2 * this.room);
+    const { loudest, calmest } = extremes(this.levels.slice(from));
+    return (
+      loudest < mute || (loudest < Math.max(this.loudest / 10, gate) && loudest < 1.7 * calmest)
+    );
   }
 
   private whole(count: number): number {

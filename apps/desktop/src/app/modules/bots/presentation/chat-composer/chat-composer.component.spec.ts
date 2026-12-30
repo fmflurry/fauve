@@ -2428,6 +2428,28 @@ describe('ChatComposer', () => {
       expect(draftText(field)).toBe('Buy milk. And bread.');
     });
 
+    it('go out from the board when the owner sends again there', async () => {
+      const { fixture, field, dictate, speak } = compose();
+      dictate();
+      speak('Buy milk.');
+      press(field, 'Enter');
+      fixture.componentRef.setInput('scope', { kind: 'boards', id: 'b' });
+      fixture.detectChanges();
+      press(field, 'Enter');
+      voice.end('And bread.');
+      await fixture.whenStable();
+      expect(facade.sent).toEqual(['Buy milk. And bread.']);
+    });
+
+    it('stop with the place the owner leaves, whose composer may only be hidden', () => {
+      const { fixture, dictate } = compose();
+      dictate();
+      expect(voice.finish).not.toHaveBeenCalled();
+      fixture.componentRef.setInput('scope', { kind: 'channels', id: 'c' });
+      fixture.detectChanges();
+      expect(voice.finish).toHaveBeenCalledTimes(1);
+    });
+
     it('are sent after a cancelled dictation whose own send still waits', async () => {
       const { fixture, field, dictate, speak } = compose();
       dictate();

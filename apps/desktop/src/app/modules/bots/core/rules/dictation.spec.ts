@@ -93,7 +93,10 @@ describe('DictationAudio', () => {
 
   it('keeps words too quiet for the detector', () => {
     const { parts, spoken, say, stop, written } = dictate(1);
-    say(300, 0.003);
+    for (let word = 0; word < 12; word += 1) {
+      say(15, 0.003);
+      say(8, 0.001);
+    }
     expect(parts).toHaveLength(0);
     stop();
     expect(written()).toEqual(spoken);
@@ -133,17 +136,28 @@ describe('DictationAudio', () => {
     },
   );
 
-  it('has nothing to send from a muted microphone', () => {
+  it.each([
+    ['a muted microphone', [[700, 0]]],
+    ['a room where nobody spoke', [[700, 0.003]]],
+    [
+      'the end, after a start without any sound at all',
+      [
+        [10, 0],
+        [80, loud],
+        [200, 0.002],
+      ],
+    ],
+  ] as const)('has no silence to send from %s', (_, sounds) => {
     const { parts, say, stop } = dictate(1);
-    say(700, 0);
+    for (const [frames, level] of sounds) say(frames, level);
     stop();
-    expect(parts).toHaveLength(0);
+    expect(parts.filter((part) => part.every((sample) => Math.abs(sample) < 200))).toEqual([]);
   });
 
   it('keeps a last word said softly', () => {
     const { parts, spoken, say, stop, written } = dictate(1);
     say(60, loud);
-    say(40, 0.0002);
+    say(40, 0.002);
     say(20, 0.004);
     stop();
     expect(parts).toHaveLength(2);
