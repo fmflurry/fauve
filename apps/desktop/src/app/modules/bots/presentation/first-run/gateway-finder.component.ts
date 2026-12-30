@@ -1,5 +1,6 @@
 import { translate } from '@/core/i18n';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { defaultGatewayUrl } from '@/connection/connection-book';
 import type { Discovery } from '@/connection/gateway-discovery';
 
 @Component({
@@ -10,6 +11,7 @@ import type { Discovery } from '@/connection/gateway-discovery';
 })
 export class GatewayFinder {
   protected readonly tr = translate;
+  protected readonly localUrl = defaultGatewayUrl;
 
   readonly result = input.required<Discovery | null>();
   readonly selected = input.required<string>();

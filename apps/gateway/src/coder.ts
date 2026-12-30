@@ -14,6 +14,8 @@ import { shipInstructions, workerRules } from './coder-rules.js';
 import { missingTmux, type WorkerPane } from './tmux-worker.js';
 import { HarnessUpdates } from './harness-updates.js';
 import { profile } from './coder-profiles.js';
+import { printable } from './printable.js';
+import { redactOwnerMessage } from './owner-secrets.js';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import path from 'node:path';
@@ -721,7 +723,7 @@ export class CodeSessions {
       if (!ready()) return refused('Configure a real project directory, without symlinks.');
       if (local && card) {
         const saved = this.store?.cardWorktrees(card.id).find((t) => t.root === root);
-        tree = await planWorktree(root, card, saved);
+        tree = await planWorktree(root, card, saved, this.store?.savedBranches(root, card.id));
       }
       // The worker resets the branch of a shipping card, so it must never get one the owner made.
       if (ship && (tree ? !tree.managed : target.deviceId && card?.existing))
@@ -819,7 +821,7 @@ export class CodeSessions {
       if (ship) request?.shipping?.();
       if (tree && card) {
         controls.status('Preparing card worktree');
-        await prepareWorktree(tree);
+        await prepareWorktree(tree, card.id);
         const repo = await checkoutRepoOf(tree.directory);
         if (controls.signal.aborted || !ready()) return refused('Coding session stopped.');
         this.store?.bindWorktree(card.id, tree, repo);
@@ -869,8 +871,14 @@ export class CodeSessions {
       return { ok: true, text: title + '\n\n' + reply };
     } catch (error) {
       if (error instanceof CodeChoiceError) return refused(error.message);
+      const { cause, message } = error instanceof Error ? error : new Error(String(error));
+      const reason = printable(typeof cause === 'string' ? cause : message);
+      // Mask before the cut, or half of a private value would no longer match.
+      const masked = this.store ? redactOwnerMessage(this.store, bot.id, reason) : reason;
       return refused(
-        'Coding session failed. Check project access, agent sign-in, adapter and model before retrying.',
+        'Coding session failed: ' +
+          masked.slice(0, 400) +
+          '\nCheck project access, agent sign-in, adapter and model before retrying.',
       );
     } finally {
       release?.();

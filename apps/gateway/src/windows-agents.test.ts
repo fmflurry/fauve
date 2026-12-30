@@ -32,6 +32,17 @@ function makeDir(name: string): string {
   return dir;
 }
 
+function nativeClaude(home: string, arch: string): string {
+  const modules = path.join(claudePrefix({ USERPROFILE: home }), 'node_modules');
+  return path.join(modules, '@anthropic-ai', `claude-code-win32-${arch}`, 'claude.exe');
+}
+
+function writeClaudeShim(home: string): void {
+  const bin = path.join(claudePrefix({ USERPROFILE: home }), 'node_modules', '.bin');
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(path.join(bin, 'claude.cmd'), '@ECHO OFF\r\n');
+}
+
 describe('Windows PATH resolution and shim spawning', () => {
   it('resolves .exe and .cmd on Windows and skips extensionless POSIX shims', () => {
     const dir = makeDir('bin');
@@ -201,9 +212,9 @@ describe('Windows on-demand provider installation', () => {
             writeFileSync(path.join(globalDir, 'claude-agent-acp.cmd'), '@ECHO OFF\r\n');
           }
           if (args.some((arg) => arg.startsWith('@anthropic-ai/claude-code'))) {
-            const claudeBin = path.join(home, '.fauve', 'claude-code', 'node_modules', '.bin');
-            mkdirSync(claudeBin, { recursive: true });
-            writeFileSync(path.join(claudeBin, 'claude.cmd'), '@ECHO OFF\r\n');
+            writeClaudeShim(home);
+            mkdirSync(path.dirname(nativeClaude(home, 'x64')), { recursive: true });
+            writeFileSync(nativeClaude(home, 'x64'), 'MZ');
           }
           return { ok: true };
         },
@@ -217,9 +228,17 @@ describe('Windows on-demand provider installation', () => {
     );
     expect(outcome).toEqual({ kind: 'installed' });
     expect(calls.map((call) => call.file)).toEqual([npmCmd, npmCmd]);
-    expect(managedClaude({ USERPROFILE: home }, 'win32')).toBe(
-      path.join(home, '.fauve', 'claude-code', 'node_modules', '.bin', 'claude.cmd'),
-    );
+    expect(managedClaude({ USERPROFILE: home }, 'win32')).toBe(nativeClaude(home, 'x64'));
+  });
+
+  it('never hands the adapter a claude.cmd, whose target stays a placeholder without npm scripts', () => {
+    const home = makeDir('shim-only');
+    writeClaudeShim(home);
+    expect(managedClaude({ USERPROFILE: home }, 'win32')).toBeNull();
+
+    mkdirSync(path.dirname(nativeClaude(home, 'arm64')), { recursive: true });
+    writeFileSync(nativeClaude(home, 'arm64'), 'MZ');
+    expect(managedClaude({ USERPROFILE: home }, 'win32')).toBe(nativeClaude(home, 'arm64'));
   });
 
   it('downloads uv via Astral PowerShell script on Windows and installs mistral-vibe', async () => {

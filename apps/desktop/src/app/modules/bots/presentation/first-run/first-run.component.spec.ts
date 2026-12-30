@@ -833,6 +833,9 @@ describe('FirstRun', () => {
     button(fixture, 'Continue').click();
     await settle(fixture);
     expect(root.querySelector('details[open]')?.textContent).toContain('Pair a computer');
+    expect(root.querySelector('.receiver')?.textContent).toContain(
+      'If it runs on this computer, open http://127.0.0.1:4937 in your browser.',
+    );
     search.mockResolvedValue({ gateways: ['https://mini.home.ts.net'], tailscale: true });
     root.querySelector<HTMLButtonElement>('[aria-label="Search again"]')!.click();
     await settle(fixture);

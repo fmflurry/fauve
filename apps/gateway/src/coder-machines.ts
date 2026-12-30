@@ -1,4 +1,5 @@
 import { CodeChoiceError, matchesModel } from './coder-choices.js';
+import { namesHelp } from './coder-names.js';
 import { localProfiles } from './coder-profiles.js';
 import { randomUUID } from 'node:crypto';
 import {
@@ -76,6 +77,7 @@ type Client = {
   agents?: CoderInventory;
   verifiedSettings?: boolean;
   cardWorktrees?: boolean;
+  cardNames?: boolean;
   folderChecks?: boolean;
   folder?: { query: FolderQuery; sent: boolean; finish(valid: boolean): void };
   probe?: { query: EffortQuery; sent: boolean; finish(levels: string[]): void };
@@ -88,7 +90,7 @@ type Pending = {
   queued?: boolean;
   sent: boolean;
   waiting: boolean;
-  finish: (report: string | null, reason?: 'settings' | 'worktree') => void;
+  finish: (report: string | null, reason?: 'settings' | 'worktree' | 'names') => void;
 };
 export function supports(
   agents: CoderInventory | undefined,
@@ -209,6 +211,7 @@ export class ClientMachines {
     c.name = data.name;
     c.verifiedSettings = data.verifiedSettings === true;
     c.cardWorktrees = data.cardWorktrees === true;
+    c.cardNames = data.cardNames === true;
     c.folderChecks = data.folderChecks === true;
     if (data.inventory) c.agents = data.inventory;
     this.clients.set(device, c);
@@ -249,6 +252,7 @@ export class ClientMachines {
       publish: !c.agents,
       verifiedSettings: true,
       cardWorktrees: true,
+      cardNames: true,
     };
   }
   async event(device: string, id: string, value: unknown) {
@@ -310,10 +314,15 @@ export class ClientMachines {
     const device = t.deviceId;
     if (!device || !this.supports(device, t) || controls.signal.aborted)
       return Promise.resolve(null);
-    if (controls.checkout && !this.online(device)?.cardWorktrees) return Promise.resolve(null);
+    const card = controls.checkout?.card;
+    const client = this.online(device);
+    if (card && !client?.cardWorktrees) return Promise.resolve(null);
     const job = coderJob.parse({
       id: randomUUID(),
-      ...(controls.checkout ? { card: controls.checkout.card } : {}),
+      // An older desktop refuses a job with a title, so its cards keep the default names.
+      ...(card
+        ? { card: client?.cardNames ? card : { id: card.id, existing: card.existing } }
+        : {}),
       project: t.project,
       directory: t.directory,
       agent: t.agent,
@@ -341,6 +350,8 @@ export class ClientMachines {
               'Check Git, the worktree and the card branch on the paired desktop.',
             ),
           );
+        else if (reason === 'names')
+          reject(new CodeChoiceError('On the paired desktop: ' + namesHelp));
         else if (reason === 'settings')
           reject(
             new CodeChoiceError(

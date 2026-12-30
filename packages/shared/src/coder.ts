@@ -198,12 +198,22 @@ const effortQuery = z.strictObject({ id: z.uuid(), agent, model: model.nullable(
 export type EffortQuery = z.infer<typeof effortQuery>;
 const folderQuery = z.strictObject({ id: z.uuid(), directory, git: z.boolean() });
 export type FolderQuery = z.infer<typeof folderQuery>;
+/** `.fauve-branches.json`. The gateway also checks the names it gives. */
+export const branchNames = z.strictObject({
+  branch: z.string().max(60),
+  defaultType: z
+    .string()
+    .regex(/^[a-z][a-z0-9-]{0,15}$/)
+    .default('feat'),
+});
+export type BranchNames = z.infer<typeof branchNames>;
 export const coderPoll = z.strictObject({
   folderChecks: z.literal(true).optional(),
   folderReply: z.strictObject({ id: z.uuid(), valid: z.boolean() }).optional(),
   effortReply: z.strictObject({ id: z.uuid(), levels: coderEfforts }).optional(),
   verifiedSettings: z.literal(true).optional(),
   cardWorktrees: z.literal(true).optional(),
+  cardNames: z.literal(true).optional(),
   name: label,
   instance: z.uuid(),
   inventory: inventory.optional(),
@@ -211,7 +221,15 @@ export const coderPoll = z.strictObject({
 });
 export const coderJob = z.strictObject({
   card: z
-    .strictObject({ id: z.string().min(1).max(100), existing: directory.optional() })
+    .strictObject({
+      id: z.string().min(1).max(100),
+      existing: directory.optional(),
+      title: z.string().max(500).optional(),
+      workItem: z
+        .string()
+        .regex(/^\d{1,10}$/)
+        .optional(),
+    })
     .optional(),
   id: z.uuid(),
   project: label,
@@ -229,6 +247,7 @@ export const coderDispatch = z.object({
   effortQuery: effortQuery.optional(),
   verifiedSettings: z.literal(true).optional(),
   cardWorktrees: z.literal(true).optional(),
+  cardNames: z.literal(true).optional(),
   jobs: z.array(coderJob),
   active: z.array(z.uuid()),
   refresh: z.boolean(),
@@ -257,6 +276,6 @@ export const coderEvent = z.discriminatedUnion('kind', [
   }),
   z.strictObject({
     kind: z.literal('failed'),
-    reason: z.enum(['settings', 'worktree']).optional(),
+    reason: z.enum(['settings', 'worktree', 'names']).optional(),
   }),
 ]);

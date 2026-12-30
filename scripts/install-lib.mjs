@@ -532,6 +532,65 @@ WantedBy=default.target
 `;
 }
 
+export const windowsTaskName = (user) => `Fauve gateway ${user}`;
+
+export function windowsServiceConfig({ repo, path, port, logFile, env = {} }) {
+  const config = { cwd: `${repo}/apps/gateway`, logFile, env: serviceEnv({ path, port, env }) };
+  return `${JSON.stringify(config, null, 2)}\n`;
+}
+
+/**
+ * node.exe opens a console window. Windows Script Host has none and starts it hidden. It reads this
+ * file in the ANSI code page, so every other character is escaped.
+ */
+export function windowsLauncher({ node, runner, config }) {
+  const command = JSON.stringify([node, runner, config].map((file) => `"${file}"`).join(' '));
+  const ascii = command.replace(
+    /[^ -~]/g,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  );
+  return `// Written by the Fauve install wizard (scripts/install.ps1). Run it again to update.
+new ActiveXObject('WScript.Shell').Run(${ascii}, 0, true);
+`;
+}
+
+/** Save it as UTF-16. A trigger that names its user needs no administrator rights. */
+export function windowsTaskXml({ user, launcher }) {
+  return `\ufeff<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Description>Fauve gateway, written by the Fauve install wizard</Description>
+  </RegistrationInfo>
+  <Triggers>
+    <LogonTrigger>
+      <Enabled>true</Enabled>
+      <UserId>${xml(user)}</UserId>
+    </LogonTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author">
+      <UserId>${xml(user)}</UserId>
+      <LogonType>InteractiveToken</LogonType>
+      <RunLevel>LeastPrivilege</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>StopExisting</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <Priority>5</Priority>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>%SystemRoot%\\System32\\wscript.exe</Command>
+      <Arguments>//B //Nologo //E:JScript ${xml(`"${launcher}"`)}</Arguments>
+    </Exec>
+  </Actions>
+</Task>
+`;
+}
+
 function authHeaders(token) {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }

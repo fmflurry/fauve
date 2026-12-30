@@ -1,5 +1,6 @@
 import {
   WorktreeError,
+  WorktreeNamesError,
   CheckoutQueue,
   planWorktree,
   prepareWorktree,
@@ -118,7 +119,7 @@ async function connect(url: string, token: string) {
           ? found.provider
           : undefined;
       if (worker?.id !== 'acp') throw Error();
-      if (tree) await prepareWorktree(tree);
+      if (tree && job.card) await prepareWorktree(tree, job.card.id);
       if (job.card) await send({ kind: 'starting' });
       if (signal.aborted) throw Error();
       let text = '';
@@ -161,7 +162,9 @@ async function connect(url: string, token: string) {
         kind: 'failed',
         reason:
           job.card && error instanceof WorktreeError
-            ? 'worktree'
+            ? error instanceof WorktreeNamesError
+              ? 'names'
+              : 'worktree'
             : verified && error instanceof CodeChoiceError
               ? 'settings'
               : undefined,
@@ -176,6 +179,7 @@ async function connect(url: string, token: string) {
   // Old gateways reject unknown poll fields. Advertise only after negotiation.
   let verified = false;
   let cardWorktrees = false;
+  let cardNames = false;
   let folderChecks = false;
   let folderReply: { id: string; valid: boolean } | undefined;
   let latestQuery: string | undefined;
@@ -196,6 +200,7 @@ async function connect(url: string, token: string) {
             ...(reply ? { effortReply: reply } : {}),
             ...(verified ? { verifiedSettings: true } : {}),
             ...(cardWorktrees ? { cardWorktrees: true } : {}),
+            ...(cardNames ? { cardNames: true } : {}),
             active: [...running.keys()],
             ...(agents && current !== published ? { inventory: inventory.agents } : {}),
           },
@@ -225,6 +230,7 @@ async function connect(url: string, token: string) {
       refresh = answer.refresh;
       verified = answer.verifiedSettings === true;
       cardWorktrees = answer.cardWorktrees === true;
+      cardNames = answer.cardNames === true;
       if (refresh || answer.publish) wait = 120;
       for (const [id, controller] of running) if (!answer.active.includes(id)) controller.abort();
       for (const job of answer.jobs) {
@@ -241,6 +247,7 @@ async function connect(url: string, token: string) {
       folderChecks = false;
       folderReply = undefined;
       cardWorktrees = false;
+      cardNames = false;
       wait = 8000;
     }
     await delay(wait);

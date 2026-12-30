@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fauve on Windows, and branch names per project</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #faf6ee;
+        color: #352f25;
+        font:
+          17px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 44px 32px;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, serif;
+        font-weight: normal;
+        letter-spacing: -0.02em;
+        margin: 0 0 12px;
+      }
+      h1 {
+        font-size: 46px;
+        line-height: 1.1;
+      }
+      h2 {
+        font-size: 27px;
+      }
+      p {
+        margin: 0 0 12px;
+      }
+      section {
+        background: #fffdf8;
+        border: 1px solid #e2d6bf;
+        border-radius: 16px;
+        padding: 24px 26px;
+        margin-top: 22px;
+      }
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 26px;
+        margin-top: 14px;
+      }
+      .flow > div {
+        position: relative;
+        background: #f3eada;
+        border-radius: 12px;
+        padding: 14px 16px;
+      }
+      .flow > div + div::before {
+        content: '→';
+        position: absolute;
+        left: -21px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #a2592b;
+        font-size: 20px;
+      }
+      .flow b {
+        display: block;
+      }
+      .flow span {
+        font-size: 15px;
+        color: #6a5d48;
+      }
+      code {
+        font:
+          15px ui-monospace,
+          Menlo,
+          monospace;
+        background: #f3eada;
+        border-radius: 5px;
+        padding: 1px 6px;
+        overflow-wrap: anywhere;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 9px 12px 9px 0;
+        border-top: 1px solid #eadfca;
+      }
+      th {
+        border-top: 0;
+        color: #764829;
+        font-size: 14px;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 22px;
+      }
+      ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      li {
+        margin-bottom: 7px;
+      }
+      @media (max-width: 760px) {
+        .flow,
+        .two {
+          grid-template-columns: 1fr;
+        }
+        .flow > div + div::before {
+          content: '↓';
+          left: 50%;
+          top: -25px;
+          transform: none;
+        }
+        h1 {
+          font-size: 34px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Fauve on Windows, and branch names per project</h1>
+      <p>Three points from an installation report, fixed in version 0.242.0.</p>
+
+      <section>
+        <h2>What changes</h2>
+        <table>
+          <tr>
+            <th>Point</th>
+            <th>Before</th>
+            <th>Now</th>
+          </tr>
+          <tr>
+            <td>Claude Code on Windows</td>
+            <td>
+              <code>claude.cmd</code> runs a text placeholder when npm skipped the postinstall.
+              Every session fails with a generic message.
+            </td>
+            <td>
+              Fauve starts <code>claude-code-win32-x64/claude.exe</code>. Coder shows the error the
+              agent reported.
+            </td>
+          </tr>
+          <tr>
+            <td>Gateway on Windows</td>
+            <td>Stops with the PowerShell window of the installer.</td>
+            <td>Starts at sign-in, restarts after a crash, writes a log.</td>
+          </tr>
+          <tr>
+            <td>Names of board cards</td>
+            <td><code>fauve/card-7692c3ad…</code></td>
+            <td><code>fix/12345-empty-cart</code>, from a file the project commits.</td>
+          </tr>
+        </table>
+      </section>
+
+      <section>
+        <h2>From a card to its branch</h2>
+        <p>
+          <code>.fauve-branches.json</code>
+          <code
+            >&#123; "branch": "&lt;type&gt;/[&lt;id&gt;-]&lt;slug&gt;", "defaultType": "feat"
+            &#125;</code
+          >
+        </p>
+        <div class="flow">
+          <div><b>Card</b><span>“fix(cart): empty cart”, linked to work item 12345</span></div>
+          <div>
+            <b>Plan, read-only</b><span>file from HEAD, free name, shown in the approval</span>
+          </div>
+          <div>
+            <b>Prepare</b
+            ><span>new branch <code>fix/12345-empty-cart</code>, never an existing one</span>
+          </div>
+          <div>
+            <b>Remember</b
+            ><span><code>branch.&lt;name&gt;.fauveCard</code> in the local Git config</span>
+          </div>
+        </div>
+        <p style="margin-top: 14px">
+          Same name taken: six characters of the card’s key are added. No file: names stay as they
+          are. An older paired desktop never receives the title and keeps today’s names.
+        </p>
+      </section>
+
+      <section>
+        <h2>The Windows service</h2>
+        <div class="flow">
+          <div><b>Scheduled task</b><span>your account, no administrator, no time limit</span></div>
+          <div><b>wscript.exe</b><span>no console, so no window</span></div>
+          <div><b>gateway-service.mjs</b><span>environment, log, restart after 5 s</span></div>
+          <div><b>Gateway</b><span>stopped with its agents when the task ends</span></div>
+        </div>
+        <p style="margin-top: 14px">
+          Windows refuses the task, or it starts nothing: the installer removes it and goes back to
+          the foreground start.
+        </p>
+      </section>
+
+      <section class="two">
+        <div>
+          <h2>Checks</h2>
+          <ul>
+            <li>
+              3,343 app tests, 545 shared tests, 23 mobile tests, types, lint, format and strict
+              build pass.
+            </li>
+            <li>Gateway: every test passes except the 48 that run <code>git init</code>.</li>
+            <li>Installer and version scripts: 153 pass, 11 stop at <code>git init</code>.</li>
+            <li>
+              A hook in the local session refuses <code>git init</code>. CI runs those 59 tests.
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h2>Risks</h2>
+          <ul>
+            <li>
+              Nothing ran on Windows locally. The <code>installer</code> workflow installs the task,
+              kills the gateway, reinstalls, stops it, and gives a card its worktree.
+            </li>
+            <li>The CI user is an administrator, so a standard account is not proven.</li>
+            <li>A private value in a card title is masked before it names a branch.</li>
+            <li>
+              A remote branch that was never fetched is unknown, so two computers can pick one name.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve fix/windows-coder-launch-and-naming pr n/a. Status: complete.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">6h43m</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              48m52s (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              cursor 0, claude 1, opencode 0, agy 0, codex 0
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">292432</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+        </table>
+        <p style="margin: 10px 0 0">
+          Tools: Bash 86, Write 14, Read 12, mcp__ccd_turn__update_plan 6, mcp__ccd_turn__wrap_up 6,
+          Agent 4, Skill 4, SubagentHandback 4
+        </p>
+        <p style="margin: 4px 0 0">Skills: blast-radius 1, chimera 1, ship 1, verify 1</p>
+        <p style="margin: 4px 0 0">Agents: main 0, code-reviewer 141, general-purpose 3</p>
+        <p style="margin: 4px 0 0">Failure tools: none. Durations: mean 3s, max 1m26s, n 118.</p>
+      </section>
+    </main>
+  </body>
+</html>

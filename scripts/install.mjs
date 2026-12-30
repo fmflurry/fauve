@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* global fetch */
+/* global Buffer, fetch */
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -31,6 +31,10 @@ import {
   waitForGateway,
   watchdogLabel,
   watchdogPlist,
+  windowsLauncher,
+  windowsServiceConfig,
+  windowsTaskName,
+  windowsTaskXml,
 } from './install-lib.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -121,6 +125,7 @@ function run(command, args, { dryRun, cwd = repo, env = process.env } = {}) {
 
 const sleep = (ms) => delay(ms);
 const home = os.homedir();
+const powershellQuote = (value) => `'${value.replaceAll("'", "''")}'`;
 const tilde = (file) => (file.startsWith(`${home}/`) ? `~${file.slice(home.length)}` : file);
 
 async function chooseMode(options, interactive) {
@@ -289,6 +294,7 @@ function writeFileShown(file, text, dryRun) {
   }
 }
 
+/** False when the system refuses the service. */
 async function service(options, interactive) {
   step('Background service');
   const { port, dryRun } = options;
@@ -313,6 +319,10 @@ async function service(options, interactive) {
     note(`Logs: ${tilde(logFile)}`);
     note(`Restart: launchctl kickstart -k ${target}/${launchdLabel}`);
     await installWatchdog(options, launchdLabel);
+  } else if (process.platform === 'win32') {
+    if (!(await registerTask(options, interactive, envPath, before))) {
+      return false;
+    }
   } else {
     const unit = path.join(home, '.config', 'systemd', 'user', systemdUnitName);
     await guardPort(before, existsSync(unit), port, interactive);
@@ -329,13 +339,89 @@ async function service(options, interactive) {
     note(`Keep it running after you log out: loginctl enable-linger ${os.userInfo().username}`);
   }
   if (dryRun) {
-    return;
+    return true;
   }
   const health = await waitForGateway({ fetch, port, deadlineMs: 60_000, sleep });
+  if (!health.up && process.platform === 'win32') {
+    // A company policy can disable Windows Script Host: the task then runs and starts nothing.
+    const task = windowsTaskName(os.userInfo().username);
+    capture('schtasks', ['/End', '/TN', task]);
+    capture('schtasks', ['/Delete', '/TN', task, '/F']);
+    // The runner looks for the end of its task every second.
+    await sleep(2_000);
+    warn(
+      `The background service did not answer on port ${port} (${health.reason}). It is removed.`,
+    );
+    note('Fauve works without it, but only while its window stays open.');
+    return false;
+  }
   if (!health.up) {
     throw new Stop(`The gateway did not come up on port ${port} (${health.reason}). See its logs.`);
   }
   tick(`Gateway up${health.version ? ` (version ${health.version})` : ''}`);
+  return true;
+}
+
+async function registerTask({ port, dryRun }, interactive, envPath, before) {
+  const { username } = os.userInfo();
+  const task = windowsTaskName(username);
+  const quoted = powershellQuote(task);
+  const folder = path.join(home, '.fauve', 'service');
+  const logFile = path.join(folder, 'gateway.log');
+  const schtasks = (action, ...args) => {
+    say(dim(['$ schtasks', action, '/TN', quoted, ...args].join(' ')));
+    return dryRun
+      ? { status: 0 }
+      : spawnSync('schtasks', [action, '/TN', task, ...args], { encoding: 'utf8' });
+  };
+  const write = (name, text) => {
+    const file = path.join(folder, name);
+    writeFileShown(file, text, dryRun);
+    return file;
+  };
+  if (!dryRun && capture('schtasks', ['/Query', '/TN', task]) !== null) {
+    schtasks('/End');
+    for (let tries = 0; tries < 20 && before.up; tries += 1) {
+      await sleep(500);
+      before = await gatewayHealth({ fetch, port });
+    }
+  }
+  // Our own gateway has stopped by now: one that still answers was started by hand.
+  await guardPort(before, false, port, interactive);
+  const config = write(
+    'gateway.json',
+    windowsServiceConfig({ repo, path: envPath, port, logFile, env: process.env }),
+  );
+  if (!repo.toLowerCase().startsWith(home.toLowerCase() + path.sep)) {
+    warn(`${repo} is outside your user folder. Other accounts here may be able to change it,`);
+    note('and so what runs when you sign in.');
+  }
+  const runner = path.join(repo, 'scripts', 'gateway-service.mjs');
+  const launcher = write('gateway.js', windowsLauncher({ node: process.execPath, runner, config }));
+  // Git for Windows can put a whoami on the PATH that knows no /user.
+  const sid = capture('whoami', ['/user', '/fo', 'csv', '/nh'])?.match(/S-1-[\d-]+/)?.[0];
+  const account = [process.env.USERDOMAIN, username].filter(Boolean).join('\\');
+  const definition = write(
+    'task.xml',
+    Buffer.from(windowsTaskXml({ user: sid ?? account, launcher }), 'utf16le'),
+  );
+  for (const args of [['/Create', '/XML', definition, '/F'], ['/Run']]) {
+    const result = schtasks(...args);
+    if (result.status !== 0) {
+      // A task that cannot start now must not take the port at the next sign-in either.
+      if (args[0] === '/Run') schtasks('/Delete', '/F');
+      const reason = (result.stderr || result.error?.message || '').trim();
+      warn(`Windows refused the background service${reason ? `: ${reason}` : '.'}`);
+      note('Fauve works without it, but only while its window stays open.');
+      return false;
+    }
+  }
+  tick(`Scheduled task ${quoted}, started when you sign in`);
+  note(`Logs: ${logFile}`);
+  note(`Restart: schtasks /Run /TN ${quoted}`);
+  note(`Stop until you sign in again: schtasks /End /TN ${quoted}`);
+  note(`Remove: schtasks /End /TN ${quoted}; schtasks /Delete /TN ${quoted} /F`);
+  return true;
 }
 
 async function installWatchdog({ port, dryRun }, gatewayLabel) {
@@ -428,9 +514,8 @@ function manualStart(port) {
   note('Start it yourself and keep that terminal open:');
   const cwd = path.join(repo, 'apps', 'gateway');
   if (process.platform === 'win32') {
-    const quote = (value) => `'${value.replaceAll("'", "''")}'`;
     say(
-      `  Set-Location -LiteralPath ${quote(cwd)}; $env:FAUVE_PORT='${port}'; & ${quote(process.execPath)} --experimental-sqlite dist/index.js`,
+      `  Set-Location -LiteralPath ${powershellQuote(cwd)}; $env:FAUVE_PORT='${port}'; & ${powershellQuote(process.execPath)} --experimental-sqlite dist/index.js`,
     );
   } else {
     const quote = (value) => `'${value.replaceAll("'", "'\\''")}'`;
@@ -710,10 +795,10 @@ async function installRole(mode, options, interactive, ui) {
   };
   const serviceUp =
     options.service &&
-    (process.platform === 'darwin' ||
-      (process.platform === 'linux' && hasUserSystemd(options.dryRun)));
+    (['darwin', 'win32'].includes(process.platform) ||
+      (process.platform === 'linux' && hasUserSystemd(options.dryRun))) &&
+    (await service(options, interactive));
   if (serviceUp) {
-    await service(options, interactive);
     await showReady(false);
   } else if (options.service && (interactive || ui)) {
     if (mode === 'both') desktopApp(options.port);

@@ -27,7 +27,14 @@ import { createBotsMcp } from './bots-mcp.js';
 import { ownerStoppedReason, runChatTurn, type ChatTurnDeps } from './chat-turn.js';
 import { runCard, stopCard } from './board-run.js';
 import { CodeSessions } from './coder.js';
-import { checkoutRepoOf, gitRepoOf, learnCheckoutRepos } from './coder-worktrees.js';
+import { namesFile } from './coder-names.js';
+import {
+  checkoutRepoOf,
+  gitRepoOf,
+  learnCheckoutRepos,
+  planWorktree,
+  type CardCheckout,
+} from './coder-worktrees.js';
 import { templateSkill } from './doctor-golem.js';
 import type { ModelProvider, ModelTurn } from './echo-provider.js';
 import type { AgentCatalog } from './agent-catalog.js';
@@ -308,6 +315,62 @@ it('answers MCP before its deadline and holds the board run through late permiss
   } finally {
     vi.useRealTimers();
   }
+});
+
+it('keeps a private value of a card title out of the branch name', async () => {
+  const { deps, coder, sessions, store, createdAt } = setup(true);
+  const secret = 'sk-live-9f8e7d6c5b4a3210';
+  // Coder was never given this one.
+  store.saveSecret('KEY', { value: secret, allGolems: false }, createdAt);
+  // Part of the other one: masked first, it would leave the rest in the title.
+  store.saveSecret('PREFIX', { value: 'sk-live-9f8e', allGolems: true }, createdAt);
+  const board = { id: 'b', name: 'Shop', description: '', context: '', autoRun: false };
+  store.createBoard(board, createdAt);
+  const card = {
+    id: 'c',
+    title: 'fix: rotate ' + secret,
+    description: '/code [shop] fix',
+    column: 'todo' as const,
+    priority: 'normal' as const,
+    dependsOn: [],
+    golemId: coder.id,
+  };
+  store.createCard('b', card, createdAt);
+  store.startCardRun('b', 'c', createdAt);
+  const start = vi.spyOn(sessions, 'start');
+  await runCard(deps, store.getBoard('b')!, store.getCard('b', 'c')!, null);
+  const sent = start.mock.calls[0]?.[4].checkout?.card;
+  expect(sent?.title).toContain('fix: rotate ');
+  expect(JSON.stringify(sent)).not.toContain(secret.slice(-8));
+});
+
+it('names the cause when the worker fails, without private values', async () => {
+  const { agents, coder, harness, dir, targets, controls, store, createdAt } = setup();
+  const sessions = new CodeSessions(targets, harness, dir, store);
+  const fail = async (error: Error) => {
+    agents.resolve = () => ({
+      kind: 'ready',
+      provider: {
+        id: 'acp',
+        // eslint-disable-next-line require-yield
+        async *complete() {
+          throw error;
+        },
+      },
+    });
+    return (await sessions.start(agents, coder, 'shop', 'Run tests', controls)).text;
+  };
+  const batch = 'Cannot launch the Windows batch file\nC:\\Users\\me\\claude.cmd';
+  expect(await fail(new Error('ACP agent failed', { cause: batch }))).toBe(
+    'Coding session failed: Cannot launch the Windows batch file C:\\Users\\me\\claude.cmd\n' +
+      'Check project access, agent sign-in, adapter and model before retrying.',
+  );
+  store.saveSecret('KEY', { value: 'sk-live-9f8e7d6c5b4a3210', allGolems: true }, createdAt);
+  expect(await fail(new Error('x'.repeat(386) + ' sk-live-9f8e7d6c5b4a3210'))).not.toContain(
+    'sk-live',
+  );
+  expect(await fail(new Error('ACP agent is not signed in'))).toContain('not signed in');
+  expect((await fail(new Error('x'.repeat(5000)))).length).toBeLessThan(600);
 });
 
 it('returns a late approval refusal to the original requester without launching', async () => {
@@ -722,7 +785,17 @@ it('requires a separate decision for each worker permission and cancels before l
 });
 
 it('discovers a paired desktop and runs only the approved project on its ACP', async () => {
-  const { dir, harness, coder, controls, store, agents, createdAt, root: project } = gitProject();
+  const {
+    dir,
+    harness,
+    coder,
+    controls,
+    store,
+    agents,
+    createdAt,
+    root: project,
+    names,
+  } = gitProject();
   symlinkSync(execFileSync('which', ['git'], { encoding: 'utf8' }).trim(), path.join(dir, 'git'));
   const device = randomUUID(),
     token = randomUUID();
@@ -904,6 +977,25 @@ it('discovers a paired desktop and runs only the approved project on its ACP', a
     expect(card.text).toContain('"effort":"max"');
     expect(card.text).toContain('"sessionCwd":"' + confirmed + '"');
     expect(existsSync(path.join(confirmed, 'file'))).toBe(true);
+    const pair = async (card: CardCheckout) => {
+      const { text } = await sessions.start(agents, coder, 'shop', 'INFO', {
+        ...controls,
+        checkout: { defaults, card, signal: controls.signal, started: vi.fn(), waiting: vi.fn() },
+      });
+      return { text, directory: confirm.mock.calls.at(-1)?.[0].directory };
+    };
+    names('{"branch":"<type>/[<id>-]<slug>"}');
+    const first = await pair({ id: 'first', title: 'fix: cart', workItem: '7' });
+    expect(first.directory).toBe(project + '-wt/fix-7-cart');
+    expect(first.text).toContain('"sessionCwd":"' + first.directory + '"');
+    const second = await pair({ id: 'second', title: 'fix: cart', workItem: '7' });
+    expect(second.directory).toMatch(/shop-wt\/fix-7-cart-[a-f0-9]{6}$/);
+    names('{"branch":"<type>"}');
+    expect((await pair({ id: 'first', title: 'feat: other' })).directory).toBe(first.directory);
+    expect((await pair({ id: 'paired', title: 'feat: other' })).directory).toBe(confirmed);
+    const confirmations = confirm.mock.calls.length;
+    expect((await pair({ id: 'broken', title: 'feat: other' })).text).toContain(namesFile);
+    expect(confirm).toHaveBeenCalledTimes(confirmations);
     const after = await read();
     expect(
       (
@@ -919,7 +1011,7 @@ it('discovers a paired desktop and runs only the approved project on its ACP', a
     server.closeAllConnections();
     server.close();
   }
-}, 45000);
+}, 90000);
 
 it('stops work on disconnection and ignores reports from another machine', async () => {
   let time = 0;
@@ -1439,12 +1531,17 @@ function gitProject() {
     { id: 'b', name: 'Checkout', description: '', context: '', autoRun: false },
     createdAt,
   );
-  const add = (id: string, description = '/code [shop] fix') => {
+  const names = (text: string) => {
+    writeFileSync(path.join(root, namesFile), text);
+    git('add', namesFile);
+    git('commit', '-qm', 'names');
+  };
+  const add = (id: string, description = '/code [shop] fix', title = 'Run ' + id) => {
     store.createCard(
       'b',
       {
         id,
-        title: 'Run ' + id,
+        title,
         description,
         column: 'todo',
         priority: 'normal',
@@ -1460,8 +1557,83 @@ function gitProject() {
     store.startCardRun('b', id, createdAt);
     return runCard({ ...deps, codeSessions }, board, card(id), null);
   };
-  return { ...fixture, sessions, root, git, add, card, run };
+  return { ...fixture, sessions, root, git, names, add, card, run };
 }
+
+it('follows the branch names a project commits and keeps the ones a card got', async () => {
+  const { add, run, git, names, root, store, card, workers, sessions, targets, harness, dir } =
+    gitProject();
+  const { createdAt } = store.getBoard('b')!;
+  const tree = (id: string) => store.cardWorktrees(id)[0]!;
+  const brief = '/code [shop] fix';
+  add('old');
+  await run('old');
+  const old = tree('old');
+  names('{"branch":"<type>/[<id>-]<slug>"}');
+  git('branch', 'fix/owner');
+  add('one', brief, 'fix: empty cart');
+  add('two', brief, 'fix: empty cart');
+  add('three', brief, 'fix: owner');
+  await Promise.all(['one', 'two', 'three'].map((id) => run(id)));
+  const [one, two] = [tree('one'), tree('two')];
+  expect([one.branch, two.branch].sort()).toEqual([
+    'fix/empty-cart',
+    expect.stringMatching(/^fix\/empty-cart-[a-f0-9]{6}$/),
+  ]);
+  expect(tree('three').branch).toMatch(/^fix\/owner-[a-f0-9]{6}$/);
+  for (const { directory, branch } of [one, two, tree('three')]) {
+    expect(directory).toBe(root + '-wt/' + branch.replace('/', '-'));
+    expect(git('-C', directory, 'branch', '--show-current')).toBe(branch);
+  }
+
+  store.updateCard('b', 'one', { title: 'feat: other' }, createdAt);
+  names('{"branch":"<slug>"}');
+  await run('one', new CodeSessions(targets, harness, dir, store));
+  expect(workers.at(-1)?.codeDirectory).toBe(one.directory);
+  expect(await planWorktree(root, { id: 'one', title: 'feat: other' })).toEqual(one);
+  expect(store.savedBranches(root, 'one').sort()).toEqual(
+    [old.branch, two.branch, tree('three').branch].sort(),
+  );
+  await run('old');
+  expect(workers.at(-1)?.codeDirectory).toBe(old.directory);
+
+  writeFileSync(path.join(two.directory, 'file'), 'in progress');
+  await sessions.cleanMergedCard('two');
+  expect(existsSync(two.directory)).toBe(true);
+  await sessions.cleanMergedCard('one');
+  expect(existsSync(one.directory)).toBe(false);
+  await run('one');
+  expect(workers.at(-1)?.codeDirectory).toBe(one.directory);
+
+  await sessions.cleanMergedCard('one');
+  git('branch', '-D', one.branch);
+  git('branch', one.branch);
+  await run('one');
+  expect(card('one').column).toBe('failed');
+  expect(existsSync(one.directory)).toBe(false);
+}, 20000);
+
+it('refuses the named worktree of another card, and a broken names file', async () => {
+  const { add, run, git, names, root, store, card, workers } = gitProject();
+  names('{"branch":"<type>/<slug>"}');
+  add('one', '/code [shop] fix', 'fix: empty cart');
+  await run('one');
+  const { directory } = store.cardWorktrees('one')[0]!;
+  expect(directory).toBe(root + '-wt/fix-empty-cart');
+  add('thief', '/code [shop] Worktree ' + directory + '. Fix QA.');
+  await run('thief');
+  expect(card('thief').column).toBe('failed');
+  git('-C', directory, 'switch', '-qc', 'elsewhere');
+  await run('thief');
+  expect(card('thief').column).toBe('failed');
+  expect(store.cardWorktrees('thief')).toEqual([]);
+  names('{"branch":"<type>"}');
+  add('broken');
+  await run('broken');
+  expect(card('broken').lastRun?.error).toContain(namesFile);
+  expect(store.cardWorktrees('broken')).toEqual([]);
+  expect(workers).toHaveLength(1);
+}, 10000);
 
 it('isolates two simultaneous board workers on one Git project and resumes the same dirty checkout', async () => {
   const { add, run, git, root, agents, card, store, targets, harness, dir, workers, sessions } =
@@ -1870,6 +2042,39 @@ it('requires the paired checkout to leave the queue before accepting worker star
   expect(checkout.waiting.mock.calls).toEqual([[true], [false]]);
   await clients.event(deviceId, id, { kind: 'done', text: 'Ready' });
   expect(await request).toBe('Ready');
+});
+
+it('sends the title of a card only to a desktop that reads it', async () => {
+  const { targets, controls } = setup();
+  const clients = new ClientMachines(() => true);
+  const deviceId = randomUUID();
+  const poll = {
+    name: 'MacBook',
+    instance: randomUUID(),
+    active: [],
+    verifiedSettings: true,
+    cardWorktrees: true,
+    inventory: [{ id: 'codex', label: 'Codex', models: [], state: 'unknown' }],
+  };
+  const card = { id: 'c', title: 'fix: cart', workItem: '7' };
+  const start = () =>
+    clients.run({ ...targets[0]!, location: 'client', deviceId }, 'test', 'rules', {
+      ...controls,
+      checkout: { card, signal: controls.signal, waiting: vi.fn(), started: vi.fn() },
+    });
+  expect(clients.poll(deviceId, poll)).toMatchObject({ cardNames: true });
+  const older = start();
+  const plain = clients.poll(deviceId, poll)!.jobs[0]!;
+  expect(plain.card).toEqual({ id: 'c' });
+  await clients.event(deviceId, plain.id, { kind: 'done', text: 'Ready' });
+  expect(await older).toBe('Ready');
+
+  clients.poll(deviceId, { ...poll, cardNames: true });
+  const refused = expect(start()).rejects.toThrow(namesFile);
+  const named = clients.poll(deviceId, { ...poll, cardNames: true })!.jobs[0]!;
+  expect(named.card).toEqual(card);
+  await clients.event(deviceId, named.id, { kind: 'failed', reason: 'names' });
+  await refused;
 });
 
 function harnessRepository(version: string) {

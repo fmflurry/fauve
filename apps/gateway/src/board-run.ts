@@ -260,7 +260,7 @@ export async function runCard(
     ...(checking === null && defaults && (pin === undefined || pin === defaults.target)
       ? { defaults }
       : {}),
-    card: cardCheckout(card.id, [card.title, card.description].join('\n')),
+    card: cardCheckout(card),
     signal: stop.signal,
     started: () => {
       if (started || runningCards.get(card.id) !== stop) return;

@@ -180,6 +180,8 @@ export type BoardStore = {
   queueCheckout(cardId: string, queued: boolean, nowIso: string): void;
   shipCardRun(cardId: string): void;
   cardWorktrees(cardId: string): Worktree[];
+  /** The branches other cards have in this project, kept even once Git has lost them. */
+  savedBranches(root: string, exceptCardId: string): string[];
   /** `repo` is the GitHub repository of the checkout, null when it is unknown. */
   bindWorktree(cardId: string, tree: Worktree, repo: string | null): void;
   checkoutsWithoutRepo(): string[];
@@ -1594,6 +1596,12 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
           branch: str(row, 'branch'),
           managed: row['managed'] === 1,
         }));
+    },
+    savedBranches(root, exceptCardId) {
+      return db
+        .prepare('SELECT branch FROM coder_card_worktrees WHERE root = ? AND card_id <> ?')
+        .all(root, exceptCardId)
+        .map((row) => str(row, 'branch'));
     },
     bindWorktree(cardId, tree, repo) {
       const row = db

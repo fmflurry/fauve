@@ -216,6 +216,12 @@ for await (const line of createInterface({ input: process.stdin })) {
   } else if (message.method === 'session/set_mode') {
     if (message.params.modeId === 'refused') {
       send({ id: message.id, error: { code: -32602, message: 'Unknown mode' } });
+    } else if (message.params.modeId === 'crashed') {
+      const details = 'Claude Code process exited with code 1. stderr: private trace';
+      send({
+        id: message.id,
+        error: { code: -32603, message: 'Internal error', data: { details } },
+      });
     } else {
       mode = message.params.modeId;
       if (process.env.FAKE_ACP_MODE) changes.push('mode');

@@ -17,8 +17,16 @@ export function managedClaude(
   env: NodeJS.ProcessEnv,
   platform: NodeJS.Platform = process.platform,
 ): string | null {
-  const bin = path.join(claudePrefix(env), 'node_modules', '.bin');
-  return resolveOnPath(platform === 'win32' ? 'claude.cmd' : 'claude', bin, { platform });
+  const modules = path.join(claudePrefix(env), 'node_modules');
+  if (platform !== 'win32') {
+    return resolveOnPath('claude', path.join(modules, '.bin'), { platform });
+  }
+  // claude.cmd runs bin/claude.exe, a text placeholder until npm runs the package's postinstall.
+  // The adapter refuses that. The real binary is in the one platform package npm installed.
+  const native = ['x64', 'arm64'].map((arch) =>
+    path.join(modules, '@anthropic-ai', `claude-code-win32-${arch}`),
+  );
+  return resolveOnPath('claude.exe', native.join(';'), { platform });
 }
 
 export function claudeRuntimeEnv(env: NodeJS.ProcessEnv): Record<string, string> {

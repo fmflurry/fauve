@@ -51,6 +51,7 @@ import {
   codeCommand,
   maskedSecret,
   redactSecrets,
+  redactSecretValues,
   channelParticipantsMax,
   defaultGolemCapabilities,
   type ChannelSummary,
@@ -902,7 +903,22 @@ function codingTool(
       target,
       brief,
       {
-        checkout: input.checkout,
+        // The title can name a branch, which a shipping card pushes.
+        checkout: input.checkout && {
+          ...input.checkout,
+          card: {
+            ...input.checkout.card,
+            title:
+              input.checkout.card.title &&
+              redactSecretValues(
+                input.checkout.card.title,
+                new Map([
+                  ...deps.store.secretsKeptFrom(bot.id),
+                  ...deps.store.redactableSecretsFor(bot.id),
+                ]),
+              ).text,
+          },
+        },
         source: redactOwnerMessage(deps.store, bot.id, input.codeSource ?? input.content),
         workerPane: async (label) => {
           if (!deps.tmux || !(await deps.tmux.available())) return;

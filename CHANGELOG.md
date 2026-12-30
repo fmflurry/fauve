@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.242.0
+
+- On Windows, the gateway now starts by itself when you sign in and restarts after a crash. Run the gateway installer again to turn it on.
+- Give the branches and worktrees of board cards your team's names: commit a `.fauve-branches.json` file in the project. See [Branch names of board cards](docs/reference.md#branch-names-of-board-cards).
+- Coder can launch Claude Code on Windows without setting `CLAUDE_CODE_EXECUTABLE`, and board cards get their worktree there.
+- When a coding session on the gateway fails, Coder shows the error the agent reported.
+- The search screen of Fauve Client says how to open a gateway that runs on the same computer.
+
 ## 0.241.2
 
 - In hand now shows a preview of your typed prompt when the session is titled “Voice call”.

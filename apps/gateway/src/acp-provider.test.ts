@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ServerEvent } from '@fauve/shared';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import { AcpRequestError } from './acp-connection.js';
 import {
   AcpModelProvider,
   acpMcpServers,
@@ -197,7 +198,10 @@ describe('ACP provider', () => {
           turn('hello'),
         ),
       ),
-    ).rejects.toThrow('ACP agent failed');
+    ).rejects.toMatchObject({
+      message: 'ACP agent failed',
+      cause: 'Unknown mode',
+    });
     expect(lines.join('\n')).toContain('Unknown mode');
   });
 
@@ -376,11 +380,33 @@ describe('ACP provider', () => {
     expect(lines[0]).not.toContain('agent crashed');
   });
 
+  it('names the cause an agent files under its internal error, without its stderr', async () => {
+    await expect(
+      collect(provider({ sessionMode: 'crashed', log: () => undefined }).complete(turn('hello'))),
+    ).rejects.toMatchObject({
+      message: 'ACP agent failed',
+      cause: 'Claude Code process exited with code 1.',
+    });
+  });
+
+  it.each([
+    ['Internal error', 'No binary', 'No binary'],
+    ['Internal error', 'stderr: trace', 'Internal error'],
+    ['Exited with code 1\nStderr output: trace', '', 'Exited with code 1'],
+    ['Exited\n\u001b[31mstderr: trace', '', 'Exited\n\u001b[31m'],
+    ['', 'trace', 'The agent gave no reason.'],
+  ])('reads the answer %j with details %j as %j', (reason, details, answer) => {
+    expect(new AcpRequestError('{}', -32603, reason, details).answer).toBe(answer);
+  });
+
   it('logs the agent stderr without sending it to the chat', async () => {
     const lines: string[] = [];
     await expect(
       collect(provider({ log: (line) => lines.push(line) }).complete(turn('FAIL'))),
-    ).rejects.toThrow('ACP agent failed');
+    ).rejects.toMatchObject({
+      message: 'ACP agent failed',
+      cause: expect.not.stringContaining('agent crashed'),
+    });
     expect(lines).toEqual(['acp: agent crashed']);
   });
 

@@ -33,8 +33,20 @@ export class AcpRequestError extends Error {
     detail: string,
     readonly code: number | null,
     readonly reason: string,
+    readonly details = '',
   ) {
     super(`ACP error: ${detail}`);
+  }
+
+  /** The ACP SDK files a plain exception under "Internal error", with its text in the details. */
+  get answer(): string {
+    // Agents quote their stderr after its name. It belongs in the log only.
+    const own = (text: string) => text.split(/stderr\b/i)[0]!.trim();
+    return (
+      (/^internal error$/i.test(this.reason) && own(this.details)) ||
+      own(this.reason) ||
+      'The agent gave no reason.'
+    );
   }
 
   get authRequired(): boolean {
@@ -265,7 +277,12 @@ export class AcpConnection {
         const code = isRecord(error) && typeof error['code'] === 'number' ? error['code'] : null;
         const reason =
           isRecord(error) && typeof error['message'] === 'string' ? error['message'] : '';
-        waiter.reject(new AcpRequestError(JSON.stringify(error).slice(0, 500), code, reason));
+        const data = isRecord(error) ? error['data'] : undefined;
+        const details =
+          isRecord(data) && typeof data['details'] === 'string' ? data['details'] : '';
+        waiter.reject(
+          new AcpRequestError(JSON.stringify(error).slice(0, 500), code, reason, details),
+        );
       } else {
         waiter.resolve(message['result']);
       }

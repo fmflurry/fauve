@@ -1,0 +1,107 @@
+{
+  "feature": {
+    "repo": "fmflurry/fauve",
+    "branch": "fix/windows-coder-launch-and-naming",
+    "pr": null
+  },
+  "prs": [],
+  "wall_ms": 24197000,
+  "active_ms": 2932000,
+  "idle_gap_min": 5,
+  "sessions": {
+    "cursor": 0,
+    "claude": 1,
+    "opencode": 0,
+    "agy": 0,
+    "codex": 0
+  },
+  "tools": [
+    {
+      "name": "Bash",
+      "count": 86
+    },
+    {
+      "name": "Write",
+      "count": 14
+    },
+    {
+      "name": "Read",
+      "count": 12
+    },
+    {
+      "name": "mcp__ccd_turn__update_plan",
+      "count": 6
+    },
+    {
+      "name": "mcp__ccd_turn__wrap_up",
+      "count": 6
+    },
+    {
+      "name": "Agent",
+      "count": 4
+    },
+    {
+      "name": "Skill",
+      "count": 4
+    },
+    {
+      "name": "SubagentHandback",
+      "count": 4
+    }
+  ],
+  "skills": [
+    {
+      "name": "blast-radius",
+      "count": 1
+    },
+    {
+      "name": "chimera",
+      "count": 1
+    },
+    {
+      "name": "ship",
+      "count": 1
+    },
+    {
+      "name": "verify",
+      "count": 1
+    }
+  ],
+  "agents": [
+    {
+      "name": "main",
+      "calls": 0
+    },
+    {
+      "name": "code-reviewer",
+      "calls": 141
+    },
+    {
+      "name": "general-purpose",
+      "calls": 3
+    }
+  ],
+  "tool_failures": 0,
+  "failure_tools": [],
+  "duration_ms": {
+    "n": 118,
+    "sum": 330830,
+    "mean": 2804,
+    "max": 85523
+  },
+  "guard_blocks": 0,
+  "guards": {},
+  "review_rounds": 0,
+  "fix_rounds": 0,
+  "tokens": 292432,
+  "tokens_known": 1,
+  "events": 283,
+  "first_ts": "2026-12-30T02:13:58Z",
+  "last_ts": "2026-12-30T08:57:15Z",
+  "partial": false,
+  "coverage": {
+    "collected": true,
+    "reason": null,
+    "warnings": []
+  }
+}
