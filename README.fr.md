@@ -30,7 +30,7 @@ Le [client précompilé](docs/reference.md#install) fonctionne sous Windows x64,
 
 **Pour une nouvelle gateway**
 
-1. Lance la [commande d’installation de la gateway](docs/reference.md#install-a-gateway) sur l’ordinateur qui hébergera tes agents. Sous Windows ou Linux sans systemd, garde le terminal ouvert.
+1. Lance la [commande d’installation de la gateway](docs/reference.md#install-a-gateway) sur l’ordinateur qui hébergera tes agents. Elle démarre ensuite toute seule à l’ouverture de session. Sous Linux sans systemd, garde le terminal ouvert.
 2. [Ouvre Fauve](http://127.0.0.1:4937), clique sur **Se connecter**, puis sur **Créer mon agent**.
 3. À l’étape **Connecte tes agents**, ajoute les agents de ton choix et choisis celui à utiliser par défaut. Si tu préfères commencer sans agent, clique sur **Plus tard**.
 

@@ -67,6 +67,8 @@ The installer verifies the SHA-256 checksum, installs **Fauve Client** for your 
 
 On the host or any device paired as the owner, open **Settings → This server → Devices → Use a code or pair a computer**. Select your computer type and press **Pair a computer**. Paste the pairing link into the client or enter the gateway’s HTTPS address and one-time code. The client leaves your gateway and its data alone.
 
+If the gateway runs on the same computer, open [http://127.0.0.1:4937](http://127.0.0.1:4937) in a browser instead. Fauve Client only pairs with a gateway that has an HTTPS address other computers can reach.
+
 If **Update** only reloads the window, quit the old client and run the installer once. Starting with Fauve Client 0.236.9, the installed app checks for signed updates at launch, on wake and every 15 minutes. Select **Update now** to restart, or quit normally to install later. Under **Settings → General → About**, use **Check now** or turn off **Automatic desktop updates**. A newer server version alone does not mean a client update is available.
 
 Use `--yes` for installation without launching or `--dry-run` to see the download URL and destination. The older `--client-only` command also uses the prebuilt client and ignores the checkout location.
@@ -88,7 +90,7 @@ In Fauve Client, check the selected gateway address, enter the eight characters 
 
 ### Install a gateway
 
-On the computer that will host your agents, run one of these commands to set up the gateway and [web app](http://127.0.0.1:4937) from source. Keep the terminal open during setup. On Windows and Linux without a systemd user session, keep it open while Fauve runs.
+On the computer that will host your agents, run one of these commands to set up the gateway and [web app](http://127.0.0.1:4937) from source. Keep the terminal open during setup. On Linux without a systemd user session, keep it open while Fauve runs.
 
 **Windows · PowerShell**
 
@@ -120,7 +122,16 @@ From an existing checkout, run `sh scripts/install.sh --source` or `.\scripts\in
 
 ### Service and pairing details
 
-For a gateway installation the wizard runs `pnpm install` and `pnpm build` (and `pnpm --filter @fauve/desktop tauri build` with `--with-client`), then writes the launchd agent `~/Library/LaunchAgents/com.fauve.gateway.plist` (logs in `~/Library/Logs/Fauve/gateway.log`) or the systemd user unit `~/.config/systemd/user/fauve-gateway.service`. The service runs `node --experimental-sqlite dist/index.js` in `apps/gateway` on `127.0.0.1:4937` (`--port`), with your `PATH` and no token. Restart it with `launchctl kickstart -k gui/$(id -u)/com.fauve.gateway` or `systemctl --user restart fauve-gateway.service`; after a `git pull`, run the wizard again. On Linux, `loginctl enable-linger` keeps it running after you log out. For unattended installation use `--gateway-only`, `--with-client` or `--client-only` with `--yes`. Add `--dry-run` to print the plan first. Unattended installs leave the desktop app closed.
+For a gateway installation the wizard runs `pnpm install` and `pnpm build` (and `pnpm --filter @fauve/desktop tauri build` with `--with-client`), then writes the launchd agent `~/Library/LaunchAgents/com.fauve.gateway.plist` (logs in `~/Library/Logs/Fauve/gateway.log`) the systemd user unit `~/.config/systemd/user/fauve-gateway.service` or a Windows scheduled task. The service runs `node --experimental-sqlite dist/index.js` in `apps/gateway` on `127.0.0.1:4937` (`--port`), with your `PATH` and no token. Restart it with `launchctl kickstart -k gui/$(id -u)/com.fauve.gateway` or `systemctl --user restart fauve-gateway.service`; after a `git pull`, run the wizard again. On Linux, `loginctl enable-linger` keeps it running after you log out. For unattended installation use `--gateway-only`, `--with-client` or `--client-only` with `--yes`. Add `--dry-run` to print the plan first. Unattended installs leave the desktop app closed.
+
+On Windows the wizard registers the scheduled task `Fauve gateway <your user name>`. It needs no administrator rights, opens no window, starts when you sign in and keeps running on battery. If the gateway crashes, it starts again after 5 seconds. Its files and `gateway.log` are in `%USERPROFILE%\.fauve\service`. Running the wizard again replaces the task and the running gateway. If Windows refuses the task or it starts nothing, for example because of a company policy, the wizard says so and removes it. The gateway then runs in the wizard's window, or prints the command to start it with `--yes`.
+
+```powershell
+schtasks /Run /TN "Fauve gateway $env:USERNAME"        # restart
+schtasks /End /TN "Fauve gateway $env:USERNAME"        # stop until you sign in again
+schtasks /Delete /TN "Fauve gateway $env:USERNAME" /F  # remove, after /End
+Get-Content -Wait "$HOME\.fauve\service\gateway.log"
+```
 
 The terminal wizard’s phone pairing step reads the phone address from `--phone-url`, from `tailscale serve status`, or from `FAUVE_TLS_CERT` with `FAUVE_HOSTNAMES`, and asks the gateway for a code with the same `POST /v1/pairing` as Settings › This server › Pair a phone, on loopback. With `FAUVE_TRUST_LOOPBACK=false`, set `FAUVE_GATEWAY_TOKEN` in the shell that runs it.
 
@@ -212,6 +223,24 @@ Type a follow-up while a session is running to steer the task immediately. Selec
 Agents that support live messages receive the update directly. Vibe can cancel its current prompt and continue in the same session. If the agent cannot take a live change or you include a file or screenshot, Fauve interrupts the prompt and restarts it with the updated conversation in the same session. A pending permission request expires when its prompt is interrupted.
 
 Choose **Quick Ask** on a waiting task to ask about it without losing your draft or moving the task. Quick Ask uses the available context without running tools, so it cannot independently verify a live result. Each agent can answer one Quick Ask at a time.
+
+### Branch names of board cards
+
+Coder gives each board card its own branch and worktree in `<project>-wt`. By default they are called `fauve/card-<key>` and `fauve-<key>`. To use your team's names, commit `.fauve-branches.json` at the root of the project:
+
+```json
+{ "branch": "<type>/[<id>-]<slug>", "defaultType": "feat" }
+```
+
+- `<type>` is the prefix of the card title when it is `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, `test` or your own `defaultType`. Otherwise it is `defaultType`, which is `feat` unless you set it.
+- `<id>` is the number of the Azure DevOps work item linked to the card. It goes between square brackets, and everything between them disappears when the card has none.
+- `<slug>` is required and comes from the rest of the title, in up to 40 letters, digits and hyphens.
+
+`fix(cart): empty cart` linked to work item 12345 gets the branch `fix/12345-empty-cart` in the folder `fix-12345-empty-cart`. If a local or already fetched branch, or a folder, has that name, the card adds six characters of its own key.
+
+A card keeps the names it got on its first run. Changing its title, its work item or the file only affects cards that have not run yet. Each computer reads the file from the commit its project folder is on. With a file Fauve cannot read, new cards stop with a message and no branch is made. A paired desktop needs a version with this feature, and an older one keeps the default names.
+
+Fauve records which card owns a branch as `branch.<name>.fauveCard` in the local Git configuration. If you rename that branch, or delete and create it again, it becomes yours and the card no longer uses it.
 
 ### Source updates
 
