@@ -15,6 +15,7 @@ import { voiceMaxSeconds, type CallSetup, type VoiceStatus } from '@fauve/shared
 import { GatewayConnection } from '@/connection/gateway-connection';
 import { ReloadGuard } from '@/core/reload-guard';
 import { VoiceUseCase } from '@/modules/bots/application/use-cases/voice.use-case';
+import { DictationAudio } from '@/modules/bots/core/rules/dictation';
 import { GatewayRequestError } from '@/modules/bots/core/models/gateway-request-error';
 import {
   VoiceRecorderError,
@@ -32,6 +33,19 @@ export type CallGlance = {
 };
 
 export type VoicePhase = 'idle' | 'starting' | 'recording' | 'transcribing';
+
+type Dictation = {
+  readonly draft: string;
+  readonly server: readonly (string | null)[];
+  readonly audio: DictationAudio;
+  provider: SttProvider;
+  recording: VoiceRecording | null;
+  /** The part a failed request leaves waiting: it goes out again once there is more than this. */
+  held: number;
+  heard: boolean;
+  writing: Promise<void> | null;
+  ending: Promise<boolean> | null;
+};
 
 const pollMs = 2000;
 const retryFirstMs = 5000;
@@ -86,11 +100,10 @@ export class VoiceFacade {
   private connectionId = this.serverId();
   private loaded = false;
   private statusTicket = 0;
-  private ticket = 0;
-  private recordingProvider?: SttProvider;
-  private recordingServer = this.serverId();
-  private recording: VoiceRecording | null = null;
-  private clock: ReturnType<typeof setInterval> | null = null;
+  private dictation: Dictation | null = null;
+  private readonly draftState = signal<string | null>(null);
+  private readonly unsentState = signal(false);
+  private readonly wordsState = signal<Readonly<Record<string, string>>>({});
   private poll: ReturnType<typeof setTimeout> | null = null;
   private retryMs = retryFirstMs;
 
@@ -99,6 +112,10 @@ export class VoiceFacade {
   readonly status = this.statusState.asReadonly();
   readonly statusError = this.statusErrorState.asReadonly();
   readonly phase = this.phaseState.asReadonly();
+  /** The draft being dictated to. */
+  readonly draft = this.draftState.asReadonly();
+  /** The last words could not be written. Their sound waits for another finish(). */
+  readonly unsent = this.unsentState.asReadonly();
   readonly seconds = this.secondsState.asReadonly();
   readonly notice = this.noticeState.asReadonly();
   readonly installOffered = this.installOfferedState.asReadonly();
@@ -125,7 +142,8 @@ export class VoiceFacade {
       });
     });
     effect(() => {
-      this.guard.hold('voice', this.calling() || this.phaseState() !== 'idle');
+      const waiting = this.unsentState() || Object.keys(this.wordsState()).length > 0;
+      this.guard.hold('voice', this.calling() || this.phaseState() !== 'idle' || waiting);
     });
     inject(DestroyRef).onDestroy(() => {
       this.cancel();
@@ -206,29 +224,44 @@ export class VoiceFacade {
     return this.useCase.transcribe(pcm, provider);
   }
 
-  async begin(onText: (text: string) => void): Promise<void> {
-    if (this.calling() || this.phaseState() !== 'idle') {
+  async begin(draft: string): Promise<void> {
+    if (this.calling() || this.dictation !== null) {
       return;
     }
-    const ticket = ++this.ticket;
-    const server = this.serverId();
     this.dismissNotice();
     if (this.blocker !== null) {
       this.say(blocked[this.blocker]);
       return;
     }
+    const dictation: Dictation = {
+      draft,
+      server: this.serverId(),
+      audio: new DictationAudio(),
+      provider: 'parakeet',
+      recording: null,
+      held: 0,
+      heard: false,
+      writing: null,
+      ending: null,
+    };
+    this.dictation = dictation;
+    this.draftState.set(draft);
     this.phaseState.set('starting');
     const known = this.statusState()?.state;
     if (known !== undefined && known !== 'ready') {
       await this.refresh();
-      if (ticket !== this.ticket) {
-        return;
-      }
-      if (!this.ready()) {
+      if (dictation !== this.dictation || !this.ready()) {
         return;
       }
     }
-    const asked = this.useCase.record();
+    const asked = this.useCase.record(
+      (frame) => this.hear(dictation, frame),
+      () => {
+        if (dictation === this.dictation) {
+          void this.finish();
+        }
+      },
+    );
     const drop = (): void => {
       asked.then(
         (recording) => recording.cancel(),
@@ -238,21 +271,19 @@ export class VoiceFacade {
     if (this.statusState()?.state !== 'ready') {
       await this.refresh();
     }
-    if (ticket !== this.ticket) {
+    if (dictation !== this.dictation || !this.ready()) {
       drop();
       return;
     }
-    if (!this.ready()) {
-      drop();
-      return;
+    dictation.provider = this.statusState()?.provider ?? 'parakeet';
+    if (dictation.provider !== 'voxtral') {
+      dictation.audio.step = 1;
     }
-    const provider = this.statusState()?.provider ?? 'parakeet';
-    let recording: VoiceRecording;
     try {
-      recording = await asked;
+      dictation.recording = await asked;
     } catch (error) {
-      if (ticket === this.ticket) {
-        this.phaseState.set('idle');
+      if (dictation === this.dictation) {
+        this.rest();
         this.say(
           error instanceof VoiceRecorderError && error.reason === 'denied'
             ? deniedNotice()
@@ -261,58 +292,128 @@ export class VoiceFacade {
       }
       return;
     }
-    if (ticket !== this.ticket) {
-      recording.cancel();
+    if (dictation !== this.dictation) {
+      dictation.recording.cancel();
       return;
     }
-    this.recordingProvider = provider;
-    this.recordingServer = server;
-    this.recording = recording;
     this.secondsState.set(0);
     this.phaseState.set('recording');
-    this.clock = setInterval(() => {
-      this.secondsState.update((seconds) => seconds + 1);
-      if (this.secondsState() >= voiceMaxSeconds) {
-        void this.finish(onText);
-      }
-    }, 1000);
   }
 
-  async finish(onText: (text: string) => void): Promise<void> {
-    const recording = this.recording;
-    if (this.phaseState() !== 'recording' || recording === null) {
+  /**
+   * Stops the microphone and writes what is left. False when that failed or was cancelled: after a
+   * failure the sound is kept, and another call tries again.
+   */
+  finish(): Promise<boolean> {
+    const dictation = this.dictation;
+    if (dictation === null) {
+      return Promise.resolve(true);
+    }
+    if (dictation.recording === null) {
+      this.cancel();
+      return Promise.resolve(true);
+    }
+    const status = this.statusState();
+    // The owner may have chosen another provider since, but this was not recorded for Mistral.
+    if (this.unsentState() && status !== null && status.provider !== 'voxtral') {
+      dictation.provider = status.provider ?? 'parakeet';
+    }
+    return (dictation.ending ??= this.end(dictation, dictation.recording));
+  }
+
+  /** The words written for a draft and not in it yet. */
+  takeWords(draft: string): string {
+    const { [draft]: words = '', ...others } = this.wordsState();
+    if (words.length > 0) {
+      this.wordsState.set(others);
+    }
+    return words;
+  }
+
+  private hear(dictation: Dictation, frame: Float32Array): void {
+    const { audio } = dictation;
+    audio.push(frame);
+    if (dictation !== this.dictation || this.phaseState() !== 'recording') {
       return;
     }
-    const ticket = this.ticket;
-    const provider = this.recordingProvider;
-    const server = this.recordingServer;
-    this.stopClock();
-    this.recording = null;
+    this.secondsState.set(audio.seconds);
+    if (audio.seconds >= voiceMaxSeconds) {
+      void this.finish();
+    } else if (dictation.writing === null && audio.ready > dictation.held) {
+      dictation.writing = this.write(dictation)
+        .catch((error: unknown) => {
+          // Voxtral may have billed the request that failed: it hears this again only at the end.
+          dictation.held = dictation.provider === 'voxtral' ? Infinity : audio.ready;
+          this.fail(dictation, error);
+        })
+        .finally(() => (dictation.writing = null));
+    }
+  }
+
+  private async end(dictation: Dictation, recording: VoiceRecording): Promise<boolean> {
     this.phaseState.set('transcribing');
+    this.unsentState.set(false);
+    this.dismissNotice();
     try {
-      const pcm = await recording.stop();
-      if (ticket !== this.ticket || server !== this.serverId()) return;
-      const text = pcm.length === 0 ? '' : await this.useCase.transcribe(pcm, provider);
-      if (ticket !== this.ticket) {
-        return;
+      await recording.stop();
+      dictation.audio.end();
+      await dictation.writing;
+      await this.write(dictation);
+      if (!this.current(dictation)) {
+        return false;
       }
-      if (text.length === 0) {
+      if (!dictation.heard) {
         this.say(translate('No words were heard.'));
-      } else {
-        onText(text);
       }
+      this.rest();
+      return true;
     } catch (error) {
-      if (ticket === this.ticket) {
-        const notReady = error instanceof GatewayRequestError && error.code === 'voice_not_ready';
-        this.say(message(error, translate('The recording could not be written.')), notReady);
-        if (notReady || (error instanceof GatewayRequestError && error.code === 'voice_changed')) {
-          void this.refresh();
-        }
-      }
-    } finally {
-      if (ticket === this.ticket) {
+      if (this.current(dictation)) {
+        this.fail(dictation, error);
+        dictation.ending = null;
+        this.unsentState.set(true);
         this.phaseState.set('idle');
       }
+      return false;
+    }
+  }
+
+  // One request at a time keeps the words in order and the queue of the local model free. The sound
+  // is let go only once its words are here.
+  private async write(dictation: Dictation): Promise<void> {
+    const { audio, draft, provider, recording } = dictation;
+    while (recording !== null && audio.ready > 0 && this.current(dictation)) {
+      const count = audio.ready;
+      const pcm = audio.pcm(count, recording.sampleRate);
+      const text = (await this.useCase.transcribe(pcm, provider)).trim();
+      if (!this.current(dictation)) {
+        return;
+      }
+      audio.drop(count);
+      dictation.held = 0;
+      this.dismissNotice();
+      if (text.length > 0) {
+        dictation.heard = true;
+        this.wordsState.update((words) => ({
+          ...words,
+          [draft]: words[draft] === undefined ? text : `${words[draft]} ${text}`,
+        }));
+      }
+    }
+  }
+
+  private current(dictation: Dictation): boolean {
+    return dictation === this.dictation && dictation.server === this.serverId();
+  }
+
+  private fail(dictation: Dictation, error: unknown): void {
+    if (!this.current(dictation)) {
+      return;
+    }
+    const notReady = error instanceof GatewayRequestError && error.code === 'voice_not_ready';
+    this.say(message(error, translate('The recording could not be written.')), notReady);
+    if (notReady || (error instanceof GatewayRequestError && error.code === 'voice_changed')) {
+      void this.refresh();
     }
   }
 
@@ -321,7 +422,7 @@ export class VoiceFacade {
     if (state === 'ready') {
       return true;
     }
-    this.phaseState.set('idle');
+    this.rest();
     this.say(
       state === undefined ? translate('The server could not be reached.') : notReady[state],
       state === 'missing' || state === 'failed',
@@ -330,10 +431,14 @@ export class VoiceFacade {
   }
 
   cancel(): void {
-    this.ticket += 1;
-    this.stopClock();
-    this.recording?.cancel();
-    this.recording = null;
+    this.dictation?.recording?.cancel();
+    this.rest();
+  }
+
+  private rest(): void {
+    this.dictation = null;
+    this.unsentState.set(false);
+    this.draftState.set(null);
     this.phaseState.set('idle');
   }
 
@@ -378,13 +483,6 @@ export class VoiceFacade {
     if (this.poll !== null) {
       clearTimeout(this.poll);
       this.poll = null;
-    }
-  }
-
-  private stopClock(): void {
-    if (this.clock !== null) {
-      clearInterval(this.clock);
-      this.clock = null;
     }
   }
 }

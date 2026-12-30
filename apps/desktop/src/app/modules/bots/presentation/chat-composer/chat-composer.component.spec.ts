@@ -1,4 +1,4 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, input, signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import {
@@ -27,13 +27,62 @@ import {
 } from '@/modules/bots/presentation/chat-composer/rich-draft';
 import { Preferences } from '@/core/preferences';
 import { VoiceDictation } from '@/modules/bots/presentation/voice-dictation/voice-dictation.component';
-import { VoiceFacade } from '@/modules/bots/application/facades/voice.facade';
+import { VoiceFacade, type VoicePhase } from '@/modules/bots/application/facades/voice.facade';
 
 @Component({ selector: 'fauve-voice-dictation', template: '' })
 class FakeDictation {
-  readonly showIdle = input(true);
-  readonly toggle = vi.fn();
-  readonly spoken = output<string>();
+  readonly draft = input.required<string>();
+}
+
+/** A dictation whose words come when the test says so. */
+class ComposerVoice {
+  readonly status = signal(null);
+  readonly offered = signal(true);
+  readonly calling = signal(false);
+  readonly phase = signal<VoicePhase>('idle');
+  readonly draft = signal<string | null>(null);
+  readonly callRequested = { next: vi.fn() };
+  private readonly words = signal<Record<string, string>>({});
+  private target = '';
+  private ended: (written: boolean) => void = () => undefined;
+
+  begin(draft: string): void {
+    this.target = draft;
+    this.draft.set(draft);
+    this.phase.set('recording');
+  }
+
+  say(text: string): void {
+    this.words.update((words) => ({ ...words, [this.target]: text }));
+  }
+
+  takeWords(draft: string): string {
+    const words = this.words()[draft] ?? '';
+    if (words) this.words.set({});
+    return words;
+  }
+
+  readonly finish = vi.fn(() => {
+    this.phase.set('transcribing');
+    return new Promise<boolean>((resolve) => (this.ended = resolve));
+  });
+
+  readonly cancel = vi.fn(() => {
+    this.draft.set(null);
+    this.phase.set('idle');
+  });
+
+  end(tail: string): void {
+    if (tail) this.say(tail);
+    this.draft.set(null);
+    this.phase.set('idle');
+    this.ended(true);
+  }
+
+  fail(): void {
+    this.phase.set('idle');
+    this.ended(false);
+  }
 }
 
 class ComposerFacade {
@@ -98,6 +147,7 @@ class ComposerSessions {
 
 describe('ChatComposer', () => {
   let facade: ComposerFacade;
+  let voice: ComposerVoice;
   let sessions: ComposerSessions;
   let sketches = signal<SketchSummary[]>([]);
   let boards = signal<BoardSummary[]>([]);
@@ -106,6 +156,7 @@ describe('ChatComposer', () => {
   beforeEach(() => {
     localStorage.clear();
     facade = new ComposerFacade();
+    voice = new ComposerVoice();
     sessions = new ComposerSessions();
     sketches = signal<SketchSummary[]>([]);
     boards = signal<BoardSummary[]>([]);
@@ -113,16 +164,7 @@ describe('ChatComposer', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: BotsFacade, useValue: facade },
-        {
-          provide: VoiceFacade,
-          useValue: {
-            status: signal(null),
-            offered: signal(true),
-            calling: signal(false),
-            phase: signal('idle'),
-            callRequested: { next: vi.fn() },
-          },
-        },
+        { provide: VoiceFacade, useValue: voice },
         { provide: SessionsFacade, useValue: sessions },
         {
           provide: TagsFacade,
@@ -182,38 +224,74 @@ describe('ChatComposer', () => {
     expect(facade.sent).toEqual([]);
   });
 
-  it('puts Call beside Send only while idle and leaves the draft alone', () => {
+  it('ends with one button beside the microphone: Call without content, Send with some', () => {
     const fixture = TestBed.createComponent(ChatComposer);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
-    const voice = TestBed.inject(VoiceFacade);
-    const call = host.querySelector<HTMLButtonElement>('.call')!;
-    expect(call.nextElementSibling?.getAttribute('aria-label')).toBe('Send');
-    type(editorOf(host), 'draft');
-    call.click();
+    const slot = (): (string | null)[] => {
+      fixture.detectChanges();
+      const last: (string | null)[] = [];
+      let next = host.querySelector('fauve-voice-dictation')!.nextElementSibling;
+      for (; next !== null; next = next.nextElementSibling) {
+        last.push(next.getAttribute('aria-label'));
+      }
+      return last;
+    };
+    expect(slot()).toEqual(['Start voice call']);
+    host.querySelector<HTMLButtonElement>('.call')!.click();
     expect(voice.callRequested.next).toHaveBeenCalledOnce();
-    expect(facade.sent).toEqual([]);
+    type(editorOf(host), ' ');
+    expect(slot()).toEqual(['Start voice call']);
+    type(editorOf(host), 'draft');
+    expect(slot()).toEqual(['Send']);
+    type(editorOf(host), '');
+    fixture.componentInstance.attachments.set([
+      {
+        id: 1,
+        kind: 'file',
+        name: 'notes.pdf',
+        mimeType: 'application/pdf',
+        dataBase64: 'AAAA',
+        size: 3,
+        preview: null,
+      },
+    ]);
+    expect(slot()).toEqual(['Send']);
+    fixture.componentInstance.attachments.set([]);
+    expect(slot()).toEqual(['Start voice call']);
     voice.calling.set(true);
-    fixture.detectChanges();
-    expect(host.querySelector('.call')).toBeNull();
-    expect(editorOf(host).textContent).toBe('draft');
+    expect(slot()).toEqual(['Send']);
+    voice.calling.set(false);
+    voice.phase.set('recording');
+    expect(slot()).toEqual(['Send']);
   });
 
-  it('starts dictation in the add menu and closes the menu', () => {
-    const fixture = TestBed.createComponent(ChatComposer);
-    fixture.detectChanges();
-    const host = fixture.nativeElement as HTMLElement;
-    host.querySelector<HTMLButtonElement>('.photo-button')!.click();
-    fixture.detectChanges();
-    const dictate = host.querySelector<HTMLButtonElement>('#photo-choices button:last-child')!;
-    expect(dictate.textContent?.trim()).toBe('Dictate');
-    dictate.click();
-    fixture.detectChanges();
-    expect(host.querySelector('#photo-choices')).toBeNull();
-    const mic = fixture.debugElement.query(By.directive(FakeDictation))
-      .componentInstance as FakeDictation;
-    expect(mic.toggle).toHaveBeenCalledOnce();
+  it('starts no call on the second tap of a double tap on Send', () => {
+    const time = vi.spyOn(performance, 'now').mockReturnValue(10_000);
+    try {
+      const fixture = TestBed.createComponent(ChatComposer);
+      fixture.detectChanges();
+      const host = fixture.nativeElement as HTMLElement;
+      type(editorOf(host), 'draft');
+      fixture.detectChanges();
+      host.querySelector<HTMLButtonElement>('.send')!.click();
+      fixture.detectChanges();
+      expect(facade.sent).toEqual(['draft']);
+      time.mockReturnValue(10_200);
+      host.querySelector<HTMLButtonElement>('.call')!.click();
+      expect(voice.callRequested.next).not.toHaveBeenCalled();
+      time.mockReturnValue(10_800);
+      host.querySelector<HTMLButtonElement>('.call')!.click();
+      expect(voice.callRequested.next).toHaveBeenCalledOnce();
+    } finally {
+      time.mockRestore();
+    }
   });
+
+  function micOf(fixture: ComponentFixture<ChatComposer>): FakeDictation {
+    return fixture.debugElement.query(By.directive(FakeDictation))
+      .componentInstance as FakeDictation;
+  }
 
   function editorOf(host: HTMLElement): HTMLElement {
     return host.querySelector('[role="textbox"]') as HTMLElement;
@@ -283,10 +361,11 @@ describe('ChatComposer', () => {
     const host = fixture.nativeElement as HTMLElement;
     document.body.append(host);
     const field = editorOf(host);
-    const send = host.querySelector('.send') as HTMLButtonElement;
-    placeSend(send);
     field.focus();
     type(field, 'ship it');
+    fixture.detectChanges();
+    const send = host.querySelector('.send') as HTMLButtonElement;
+    placeSend(send);
 
     const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
     send.dispatchEvent(press);
@@ -305,9 +384,10 @@ describe('ChatComposer', () => {
     const fixture = TestBed.createComponent(ChatComposer);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
+    type(editorOf(host), 'not yet');
+    fixture.detectChanges();
     const send = host.querySelector('.send') as HTMLButtonElement;
     placeSend(send);
-    type(editorOf(host), 'not yet');
 
     const lift = touchEnd(200, 720);
     send.dispatchEvent(lift);
@@ -1452,7 +1532,7 @@ describe('ChatComposer', () => {
     it('offers the library and any file on a computer, which has no camera to offer', () => {
       stubPointer(false);
       const { fixture, host, button, library } = compose();
-      expect(button.getAttribute('aria-label')).toBe('Attach a photo or a file, or dictate');
+      expect(button.getAttribute('aria-label')).toBe('Attach a photo or a file');
       expect(button.getAttribute('aria-expanded')).toBe('false');
       button.click();
       fixture.detectChanges();
@@ -1461,7 +1541,6 @@ describe('ChatComposer', () => {
       expect(items.map((item) => item.textContent?.trim())).toEqual([
         'Choose a photo',
         'Choose a file',
-        'Dictate',
       ]);
       const opened = vi.spyOn(library, 'click');
       items[0]?.click();
@@ -1485,7 +1564,6 @@ describe('ChatComposer', () => {
         'Take a photo',
         'Choose a photo',
         'Choose a file',
-        'Dictate',
       ]);
       const shot = vi.spyOn(camera, 'click');
       items[0].click();
@@ -1581,7 +1659,7 @@ describe('ChatComposer', () => {
       fixture.detectChanges();
       expect(host.querySelector('.image-preview')).toBeNull();
       expect(host.querySelector('.image-error')).toBeNull();
-      expect(send.disabled).toBe(false);
+      expect(host.querySelector('.send')).toBeNull();
     });
 
     it('refuses a chosen file that is not a picture', async () => {
@@ -1734,12 +1812,12 @@ describe('ChatComposer', () => {
     });
 
     it('removes the chip with its button, so nothing is sent', async () => {
-      const { fixture, host, files } = compose();
+      const { fixture, host, files, form } = compose();
       await pick(fixture, files, pdf());
       (host.querySelector('.file-chip button') as HTMLButtonElement).click();
       fixture.detectChanges();
       expect(host.querySelector('.file-chip')).toBeNull();
-      (host.querySelector('.send') as HTMLButtonElement).click();
+      form.dispatchEvent(new Event('submit', { cancelable: true }));
       expect(facade.sent).toEqual([]);
     });
 
@@ -2125,55 +2203,246 @@ describe('ChatComposer', () => {
     });
   });
   describe('dictated words', () => {
-    function speak(fixture: ComponentFixture<ChatComposer>, text: string): void {
-      const mic = fixture.debugElement.query(By.directive(FakeDictation));
-      (mic.componentInstance as FakeDictation).spoken.emit(text);
-    }
-
-    it('land in an empty field', () => {
+    function compose(text = '') {
       const fixture = TestBed.createComponent(ChatComposer);
       fixture.detectChanges();
       const field = editorOf(fixture.nativeElement);
+      if (text) type(field, text);
+      const dictate = (): void => {
+        voice.begin(micOf(fixture).draft());
+        fixture.detectChanges();
+      };
+      const speak = (words: string): void => {
+        voice.say(words);
+        fixture.detectChanges();
+      };
+      return { fixture, field, dictate, speak, composer: fixture.componentInstance };
+    }
+
+    const press = (field: HTMLElement, key: string): boolean =>
+      field.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+
+    afterEach(() => document.querySelectorAll('.elsewhere').forEach((node) => node.remove()));
+
+    it('land in an empty field', () => {
+      const { field, dictate, speak, composer } = compose();
       document.getSelection()?.removeAllRanges();
-      speak(fixture, 'Hello there.');
+      dictate();
+      speak('Hello there.');
       expect(draftText(field)).toBe('Hello there.');
       expect(field.hasAttribute('data-empty')).toBe(false);
-      expect(fixture.componentInstance.draftMessage()).toBe('Hello there.');
+      expect(composer.draftMessage()).toBe('Hello there.');
+      speak('How are you?');
+      expect(draftText(field)).toBe('Hello there. How are you?');
     });
 
     it('follow the draft with a space when the caret left the field', () => {
-      const fixture = TestBed.createComponent(ChatComposer);
-      fixture.detectChanges();
-      const field = editorOf(fixture.nativeElement);
-      type(field, 'Buy milk.');
+      const { field, dictate, speak } = compose('Buy milk.');
       document.getSelection()?.removeAllRanges();
-      vi.spyOn(field, 'focus').mockImplementation(() => {
-        const selection = document.getSelection();
-        if (selection !== null && !field.contains(selection.anchorNode)) {
-          selection.collapse(field, 0);
-        }
-      });
-      speak(fixture, 'And bread.');
+      dictate();
+      speak('And bread.');
       expect(draftText(field)).toBe('Buy milk. And bread.');
     });
 
-    it('go where the caret is, with no space after one', () => {
-      const fixture = TestBed.createComponent(ChatComposer);
-      fixture.detectChanges();
-      const field = editorOf(fixture.nativeElement);
-      type(field, 'Call  today');
+    it('go where the caret was, one after the other', () => {
+      const { field, dictate, speak } = compose('Call  today');
       caret(field.firstChild as Node, 5);
-      speak(fixture, 'Dora');
-      expect(draftText(field)).toBe('Call Dora today');
+      dictate();
+      speak('Dora');
+      speak('and Jeff');
+      expect(draftText(field)).toBe('Call Dora and Jeff today');
+    });
+
+    it('take the caret along, so typing goes on after them', () => {
+      const { field, dictate, speak } = compose('Buy');
+      field.focus();
+      caretAtEnd(field);
+      dictate();
+      speak('milk.');
+      expect(draftCaret(field)).toBe('Buy milk.'.length);
+    });
+
+    it('leave alone what the owner types meanwhile, half a word or a selection', () => {
+      const { field, dictate, speak } = compose('Buy');
+      field.focus();
+      caretAtEnd(field);
+      dictate();
+      speak('milk.');
+      const node = document.getSelection()!.focusNode as Text;
+      node.insertData(node.length, ' And brea');
+      caret(node, node.length);
+      field.dispatchEvent(new Event('input'));
+      speak('Two litres.');
+      expect(draftText(field)).toBe('Buy milk. Two litres. And brea');
+      expect(draftCaret(field)).toBe('Buy milk. Two litres. And brea'.length);
+      document.getSelection()!.setBaseAndExtent(field.firstChild!, 0, field.firstChild!, 3);
+      speak('Skimmed.');
+      expect(draftText(field)).toBe('Buy milk. Two litres. Skimmed. And brea');
+      expect(document.getSelection()!.toString()).toBe('Buy');
+    });
+
+    it('leave the focus where the owner works', () => {
+      const { field, dictate, speak } = compose('Buy');
+      const search = document.createElement('input');
+      search.className = 'elsewhere';
+      document.body.append(search);
+      dictate();
+      search.focus();
+      const focus = vi.spyOn(field, 'focus');
+      speak('milk.');
+      expect(draftText(field)).toBe('Buy milk.');
+      expect(document.activeElement).toBe(search);
+      expect(focus).not.toHaveBeenCalled();
+    });
+
+    it('wait for the end of a composition', () => {
+      const { fixture, field, dictate, speak } = compose('Buy');
+      dictate();
+      field.dispatchEvent(new Event('compositionstart'));
+      speak('milk.');
+      expect(draftText(field)).toBe('Buy');
+      field.dispatchEvent(new Event('compositionend'));
+      fixture.detectChanges();
+      expect(draftText(field)).toBe('Buy milk.');
+    });
+
+    it('follow what an undo brought back', () => {
+      const { field, dictate, speak } = compose('Buy');
+      caretAtEnd(field);
+      dictate();
+      speak('milk.');
+      field.replaceChildren('Buy bread');
+      speak('And milk.');
+      expect(draftText(field)).toBe('Buy bread And milk.');
     });
 
     it('stop at the longest message the server takes', () => {
-      const fixture = TestBed.createComponent(ChatComposer);
-      fixture.detectChanges();
-      const field = editorOf(fixture.nativeElement);
-      type(field, 'a'.repeat(messageMaxLength - 3));
-      speak(fixture, 'many words');
+      const { field, dictate, speak } = compose('a'.repeat(messageMaxLength - 3));
+      dictate();
+      speak('many words');
       expect(draftText(field).length).toBe(messageMaxLength);
+    });
+
+    it('stay with the golem they were said to, and are there when it opens again', () => {
+      const { fixture, field, dictate, speak } = compose('Buy');
+      dictate();
+      speak('milk.');
+      facade.selectedBotId.set('b2');
+      fixture.detectChanges();
+      expect(voice.finish).toHaveBeenCalledTimes(1);
+      voice.end('And bread.');
+      fixture.detectChanges();
+      expect(draftText(field)).toBe('');
+      facade.selectedBotId.set('b1');
+      fixture.detectChanges();
+      expect(draftText(field)).toBe('Buy milk. And bread.');
+    });
+
+    it('wait for the next composer of their channel when this one goes', () => {
+      const first = compose();
+      first.fixture.componentRef.setInput('sender', () => undefined);
+      first.fixture.componentRef.setInput('draftKey', 'channel-a');
+      first.fixture.detectChanges();
+      first.dictate();
+      first.fixture.destroy();
+      expect(voice.finish).toHaveBeenCalledTimes(1);
+      voice.end('To channel A.');
+      const next = compose();
+      next.fixture.componentRef.setInput('sender', () => undefined);
+      next.fixture.componentRef.setInput('draftKey', 'channel-b');
+      next.fixture.detectChanges();
+      expect(draftText(next.field)).toBe('');
+      next.fixture.componentRef.setInput('draftKey', 'channel-a');
+      next.fixture.detectChanges();
+      expect(draftText(next.field)).toBe('To channel A.');
+    });
+
+    it('are dropped with a reply that is not kept', () => {
+      const { fixture, dictate } = compose();
+      fixture.componentRef.setInput('sender', () => undefined);
+      fixture.detectChanges();
+      dictate();
+      fixture.componentRef.setInput('sender', null);
+      fixture.detectChanges();
+      expect(voice.cancel).toHaveBeenCalledTimes(1);
+      expect(voice.finish).not.toHaveBeenCalled();
+    });
+
+    it('go with the message when the owner sends before the last ones came', async () => {
+      const { fixture, field, dictate, speak } = compose();
+      dictate();
+      speak('Buy milk.');
+      press(field, 'Enter');
+      press(field, 'Enter');
+      expect(facade.sent).toEqual([]);
+      voice.end('And bread.');
+      await fixture.whenStable();
+      expect(facade.sent).toEqual(['Buy milk. And bread.']);
+      expect(draftText(field)).toBe('');
+    });
+
+    it('hold the message back when the last ones could not be written', async () => {
+      const { fixture, field, dictate, speak } = compose();
+      dictate();
+      speak('Buy milk.');
+      press(field, 'Enter');
+      voice.fail();
+      await fixture.whenStable();
+      expect(facade.sent).toEqual([]);
+      expect(draftText(field)).toBe('Buy milk.');
+      press(field, 'Enter');
+      expect(facade.sent).toEqual(['Buy milk.']);
+    });
+
+    it('are not asked for again each time the owner leaves the draft they failed in', () => {
+      const { fixture, dictate } = compose();
+      dictate();
+      void voice.finish();
+      voice.fail();
+      facade.selectedBotId.set('b2');
+      fixture.detectChanges();
+      expect(voice.finish).toHaveBeenCalledTimes(1);
+      expect(voice.cancel).not.toHaveBeenCalled();
+    });
+
+    it('go with a message sent in the middle of a composition', async () => {
+      const { fixture, field, dictate, speak } = compose();
+      dictate();
+      speak('Buy milk.');
+      field.dispatchEvent(new Event('compositionstart'));
+      fixture.componentInstance.send(new Event('submit'));
+      voice.end('And bread.');
+      await fixture.whenStable();
+      expect(facade.sent).toEqual(['Buy milk. And bread.']);
+      expect(draftText(field)).toBe('');
+    });
+
+    it('drop a caret left in the field while the owner works elsewhere', () => {
+      const { field, dictate, speak } = compose('Buy');
+      const search = document.createElement('input');
+      search.className = 'elsewhere';
+      document.body.append(search);
+      dictate();
+      search.focus();
+      caretAtEnd(field);
+      speak('milk.');
+      expect(draftText(field)).toBe('Buy milk.');
+      expect(field.contains(document.getSelection()!.anchorNode)).toBe(false);
+    });
+
+    it('do not bring the focus back when a waiting message leaves', async () => {
+      const { fixture, field, dictate, speak } = compose();
+      const search = document.createElement('input');
+      search.className = 'elsewhere';
+      document.body.append(search);
+      dictate();
+      speak('Buy milk.');
+      press(field, 'Enter');
+      search.focus();
+      voice.end('');
+      await fixture.whenStable();
+      expect(facade.sent).toEqual(['Buy milk.']);
+      expect(document.activeElement).toBe(search);
     });
   });
 

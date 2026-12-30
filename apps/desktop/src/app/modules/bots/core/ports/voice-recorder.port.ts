@@ -1,5 +1,7 @@
 export type VoiceRecording = {
-  stop(): Promise<Uint8Array<ArrayBuffer>>;
+  readonly sampleRate: number;
+  /** Lets the sound already picked up arrive, then frees the microphone. */
+  stop(): Promise<void>;
   cancel(): void;
 };
 
@@ -14,5 +16,6 @@ export type VoiceBlocker = 'insecure' | 'unsupported';
 export abstract class VoiceRecorderPort {
   abstract supported(): boolean;
   abstract blocker(): VoiceBlocker | null;
-  abstract start(): Promise<VoiceRecording>;
+  /** Gives the sound in frames of 20 ms. `lost` means that no more will come. */
+  abstract start(heard: (frame: Float32Array) => void, lost: () => void): Promise<VoiceRecording>;
 }

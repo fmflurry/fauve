@@ -287,6 +287,9 @@ async function open(
           status: signal(null),
           calling: signal(false),
           phase: signal('idle'),
+          draft: signal(null),
+          takeWords: () => '',
+          unsent: signal(false),
           load: vi.fn(),
         },
       },
@@ -550,6 +553,8 @@ describe('ChannelsPage', () => {
       Reassign: false,
       Archive: true,
     });
+    write(running.host, 'One more thing');
+    running.harness.detectChanges();
     expect(sendButton(running.host).disabled).toBe(false);
     expect(
       running.host
@@ -814,6 +819,8 @@ describe('ChannelsPage', () => {
     expect(pending?.querySelector('.channel-delivery[data-delivery]')?.textContent).toContain(
       'Sending…',
     );
+    write(host, 'And the v3 ones');
+    harness.detectChanges();
     expect(sendButton(host).disabled).toBe(false);
 
     fake.held.next(

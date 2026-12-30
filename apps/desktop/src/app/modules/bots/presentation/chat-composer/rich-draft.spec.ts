@@ -2,6 +2,7 @@ import { mentionedNames } from '@fauve/shared';
 
 import {
   caretHolder,
+  caretRange,
   chipBeside,
   chipBot,
   chipName,
@@ -16,6 +17,7 @@ import {
   draftView,
   flattenDraft,
   insertText,
+  insertWords,
   nameAtEnd,
   overWholeChips,
   placeDraftCaret,
@@ -653,5 +655,47 @@ describe('a line break that ends the draft', () => {
     settleDraft(root);
     expect(draftText(root)).toBe('hello\nmore');
     expect(root.querySelector(mark)).toBeNull();
+  });
+});
+
+describe('insertWords', () => {
+  const chip =
+    '<span class="golem-tag" data-tag="Bug Fixer" data-bot-id="b2" contenteditable="false">@Bug Fixer</span>';
+
+  function say(root: HTMLElement, words: readonly string[]): void {
+    let point = caretRange(root);
+    for (const word of words) {
+      point = insertWords(root, point, word, 100);
+      settleDraft(root, point);
+    }
+  }
+
+  it('keeps the words in order where the text beside a chip is written anew', () => {
+    const before = field(chip);
+    settleDraft(before);
+    caretAt(before.firstChild as Text, 0);
+    say(before, ['One.', 'Two.']);
+    expect(draftText(before)).toBe('One. Two. @Bug Fixer');
+    const after = field(chip);
+    settleDraft(after);
+    caretAt(after.lastChild as Text, 1);
+    say(after, ['One.', 'Two.']);
+    expect(draftText(after)).toBe('@Bug Fixer One. Two.');
+  });
+
+  it('does not split the text the caret may be in', () => {
+    const root = field('hello world');
+    const text = root.firstChild as Text;
+    caretAt(text, 5);
+    say(root, ['big']);
+    expect(text.data).toBe('hello big world');
+  });
+
+  it('starts a line without a space', () => {
+    const root = field('hello\n');
+    settleDraft(root);
+    placeDraftCaret(root, 6);
+    say(root, ['There.', 'Again.']);
+    expect(draftText(root)).toBe('hello\nThere. Again.');
   });
 });
