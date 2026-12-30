@@ -177,7 +177,7 @@ svg {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  :host > :not(.preset),
+  :host > :not(.preset, .placeholder),
   .preset:has(.delete) {
     grid-column: 1 / -1;
   }
