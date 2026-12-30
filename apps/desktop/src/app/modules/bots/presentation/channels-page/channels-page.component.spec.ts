@@ -19,6 +19,7 @@ import type {
 import { mascotAppearance, messageReactions } from '@fauve/shared';
 import { Observable, Subject, map, of, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { GatewayConnection } from '@/connection/gateway-connection';
 import { ContextMenu, type ContextMenuItem } from '@/context-menu/context-menu';
 import { BotsFacade } from '@/modules/bots/application/facades/bots.facade';
 import { ProviderUsageFacade } from '@/modules/bots/application/facades/provider-usage.facade';
@@ -1531,6 +1532,39 @@ describe('ChannelsPage beside the companion', () => {
     return open(url, fake);
   };
   const said = (): string | undefined => TestBed.inject(PlaceStage).talk()?.line;
+
+  it('puts only the current channel action beside its participants and resets on navigation', async () => {
+    const fake = new FakeChannels();
+    fake.get = (id) =>
+      of({
+        ...summary(id, { running: true }),
+        messages: [
+          message(1, {
+            channelId: id,
+            status: 'running',
+            progress: {
+              turnId: 'shared',
+              startedAt: at,
+              text: id === 'c1' ? 'Reading files' : 'Searching the web',
+            },
+          }),
+        ],
+      });
+    const { host, harness } = await beside('/channels/c1', fake);
+    const progress = () => host.querySelector('.people fauve-companion-activity');
+    expect(progress()?.querySelector('button')?.textContent).toContain('Reading files');
+    expect(
+      host.querySelector('fauve-activity-badge, .transcript fauve-companion-activity, .seconds'),
+    ).toBeNull();
+    await harness.navigateByUrl('/channels/c2');
+    harness.detectChanges();
+    expect(progress()?.textContent).toContain('Searching the web');
+    expect(progress()?.textContent).not.toContain('Reading files');
+    const previous = progress();
+    TestBed.inject(GatewayConnection).save('https://another.example');
+    harness.detectChanges();
+    expect(progress()).not.toBe(previous);
+  });
 
   it('seats the golems of each channel, and says which one is at work', async () => {
     const { host } = await beside('/channels');
