@@ -80,6 +80,7 @@ import {
   deviceOriginLine,
   stripHiddenText,
   type Place,
+  viewedBoard,
 } from '@fauve/shared';
 import {
   usageTaskLabel,
@@ -730,6 +731,7 @@ export async function resumeUnfinishedTurns(
     const stop = new AbortController();
     const release = track(request.botId, stop, {
       kind: 'resume',
+      boardId: user.boardId,
       label: user.spoken ? 'Voice call' : turnLabel(user.content),
     });
     const input: ChatTurnInput = {
@@ -1000,6 +1002,19 @@ async function* runTurn(
     yield { type: 'chat.error', requestId: input.requestId, message: 'Agent not found' };
     return;
   }
+  // A session can serve several boards. Tag only this turn's replies, including intermediate
+  // messages, and leave messages written by other agents or concurrent turns alone.
+  let boardId = resume ? resume.boardId : viewedBoard(input.viewing);
+  if (boardId || deps.session) {
+    const base = deps.store;
+    const store = Object.create(base) as BotStore;
+    store.appendMessage = (row, callId) =>
+      base.appendMessage(
+        boardId && row.botId === bot.id && row.role === 'assistant' ? { ...row, boardId } : row,
+        callId,
+      );
+    deps = { ...deps, store };
+  }
   const privateMedic =
     bot.id === doctorGolemId && ownerTurn(input) && !deps.store.golemShared(bot.id);
   const localReport =
@@ -1060,6 +1075,7 @@ async function* runTurn(
     botId: bot.id,
     role: 'user',
     content: parsed.data.content,
+    ...(boardId ? { boardId } : {}),
     createdAt: deps.clock().toISOString(),
     sourceDeviceId: input.sourceDeviceId ?? null,
     screenshotId: input.screenshotId ?? null,
@@ -2144,6 +2160,8 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
         if (row !== null) {
           if ((deps.store.messageSeq(row.id) ?? 0) > (deps.store.messageSeq(seen.id) ?? 0)) {
             seen = row;
+            // A live follow-up shares the answer. Finish the earlier text before switching boards.
+            if (session && ask.message.stored) boardId = row.boardId;
           }
           out.push({ type: 'chat.message', requestId: input.requestId, message: row });
         }
@@ -5252,6 +5270,7 @@ async function injectSteer(
     sourceDeviceId: message.sourceDeviceId ?? null,
     screenshotId: null,
     replyToId: message.replyToId ?? null,
+    boardId: viewedBoard(message.viewing),
     ...(message.voiceCallId ? { spoken: true as const } : {}),
     ...(message.device ? { device: message.device } : {}),
   };

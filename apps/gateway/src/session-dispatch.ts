@@ -21,6 +21,7 @@ import {
   type ServerEvent,
   type SessionList,
   type Place,
+  viewedBoard,
 } from '@fauve/shared';
 import type { BotTurns } from './bot-turns.js';
 import {
@@ -293,6 +294,7 @@ export class SessionDispatcher {
         sourceDeviceId: input.sourceDeviceId ?? null,
         screenshotId: input.screenshotId,
         replyToId: input.replyToId,
+        boardId: viewedBoard(input.viewing),
         ...(input.attachments !== undefined && input.attachments.length > 0
           ? { attachments: [...input.attachments] }
           : {}),
@@ -819,6 +821,7 @@ export class SessionDispatcher {
         botId: bot.id,
         role: 'assistant',
         content: outcome.text,
+        boardId: message.boardId,
         ...(quick ? { replyToId: message.id } : {}),
         createdAt: nowIso,
         sourceDeviceId: null,
@@ -1020,6 +1023,7 @@ export class SessionDispatcher {
         correction: !message.spoken,
       });
       if (taken) {
+        this.options.turns.followBoard(bot.id, running.stop, tagged.boardId, tagged.content);
         running.steered.push({ message: tagged, requestId });
         return 'steered';
       }
@@ -1126,8 +1130,9 @@ export class SessionDispatcher {
     store.setSessionState(session.id, 'running', base.clock().toISOString());
     const leave = turns.join(bot.id, stop, {
       kind: 'chat',
-      label: session.title,
+      label: first.message.boardId ? first.message.content : session.title,
       sessionId: session.id,
+      boardId: first.message.boardId,
       status: status.length > 0 ? status : 'Starting',
     });
     const deps: ChatTurnDeps = {
@@ -1197,6 +1202,7 @@ export class SessionDispatcher {
               botId: bot.id,
               role: 'assistant',
               content: event.message,
+              boardId: (entry.steered.at(-1)?.message ?? message).boardId,
               createdAt: base.clock().toISOString(),
               sourceDeviceId: null,
               screenshotId: null,

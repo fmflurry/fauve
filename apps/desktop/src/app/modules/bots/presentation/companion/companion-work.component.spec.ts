@@ -95,6 +95,24 @@ describe('CompanionWork', () => {
     fixture.detectChanges();
   };
 
+  it('only shows work from the open board, even when the same agent works elsewhere', () => {
+    jobs.set([job, { ...job, id: 't2', boardId: 'web', label: 'Ship site' }]);
+    lately.set([bot('scout', 'Scout', { lastMessage: 'Unrelated news' })]);
+    told.set(
+      new Map([
+        ['coder', { state: 'read', asked: null, answer: said('assistant', 'Other reply') }],
+      ]),
+    );
+    const host = open();
+    fixture.componentRef.setInput('boardId', 'web');
+    fixture.detectChanges();
+    expect(cards(host)).toHaveLength(1);
+    tap(host, '.job');
+    expect(host.textContent).toContain('Ship site');
+    expect(host.textContent).not.toContain('Other reply');
+    expect(host.textContent).not.toContain('Unrelated news');
+  });
+
   it('tells what each golem does, for how long, and stops one', () => {
     jobs.set([job, { ...job, id: 'scout', botId: 'scout', turnId: null, waiting: true }]);
     const host = open();

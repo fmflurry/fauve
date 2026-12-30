@@ -11,6 +11,14 @@ import {
 } from '@fauve/shared';
 import type { ChannelWork } from './channel-view';
 
+/** Keep unscoped history at home. A session may contain work for several boards. */
+export function forBoard<T extends { readonly boardId?: string }>(
+  rows: readonly T[],
+  boardId: string | undefined,
+): readonly T[] {
+  return boardId ? rows.filter((row) => row.boardId === boardId) : rows;
+}
+
 /** Something to ask the golem, ready to be finished in the composer. */
 export type Idea = { readonly label: string; readonly text: string };
 

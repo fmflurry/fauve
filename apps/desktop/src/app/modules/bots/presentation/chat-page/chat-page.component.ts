@@ -1,3 +1,4 @@
+import { forBoard } from '../../core/rules/places';
 import { HarnessLogo } from '../harness-logo.directive';
 import { BookmarksFacade } from '../../application/facades/bookmarks.facade';
 import { translate } from '@/core/i18n';
@@ -41,6 +42,7 @@ import {
   type MessageReaction,
   type RouteTarget,
   boardTag,
+  viewedBoard,
   sketchTag,
   taggedBoardNames,
   taggedSketchTitles,
@@ -296,9 +298,11 @@ export class ChatPage implements AttachmentView {
   readonly connectError = signal<string | null>(null);
   readonly keychainError = this.connection.keychainError;
   readonly bots = this.facade.bots;
+  protected readonly boardId = computed(() => this.solo?.boardId?.());
+  private readonly conversation = computed(() => forBoard(this.facade.messages(), this.boardId()));
   readonly messages = computed(() => {
     const only = this.sessions.filter();
-    const all = this.facade.messages();
+    const all = this.conversation();
     return only === null ? all : all.filter((message) => message.sessionId === only);
   });
   readonly quickLength = messageMaxLength - '/btw '.length;
@@ -337,10 +341,10 @@ export class ChatPage implements AttachmentView {
     if (choices.length === 0) {
       return [];
     }
-    const rows = new Map(this.facade.messages().map((message) => [message.id, message] as const));
+    const rows = new Map(this.conversation().map((message) => [message.id, message] as const));
     return choices.flatMap((choice) => {
       const message = rows.get(choice.messageId);
-      if (!message && this.facade.isCallRequest(choice.messageId)) {
+      if (!message && !this.boardId() && this.facade.isCallRequest(choice.messageId)) {
         return [{ ...choice, excerpt: translate('Voice call') }];
       }
       return message === undefined
@@ -371,7 +375,7 @@ export class ChatPage implements AttachmentView {
     return out !== null && this.hostSignInAgents().includes(out.agent) ? out : null;
   });
   readonly selectedBotId = this.facade.selectedBotId;
-  readonly chatApprovals = this.facade.chatApprovals;
+  readonly chatApprovals = computed(() => this.solo?.approvals?.() ?? this.facade.chatApprovals());
   readonly connectionStatus = this.facade.connectionStatus;
   protected readonly connectionProblem = this.facade.connectionProblem;
   protected readonly historyStatus = this.facade.historyStatus;
@@ -415,9 +419,12 @@ export class ChatPage implements AttachmentView {
   readonly delivering = this.facade.delivering;
   readonly steering = this.facade.steering;
   readonly inflight = this.facade.inflight;
-  readonly awaiting = computed(() =>
-    [...this.queued(), ...this.inflight()].filter((row) => !row.voiceCallId),
-  );
+  readonly awaiting = computed(() => {
+    const id = this.boardId();
+    return [...this.queued(), ...this.inflight()].filter(
+      (row) => !row.voiceCallId && (!id || viewedBoard(row.viewing) === id),
+    );
+  });
 
   carried(entry: OutboxEntry): string | null {
     if (entry.image === true || entry.screenshotPng !== undefined) {
@@ -431,11 +438,14 @@ export class ChatPage implements AttachmentView {
     this.delivering() === entry.id ||
     this.steering() === entry.id;
   readonly queuedSummary = computed(() => {
-    const total = this.facade.queuedTotal();
+    const id = this.boardId();
+    const total = id
+      ? this.queued().filter((entry) => viewedBoard(entry.viewing) === id).length
+      : this.facade.queuedTotal();
     if (total === 0) {
       return null;
     }
-    const elsewhere = total - this.queued().length;
+    const elsewhere = id ? 0 : total - this.queued().length;
     return (
       (total === 1
         ? translate('1 message waiting to send')

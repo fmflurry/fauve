@@ -11,6 +11,7 @@ export type TurnInfo = {
   readonly kind: BotTurnKind;
   readonly label: string;
   readonly sessionId?: string;
+  readonly boardId?: string;
   readonly status?: string;
 };
 
@@ -82,6 +83,7 @@ export class BotTurns {
       kind: info.kind,
       label,
       startedAt: this.clock().toISOString(),
+      ...(info.boardId ? { boardId: info.boardId } : {}),
       ...(info.sessionId === undefined ? {} : { sessionId: info.sessionId }),
       ...(status.length === 0 ? {} : { status }),
     };
@@ -113,6 +115,25 @@ export class BotTurns {
 
   requestApproval(botId: string, approvalId: string): void {
     this.tellTurns(botId, { approvalId });
+  }
+
+  followBoard(
+    botId: string,
+    stop: AbortController,
+    boardId: string | undefined,
+    content: string,
+  ): void {
+    const turn = [...(this.running.get(botId)?.values() ?? [])].find((row) => row.stop === stop);
+    if (!turn || turn.summary.boardId === boardId) return;
+    // The preview and status can still describe the previous board.
+    turn.summary = {
+      ...turn.summary,
+      boardId,
+      label: turnLabel(content),
+      preview: undefined,
+      status: undefined,
+    };
+    this.tellTurns(botId);
   }
 
   setPreview(botId: string, stop: AbortController, preview: string | undefined): void {

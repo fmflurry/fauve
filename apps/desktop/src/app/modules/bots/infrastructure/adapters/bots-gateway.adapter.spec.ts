@@ -195,14 +195,14 @@ describe('BotsGatewayAdapter on a golem that routes', () => {
     const sessionId = '11111111-2222-4333-8444-555555555555';
     const endpoint = new StreamingEndpoint();
     endpoint.stored = [
-      { ...hello, sessionId },
-      { ...reply, sessionId: 7 } as unknown as ChatMessage,
+      { ...hello, sessionId, boardId: 'regatta' },
+      { ...reply, sessionId: 7, boardId: 9 } as unknown as ChatMessage,
     ];
     TestBed.configureTestingModule({
       providers: [BotsGatewayAdapter, { provide: GatewayEndpoint, useValue: endpoint }],
     });
     const loaded = await firstValueFrom(TestBed.inject(BotsGatewayAdapter).load(botId));
-    expect(loaded).toEqual([{ ...hello, sessionId }, reply]);
+    expect(loaded).toEqual([{ ...hello, sessionId, boardId: 'regatta' }, reply]);
   });
 
   it("hides the trailing CARD WAITING line of a golem's stored row, never the owner's (ADR 0254)", async () => {

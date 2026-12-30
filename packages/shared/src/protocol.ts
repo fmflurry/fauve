@@ -386,6 +386,7 @@ const chatMessageSchema = z.object({
   origin: z.enum(['routine']).optional(),
   spoken: z.literal(true).optional(),
   shoppingListId: z.string().min(1).max(100).optional(),
+  boardId: z.string().min(1).max(100).optional(),
   sessionId: z.uuid().optional(),
   device: deviceDescriptorSchema.optional(),
 });

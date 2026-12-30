@@ -1883,6 +1883,24 @@ describe('the place open beside the companion', () => {
     return { s, sourceDeviceId, garden: board('Garden'), house: board('House') };
   }
 
+  it('keeps board IDs on turns and replies even when two boards share a session', async () => {
+    const { s, sourceDeviceId, garden, house } = await companion();
+    await s.send('Start hold:first', { sourceDeviceId, viewing: garden });
+    const explicit = s.store.listSessions(botId)[0]?.id;
+    await until(() => s.model.holding('first'));
+    expect(s.turns.list(botId)[0]?.boardId).toBe(garden.id);
+    s.model.release('first');
+    await until(() => s.dispatcher.working(botId) === 0);
+    await s.send('Check the roof', { sourceDeviceId, explicit, viewing: house });
+    await until(() => s.dispatcher.working(botId) === 0);
+    expect(s.store.listMessages(botId)?.map((message) => message.boardId)).toEqual([
+      garden.id,
+      garden.id,
+      house.id,
+      house.id,
+    ]);
+  });
+
   it('stays the one of each message across successive interruptions', async () => {
     const { s, sourceDeviceId, garden, house } = await companion();
     await s.send('Start deaf hold:first', { sourceDeviceId });
@@ -1913,10 +1931,12 @@ describe('the place open beside the companion', () => {
     const explicit = s.store.listSessions(botId)[0]?.id;
     await s.send('Close this one', { sourceDeviceId, explicit, viewing: garden });
     await until(() => s.model.heard.length === 1);
+    expect(s.turns.list(botId)[0]).toMatchObject({ boardId: garden.id, label: 'Close this one' });
     s.model.release('first');
     await until(() => s.dispatcher.working(botId) === 0);
 
     expect(s.model.heard[0]).toContain('Garden');
     expect(s.model.heard[0]).toContain('Close this one');
+    expect(s.store.listMessages(botId)?.at(-1)?.boardId).toBe(garden.id);
   });
 });

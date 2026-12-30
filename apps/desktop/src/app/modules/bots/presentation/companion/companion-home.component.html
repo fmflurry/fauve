@@ -86,6 +86,8 @@
   @case ('home') {
     <div
       class="scene"
+      fauveSidePanelGrid
+      [boardChat]="resizable()"
       [class.delivered]="
         deliveries()?.visibleCount() || followUps()?.visible() || automations()?.notice()
       "
@@ -110,21 +112,21 @@
           } @else {
             <fauve-update-badge />
           }
-          @if (companion.jobs().length > 0) {
+          @if (jobs().length > 0) {
             <button
               type="button"
               #hand
               class="hand"
-              [attr.aria-label]="tr('{0} in hand. See what', companion.jobs().length)"
+              [attr.aria-label]="tr('{0} in hand. See what', jobs().length)"
               [attr.aria-pressed]="working()"
               (click)="working() ? leaveWork() : see()"
             >
               <span class="dots" aria-hidden="true">
-                @for (job of companion.jobs().slice(0, 4); track job.id) {
+                @for (job of jobs().slice(0, 4); track job.id) {
                   <i [style.background]="job.color" [class.waiting]="job.waiting"></i>
                 }
               </span>
-              {{ companion.jobs().length }} <span class="wide">{{ tr('in hand') }}</span>
+              {{ jobs().length }} <span class="wide">{{ tr('in hand') }}</span>
             </button>
           }
         </div>
@@ -269,8 +271,7 @@
           />
         }
         @if (
-          (call() || side() === 'talk' || bots.statusSource() !== 'delta' || !spoken()) &&
-            activity();
+          (call() || side() === 'talk' || statusSource() !== 'delta' || !spoken()) && activity();
           as turn
         ) {
           @if (!call() && side() !== 'talk' && !spoken() && exchange()?.asked; as asked) {
@@ -365,7 +366,9 @@
             </div>
           }
         } @else if (side() === 'place' || side() === 'work') {
-          @if (side() === 'place' && companion.approvals().length > 0) {
+          @if (boardId()) {
+            <p class="said" role="status">{{ status() ?? said()?.line }}</p>
+          } @else if (side() === 'place' && companion.approvals().length > 0) {
             <p class="said" role="status">{{ line() }}</p>
             <button type="button" class="primary" (click)="see()">
               {{ tr('See what needs your OK') }}
@@ -389,9 +392,9 @@
               <h1>{{ line() }}</h1>
             </div>
           }
-          @if (phone() && companion.jobs().length > 0) {
+          @if (phone() && jobs().length > 0) {
             <ul class="deeds" [attr.aria-label]="tr('In hand')">
-              @for (job of companion.jobs().slice(0, 2); track job.id) {
+              @for (job of jobs().slice(0, 2); track job.id) {
                 <li>
                   <button type="button" (click)="see(job.botId)">
                     <fauve-golem-portrait
@@ -425,7 +428,9 @@
           <fauve-away-recap [presented]="deliveries()?.results() ?? []" />
         </div>
       }
-      @if (companion.approvals().length > 0 && side() !== 'place' && side() !== 'work') {
+      @if (
+        !boardId() && companion.approvals().length > 0 && side() !== 'place' && side() !== 'work'
+      ) {
         <ul class="asks" [attr.aria-label]="tr('Waiting for your OK')">
           @for (approval of companion.approvals(); track approval.id) {
             <li>
@@ -461,6 +466,9 @@
           }
         </div>
       }
+      @if (resizable()) {
+        <fauve-side-panel-resize class="board-resize" [label]="tr('Resize agent panel')" />
+      }
       @if (place() !== null) {
         <div #pane class="pane place"><router-outlet (activate)="keepFocus()" /></div>
       }
@@ -468,6 +476,7 @@
         <div #desk class="pane desk">
           <fauve-companion-work
             [golem]="seeing()"
+            [boardId]="boardId()"
             (closed)="leaveWork(true)"
             (talk)="unfold()"
             (ask)="suggest($event)"

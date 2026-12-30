@@ -789,6 +789,7 @@ function toRoutineRun(row: Row): RoutineRun {
 function toMessage(row: Row): ChatMessage {
   const role = text(row, 'role');
   const shoppingListId = nullable(row, 'shopping_list_id');
+  const boardId = nullable(row, 'board_id');
   if (role !== 'user' && role !== 'assistant') {
     throw new Error(`Unknown message role: ${role}`);
   }
@@ -801,6 +802,7 @@ function toMessage(row: Row): ChatMessage {
     sourceDeviceId: nullable(row, 'source_device_id'),
     screenshotId: nullable(row, 'screenshot_id'),
     ...(shoppingListId ? { shoppingListId } : {}),
+    ...(boardId ? { boardId } : {}),
     ...(nullable(row, 'origin') === 'voice' ? { spoken: true as const } : {}),
     ...messageExtras(
       nullable(row, 'reply_to_id'),
@@ -1405,6 +1407,9 @@ export function openBotStore(dbPath: string): BotStore {
     `CREATE INDEX IF NOT EXISTS messages_session ON messages (session_id, seq)
      WHERE session_id IS NOT NULL`,
   );
+  if (!messageColumns.some((row) => text(row, 'name') === 'board_id')) {
+    db.exec('ALTER TABLE messages ADD COLUMN board_id TEXT');
+  }
   if (!messageColumns.some((row) => text(row, 'name') === 'voice_call_id')) {
     db.exec('ALTER TABLE messages ADD COLUMN voice_call_id TEXT');
   }
@@ -1600,8 +1605,8 @@ export function openBotStore(dbPath: string): BotStore {
   );
   const insertMessage = db.prepare(
     `INSERT INTO messages (id, bot_id, role, content, created_at, source_device_id, screenshot_id,
-       reply_to_id, attachments, origin, session_id, device, voice_call_id, shopping_list_id, seq)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT value + 1 FROM counters WHERE name = 'message_seq'))`,
+       reply_to_id, attachments, origin, session_id, device, voice_call_id, shopping_list_id, board_id, seq)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT value + 1 FROM counters WHERE name = 'message_seq'))`,
   );
   // The call key stays private to the gateway. A retry or restart can recover
   // the binding from the ordered messages, including an owner's manual move.
@@ -1628,7 +1633,7 @@ export function openBotStore(dbPath: string): BotStore {
       ORDER BY prior.seq DESC LIMIT 1) AS session_id
     FROM messages current WHERE current.id = ? AND current.voice_call_id IS NOT NULL`);
   const messageFields =
-    'id, bot_id, role, content, created_at, source_device_id, screenshot_id, reply_to_id, reactions, attachments, origin, session_id, device, shopping_list_id';
+    'id, bot_id, role, content, created_at, source_device_id, screenshot_id, reply_to_id, reactions, attachments, origin, session_id, device, shopping_list_id, board_id';
   const selectBotMessage = db.prepare(
     `SELECT ${messageFields} FROM messages WHERE bot_id = ? AND id = ?`,
   );
@@ -2328,6 +2333,7 @@ export function openBotStore(dbPath: string): BotStore {
       storedDevice(message.device),
       voiceCallId ?? null,
       message.shoppingListId ?? null,
+      message.boardId ?? null,
     );
     botChanged(message.botId);
     const {

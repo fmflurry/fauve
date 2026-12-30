@@ -14,11 +14,11 @@
   <p class="asker">{{ tr('{0} asks', nameOf(approval.botId)) }}</p>
   <fauve-approval-card class="apart" [approval]="approval" [showActor]="false" />
 }
-@if (companion.jobs().length === 0) {
+@if (jobs().length === 0) {
   <p class="none">{{ tr('Nothing right now. Hand something over, and it shows here.') }}</p>
 }
 <ul class="jobs" [attr.aria-label]="tr('In hand')">
-  @for (job of companion.jobs(); track job.id) {
+  @for (job of jobs(); track job.id) {
     @let shown = open() === job.id;
     @let own = job.botId === companion.id();
     <li [style.--tint]="job.color" [class.waiting]="job.waiting" [class.shown]="shown">

@@ -6,6 +6,9 @@ import { isPanelTab, type PanelTab } from '@/modules/bots/core/rules/panel-tabs'
 export const sidebarWidthMin = 220;
 export const sidebarWidthMax = 480;
 export const sidebarWidthDefault = 272;
+export const boardChatMin = 272;
+const boardChatDefault = 368;
+const boardChatKey = 'fauve.boardChatWidth';
 export const sidebarWidthKey = 'fauve.sidebarWidth';
 export const sidebarOpenKey = 'fauve.sidebarOpen';
 export const panelWidthMin = 280;
@@ -50,6 +53,7 @@ export class SidebarState {
   readonly phone = signal(this.media?.matches ?? false);
   readonly open = signal(this.phone() || readOpen());
   readonly width = signal(readWidth());
+  readonly boardChatWidth = signal(readBoardChatWidth());
   readonly viewportWidth = signal(window.innerWidth);
   readonly panelWidth = signal(readPanelWidth());
   readonly panelOpen = signal(!this.phone() && localStorage.getItem(panelOpenKey) === 'open');
@@ -66,6 +70,13 @@ export class SidebarState {
   resetWidth(): void {
     this.width.set(sidebarWidthDefault);
     localStorage.removeItem(sidebarWidthKey);
+  }
+
+  setBoardChatWidth(value: number | null): void {
+    const next = value === null ? boardChatDefault : Math.max(boardChatMin, Math.round(value));
+    this.boardChatWidth.set(next);
+    if (value === null) localStorage.removeItem(boardChatKey);
+    else localStorage.setItem(boardChatKey, String(next));
   }
 
   setPanelWidth(value: number): void {
@@ -199,6 +210,11 @@ function readWidth(): number {
     return sidebarWidthDefault;
   }
   return clampSidebarWidth(Number(stored));
+}
+
+function readBoardChatWidth(): number {
+  const width = Number(localStorage.getItem(boardChatKey));
+  return Number.isSafeInteger(width) && width >= boardChatMin ? width : boardChatDefault;
 }
 
 function readPanelWidth(): number {

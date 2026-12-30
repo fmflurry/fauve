@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.241.0
+
+- Drag the divider to widen the chat beside a board. Update the gateway to record new conversations and activity against the open board. Each board shows only its own activity. Older conversations remain on Home.
+
 ## 0.240.2
 
 - Review and approve a new agent directly in your companion chat without seeing the raw draft.
