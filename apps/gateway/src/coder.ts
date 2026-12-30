@@ -876,12 +876,14 @@ export class CodeSessions {
       return { ok: true, text: title + '\n\n' + reply };
     } catch (error) {
       if (error instanceof CodeChoiceError) return refused(error.message);
-      const reason = failureCause(error);
-      // Mask first: a private value on several lines, or cut in half, would no longer match.
-      const masked = this.store ? redactOwnerMessage(this.store, bot.id, reason) : reason;
+      const mask = (text: string) =>
+        this.store ? redactOwnerMessage(this.store, bot.id, text) : text;
+      // Mask before any change, which could hide a private value on several lines or in an address.
+      // Mask again after it, because cleaning joins one that invisible characters split.
+      const cleaned = printable(mask(failureCause(error)).replace(/\/\/[^\s/]+@/g, '//'));
       return refused(
         'Coding session failed: ' +
-          printable(masked).slice(0, 400) +
+          mask(cleaned).slice(0, 400) +
           '\nCheck project access, agent sign-in, adapter and model before retrying.',
       );
     } finally {

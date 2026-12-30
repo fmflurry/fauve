@@ -370,7 +370,10 @@ describe('ACP provider', () => {
         name: 'search',
         command: 'npx',
         args: [],
-        env: [{ name: 'API_KEY', value: 'agent crashed' }],
+        env: [
+          { name: 'API_KEY', value: 'agent crashed' },
+          { name: 'PEM', value: 'line one\nline two' },
+        ],
       },
     ];
     await expect(

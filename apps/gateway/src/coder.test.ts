@@ -2140,6 +2140,17 @@ it('shows the cause a paired desktop reports, without private values', async () 
     cause: 'Bad key begin-key\nabc123\nend-key at https://me:tok@proxy',
   });
   expect(refused).toContain('Bad key {{secrets.PEM}} at https://proxy');
+  const database = 'postgres://app:p@ss-word@db.internal/shop?key=abc123';
+  store.saveSecret('DATABASE', { value: database, allGolems: true }, createdAt);
+  expect(await fail({ cause: 'No answer from ' + database })).toMatch(
+    /^Coding session failed: No answer from \{\{secrets\.DATABASE\}\}\n/,
+  );
+  expect(await fail({ cause: 'Bad key sk-live-9f8e\u200b7d6c5b4a3210' })).toMatch(
+    /^Coding session failed: Bad key \{\{secrets\.KEY\}\}\n/,
+  );
+  expect(await fail({ cause: 'No answer from https://me:p@ss@proxy/x' })).toMatch(
+    /^Coding session failed: No answer from https:\/\/proxy\/x\n/,
+  );
   // An older desktop sends nothing, a current one sends an empty cause when its owner declines.
   for (const event of [{}, { cause: '' }])
     expect(await fail(event)).toContain('Client disconnected or declined the session.');

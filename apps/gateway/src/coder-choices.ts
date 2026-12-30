@@ -35,11 +35,10 @@ function agentId(value: string) {
 
 export class CodeChoiceError extends Error {}
 
-/** What an agent answered when it gave a cause, otherwise the message. Mask it before cleaning it. */
+/** What an agent answered when it gave a cause, otherwise the message. Raw: mask it first. */
 export function failureCause(error: unknown): string {
   const { cause, message } = error instanceof Error ? error : new Error(String(error));
-  // Without the name and password an address can carry.
-  return (typeof cause === 'string' ? cause : message).replace(/\/\/[^\s/@]+@/g, '//');
+  return typeof cause === 'string' ? cause : message;
 }
 
 // Only read execution directives in the source request. In particular never
