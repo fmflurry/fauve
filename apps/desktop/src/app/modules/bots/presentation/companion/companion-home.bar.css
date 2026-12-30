@@ -29,6 +29,20 @@
   pointer-events: auto;
 }
 
+:host(.talking:not(.phone)) .scene > .bar {
+  position: static;
+  grid-area: bar;
+  padding-block: calc(0.8rem + env(safe-area-inset-top)) 0;
+}
+
+/* Messages can scroll behind the navigation, but the stop and its confirmation must stay clear. */
+:host(.phone.talking) .talk,
+:host(.talking) .talk:has(fauve-machine-control-banner:not(:empty)) {
+  grid-row-start: talk;
+  --bar-height: 0rem;
+  --bar-shade: 1.2rem;
+}
+
 /* Two equal sides keep the dock in the middle, until one of them needs the room. */
 .side {
   display: flex;
