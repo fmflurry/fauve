@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { openBotStore, type BotStore } from './store.js';
 import { runDueRoutines, runRoutine } from './routines.js';
 import { offer, decide, overview, specialist, preparedness } from './mascot.js';
+import type { DecisionGate } from './decision-gate.js';
 import type { ModelProvider } from './echo-provider.js';
 import type { CalendarEvent } from '@fauve/shared';
 const at = new Date('2026-12-27T09:00:00Z');
@@ -301,6 +302,92 @@ describe('mascot plans', () => {
     expect(s.autonomy.planFor(id).check).toBe('new-messages');
     expect(overview(s, owner, at).savings).toEqual([]);
   });
+  it('respects autonomous mode for watch and workflow automations without waiting on approval', async () => {
+    const { s, approve } = setup();
+    const watchId = offer(s, owner, watch, at)!;
+    const workflowId = offer(
+      s,
+      owner,
+      {
+        kind: 'workflow',
+        name: 'Board review',
+        prompt: 'Synthesise',
+        schedule: '0 * * * *',
+        steps: [{ role: 'researcher', task: 'Check board' }],
+      },
+      at,
+    )!;
+    expect(approve(watchId)).toBe(true);
+    expect(approve(workflowId)).toBe(true);
+
+    const runWith = async (autonomous: boolean, routineId: string) => {
+      const seenAutonomous: boolean[] = [];
+      const answers: string[] = [];
+      const wait = vi.fn(async () => 'expired' as const);
+      const gate: DecisionGate = {
+        wait,
+        settle: () => false,
+        expireDue: () => [],
+      };
+      const provider: ModelProvider = {
+        id: 'acp',
+        async *complete(turn) {
+          seenAutonomous.push(turn.autonomous === true);
+          let decision = '';
+          yield {
+            kind: 'permission',
+            toolKind: 'other',
+            summary: 'list_cards',
+            answer: (value) => {
+              decision = value;
+              answers.push(value);
+            },
+          };
+          yield decision === 'allow_once' ? 'Board checked' : 'tool_denied';
+        },
+      };
+      const time = new Date(at.getTime() + 3600000);
+      await runRoutine(
+        {
+          store: s,
+          provider,
+          ids: randomUUID,
+          clock: () => time,
+          now: () => time,
+          gate,
+          autonomous: () => autonomous,
+        },
+        s.getRoutine(routineId)!,
+      );
+      return { seenAutonomous, answers, waits: wait.mock.calls.length };
+    };
+
+    const watchOn = await runWith(true, watchId);
+    expect(watchOn).toEqual({ seenAutonomous: [true], answers: ['allow_once'], waits: 0 });
+    expect(
+      s
+        .listApprovals({ botId: owner })
+        .flatMap((approval) => s.listAudit(approval.id).map((event) => event.kind)),
+    ).toContain('allowed_autonomous');
+
+    const workflowOn = await runWith(true, workflowId);
+    expect(workflowOn).toEqual({
+      seenAutonomous: [true, true],
+      answers: ['allow_once', 'allow_once'],
+      waits: 0,
+    });
+
+    const watchOff = await runWith(false, watchId);
+    expect(watchOff).toEqual({ seenAutonomous: [false], answers: ['reject'], waits: 1 });
+
+    const workflowOff = await runWith(false, workflowId);
+    expect(workflowOff).toEqual({
+      seenAutonomous: [false, false],
+      answers: ['reject', 'reject'],
+      waits: 2,
+    });
+  });
+
   it('anticipates overlapping events and suppresses unrelated or past events', () => {
     const calendar = (start: string, end: string, title: string) =>
       ({

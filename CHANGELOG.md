@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.244.1
+
+- Watch and workflow automations now respect Autonomous mode instead of forcing approval prompts that time out.
+
 ## 0.244.0
 
 - Dictation now writes into the message while you speak. Pause for a moment and the phrase appears; there is no need to press stop first.
