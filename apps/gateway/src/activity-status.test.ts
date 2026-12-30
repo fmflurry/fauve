@@ -281,6 +281,11 @@ describe('statusInstruction', () => {
   it('asks for a web search only from a golem that has one', () => {
     expect(statusInstruction).toMatch(/when you have a web search tool, for a question/i);
   });
+
+  it('asks for a search only on what the agent answers itself, and never blesses unfinished work', () => {
+    expect(statusInstruction).toMatch(/on the web that you answer yourself/i);
+    expect(statusInstruction).not.toMatch(/under way/i);
+  });
 });
 
 describe('progressStatus', () => {

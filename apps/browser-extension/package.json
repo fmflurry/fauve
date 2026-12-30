@@ -1,6 +1,6 @@
 {
   "name": "@fauve/browser-extension",
-  "version": "0.240.1",
+  "version": "0.240.2",
   "private": true,
   "type": "module",
   "scripts": {
