@@ -2,11 +2,11 @@
   "feature": {
     "repo": "fmflurry/fauve",
     "branch": "feat/desktop-conversation-context",
-    "pr": null
+    "pr": 44
   },
-  "prs": [],
-  "wall_ms": 474000,
-  "active_ms": 474000,
+  "prs": [44],
+  "wall_ms": 2383000,
+  "active_ms": 736000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": null,
@@ -24,8 +24,8 @@
   "duration_ms": null,
   "guard_blocks": 0,
   "guards": {},
-  "review_rounds": 0,
-  "fix_rounds": 0,
+  "review_rounds": 2,
+  "fix_rounds": 1,
   "tokens": null,
   "input_tokens": null,
   "output_tokens": null,
@@ -38,9 +38,9 @@
   "models": [],
   "reasoning_efforts": [],
   "tokens_known": 0,
-  "events": 7,
+  "events": 22,
   "first_ts": "2026-12-30T13:59:12Z",
-  "last_ts": "2026-12-30T14:07:06Z",
+  "last_ts": "2026-12-30T14:38:55Z",
   "partial": true,
   "coverage": {
     "collected": false,
