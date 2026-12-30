@@ -23,6 +23,7 @@ export default tseslint.config(
       '.agents/plugins/fmflurry-harness/**',
       '.codex/**',
       '.vibe/**',
+      '.opencode/**',
     ],
   },
   eslint.configs.recommended,

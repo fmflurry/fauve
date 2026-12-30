@@ -124,6 +124,7 @@ class PanelLender {
 }
 @Component({ selector: 'fauve-companion-work', template: '<h1>In hand</h1>' })
 class WorkStub {
+  readonly boardId = input<string>();
   readonly golem = input<string | null>(null);
   readonly closed = output<void>();
   readonly talk = output<void>();
@@ -166,7 +167,7 @@ describe('CompanionHome', () => {
   const chatApprovals = signal<readonly Approval[]>([]);
   const openTurns = signal<readonly BotTurn[]>([]);
   const turnIds = signal<ReadonlySet<string>>(new Set());
-  const sendingTurn = signal<{ id: string; startedAt: number } | null>(null);
+  const sendingTurn = signal<{ id: string; startedAt: number; boardId?: string } | null>(null);
   const liveStatus = signal<string | null>(null);
   const statusSource = signal<'tool' | 'intent' | 'reasoning' | 'delta' | undefined>(undefined);
   const selectedBotId = signal<string | null>(null);
@@ -238,6 +239,7 @@ describe('CompanionHome', () => {
         { provide: InsightUseCase, useValue: { bookmarks: () => of([]) } },
         provideRouter([
           { path: 'boards', component: BoardsStub },
+          { path: 'boards/:id', component: BoardsStub },
           { path: 'plugins', component: BoardsStub },
           { path: '**', children: [] },
         ]),
@@ -269,6 +271,7 @@ describe('CompanionHome', () => {
             chipBots: signal([moss, { id: 'coder', name: 'Coder', appearance: null }]),
             messages,
             chatApprovals,
+            liveApproval: signal(null),
             turnIds,
             openTurns,
             selectedBotId,
@@ -1405,6 +1408,94 @@ describe('CompanionHome', () => {
       fixture.detectChanges();
     };
     const placed = (): boolean => host().classList.contains('placed');
+
+    it('remembers the board chat width separately and leaves room for the board', async () => {
+      const page = open();
+      const sidebar = TestBed.inject(SidebarState);
+      sidebar.viewportWidth.set(1600);
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/boards/web');
+      await settle();
+      const handle = () => page.querySelector('.board-resize');
+      handle()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+      fixture.detectChanges();
+      expect(handle()?.getAttribute('aria-valuenow')).toBe('800');
+      expect(sidebar.width()).toBe(272);
+      sidebar.viewportWidth.set(900);
+      fixture.detectChanges();
+      expect(handle()?.getAttribute('aria-valuenow')).toBe('450');
+      sidebar.phone.set(true);
+      fixture.detectChanges();
+      expect(handle()).toBeNull();
+      sidebar.viewportWidth.set(1600);
+      sidebar.phone.set(false);
+      await router.navigateByUrl('/boards');
+      await settle();
+      expect(handle()).toBeNull();
+      await router.navigateByUrl('/boards/design');
+      await settle();
+      expect(handle()?.getAttribute('aria-valuenow')).toBe('800');
+      handle()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      fixture.detectChanges();
+      expect(handle()?.getAttribute('aria-valuenow')).toBe('368');
+    });
+
+    it('keeps replies on their board when other work arrives and boards change', async () => {
+      open();
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/boards/web');
+      await settle();
+      const global = reply('Global news', { id: 'global' });
+      const other = reply('Design news', { boardId: 'design', id: 'design' });
+      messages.set([other, global]);
+      fixture.detectChanges();
+      expect(words()).toBe('One card at work.');
+      messages.set([
+        reply('Website question', { boardId: 'web', id: 'q', role: 'user' }),
+        reply('Website answer', { boardId: 'web', id: 'a' }),
+        other,
+        global,
+      ]);
+      fixture.detectChanges();
+      expect(words()).toContain('Website answer');
+      expect(words()).not.toContain('news');
+      press('Done');
+      expect(words()).toBe('One card at work.');
+      await router.navigateByUrl('/boards/design');
+      await settle();
+      expect(words()).toContain('Design news');
+      await router.navigateByUrl('/boards/web');
+      await settle();
+      expect(words()).toBe('One card at work.');
+    });
+
+    it('keeps local and remote activity on the board where it started', async () => {
+      open();
+      await TestBed.inject(Router).navigateByUrl('/boards/web');
+      await settle();
+      const turn = { id: 'a', startedAt: Date.now(), boardId: 'design' };
+      sendingTurn.set(turn);
+      turnIds.set(new Set([mossId]));
+      liveStatus.set('Searching the web');
+      statusSource.set('tool');
+      const remote = {
+        id: 'b',
+        kind: 'chat' as const,
+        label: 'Review',
+        status: 'Reading files',
+        startedAt: inSeconds(-2),
+      };
+      openTurns.set([remote]);
+      fixture.detectChanges();
+      expect(words()).toBe('One card at work.');
+      openTurns.set([remote, { ...remote, id: 'c', boardId: 'web' }]);
+      fixture.detectChanges();
+      expect(words()).toContain('Reading files');
+      expect(words()).not.toContain('Searching the web');
+      sendingTurn.set({ ...turn, boardId: 'web' });
+      fixture.detectChanges();
+      expect(words()).toContain('Searching the web');
+    });
 
     it('stays on screen, says a word about the place and lends its ideas', async () => {
       open();

@@ -48,6 +48,7 @@
     "allow-host-setup-open-log",
     "allow-host-setup-start-server",
     "allow-host-setup-codex-login",
+    "allow-open-tmux",
     "dialog:allow-open",
     "allow-keychain-set",
     "allow-keychain-get",

@@ -22,6 +22,7 @@ import { ReloadGuard } from '@/core/reload-guard';
 import { ScreenHistory } from '@/core/screen-history';
 import {
   isSpecialist,
+  viewedBoard,
   agentSignedOutCode,
   doctorGolemId,
   type AgentSignIn,
@@ -184,7 +185,7 @@ export class BotsFacade {
   private readonly decisionsHeldState = signal(false);
   readonly decisionsHeld = this.decisionsHeldState.asReadonly();
   private readonly sendingIds = signal<
-    ReadonlyMap<string, { id: string; startedAt: number; callId?: string }>
+    ReadonlyMap<string, { id: string; startedAt: number; callId?: string; boardId?: string }>
   >(new Map());
   readonly sendingTurn = computed(() => {
     const id = this.selected();
@@ -251,6 +252,8 @@ export class BotsFacade {
     string,
     { interrupted: CallExcerpts; expires: number }
   >();
+  private readonly followUpTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly messageCacheOrder: string[] = [];
   private readonly offlineState = signal(false);
   private readonly deliveringByBot = signal<ReadonlyMap<string, string>>(new Map());
   private readonly steeringByBot = signal<ReadonlyMap<string, string>>(new Map());
@@ -291,6 +294,23 @@ export class BotsFacade {
       guard.hold('sending', false);
       guard.hold('golem-drafts', false);
       this.stopRetry();
+      this.listSubscription?.unsubscribe();
+      this.listSubscription = null;
+      const cut = [...this.deliveries];
+      this.deliveries.clear();
+      this.resetting = true;
+      try {
+        for (const delivery of cut) {
+          delivery.subscription?.unsubscribe();
+        }
+      } finally {
+        this.resetting = false;
+      }
+      for (const timer of this.followUpTimers.values()) {
+        clearTimeout(timer);
+      }
+      this.followUpTimers.clear();
+      this.followUpContext.clear();
       for (const subscription of this.steerSubscriptions) {
         subscription.unsubscribe();
       }
@@ -1103,11 +1123,17 @@ export class BotsFacade {
     });
   }
 
-  private setSending(botId: string, requestId: string | null, callId?: string): void {
+  private setSending(botId: string, entry: OutboxEntry | null): void {
     this.sendingIds.update((all) => {
       const next = new Map(all);
-      if (requestId !== null) {
-        next.set(botId, { id: requestId, startedAt: Date.now(), ...(callId ? { callId } : {}) });
+      if (entry !== null) {
+        const boardId = viewedBoard(entry.viewing);
+        next.set(botId, {
+          id: entry.id,
+          startedAt: Date.now(),
+          ...(entry.voiceCallId ? { callId: entry.voiceCallId } : {}),
+          ...(boardId ? { boardId } : {}),
+        });
       } else {
         next.delete(botId);
       }
@@ -1123,7 +1149,18 @@ export class BotsFacade {
   ): boolean {
     if (call.interrupted.length) {
       this.followUpContext.set(id, call);
-      setTimeout(() => this.followUpContext.delete(id), Math.max(0, call.expires - Date.now()));
+      const previousTimer = this.followUpTimers.get(id);
+      if (previousTimer !== undefined) {
+        clearTimeout(previousTimer);
+      }
+      const timer = setTimeout(
+        () => {
+          this.followUpTimers.delete(id);
+          this.followUpContext.delete(id);
+        },
+        Math.max(0, call.expires - Date.now()),
+      );
+      this.followUpTimers.set(id, timer);
     }
     const accepted = this.send(
       content,
@@ -1136,7 +1173,14 @@ export class BotsFacade {
       id,
       call.callId,
     );
-    if (!accepted) this.followUpContext.delete(id);
+    if (!accepted) {
+      const timer = this.followUpTimers.get(id);
+      if (timer !== undefined) {
+        clearTimeout(timer);
+        this.followUpTimers.delete(id);
+      }
+      this.followUpContext.delete(id);
+    }
     return accepted;
   }
 
@@ -1245,6 +1289,8 @@ export class BotsFacade {
     let started = false;
     for (const [botId, entry] of first) {
       if (
+        // A follow-up from a different board needs a reply of its own.
+        viewedBoard(entry.viewing) !== this.sendingIds().get(botId)?.boardId ||
         (onlyCallId !== undefined && entry.voiceCallId !== onlyCallId) ||
         !running.has(botId) ||
         entry.followUpCallId !== undefined ||
@@ -1376,7 +1422,7 @@ export class BotsFacade {
     this.localError.set(null);
     this.setLiveApproval(botId, null);
     if (this.selected() === botId) this.clearResult();
-    this.setSending(botId, entry.id, callId);
+    this.setSending(botId, entry);
     let confirmed = false;
     let announcedApproval: string | null = null;
     let ending: ChatMessage | null = null;
@@ -1694,7 +1740,12 @@ export class BotsFacade {
   }
 
   resetConnection(): void {
+    for (const timer of this.followUpTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.followUpTimers.clear();
     this.followUpContext.clear();
+    this.messageCacheOrder.length = 0;
     this.accountRequests.clear();
     this.signInsState.set({});
     this.signingInState.set(null);
@@ -2431,12 +2482,44 @@ export class BotsFacade {
     end
       .pipe(
         map((rows) => immutable(rows)),
+        tap(() => this.touchMessageCache(botId)),
         syncToKeyedStore(this.store, 'MESSAGES', botId, {
           completeOnFirstEmission: false,
           errorNormalizer: gatewayErrors,
         }),
       )
       .subscribe({ error: () => undefined });
+  }
+
+  private touchMessageCache(botId: string): void {
+    const existing = this.messageCacheOrder.indexOf(botId);
+    if (existing !== -1) {
+      this.messageCacheOrder.splice(existing, 1);
+    }
+    this.messageCacheOrder.push(botId);
+    if (this.messageCacheOrder.length <= maxCachedMessageBots) {
+      return;
+    }
+    const protectedBots = new Set<string>([botId]);
+    const selected = this.selected();
+    if (selected !== null) protectedBots.add(selected);
+    const onStage = this.home.onStage()?.botId;
+    if (onStage) protectedBots.add(onStage);
+    for (const id of this.sendingIds().keys()) protectedBots.add(id);
+    for (const id of this.liveTurns().keys()) protectedBots.add(id);
+    for (const entry of this.outboxState()) protectedBots.add(entry.botId);
+    for (let index = 0; index < this.messageCacheOrder.length;) {
+      if (this.messageCacheOrder.length <= maxCachedMessageBots) {
+        break;
+      }
+      const candidate = this.messageCacheOrder[index]!;
+      if (protectedBots.has(candidate)) {
+        index += 1;
+        continue;
+      }
+      this.messageCacheOrder.splice(index, 1);
+      this.store.clearKeyedOne('MESSAGES', candidate);
+    }
   }
 
   @SkipIfCached('MESSAGES', (facade: BotsFacade) => facade.store)
@@ -2448,6 +2531,7 @@ export class BotsFacade {
 
 const retryIntervalMs = 5000;
 const steerTimeoutMs = 8000;
+const maxCachedMessageBots = 12;
 
 function lostPayloadNotice(lost: readonly OutboxEntry[]): string {
   if (lost.length > 1) {

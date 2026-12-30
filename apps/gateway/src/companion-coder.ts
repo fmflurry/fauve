@@ -19,6 +19,10 @@ const guide = {
     'For a single task use /code [id] in its request or card. Keep the board unchanged. Different machines can work in parallel. Never substitute the gateway.',
   harness: 'One of {useHarness:boolean} or {autoUpdateHarness:boolean}.',
 };
+// Paired says nothing about the worker: old standalone clients have none, and
+// their discovery switch does nothing. A worker seen earlier is a different case.
+const unregisteredHelp =
+  'Paired owner computers with no live Coder worker. lastSeenAt is their last recorded contact, not proof they are online. If workerSeenAt is set, the worker ran since the gateway started: the computer is probably asleep, closed or reconnecting, so wake it or open Fauve instead of advising an update. Otherwise refresh once after 20 seconds, as the gateway may have just restarted. Then check on that computer: 1. The app. Standalone Fauve Client before 0.237.0 has no worker, so toggling discovery cannot help: update it. The full Fauve desktop app already had one. 2. Coder discovery is on in Projects and machines. 3. The server address is not localhost or 127.0.0.1, even through a tunnel: discovery does not start there. Use the gateway network address. 4. Node.js 22 or later for Fauve Client.';
 
 function boardState({ id, name, updatedAt, coderDefaults }: BoardSummary) {
   return { id, name, updatedAt, coderDefaults };
@@ -74,13 +78,24 @@ export function coderSettings(
     }
     if (machineId !== undefined || agent !== undefined) return null;
     seen = state;
+    const unregistered = store
+      .listDevices()
+      .filter((d) => sessions.clients.eligible(d.id) && !sessions.clients.online(d.id))
+      .sort((a, b) => (b.lastSeenAt ?? '').localeCompare(a.lastSeenAt ?? ''))
+      .map(({ id, name, platform, lastSeenAt }) => ({
+        name,
+        platform,
+        lastSeenAt,
+        workerSeenAt: sessions.clients.workerSeenAt(id),
+      }));
     return {
       self: state.self,
       harness: state.useHarness,
       autoUpdate: state.harnessUpdate?.auto,
       change: guide,
       query:
-        'Use {view:"agents",machineId}, {view:"models",machineId,agent}, {view:"boards"} or {refresh:true}. Computers and screen permissions do not register Coder machines. If absent, reconnect the paired owner desktop with Coder discovery, Node and ACP installed.',
+        'Use {view:"agents",machineId}, {view:"models",machineId,agent}, {view:"boards"} or {refresh:true}. Computers and screen permissions do not register Coder machines. A machine lists an agent only with its ACP command installed: Claude Code needs claude-agent-acp and Codex needs codex-acp. Their CLIs alone are not enough.',
+      ...(unregistered.length ? { unregistered: page(unregistered), unregisteredHelp } : {}),
       machines: page(
         state.machines.map(({ agents, ...m }) => ({
           ...m,

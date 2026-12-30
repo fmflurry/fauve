@@ -21,6 +21,7 @@ const escape = (text: string): string =>
 let botNames: readonly string[] = [];
 let sketchNames: readonly string[] = [];
 let boardNames: readonly string[] = [];
+let mentionNames: readonly string[] = [];
 let renderHtml = true;
 let namesLookedUp = false;
 
@@ -74,11 +75,7 @@ const parser = new Marked({
           return undefined;
         }
         namesLookedUp = true;
-        const first = splitMentions(src.slice(0, botNameMaxLength + 2), [
-          ...botNames,
-          ...sketchNames,
-          ...boardNames,
-        ])[0];
+        const first = splitMentions(src.slice(0, botNameMaxLength + 2), mentionNames)[0];
         return first === undefined || !('mention' in first)
           ? undefined
           : {
@@ -218,9 +215,22 @@ function render(text: string, depth = 0): string {
   return template.innerHTML;
 }
 
+function sameList(left: readonly string[], right: readonly string[]): boolean {
+  return left === right || (left.length === right.length && left.every((v, i) => v === right[i]));
+}
+
 @Pipe({ name: 'markdown' })
 export class MarkdownPipe implements PipeTransform {
-  private untagged: { text: string; html: boolean; language: string; drawn: string } | null = null;
+  private cached: {
+    text: string;
+    html: boolean;
+    language: string;
+    tagged: boolean;
+    names: readonly string[];
+    sketches: readonly string[];
+    boards: readonly string[];
+    drawn: string;
+  } | null = null;
 
   transform(
     text: string,
@@ -231,26 +241,43 @@ export class MarkdownPipe implements PipeTransform {
   ): string {
     // A golem, sketch or board created elsewhere changes the names given to every message shown.
     const language = locale();
+    const hit = this.cached;
     if (
-      this.untagged?.text === text &&
-      this.untagged.html === html &&
-      this.untagged.language === language
+      hit !== null &&
+      hit.text === text &&
+      hit.html === html &&
+      hit.language === language &&
+      (!hit.tagged ||
+        (sameList(hit.names, names) &&
+          sameList(hit.sketches, sketches) &&
+          sameList(hit.boards, boards)))
     ) {
-      return this.untagged.drawn;
+      return hit.drawn;
     }
     botNames = names;
     sketchNames = sketches.map(sketchTagName);
     boardNames = boards.map(boardTagName);
+    mentionNames = [...botNames, ...sketchNames, ...boardNames];
     renderHtml = html;
     namesLookedUp = false;
     try {
       const drawn = render(text);
-      this.untagged = namesLookedUp ? null : { text, html, language, drawn };
+      this.cached = {
+        text,
+        html,
+        language,
+        tagged: namesLookedUp,
+        names: namesLookedUp ? [...names] : [],
+        sketches: namesLookedUp ? [...sketches] : [],
+        boards: namesLookedUp ? [...boards] : [],
+        drawn,
+      };
       return drawn;
     } finally {
       botNames = [];
       sketchNames = [];
       boardNames = [];
+      mentionNames = [];
       renderHtml = true;
     }
   }

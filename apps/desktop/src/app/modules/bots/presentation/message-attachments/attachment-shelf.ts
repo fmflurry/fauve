@@ -29,6 +29,7 @@ export class AttachmentShelf implements AttachmentView {
   private readonly blobs = signal<Readonly<Record<string, Blob | null>>>({});
   private readonly previews = signal<Readonly<Record<string, SafeResourceUrl | null>>>({});
   private readonly requested = new Set<string>();
+  private generation = 0;
   private readonly imageSizes = signal<ReadonlyMap<string, ImageSize>>(new Map());
   private readonly copyStates = signal<Readonly<Record<string, CopyOutcome>>>({});
   private readonly copyResets = new Map<string, ReturnType<typeof setTimeout>>();
@@ -44,37 +45,55 @@ export class AttachmentShelf implements AttachmentView {
       const id = this.viewingId();
       return id === null ? null : (files().find((file) => file.id === id) ?? null);
     });
-    this.destroyRef.onDestroy(() => {
-      for (const url of Object.values(this.urls())) {
-        if (url.length > 0 && typeof URL.revokeObjectURL === 'function') {
-          URL.revokeObjectURL(url);
-        }
+    this.destroyRef.onDestroy(() => this.release());
+  }
+
+  release(): void {
+    this.generation += 1;
+    for (const url of Object.values(this.urls())) {
+      if (url.length > 0 && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(url);
       }
-      for (const reset of this.copyResets.values()) {
-        clearTimeout(reset);
-      }
-    });
+    }
+    this.requested.clear();
+    this.urls.set({});
+    this.blobs.set({});
+    this.previews.set({});
+    this.previewingAttachment.set(null);
+    this.viewingId.set(null);
+    for (const reset of this.copyResets.values()) {
+      clearTimeout(reset);
+    }
+    this.copyResets.clear();
+    this.copyStates.set({});
   }
 
   load(files: readonly MessageAttachment[]): void {
     const base = this.connection.url();
+    const generation = this.generation;
     for (const file of files) {
       if (this.requested.has(file.id)) {
         continue;
       }
       this.requested.add(file.id);
       void loadAttachment(attachmentUrl(base, file)).then(
-        (blob) => this.landed(file, blob),
-        () => this.landed(file, null),
+        (blob) => this.landed(file, blob, generation),
+        () => this.landed(file, null, generation),
       );
     }
   }
 
-  private landed(file: MessageAttachment, blob: Blob | null): void {
-    if (this.destroyRef.destroyed) return;
+  private landed(file: MessageAttachment, blob: Blob | null, generation: number): void {
+    if (this.destroyRef.destroyed || this.generation !== generation) return;
     const url = blob === null ? null : URL.createObjectURL(shownAttachmentBlob(file, blob));
     this.blobs.update((current) => ({ ...current, [file.id]: blob }));
-    this.urls.update((current) => ({ ...current, [file.id]: url ?? '' }));
+    this.urls.update((current) => {
+      const previous = current[file.id];
+      if (previous && previous !== url && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(previous);
+      }
+      return { ...current, [file.id]: url ?? '' };
+    });
     this.previews.update((current) => ({
       ...current,
       [file.id]: url === null ? null : this.sanitizer.bypassSecurityTrustResourceUrl(url),

@@ -13,7 +13,7 @@ const boardId = '00000000-0000-4000-8000-000000000003';
 const cardId = '00000000-0000-4000-8000-000000000004';
 const origin = 'https://phone.example';
 
-async function tap(target, windows = [], launched) {
+async function tap(target, windows = [], launched, notificationBotId = botId) {
   const handlers = {};
   const opened = [];
   let notification;
@@ -34,7 +34,7 @@ async function tap(target, windows = [], launched) {
   runInNewContext(worker, { self, URL, MessageChannel, setTimeout, clearTimeout });
   let done;
   const waitUntil = (pending) => (done = pending);
-  handlers.push({ data: { json: () => ({ botId, target }) }, waitUntil });
+  handlers.push({ data: { json: () => ({ botId: notificationBotId, target }) }, waitUntil });
   await done;
   handlers.notificationclick({ notification: { ...notification, close() {} }, waitUntil });
   await done;
@@ -102,4 +102,20 @@ test('a phone that restores the home URL on launch still receives the requested 
   };
   await tap({ kind: 'channel', channelId }, [], restored);
   assert.deepEqual(calls, [channelId]);
+});
+
+test('a target notification without a botId still delivers to an open window', async () => {
+  const calls = [];
+  const page = {
+    focus: async () => page,
+    postMessage: (data, [receipt]) => {
+      calls.push(data.target);
+      receipt.postMessage('received');
+    },
+  };
+  assert.deepEqual(
+    await tap({ kind: 'agenda', day: '2026-12-30' }, [page], undefined, undefined),
+    [],
+  );
+  assert.deepEqual(calls, [{ kind: 'agenda', day: '2026-12-30' }]);
 });

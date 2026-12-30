@@ -17,6 +17,7 @@ type Point = { readonly x: number; readonly y: number };
 @Injectable({ providedIn: 'root' })
 export class RestartAura {
   private layer?: HTMLCanvasElement;
+  private releaseGl?: () => void;
   private frame = 0;
   private keys?: AbortController;
 
@@ -54,7 +55,9 @@ export class RestartAura {
     }
 
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const paint = still ? null : painter(layer, origin);
+    const drawn = still ? null : painter(layer, origin);
+    const paint = drawn?.paint ?? null;
+    this.releaseGl = drawn?.dispose;
     if (!paint) {
       layer.style.background = 'var(--bg)';
       layer.animate?.([{ opacity: 0 }, { opacity: 1 }], {
@@ -70,7 +73,11 @@ export class RestartAura {
         paint((reveal ? remaining : elapsed) / 1000);
         // Let the last spark die out at the corner.
         if (reveal && remaining < dimMs) layer.style.opacity = String(remaining / dimMs);
-        this.frame = requestAnimationFrame(draw);
+        if (elapsed < auraMs) {
+          this.frame = requestAnimationFrame(draw);
+        } else {
+          this.frame = 0;
+        }
       };
       draw();
     }
@@ -98,9 +105,16 @@ export class RestartAura {
 
   private clear(): void {
     cancelAnimationFrame(this.frame);
+    this.frame = 0;
     this.keys?.abort();
-    this.layer?.remove();
-    this.layer = undefined;
+    this.releaseGl?.();
+    this.releaseGl = undefined;
+    if (this.layer) {
+      this.layer.width = 0;
+      this.layer.height = 0;
+      this.layer.remove();
+      this.layer = undefined;
+    }
   }
 }
 
@@ -137,10 +151,14 @@ function rgb(color: string): [number, number, number] {
 }
 
 /** Draws the light at a given second, or null where the web view has no WebGL. */
-function painter(layer: HTMLCanvasElement, from: Point): ((seconds: number) => void) | null {
+function painter(
+  layer: HTMLCanvasElement,
+  from: Point,
+): { paint: (seconds: number) => void; dispose: () => void } | null {
   const gl = layer.getContext('webgl', { antialias: false, premultipliedAlpha: true });
   const program = gl?.createProgram();
   if (!gl || !program) return null;
+  const shaders: WebGLShader[] = [];
   for (const [kind, source] of [
     [gl.VERTEX_SHADER, auraVertex],
     [gl.FRAGMENT_SHADER, auraFragment],
@@ -150,11 +168,13 @@ function painter(layer: HTMLCanvasElement, from: Point): ((seconds: number) => v
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
     gl.attachShader(program, shader);
+    shaders.push(shader);
   }
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
   gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const corner = gl.getAttribLocation(program, 'aCorner');
   gl.enableVertexAttribArray(corner);
@@ -167,20 +187,28 @@ function painter(layer: HTMLCanvasElement, from: Point): ((seconds: number) => v
   gl.uniform3fv(at('uGlow'), rgb(paint.color));
   gl.uniform3fv(at('uStone'), rgb(paint.borderTopColor));
 
-  return (seconds) => {
-    const { clientWidth: width, clientHeight: height } = layer;
-    const scale = Math.min(devicePixelRatio, 1.5, Math.sqrt(maxPixels / (width * height)));
-    const wide = Math.round(width * scale);
-    const high = Math.round(height * scale);
-    if (layer.width !== wide || layer.height !== high) {
-      layer.width = wide;
-      layer.height = high;
-      gl.viewport(0, 0, layer.width, layer.height);
-    }
-    gl.uniform2f(size, width, height);
-    gl.uniform1f(ratio, scale);
-    gl.uniform1f(radius, auraRadius(seconds, auraReach(from, width, height)));
-    gl.uniform1f(time, seconds);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  return {
+    paint: (seconds) => {
+      const { clientWidth: width, clientHeight: height } = layer;
+      const scale = Math.min(devicePixelRatio, 1.5, Math.sqrt(maxPixels / (width * height)));
+      const wide = Math.round(width * scale);
+      const high = Math.round(height * scale);
+      if (layer.width !== wide || layer.height !== high) {
+        layer.width = wide;
+        layer.height = high;
+        gl.viewport(0, 0, layer.width, layer.height);
+      }
+      gl.uniform2f(size, width, height);
+      gl.uniform1f(ratio, scale);
+      gl.uniform1f(radius, auraRadius(seconds, auraReach(from, width, height)));
+      gl.uniform1f(time, seconds);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
+    dispose: () => {
+      if (buffer) gl.deleteBuffer(buffer);
+      for (const shader of shaders) gl.deleteShader(shader);
+      gl.deleteProgram(program);
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    },
   };
 }

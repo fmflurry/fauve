@@ -312,4 +312,73 @@ describe('GolemStage in the hands of the owner', () => {
     send('pointermove', 260, 100, { buttons: 0 });
     expect(scene.log).not.toContain('grab');
   });
+
+  it('pauses rendering while the page is hidden and resumes when visible again', async () => {
+    vi.useFakeTimers();
+    const frames = new Map<number, FrameRequestCallback>();
+    let nextId = 0;
+    const cancel = vi.fn((id: number) => {
+      frames.delete(id);
+    });
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      const id = ++nextId;
+      frames.set(id, cb);
+      return id;
+    });
+    vi.stubGlobal('cancelAnimationFrame', cancel);
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    const fixture = TestBed.createComponent(GolemStage);
+    const stage = fixture.componentInstance;
+    const scene = Object.assign(new HandledScene(), {
+      awake: true,
+      setLook: vi.fn(() => Promise.resolve()),
+      setFrame: vi.fn(),
+      setVoice: vi.fn(),
+      render: vi.fn(),
+      resize: vi.fn(),
+    });
+    stage['raise'] = async () => {
+      stage['scene'].set(scene as never);
+      stage['watch'](scene as never);
+    };
+    const flushFrames = async (time: number) => {
+      const pending = [...frames.entries()];
+      frames.clear();
+      for (const [, cb] of pending) cb(time);
+      await Promise.resolve();
+    };
+    try {
+      fixture.componentRef.setInput('look', mascotAppearance('moss', null));
+      fixture.detectChanges();
+      await Promise.resolve();
+      await flushFrames(16);
+      await flushFrames(32);
+      await flushFrames(64);
+      expect(scene.render).toHaveBeenCalled();
+
+      scene.render.mockClear();
+      visibility.mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(cancel).toHaveBeenCalled();
+      await flushFrames(96);
+      expect(scene.render).not.toHaveBeenCalled();
+
+      visibility.mockReturnValue('visible');
+      document.dispatchEvent(new Event('visibilitychange'));
+      await flushFrames(128);
+      expect(scene.render).toHaveBeenCalledOnce();
+    } finally {
+      fixture.destroy();
+      visibility.mockRestore();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
 });

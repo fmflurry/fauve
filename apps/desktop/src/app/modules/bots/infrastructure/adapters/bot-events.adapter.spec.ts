@@ -116,6 +116,22 @@ describe('BotEventsAdapter', () => {
     ]);
   });
 
+  it('parses CRLF-delimited live stream frames across chunks', async () => {
+    const events = adapter(() =>
+      streamResponse([
+        ': open\r\n\r\n',
+        'data: {"type":"bot.changed","botId":"bot-a"}\r\n\r',
+        '\ndata: {"type":"board.changed","boardId":"shop"}\r\n\r\n',
+      ]),
+    ).events();
+
+    expect(await firstValueFrom(events.pipe(toArray()))).toEqual([
+      { type: 'open' },
+      { type: 'changed', botId: 'bot-a' },
+      { type: 'board', boardId: 'shop' },
+    ]);
+  });
+
   it('names a changed channel', async () => {
     const events = adapter(() =>
       streamResponse([': open\n\n', 'data: {"type":"channel.changed","channelId":"c1"}\n\n']),

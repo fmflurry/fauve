@@ -6,5 +6,5 @@ export abstract class BrowserPushPort {
   abstract requestPermission(): Promise<boolean>;
   abstract subscribe(publicKey: string): Promise<PushSubscriptionRequest>;
   abstract launchBot(): string | null;
-  abstract onTap(handler: (botId: string, target?: PushTarget) => void): () => void;
+  abstract onTap(handler: (botId: string | null, target?: PushTarget) => void): () => void;
 }

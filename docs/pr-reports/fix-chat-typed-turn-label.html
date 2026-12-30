@@ -116,7 +116,7 @@
     </style>
   </head>
   <body>
-    <header>Fauve &nbsp; / &nbsp; In hand <span>Gateway · 0.239.1</span></header>
+    <header>Fauve &nbsp; / &nbsp; In hand <span>Gateway · 0.241.2</span></header>
     <h1>What the card shows for a typed request</h1>
     <p>
       A session can be called “Voice call” even when every message was typed. The gateway used that
@@ -145,9 +145,9 @@
     </aside>
     <h2>Regression checks</h2>
     <p>
-      Both regressions failed before the fix and passed afterward. The tests cover a title suggested
-      during a text-only chat and a typed request in a resumed call session. All 146 session
-      dispatch and HTTP tests passed.
+      All 237 gateway tests in the four selected suites passed. They cover typed requests in new and
+      resumed sessions, board activity and a saved secret spanning the preview cutoff. The gateway
+      build, lint and version checks also passed.
     </p>
     <footer>
       Gateway · <code>session-dispatch.ts</code> and <code>session-dispatch.test.ts</code>

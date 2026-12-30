@@ -139,12 +139,6 @@
   display: none;
 }
 
-@media (max-height: 680px) {
-  .scene.delivered .ideas {
-    display: none;
-  }
-}
-
 :host(.phone) .recap {
   margin-inline: 0.8rem;
 }

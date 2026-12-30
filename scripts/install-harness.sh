@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the four project integrations in isolation. Never run the per-user installers.
+# Build the five project integrations in isolation. Never run the per-user installers.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
@@ -11,7 +11,9 @@ for tool in git jq node rsync; do
   command -v "$tool" >/dev/null || { echo "Missing dependency: $tool" >&2; exit 1; }
 done
 
-work="$(mktemp -d)"
+# Resolve symlinks: macOS puts temporary folders under /var, a link to /private/var,
+# and the upstream builders exit without output when run through a linked path.
+work="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "$work"' EXIT
 source_dir="$work/source"
 stage="$work/project"
@@ -22,8 +24,8 @@ git -C "$source_dir" checkout -q --detach "$revision"
 
 cd "$stage"
 # The upstream local installer also generates Cursor files. Only publish the requested hosts.
-bash "$source_dir/install.sh" --local --claude --yes --variant "$variant" >"$work/claude.log" || {
-  cat "$work/claude.log" >&2
+bash "$source_dir/install.sh" --local --claude --opencode --yes --variant "$variant" >"$work/install.log" || {
+  cat "$work/install.log" >&2
   exit 1
 }
 node "$source_dir/scripts/build-codex.mjs" --variant "$variant" --out .codex/harness-manifesto
@@ -33,7 +35,7 @@ node "$source_dir/scripts/build-agy.mjs" --variant "$variant" --out .agents/plug
 # The bundled CLIs reset PATH before running Git checks. Keep the Node directory
 # selected at install time available on hosts using nvm or a managed runtime.
 node_dir="$(node -p 'require("node:path").dirname(process.execPath)')"
-for cli in .claude/scripts .codex/harness-manifesto/plugin/scripts .vibe/skills/autonomous/scripts; do
+for cli in .claude/scripts .opencode/scripts .codex/harness-manifesto/plugin/scripts .vibe/skills/autonomous/scripts; do
   for file in "$cli"/agent-harness/{agent-harness,lib}.sh; do
     while IFS= read -r line; do
       printf '%s\n' "$line"
@@ -50,9 +52,11 @@ jq '{hooks, permissions: {deny: .permissions.deny},
      env: (.env | {AGENT_HARNESS_PROJECT_HOOKS, CLAUDE_CODE_PLUGIN_DIRS})}' \
   .claude/settings.json > "$work/settings.json"
 mv "$work/settings.json" .claude/settings.json
-jq --arg path "$root/.claude" '.assetRoot = $path | .sourceDirty = true' \
-  .claude/.harness-provenance.json > "$work/provenance.json"
-mv "$work/provenance.json" .claude/.harness-provenance.json
+for dir in .claude .opencode; do
+  jq --arg path "$root/$dir" '.assetRoot = $path | .sourceDirty = true' \
+    "$dir/.harness-provenance.json" > "$work/provenance.json"
+  mv "$work/provenance.json" "$dir/.harness-provenance.json"
+done
 
 # A project hook runs outside the plugin loader, which normally sets PLUGIN_ROOT.
 plugin=.codex/harness-manifesto/plugin
@@ -68,7 +72,7 @@ jq -r '.[] | "[[mcp_servers]]", "name = \(.name | @json)", "transport = \(.trans
   (.env | to_entries[] | "\(.key) = \(.value | @json)")' .vibe/mcp.json > .vibe/config.toml
 
 # Check all collisions before copying. Keep local settings and unrelated skills intact.
-paths=(.claude .codex .vibe .agents/skills .agents/plugins/fmflurry-harness)
+paths=(.claude .opencode .codex .vibe .agents/skills .agents/plugins/fmflurry-harness)
 for dir in .agents .agents/plugins "${paths[@]}"; do
   if [[ -L "$root/$dir" ]]; then
     echo "Refusing to install through symlink: $root/$dir" >&2
@@ -76,10 +80,16 @@ for dir in .agents .agents/plugins "${paths[@]}"; do
   fi
 done
 options=(-rclR --exclude='*.bak')
-conflicts="$(rsync "${options[@]}" --existing --dry-run --out-format='%n' "${paths[@]}" "$root/")"
+# Compare directly: the rsync shipped with macOS also lists files that do not exist yet.
+conflicts="$(find "${paths[@]}" -name node_modules -prune -o -type f ! -name '*.bak' -print |
+  while IFS= read -r file; do
+    if [[ -e "$root/$file" || -L "$root/$file" ]] && ! cmp -s "$file" "$root/$file"; then
+      printf '%s\n' "$file"
+    fi
+  done)"
 if [[ -n "$conflicts" ]]; then
   printf 'Existing harness files differ. No changes made.\n%s\n' "$conflicts" >&2
   exit 1
 fi
 rsync "${options[@]}" --ignore-existing "${paths[@]}" "$root/"
-printf 'Installed fmflurry/harness-manifesto (%s, %.12s) for Claude Code, Codex, Mistral Vibe and Antigravity.\n' "$variant" "$revision"
+printf 'Installed fmflurry/harness-manifesto (%s, %.12s) for Claude Code, OpenCode, Codex, Mistral Vibe and Antigravity.\n' "$variant" "$revision"

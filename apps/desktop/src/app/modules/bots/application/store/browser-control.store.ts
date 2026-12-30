@@ -6,4 +6,6 @@ interface BrowserControlStoreConfig {
   SHOWN: string;
 }
 
-export const BrowserControlStore = Store.for<BrowserControlStoreConfig>().build();
+export const BrowserControlStore = Store.for<BrowserControlStoreConfig>().build({
+  historyLimit: 0,
+});

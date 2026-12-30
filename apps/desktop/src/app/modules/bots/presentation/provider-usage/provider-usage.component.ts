@@ -55,6 +55,7 @@ type ProviderRow = {
   host: { '(window:resize)': 'onResize()' },
 })
 export class ProviderUsagePanel implements OnInit {
+  readonly companion = input(false);
   readonly inline = input(false);
   protected readonly tr = translate;
 

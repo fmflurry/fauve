@@ -2154,6 +2154,19 @@ describe('BotsFacade', () => {
       send.turns.complete();
     });
 
+    it('queues a board message separately from an unrelated turn', () => {
+      const facade = running();
+      const place = { kind: 'boards', id: 'web' } as const;
+      const home = TestBed.inject(HomeViewState);
+      home.onStage.set({ botId: nimbus.id, place });
+      facade.send('Review this board');
+      expect(send.steered).toEqual([]);
+      home.onStage.set(null);
+      send.turns.complete();
+      expect(send.viewed).toEqual([undefined, place]);
+      expect(facade.sendingTurn()?.boardId).toBe('web');
+    });
+
     it('sends a message into the running turn instead of starting a second one', () => {
       const facade = running();
       facade.send('second');

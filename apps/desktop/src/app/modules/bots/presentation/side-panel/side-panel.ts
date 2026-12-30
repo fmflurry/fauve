@@ -14,6 +14,7 @@ import {
 import { PlaceStage } from '@/modules/bots/core/rules/places';
 import {
   SidebarState,
+  boardChatMin,
   isSidebarShortcut,
   panelWidthMin,
   sidebarWidthMax,
@@ -37,14 +38,22 @@ export class SidePanelGrid {
   /** Beside the companion, a page has the companion where its side panel would be. */
   private readonly staged = inject(PlaceStage, { optional: true }) !== null;
   readonly sidePanelTrailing = input(false);
+  readonly boardChat = input(false);
   readonly listMax = computed(() => {
+    if (this.boardChat())
+      return Math.max(boardChatMin, Math.floor(this.sidebar.viewportWidth() / 2));
     if (!this.sidePanelTrailing()) {
       return sidebarWidthMax;
     }
     const available = this.sidebar.viewportWidth() - panelWidthMin - chatWidthMin;
     return Math.max(sidebarWidthMin, Math.min(sidebarWidthMax, available));
   });
-  readonly listWidth = computed(() => Math.min(this.sidebar.width(), this.listMax()));
+  readonly listWidth = computed(() =>
+    Math.min(
+      this.boardChat() ? this.sidebar.boardChatWidth() : this.sidebar.width(),
+      this.listMax(),
+    ),
+  );
   readonly panelMax = computed(() => {
     const left = this.sidebar.open() ? this.listWidth() : railWidth;
     return Math.max(panelWidthMin, this.sidebar.viewportWidth() - left - chatWidthMin);
@@ -56,6 +65,7 @@ export class SidePanelGrid {
     () => !this.staged && !this.sidePanelOff() && !this.sidebar.phone() && !this.sidebar.open(),
   );
   protected readonly columns = computed(() => {
+    if (this.boardChat()) return `${this.listWidth()}px minmax(0, 1fr)`;
     if (this.staged || this.sidePanelOff() || this.sidebar.phone()) {
       return null;
     }
@@ -97,6 +107,29 @@ export class SidePanelGrid {
       outline: none;
     }
 
+    :host(.board-resize) {
+      grid-area: pane;
+      right: auto;
+      left: -1.4rem;
+      width: 1.4rem;
+      display: grid;
+      place-items: center;
+    }
+
+    :host(.board-resize)::after {
+      content: '';
+      width: 0.25rem;
+      height: 3rem;
+      border-radius: 1rem;
+      background: var(--muted);
+      opacity: 0.5;
+    }
+
+    :host(.board-resize):is(:hover, :focus-visible, :active)::after {
+      background: var(--accent);
+      opacity: 1;
+    }
+
     :host(.trailing) {
       grid-column: -2 / -1;
       right: auto;
@@ -121,7 +154,9 @@ export class SidePanelResize {
   readonly label = input<string>();
   protected readonly resizeLabel = computed(() => this.label() ?? translate('Resize side panel'));
   readonly trailing = input(false);
-  protected readonly min = computed(() => (this.trailing() ? panelWidthMin : sidebarWidthMin));
+  protected readonly min = computed(() =>
+    this.trailing() ? panelWidthMin : this.grid.boardChat() ? boardChatMin : sidebarWidthMin,
+  );
   protected readonly max = computed(() =>
     this.trailing() ? this.grid.panelMax() : this.grid.listMax(),
   );
@@ -132,6 +167,8 @@ export class SidePanelResize {
   protected reset(): void {
     if (this.trailing()) {
       this.sidebar.resetPanelWidth();
+    } else if (this.grid.boardChat()) {
+      this.sidebar.setBoardChatWidth(null);
     } else {
       this.sidebar.resetWidth();
     }
@@ -141,6 +178,8 @@ export class SidePanelResize {
     const width = Math.min(this.max(), value);
     if (this.trailing()) {
       this.sidebar.setPanelWidth(width);
+    } else if (this.grid.boardChat()) {
+      this.sidebar.setBoardChatWidth(width);
     } else {
       this.sidebar.setWidth(width);
     }

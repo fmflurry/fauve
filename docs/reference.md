@@ -29,9 +29,13 @@ The desktop can create a cron routine or a local webhook. The gateway runs due c
 
 A user message records the device that sent it. `in local ` queues the rest on that device. A risky `/do` inside that prefix follows the same approval settings, and the node writes to its own sandbox.
 
+## Companion model and usage
+
+Above the companion message box, select the current brain to change the harness, model or thinking effort. The same picker is available in **Agent settings → Brain**. Browsing another provider leaves the current selection in place until you choose **Use**. Available models and effort levels depend on the provider.
+
 ## Provider quotas
 
-As the server owner, open **Behind the scenes → Usage** from the companion or **Settings → Usage**. Each gauge shows how much of a provider allowance you have used, how much is left and when it resets, when available. Use **Refresh provider usage** to bypass the gateway’s one-minute cache. The period and golem filters apply only to the local token history below the gauges.
+As the server owner, choose **Usage** beside the model to check provider limits. On narrow screens, tap the gauge icon. Choose **Token usage** in the popover for the full history. You can also open **Behind the scenes → Usage** from the companion or **Settings → Usage**. Each gauge shows how much of a provider allowance you have used, how much is left and when it resets, when available. Use **Refresh provider usage** to bypass the gateway’s one-minute cache. The period and golem filters apply only to the local token history below the gauges.
 
 Claude Code, OpenCode Go and Codex report the limits of the account connected on the host. Antigravity CLI 1.5.22 or later can report separate limits for each model group through [`agy usage --json`](https://antigravity.google/docs/cli/commands/usage/). Mistral Vibe can report a monthly budget and a weekly limit through its ACP account interface. These readings depend on the installed version and plan. A signed-in account may have no reported quota.
 
@@ -145,6 +149,7 @@ Open a new session in Fauve and review the project hooks before enabling them. I
 | Client       | Project files                                                                                                           |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | Claude Code  | `.claude/` holds the rules, agents, commands and hooks. Your model and permission approvals stay under your control.    |
+| OpenCode     | `.opencode/` holds the configuration, agents, skills and plugins. Its primary agent may use every tool without asking.  |
 | Codex        | `.agents/skills/` holds the shared skills. `.codex/hooks.json` calls the adapter in `.codex/harness-manifesto/plugin/`. |
 | Mistral Vibe | `.vibe/` holds the agents, prompts, skills and project configuration. Vibe follows the hook rules through instructions. |
 | Antigravity  | `.agents/plugins/fmflurry-harness/` holds the workspace plugin, including rules, skills and hooks.                      |
@@ -416,11 +421,13 @@ The token has no owner rights. A run is an unattended turn of the golem, like a 
 
 ### Standalone client releases
 
-To publish the client, push a dedicated `client-vX.Y.Z` tag on the commit with that project version. The [client-release workflow](../.github/workflows/client-release.yml) uses the `client-only` Tauri configuration and creates a release with a Windows executable, a universal macOS app archive, a Linux AppImage and `SHA256SUMS`. Only the publish job can write releases. Keep the desktop updater’s `vX.Y.Z` tags separate.
+To publish the client, push a dedicated `client-vX.Y.Z` tag on a commit from `master` with that project version. The [client-release workflow](../.github/workflows/client-release.yml) uses the `client-only` Tauri configuration and creates a release with a Windows executable, a universal macOS app archive, a Linux AppImage and `SHA256SUMS`. Only the publish and promotion jobs have write access. Pull requests run the build with read-only permissions. Keep the desktop updater’s `vX.Y.Z` tags separate.
 
 Before upload, each runner installs the candidate over a running test executable in a temporary directory, starts the new binary and checks its version. The publish job uses the dedicated `FAUVE_CLIENT_SIGNING_KEY` secret to sign the tag and checksums with Ed25519. It verifies the signature against the public key embedded in the client before creating the release. Preserve that key across releases. Key rotation requires a transition version trusted by installed clients.
 
-Promote the release in a separate PR. The release tests verify the signed feed against both installer URLs, download the promoted package for each platform and check the version the installed binary reports. Download the five release assets into an empty directory, run `node scripts/client-feed.mjs verify <directory>` and verify all three files against `SHA256SUMS`. Copy the exact `client-update.txt` into `scripts/` and update the tag in both installer scripts in the same commit. Installed clients read the signed file from `master`, accept only a newer stable client version and verify their package again before installation. Source builds keep a manual release check.
+After publication, the `promote` job downloads all five assets from the stable release. It verifies the tag, signature and checksums against the public key on `master`, then updates `scripts/client-update.txt` and both installer URLs in one commit. A late job cannot roll back the feed or replace the contents of the same version. If promotion fails, inspect the job log and rerun the failed job. For a manual recovery, download all five assets into an empty directory, run `GITHUB_REF_NAME=client-vX.Y.Z node scripts/client-feed.mjs promote <directory>` on current `master` and check `node --test scripts/client-feed.test.mjs` before committing those three files together.
+
+Installed clients read the signed file from `master`, accept only a newer stable client version and verify their package again before installation. Source builds keep a manual release check.
 
 ### Desktop with a bundled gateway
 

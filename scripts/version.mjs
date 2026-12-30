@@ -15,7 +15,7 @@ function parseVersion(version) {
   return [Number(match[1]), Number(match[2]), Number(match[3])];
 }
 
-function compareVersions(left, right) {
+export function compareVersions(left, right) {
   const a = parseVersion(left);
   const b = parseVersion(right);
   for (let index = 0; index < 3; index += 1) {

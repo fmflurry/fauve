@@ -21,6 +21,7 @@ import {
   type ServerEvent,
   type SessionList,
   type Place,
+  viewedBoard,
 } from '@fauve/shared';
 import type { BotTurns } from './bot-turns.js';
 import {
@@ -294,6 +295,7 @@ export class SessionDispatcher {
         sourceDeviceId: input.sourceDeviceId ?? null,
         screenshotId: input.screenshotId,
         replyToId: input.replyToId,
+        boardId: viewedBoard(input.viewing),
         ...(input.attachments !== undefined && input.attachments.length > 0
           ? { attachments: [...input.attachments] }
           : {}),
@@ -820,6 +822,7 @@ export class SessionDispatcher {
         botId: bot.id,
         role: 'assistant',
         content: outcome.text,
+        boardId: message.boardId,
         ...(quick ? { replyToId: message.id } : {}),
         createdAt: nowIso,
         sourceDeviceId: null,
@@ -1021,6 +1024,7 @@ export class SessionDispatcher {
         correction: !message.spoken,
       });
       if (taken) {
+        this.options.turns.followBoard(bot.id, running.stop, tagged.boardId, tagged.content);
         running.steered.push({ message: tagged, requestId });
         return 'steered';
       }
@@ -1126,13 +1130,16 @@ export class SessionDispatcher {
     this.running.set(session.id, entry);
     store.setSessionState(session.id, 'running', base.clock().toISOString());
     const { message } = first;
+    const voiceSession = session.title.toLowerCase() === voiceCallTitle.toLowerCase();
+    const label = message.boardId && !voiceSession ? message.content : session.title;
     const leave = turns.join(bot.id, stop, {
       kind: 'chat',
       label:
-        !message.spoken && session.title.toLowerCase() === voiceCallTitle.toLowerCase()
+        !message.spoken && voiceSession
           ? sessionLine(redactOwnerMessage(store, bot.id, message.content), sessionTitleMaxLength)
-          : session.title,
+          : label,
       sessionId: session.id,
+      boardId: message.boardId,
       status: status.length > 0 ? status : 'Starting',
     });
     const deps: ChatTurnDeps = {
@@ -1201,6 +1208,7 @@ export class SessionDispatcher {
               botId: bot.id,
               role: 'assistant',
               content: event.message,
+              boardId: (entry.steered.at(-1)?.message ?? message).boardId,
               createdAt: base.clock().toISOString(),
               sourceDeviceId: null,
               screenshotId: null,

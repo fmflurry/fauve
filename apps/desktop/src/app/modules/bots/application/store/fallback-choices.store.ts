@@ -8,4 +8,6 @@ interface FallbackChoicesStoreConfig {
   MODEL_LISTS: KeyedResourceData<string, ModelList>;
 }
 
-export const FallbackChoicesStore = Store.for<FallbackChoicesStoreConfig>().build();
+export const FallbackChoicesStore = Store.for<FallbackChoicesStoreConfig>().build({
+  historyLimit: 0,
+});

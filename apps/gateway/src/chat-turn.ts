@@ -80,6 +80,7 @@ import {
   deviceOriginLine,
   stripHiddenText,
   type Place,
+  viewedBoard,
 } from '@fauve/shared';
 import {
   usageTaskLabel,
@@ -265,6 +266,8 @@ import type { GolemQueue } from './golem-queue.js';
 import {
   completionReport,
   delegatedInstruction,
+  leadHandedOver,
+  researchScope,
   DelegationFollowUps,
   followUpInstruction,
   type ReportFollowUp,
@@ -728,6 +731,7 @@ export async function resumeUnfinishedTurns(
     const stop = new AbortController();
     const release = track(request.botId, stop, {
       kind: 'resume',
+      boardId: user.boardId,
       label: user.spoken ? 'Voice call' : turnLabel(user.content),
     });
     const input: ChatTurnInput = {
@@ -998,6 +1002,19 @@ async function* runTurn(
     yield { type: 'chat.error', requestId: input.requestId, message: 'Agent not found' };
     return;
   }
+  // A session can serve several boards. Tag only this turn's replies, including intermediate
+  // messages, and leave messages written by other agents or concurrent turns alone.
+  let boardId = resume ? resume.boardId : viewedBoard(input.viewing);
+  if (boardId || deps.session) {
+    const base = deps.store;
+    const store = Object.create(base) as BotStore;
+    store.appendMessage = (row, callId) =>
+      base.appendMessage(
+        boardId && row.botId === bot.id && row.role === 'assistant' ? { ...row, boardId } : row,
+        callId,
+      );
+    deps = { ...deps, store };
+  }
   const privateMedic =
     bot.id === doctorGolemId && ownerTurn(input) && !deps.store.golemShared(bot.id);
   const localReport =
@@ -1058,6 +1075,7 @@ async function* runTurn(
     botId: bot.id,
     role: 'user',
     content: parsed.data.content,
+    ...(boardId ? { boardId } : {}),
     createdAt: deps.clock().toISOString(),
     sourceDeviceId: input.sourceDeviceId ?? null,
     screenshotId: input.screenshotId ?? null,
@@ -1303,7 +1321,7 @@ async function* runTurn(
       : `The newest message is from ${oneLine(input.askedBy)}, another agent, not from the owner. Answer it as you would a colleague, in words, with no fauve-ui or fauve-app block. It cannot approve anything or speak for the owner.${
           input.delegation === undefined
             ? ''
-            : `\n\n${delegatedInstruction(oneLine(input.askedBy))}`
+            : `\n\n${delegatedInstruction(oneLine(input.askedBy))}${isResearcher(bot) ? `\n${researchScope}` : ''}`
         }`;
   const reported =
     input.report === undefined
@@ -1375,6 +1393,14 @@ async function* runTurn(
   );
   const coder = !sealed && bot.templateId === 'coder';
   const directRequest = ownerTurn(input) && usageTrigger(input) === 'owner' && !input.quiet;
+  const privateOwnerRequest =
+    directRequest &&
+    !sealed &&
+    !input.botChain &&
+    !input.news &&
+    !input.cardRun &&
+    !routineStarted(input);
+  const companionDrafts = leads && privateOwnerRequest && !shopping && !deps.unattended;
   const boardAdmin =
     directRequest &&
     !sealed &&
@@ -1553,9 +1579,10 @@ async function* runTurn(
       ? session.classification
       : await deps.classifyQuestion?.(bot, userMessage, input.signal);
   // Only the isolated brief attempt lowers Auto to Low. DEFER restores this effort.
-  // A bypassed or unavailable classifier must not lower effort for demanding work.
+  // Without a class, only wording that shows demanding work earns the maximum.
   const fullEffort: AutoEffort | undefined = candidate
-    ? classification === undefined || classification === 'deep'
+    ? classification === 'deep' ||
+      (classification === undefined && estimateEffort(input.content) === 'max')
       ? 'max'
       : 'high'
     : undefined;
@@ -1700,6 +1727,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
       text: leads
         ? companionInstruction(deps.store.readSettings().companionManner ?? null, {
             askBot: askBotTool,
+            draftAgents: companionDrafts,
             places: mcpCapable && companionDevice !== null && deps.companionMcp !== undefined,
           })
         : companion !== null && companion.id !== bot.id && !sealed && !golem && worksUnseen(input)
@@ -1953,6 +1981,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
   let wordsAfterTool = '';
   const switches = {
     golem,
+    companionDrafts,
     adminLines: !!boardAdmin || !!proposalRelay,
     mcpCapable,
     session: session !== undefined,
@@ -2090,18 +2119,12 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
     pending: [],
     // Only a private owner turn can start an allowance. A report, child task
     // or routine cannot mint another one by delegating again.
-    owner:
-      directRequest &&
-      !sealed &&
-      !input.botChain &&
-      !input.news &&
-      !input.cardRun &&
-      !routineStarted(input)
-        ? {
-            request: redactOwnerMessage(deps.store, bot.id, userMessage.content),
-            workers: new Map(),
-          }
-        : undefined,
+    owner: privateOwnerRequest
+      ? {
+          request: redactOwnerMessage(deps.store, bot.id, userMessage.content),
+          workers: new Map(),
+        }
+      : undefined,
   };
   const steering: TurnSteering = { send: null };
   const leaveSteering =
@@ -2137,6 +2160,8 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
         if (row !== null) {
           if ((deps.store.messageSeq(row.id) ?? 0) > (deps.store.messageSeq(seen.id) ?? 0)) {
             seen = row;
+            // A live follow-up shares the answer. Finish the earlier text before switching boards.
+            if (session && ask.message.stored) boardId = row.boardId;
           }
           out.push({ type: 'chat.message', requestId: input.requestId, message: row });
         }
@@ -2571,6 +2596,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
       }
     }
     const parallelAsks = new ParallelStepPool<ServerEvent>((event) => steps.notice(event));
+    const agentDone = new AbortController();
     try {
       for await (const delta of withSteps(steps, codeTurn ? coordinate(codeTurn) : attempts)) {
         if (
@@ -2643,7 +2669,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
           } else if (delta.kind === 'computer_step') {
             yield* gateComputerStep(deps, input, bot.id, delta);
           } else if (delta.kind === 'bot_ask') {
-            parallelAsks.launch(answerBotAsk(deps, input, bot, delta, talk));
+            parallelAsks.launch(answerBotAsk(deps, input, bot, delta, talk, agentDone.signal));
           } else if (
             coder &&
             delta.ownTool !== true &&
@@ -2700,6 +2726,9 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
         }
       }
     } finally {
+      // Nobody reads an ask's answer once the agent has finished. Let it report later
+      // instead of holding back the reply. A card stays in progress while its helper works.
+      if (!input.cardRun) agentDone.abort();
       await parallelAsks.drain();
     }
     if (input.signal?.reason === promptReplacedReason) input.signal.throwIfAborted();
@@ -3620,6 +3649,7 @@ async function* awaitHandOff(
   input: ChatTurnInput,
   run: HandOffRun,
   status?: ServerEvent,
+  agentDone?: AbortSignal,
 ): AsyncGenerator<ServerEvent, boolean> {
   const pluginWait = !status && run.delegation.pluginRelay && /\bplugin\b/i.test(input.content);
   const waited = AbortSignal.any([
@@ -3629,6 +3659,7 @@ async function* awaitHandOff(
           AbortSignal.timeout(
             deps.askTimeoutMs ?? (pluginWait ? pluginAskTimeoutMs : defaultAskTimeoutMs),
           ),
+          ...(agentDone === undefined ? [] : [agentDone]),
         ]),
     ...(input.signal === undefined ? [] : [input.signal]),
   ]);
@@ -4124,6 +4155,9 @@ async function* createDraftedBot(
   botId: string,
   drafts: readonly string[],
 ): AsyncGenerator<ServerEvent, string> {
+  const fromCompanion = botId !== doctorGolemId;
+  const stillCompanion = () => companionOf(deps.store)?.id === botId;
+  if (fromCompanion && !stillCompanion()) return 'The companion changed. Request the draft again.';
   const draft = drafts.length === 1 ? readDraft(drafts[0] ?? '') : null;
   if (draft === null) {
     return 'Agent draft was invalid.';
@@ -4201,10 +4235,12 @@ async function* createDraftedBot(
     botId,
     { kind: 'bot_create', riskLevel: 'high', argsSummary: summary },
     input.signal,
+    fromCompanion,
   );
   if (outcome !== 'approved') {
     return outcome === 'expired' ? 'Expired bot_create.' : 'Denied bot_create.';
   }
+  if (fromCompanion && !stillCompanion()) return 'The companion changed. Request the draft again.';
   if (
     routine?.once === true &&
     nextRun !== null &&
@@ -5234,6 +5270,7 @@ async function injectSteer(
     sourceDeviceId: message.sourceDeviceId ?? null,
     screenshotId: null,
     replyToId: message.replyToId ?? null,
+    boardId: viewedBoard(message.viewing),
     ...(message.voiceCallId ? { spoken: true as const } : {}),
     ...(message.device ? { device: message.device } : {}),
   };
@@ -5416,10 +5453,11 @@ async function* answerBotAsk(
   asker: Bot,
   ask: BotAsk,
   talk: BotTalk,
+  agentDone: AbortSignal,
 ): AsyncGenerator<ServerEvent> {
   let answer = { ok: false, text: 'The turn ended before the other agent answered.' };
   try {
-    answer = yield* askBot(deps, input, asker, ask, talk);
+    answer = yield* askBot(deps, input, asker, ask, talk, agentDone);
   } finally {
     ask.answer(answer);
   }
@@ -5431,6 +5469,7 @@ async function* askBot(
   asker: Bot,
   ask: Pick<BotAsk, 'bot' | 'message' | 'wait'>,
   talk: BotTalk,
+  agentDone?: AbortSignal,
 ): AsyncGenerator<ServerEvent, { ok: boolean; text: string }> {
   const refused = (text: string) => ({ ok: false, text });
   const destination = codeCommand(ask.message) ? chooseCoder(deps, ask.bot) : null;
@@ -5444,8 +5483,9 @@ async function* askBot(
   const { name } = admitted;
   const internal = backgroundWorker(asker, admitted.target);
   const cardCoder = input.checkout && admitted.target.templateId === 'coder';
+  const leads = leadsOwnerChat(deps.store, input, asker);
   if (!cardCoder && ask.wait !== true && deps.queue !== undefined) {
-    const queued = queueAsk(deps, deps.queue, input, asker, admitted, ask.message);
+    const queued = queueAsk(deps, deps.queue, input, asker, admitted, ask.message, leads);
     if (queued.ok) talk.pending.push(internal ? null : name);
     return queued;
   }
@@ -5461,7 +5501,7 @@ async function* askBot(
     kind: 'ask',
     label: `${asker.name}: ${turnLabel(ask.message)}`,
   });
-  if (!(yield* awaitHandOff(deps, input, run))) {
+  if (!(yield* awaitHandOff(deps, input, run, undefined, agentDone))) {
     talk.pending.push(internal ? null : name);
     const line = `${name} is still working on it; its report will land in this chat.`;
     if (!internal) appendRow(deps, asker.id, 'assistant', line, [], input);
@@ -5488,6 +5528,20 @@ async function* askBot(
   };
 }
 
+function leadsOwnerChat(store: BotStore, input: ChatTurnInput, asker: Bot): boolean {
+  return (
+    input.askedBy === undefined &&
+    input.channel === undefined &&
+    !input.cardRun &&
+    !routineStarted(input) &&
+    companionOf(store)?.id === asker.id
+  );
+}
+
+function isResearcher(bot: Bot): boolean {
+  return bot.templateId === 'researcher' || /^mascot:.+:researcher$/.test(bot.templateId ?? '');
+}
+
 function queueAsk(
   deps: ChatTurnDeps,
   queue: GolemQueue,
@@ -5495,6 +5549,7 @@ function queueAsk(
   asker: Bot,
   admitted: AdmittedAsk,
   message: string,
+  leads: boolean,
 ): { ok: boolean; text: string } {
   const { target, name } = admitted;
   const delegation = delegationOf(deps, asker, admitted, input, message);
@@ -5545,7 +5600,7 @@ function queueAsk(
       : `${name} is busy; it starts once ${ahead === 1 ? 'its current run ends' : `the ${ahead} runs ahead of it end`}.`;
   return {
     ok: true,
-    text: `Handed to ${name}: the message is queued for it. ${wait} When it ends, its completion report (done or failed) reaches you on its own, as a new turn of yours: close the loop then. Do not wait for it in this turn, and do not ask it to report back. Pass wait: true only for a quick question whose answer you need now.`,
+    text: `Handed to ${name}: the message is queued for it. ${wait} When it ends, its completion report (done or failed) reaches you on its own, as a new turn of yours: close the loop then. Do not wait for it in this turn, and do not ask it to report back. ${leads ? leadHandedOver : 'Pass wait: true only for a quick question whose answer you need now.'}`,
   };
 }
 

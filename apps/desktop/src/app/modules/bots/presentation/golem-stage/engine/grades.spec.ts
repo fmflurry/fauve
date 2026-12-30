@@ -28,4 +28,13 @@ describe('how finely a machine draws the golem', () => {
     expect(tablet.width * tablet.height * ratio ** 2).toBeCloseTo(grades.phone.pixels, 0);
     expect(sharpness(grades.phone, phone, 1)).toBe(1);
   });
+
+  it('bounds WebGL pixel count on large high-DPI desktop displays', () => {
+    const desktop = { width: 2560, height: 1440 };
+    const highRatio = sharpness(grades.high, desktop, 2);
+    expect(highRatio).toBeLessThan(2);
+    expect(desktop.width * desktop.height * highRatio ** 2).toBeCloseTo(grades.high.pixels, 0);
+    const lowRatio = sharpness(grades.low, desktop, 2);
+    expect(desktop.width * desktop.height * lowRatio ** 2).toBeCloseTo(grades.low.pixels, 0);
+  });
 });

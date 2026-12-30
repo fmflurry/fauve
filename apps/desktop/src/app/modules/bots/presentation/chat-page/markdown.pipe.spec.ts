@@ -343,6 +343,15 @@ describe('MarkdownPipe when a golem is created or renamed elsewhere', () => {
     expect(pipe.transform('Ask @Shop', ['Medic', 'Shop'])).toContain('class="mention"');
   });
 
+  it('caches a message containing @ when the known names have not changed', () => {
+    const pipe = new MarkdownPipe();
+    const first = pipe.transform('Use `@Component` or ask @Shop', ['Medic', 'Shop']);
+    const drawing = parsed();
+
+    expect(pipe.transform('Use `@Component` or ask @Shop', ['Medic', 'Shop'])).toBe(first);
+    expect(drawing).not.toHaveBeenCalled();
+  });
+
   it('draws the chip of a golem tagged in a preview, even when the tag is written as an entity', () => {
     const pipe = new MarkdownPipe();
     const text = '<pre><code data-md># Note &#64;Shop</code></pre>';

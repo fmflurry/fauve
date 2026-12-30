@@ -36,6 +36,7 @@ export type Job = {
   readonly turnId: string | null;
   /** The session of its golem it runs in, or null in the chat itself. */
   readonly sessionId: string | null;
+  readonly boardId?: string;
   readonly label: string;
   readonly askedBy?: string;
   readonly status: string | null;
@@ -87,6 +88,7 @@ export function jobsInHand(
       id: turn.id,
       turnId: turn.id,
       sessionId: turn.sessionId ?? null,
+      ...(turn.boardId ? { boardId: turn.boardId } : {}),
       ...jobTitle(turn, bot, bots),
       status:
         turn.status === undefined

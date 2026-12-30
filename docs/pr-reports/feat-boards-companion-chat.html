@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chat beside a board · Fauve</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #faf6ee;
+        color: #312e25;
+        font:
+          21px/1.48 Georgia,
+          serif;
+        margin: 0;
+        padding: 5vw 6vw;
+      }
+      main {
+        max-width: 1080px;
+        margin: auto;
+      }
+      header {
+        border-top: 3px solid #264d44;
+        padding-top: 20px;
+        display: flex;
+        justify-content: space-between;
+      }
+      header,
+      b,
+      small {
+        font:
+          700 15px/1.6 system-ui,
+          sans-serif;
+        letter-spacing: 0.07em;
+        color: #2d6254;
+        text-transform: uppercase;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(38px, 5.1vw, 68px);
+        font-weight: 500;
+        line-height: 1.13;
+        margin: 28px 0 15px;
+        letter-spacing: -0.03em;
+      }
+      h2 {
+        font-size: 30px;
+        font-weight: 500;
+        line-height: 1.2;
+        margin: 8px 0 14px;
+      }
+      main section:not(#kpi-metrics) {
+        margin-top: 30px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      article {
+        border: 1px solid #e8ddcc;
+        border-radius: 20px;
+        padding: 26px;
+        background: #fffcf6;
+      }
+      article p {
+        font-size: 19px;
+      }
+      .example {
+        background: #e2eee7;
+        border-color: #cddfd6;
+      }
+      aside {
+        display: grid;
+        grid-template-columns: 38% 1fr;
+        gap: 24px;
+        padding: 26px;
+        background: #222825;
+        color: #f8f6ec;
+        border-radius: 18px;
+        margin: 28px 0;
+      }
+      aside b {
+        color: #fdc462;
+      }
+      aside div {
+        border-right: 3px solid #f9bf5c;
+        padding-right: 24px;
+      }
+      aside p {
+        font-size: 22px;
+        margin-top: 8px;
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      li {
+        background: #373e38;
+        border-radius: 12px;
+        padding: 16px;
+        font:
+          18px/1.5 system-ui,
+          sans-serif;
+      }
+      footer {
+        padding: 24px 0;
+        border-top: 1px solid #b5b4a1;
+        margin-top: 30px;
+        font-size: 18px;
+      }
+      code {
+        font-size: 0.84em;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 720px) {
+        body {
+          font-size: 18px;
+        }
+        section,
+        aside,
+        ul {
+          grid-template-columns: 1fr;
+        }
+        aside div {
+          border: 0;
+          border-bottom: 2px solid #f9bf5c;
+          padding-bottom: 18px;
+        }
+        header {
+          flex-wrap: wrap;
+        }
+      }
+      #kpi-metrics {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        overflow-wrap: anywhere;
+      }
+      #kpi-metrics table {
+        table-layout: fixed;
+      }
+      body {
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 720px) {
+        body {
+          padding: 20px 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header><span>Fauve / Boards</span><span>0.240.0</span></header>
+      <h1>Chat follows the open board</h1>
+      <p>
+        Previously, every board repeated the latest report from Home. Open Garden now and the
+        companion shows Garden’s own work, even if a different task finished more recently.
+      </p>
+      <aside aria-label="Example of a widened chat beside the Garden board">
+        <div>
+          <b>Companion &nbsp; ↔</b>
+          <p>Both beds are ready. The seedlings can go in tomorrow.</p>
+        </div>
+        <ul>
+          <li>
+            <b>Garden / To do</b>
+            <p>Plant seedlings</p>
+          </li>
+          <li>
+            <b>Done</b>
+            <p>Prepare both beds</p>
+          </li>
+        </ul>
+      </aside>
+      <section>
+        <article class="example">
+          <b>01 &nbsp; Adjust the width</b>
+          <h2>Drag or use the arrow keys</h2>
+          <p>
+            The divider moves between 272 pixels and half the window. Fauve remembers the width
+            separately from other sidebars. Double-click to restore 368 pixels.
+          </p>
+        </article>
+        <article>
+          <b>02 &nbsp; Switch boards</b>
+          <h2>See the right conversation</h2>
+          <p>
+            Open House and the Garden reply disappears. The transcript, pending messages, work and
+            stop controls all follow the board. Home keeps the full history.
+          </p>
+        </article>
+        <article>
+          <b>03 &nbsp; Follow up</b>
+          <h2>One session can span boards</h2>
+          <p>
+            The gateway saves a board ID with each message. When a follow-up joins a live session,
+            the shared reply follows that message and the previous preview clears.
+          </p>
+        </article>
+        <article>
+          <b>04 &nbsp; Upgrade</b>
+          <h2>Keep older messages on Home</h2>
+          <p>
+            Update the gateway to record new board IDs. The SQLite migration leaves older messages
+            unassigned, so they cannot appear on the wrong board.
+          </p>
+        </article>
+      </section>
+      <footer>
+        <b>Implementation</b>
+        <p>
+          <code>side-panel.ts</code> handles resizing.
+          <code>companion-home.component.ts</code> selects board activity.
+          <code>chat-turn.ts</code>, <code>session-dispatch.ts</code> and <code>store.ts</code> keep
+          messages tied to their board.
+        </p>
+      </footer>
+      <footer>
+        <b>Local checks</b>
+        <p>
+          The production build, type checks, lint, 544 shared tests, 384 gateway tests and two
+          Chromium scenarios passed. A regression test covers the shared reply when a board message
+          joins an active session.
+        </p>
+      </footer>
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve feat/boards-companion-chat pr n/a. Status: partial. Coverage: no session
+          events for branch.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">3m55s</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              3m55s (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Models
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Reasoning effort
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Token breakdown
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              input N/A, output N/A, cache read N/A, cache write N/A, reasoning N/A
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              User turns
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Model iterations
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Questions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tools
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Skills
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">1</td>
+          </tr>
+        </table>
+        <p style="margin: 4px 0 0">Agents: N/A</p>
+        <p style="margin: 4px 0 0">Failure tools: N/A. Durations: n/a.</p>
+      </section>
+    </main>
+  </body>
+</html>

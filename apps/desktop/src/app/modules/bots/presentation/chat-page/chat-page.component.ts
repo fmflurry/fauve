@@ -1,3 +1,4 @@
+import { forBoard } from '../../core/rules/places';
 import { HarnessLogo } from '../harness-logo.directive';
 import { BookmarksFacade } from '../../application/facades/bookmarks.facade';
 import { translate } from '@/core/i18n';
@@ -41,6 +42,7 @@ import {
   type MessageReaction,
   type RouteTarget,
   boardTag,
+  viewedBoard,
   sketchTag,
   taggedBoardNames,
   taggedSketchTitles,
@@ -296,9 +298,11 @@ export class ChatPage implements AttachmentView {
   readonly connectError = signal<string | null>(null);
   readonly keychainError = this.connection.keychainError;
   readonly bots = this.facade.bots;
+  protected readonly boardId = computed(() => this.solo?.boardId?.());
+  private readonly conversation = computed(() => forBoard(this.facade.messages(), this.boardId()));
   readonly messages = computed(() => {
     const only = this.sessions.filter();
-    const all = this.facade.messages();
+    const all = this.conversation();
     return only === null ? all : all.filter((message) => message.sessionId === only);
   });
   readonly quickLength = messageMaxLength - '/btw '.length;
@@ -337,10 +341,10 @@ export class ChatPage implements AttachmentView {
     if (choices.length === 0) {
       return [];
     }
-    const rows = new Map(this.facade.messages().map((message) => [message.id, message] as const));
+    const rows = new Map(this.conversation().map((message) => [message.id, message] as const));
     return choices.flatMap((choice) => {
       const message = rows.get(choice.messageId);
-      if (!message && this.facade.isCallRequest(choice.messageId)) {
+      if (!message && !this.boardId() && this.facade.isCallRequest(choice.messageId)) {
         return [{ ...choice, excerpt: translate('Voice call') }];
       }
       return message === undefined
@@ -371,7 +375,7 @@ export class ChatPage implements AttachmentView {
     return out !== null && this.hostSignInAgents().includes(out.agent) ? out : null;
   });
   readonly selectedBotId = this.facade.selectedBotId;
-  readonly chatApprovals = this.facade.chatApprovals;
+  readonly chatApprovals = computed(() => this.solo?.approvals?.() ?? this.facade.chatApprovals());
   readonly connectionStatus = this.facade.connectionStatus;
   protected readonly connectionProblem = this.facade.connectionProblem;
   protected readonly historyStatus = this.facade.historyStatus;
@@ -415,9 +419,12 @@ export class ChatPage implements AttachmentView {
   readonly delivering = this.facade.delivering;
   readonly steering = this.facade.steering;
   readonly inflight = this.facade.inflight;
-  readonly awaiting = computed(() =>
-    [...this.queued(), ...this.inflight()].filter((row) => !row.voiceCallId),
-  );
+  readonly awaiting = computed(() => {
+    const id = this.boardId();
+    return [...this.queued(), ...this.inflight()].filter(
+      (row) => !row.voiceCallId && (!id || viewedBoard(row.viewing) === id),
+    );
+  });
 
   carried(entry: OutboxEntry): string | null {
     if (entry.image === true || entry.screenshotPng !== undefined) {
@@ -431,11 +438,14 @@ export class ChatPage implements AttachmentView {
     this.delivering() === entry.id ||
     this.steering() === entry.id;
   readonly queuedSummary = computed(() => {
-    const total = this.facade.queuedTotal();
+    const id = this.boardId();
+    const total = id
+      ? this.queued().filter((entry) => viewedBoard(entry.viewing) === id).length
+      : this.facade.queuedTotal();
     if (total === 0) {
       return null;
     }
-    const elsewhere = total - this.queued().length;
+    const elsewhere = id ? 0 : total - this.queued().length;
     return (
       (total === 1
         ? translate('1 message waiting to send')
@@ -687,6 +697,8 @@ export class ChatPage implements AttachmentView {
           .find((file) => file.id === id) ?? null);
   });
   private readonly requestedAttachments = new Set<string>();
+  private readonly requestedScreenshots = new Set<string>();
+  private attachmentGeneration = 0;
   private readonly copyStates = signal<Readonly<Record<string, CopyOutcome>>>({});
   private readonly copyResets = new Map<string, ReturnType<typeof setTimeout>>();
   readonly copyAnnouncement = signal('');
@@ -902,29 +914,55 @@ export class ChatPage implements AttachmentView {
       );
     });
     effect(() => {
-      const files = this.shownMessages()
-        .flatMap((message) => message.attachments ?? [])
-        .filter((file, index, all) => all.findIndex((other) => other.id === file.id) === index)
-        .filter((file) => !this.requestedAttachments.has(file.id));
+      const shown = this.shownMessages();
+      const visibleAttachments = new Set<string>();
+      const files: MessageAttachment[] = [];
+      for (const message of shown) {
+        for (const file of message.attachments ?? []) {
+          if (!visibleAttachments.has(file.id)) {
+            visibleAttachments.add(file.id);
+            if (!this.requestedAttachments.has(file.id)) {
+              files.push(file);
+            }
+          }
+        }
+      }
+      const viewing = untracked(() => this.viewingAttachmentId());
+      untracked(() => this.pruneAttachments(visibleAttachments, viewing));
       const base = this.connection.url();
       const chat = this.selectedBotId();
+      const generation = this.attachmentGeneration;
       for (const file of files) {
         this.requestedAttachments.add(file.id);
         void loadAttachment(attachmentUrl(base, file)).then(
           (blob) => {
-            if (this.selectedBotId() !== chat) {
+            if (
+              this.destroyRef.destroyed ||
+              this.selectedBotId() !== chat ||
+              this.attachmentGeneration !== generation
+            ) {
               return;
             }
             const url = blob === null ? null : URL.createObjectURL(shownAttachmentBlob(file, blob));
             this.attachmentBlobs.update((current) => ({ ...current, [file.id]: blob }));
-            this.attachmentUrls.update((current) => ({ ...current, [file.id]: url ?? '' }));
+            this.attachmentUrls.update((current) => {
+              const previous = current[file.id];
+              if (previous && previous !== url && typeof URL.revokeObjectURL === 'function') {
+                URL.revokeObjectURL(previous);
+              }
+              return { ...current, [file.id]: url ?? '' };
+            });
             this.attachmentPreviewUrls.update((current) => ({
               ...current,
               [file.id]: url === null ? null : this.sanitizer.bypassSecurityTrustResourceUrl(url),
             }));
           },
           () => {
-            if (this.selectedBotId() !== chat) {
+            if (
+              this.destroyRef.destroyed ||
+              this.selectedBotId() !== chat ||
+              this.attachmentGeneration !== generation
+            ) {
               return;
             }
             this.attachmentBlobs.update((current) => ({ ...current, [file.id]: null }));
@@ -935,19 +973,57 @@ export class ChatPage implements AttachmentView {
       }
     });
     effect(() => {
-      const pending = this.shownMessages()
-        .map((message) => message.screenshotId)
-        .filter((id): id is string => id !== null && this.screenshotUrls()[id] === undefined);
+      const shown = this.shownMessages();
+      const visibleScreenshots = new Set<string>();
+      const pending: string[] = [];
+      for (const message of shown) {
+        const id = message.screenshotId;
+        if (id !== null && !visibleScreenshots.has(id)) {
+          visibleScreenshots.add(id);
+          if (
+            !this.requestedScreenshots.has(id) &&
+            untracked(() => this.screenshotUrls()[id]) === undefined
+          ) {
+            pending.push(id);
+          }
+        }
+      }
+      const viewingId = untracked(() => this.viewingAttachmentId());
+      const viewingScreenshot = viewingId === null ? null : pictureScreenshotId(viewingId);
+      untracked(() => this.pruneScreenshots(visibleScreenshots, viewingScreenshot));
       const base = this.connection.url();
       const token = this.connection.token();
+      const chat = this.selectedBotId();
+      const generation = this.attachmentGeneration;
       for (const id of pending) {
+        this.requestedScreenshots.add(id);
         void loadScreenshotBlob(base, token, id).then(
           (blob) => {
+            if (
+              this.destroyRef.destroyed ||
+              this.selectedBotId() !== chat ||
+              this.attachmentGeneration !== generation
+            ) {
+              return;
+            }
             const url = blob === null ? '' : URL.createObjectURL(blob);
             this.screenshotBlobs.update((current) => ({ ...current, [id]: blob }));
-            this.screenshotUrls.update((current) => ({ ...current, [id]: url }));
+            this.screenshotUrls.update((current) => {
+              const previous = current[id];
+              if (previous && previous !== url && typeof URL.revokeObjectURL === 'function') {
+                URL.revokeObjectURL(previous);
+              }
+              return { ...current, [id]: url };
+            });
           },
           () => {
+            if (
+              this.destroyRef.destroyed ||
+              this.selectedBotId() !== chat ||
+              this.attachmentGeneration !== generation
+            ) {
+              return;
+            }
             this.screenshotBlobs.update((current) => ({ ...current, [id]: null }));
             this.screenshotUrls.update((current) => ({ ...current, [id]: '' }));
           },
@@ -1452,16 +1528,70 @@ export class ChatPage implements AttachmentView {
     return url !== undefined && url.length > 0 ? url : null;
   }
 
+  private pruneAttachments(visible: ReadonlySet<string>, viewing: string | null): void {
+    const urls = this.attachmentUrls();
+    const stale = Object.keys(urls).filter((id) => !visible.has(id) && id !== viewing);
+    if (stale.length === 0) {
+      return;
+    }
+    const nextUrls = { ...urls };
+    const nextBlobs = { ...this.attachmentBlobs() };
+    const nextPreviews = { ...this.attachmentPreviewUrls() };
+    for (const id of stale) {
+      const url = nextUrls[id];
+      if (url && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(url);
+      }
+      delete nextUrls[id];
+      delete nextBlobs[id];
+      delete nextPreviews[id];
+      this.requestedAttachments.delete(id);
+    }
+    this.attachmentUrls.set(nextUrls);
+    this.attachmentBlobs.set(nextBlobs);
+    this.attachmentPreviewUrls.set(nextPreviews);
+  }
+
+  private pruneScreenshots(visible: ReadonlySet<string>, viewing: string | null): void {
+    const urls = this.screenshotUrls();
+    const stale = Object.keys(urls).filter((id) => !visible.has(id) && id !== viewing);
+    if (stale.length === 0) {
+      return;
+    }
+    const nextUrls = { ...urls };
+    const nextBlobs = { ...this.screenshotBlobs() };
+    for (const id of stale) {
+      const url = nextUrls[id];
+      if (url && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(url);
+      }
+      delete nextUrls[id];
+      delete nextBlobs[id];
+      this.requestedScreenshots.delete(id);
+    }
+    this.screenshotUrls.set(nextUrls);
+    this.screenshotBlobs.set(nextBlobs);
+  }
+
   private releaseAttachments(): void {
+    this.attachmentGeneration += 1;
     for (const url of Object.values(this.attachmentUrls())) {
       if (url.length > 0 && typeof URL.revokeObjectURL === 'function') {
         URL.revokeObjectURL(url);
       }
     }
+    for (const url of Object.values(this.screenshotUrls())) {
+      if (url.length > 0 && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(url);
+      }
+    }
     this.requestedAttachments.clear();
+    this.requestedScreenshots.clear();
     this.attachmentUrls.set({});
     this.attachmentBlobs.set({});
     this.attachmentPreviewUrls.set({});
+    this.screenshotUrls.set({});
+    this.screenshotBlobs.set({});
     for (const reset of this.copyResets.values()) {
       clearTimeout(reset);
     }

@@ -89,6 +89,7 @@ import {
   parseSaveSkillRequest,
   parseSetSkillGlobalRequest,
   parsePlace,
+  viewedBoard,
   parseSendMessageRequest,
   showsPlacesQuery,
   stripHiddenText,
@@ -3536,6 +3537,7 @@ async function postMessage(
   const leaveTurns = turns.join(botId, stop, {
     kind: 'chat',
     label: voiceCall ? 'Voice call' : turnLabel(parsed.data.content),
+    boardId: viewedBoard(viewing),
   });
   let heartbeat: ReturnType<typeof setInterval> | null = null;
   try {

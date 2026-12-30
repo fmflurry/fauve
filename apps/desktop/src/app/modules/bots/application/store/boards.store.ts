@@ -9,4 +9,4 @@ interface BoardsStoreConfig {
   PEEK: Board;
 }
 
-export const BoardsStore = Store.for<BoardsStoreConfig>().build();
+export const BoardsStore = Store.for<BoardsStoreConfig>().build({ historyLimit: 0 });

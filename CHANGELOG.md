@@ -1,8 +1,36 @@
 # Changelog
 
-## 0.239.1
+## 0.241.2
 
 - In hand now shows a preview of your typed prompt when the session is titled “Voice call”.
+
+## 0.241.1
+
+- Fix desktop Tauri permissions for opening tmux sessions (with Linux terminal fallbacks), resolve active macOS keyboard layouts for computer use, prevent dismissing the notch from hiding the main window, route non-bot push notification taps, and handle CRLF-delimited SSE streams.
+
+## 0.241.0
+
+- Drag the divider to widen the chat beside a board. Update the gateway to record new conversations and activity against the open board. Each board shows only its own activity. Older conversations remain on Home.
+
+## 0.240.2
+
+- Review and approve a new agent directly in your companion chat without seeing the raw draft.
+
+## 0.240.1
+
+- Your companion now replies as soon as it has finished, instead of waiting up to five minutes for another agent. It is also told not to repeat work it handed over, and casual questions no longer use maximum reasoning effort by default.
+
+## 0.240.0
+
+- See and change the harness, model and thinking effort above the companion message box. Open Usage beside it to check provider limits and token history.
+
+## 0.239.2
+
+- When a paired computer is missing from the coding machines, private agents now name it and explain what to check. Standalone Fauve Client before 0.237.0 cannot run coding sessions, so update it first.
+
+## 0.239.1
+
+- Reduce Fauve Client memory and GPU usage by disabling unbounded store snapshot history, revoking and pruning screenshot and attachment blob URLs, pausing 3D stage rendering while hidden, and capping high-DPI WebGL pixel budgets.
 
 ## 0.239.0
 
