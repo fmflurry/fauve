@@ -180,8 +180,8 @@
 
 :host(.talking) .scene {
   grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
-  grid-template-rows: minmax(0, 1fr) auto auto;
-  grid-template-areas: '. talk' 'words talk' 'asks talk';
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'bar bar' '. talk' 'words talk' 'asks talk';
   align-content: stretch;
   justify-content: stretch;
   padding: 0;
@@ -190,6 +190,7 @@
 :host(.talking) .talk {
   --workspace-height: 100%;
   --bar-height: 3.8rem;
+  grid-row-start: 1;
   height: 100%;
 }
 
@@ -212,11 +213,6 @@
   grid-template-rows: var(--golem-row) auto minmax(0, 1fr);
   grid-template-areas: 'words' 'asks' 'talk';
   gap: 0;
-}
-
-:host(.phone.talking) .talk {
-  --bar-height: 0rem;
-  --bar-shade: 1.2rem;
 }
 
 :host(.phone.talking) .asks {
