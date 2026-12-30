@@ -2166,7 +2166,7 @@ export class AcpModelProvider implements ModelProvider {
           // The agent's own answer, never its stderr, which only the log gets.
           const cause = masked(
             printable(
-              (event.error instanceof AcpRequestError && event.error.reason) || event.error.message,
+              event.error instanceof AcpRequestError ? event.error.answer : event.error.message,
             ),
           );
           if (steps.size > 0) {

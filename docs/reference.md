@@ -122,7 +122,7 @@ From an existing checkout, run `sh scripts/install.sh --source` or `.\scripts\in
 
 ### Service and pairing details
 
-For a gateway installation the wizard runs `pnpm install` and `pnpm build` (and `pnpm --filter @fauve/desktop tauri build` with `--with-client`), then writes the launchd agent `~/Library/LaunchAgents/com.fauve.gateway.plist` (logs in `~/Library/Logs/Fauve/gateway.log`) the systemd user unit `~/.config/systemd/user/fauve-gateway.service` or a Windows scheduled task. The service runs `node --experimental-sqlite dist/index.js` in `apps/gateway` on `127.0.0.1:4937` (`--port`), with your `PATH` and no token. Restart it with `launchctl kickstart -k gui/$(id -u)/com.fauve.gateway` or `systemctl --user restart fauve-gateway.service`; after a `git pull`, run the wizard again. On Linux, `loginctl enable-linger` keeps it running after you log out. For unattended installation use `--gateway-only`, `--with-client` or `--client-only` with `--yes`. Add `--dry-run` to print the plan first. Unattended installs leave the desktop app closed.
+For a gateway installation the wizard runs `pnpm install` and `pnpm build` (and `pnpm --filter @fauve/desktop tauri build` with `--with-client`), then writes the launchd agent `~/Library/LaunchAgents/com.fauve.gateway.plist` (logs in `~/Library/Logs/Fauve/gateway.log`), the systemd user unit `~/.config/systemd/user/fauve-gateway.service` or a Windows scheduled task. The service runs `node --experimental-sqlite dist/index.js` in `apps/gateway` on `127.0.0.1:4937` (`--port`), with your `PATH` and no token. Restart it with `launchctl kickstart -k gui/$(id -u)/com.fauve.gateway` or `systemctl --user restart fauve-gateway.service`; after a `git pull`, run the wizard again. On Linux, `loginctl enable-linger` keeps it running after you log out. For unattended installation use `--gateway-only`, `--with-client` or `--client-only` with `--yes`. Add `--dry-run` to print the plan first. Unattended installs leave the desktop app closed.
 
 On Windows the wizard registers the scheduled task `Fauve gateway <your user name>`. It needs no administrator rights, opens no window, starts when you sign in and keeps running on battery. If the gateway crashes, it starts again after 5 seconds. Its files and `gateway.log` are in `%USERPROFILE%\.fauve\service`. Running the wizard again replaces the task and the running gateway. If Windows refuses the task or it starts nothing, for example because of a company policy, the wizard says so and removes it. The gateway then runs in the wizard's window, or prints the command to start it with `--yes`.
 
@@ -236,11 +236,11 @@ Coder gives each board card its own branch and worktree in `<project>-wt`. By de
 - `<id>` is the number of the Azure DevOps work item linked to the card. It goes between square brackets, and everything between them disappears when the card has none.
 - `<slug>` is required and comes from the rest of the title, in up to 40 letters, digits and hyphens.
 
-`fix(cart): empty cart` linked to work item 12345 gets the branch `fix/12345-empty-cart` in the folder `fix-12345-empty-cart`. If a local or already fetched branch, or a folder, has that name, the card adds six characters of its own key.
+`fix(cart): empty cart` linked to work item 12345 gets the branch `fix/12345-empty-cart` in the folder `fix-12345-empty-cart`. If a local or already fetched branch, a folder or another card of this gateway has that name, the card adds six characters of its own key.
 
 A card keeps the names it got on its first run. Changing its title, its work item or the file only affects cards that have not run yet. Each computer reads the file from the commit its project folder is on. With a file Fauve cannot read, new cards stop with a message and no branch is made. A paired desktop needs a version with this feature, and an older one keeps the default names.
 
-Fauve records which card owns a branch as `branch.<name>.fauveCard` in the local Git configuration. If you rename that branch, or delete and create it again, it becomes yours and the card no longer uses it.
+Fauve records which card owns a branch as `branch.<name>.fauveCard` in the local Git configuration. If you rename that branch, or delete and create it again, it becomes yours. Fauve then refuses to run the card again rather than work on your branch.
 
 ### Source updates
 

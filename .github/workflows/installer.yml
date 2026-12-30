@@ -103,7 +103,7 @@ jobs:
           $options = '--dir', "$env:RUNNER_TEMP\Fauve test", '--gateway-only', '--yes', '--no-pair'
           $installer = [scriptblock]::Create((Get-Content -Raw scripts/install.ps1))
           function Get-Listener {
-            Get-NetTCPConnection -LocalPort 4937 -State Listen -ErrorAction Ignore |
+            Get-NetTCPConnection -LocalPort 4937 -State Listen -ErrorAction SilentlyContinue |
               Select-Object -First 1 -ExpandProperty OwningProcess
           }
           function Wait-Gateway($previous) {
@@ -120,7 +120,7 @@ jobs:
             throw 'The gateway does not answer.'
           }
 
-          if (Get-ScheduledTask $task -ErrorAction Ignore) { throw '--no-service registered a task' }
+          if (Get-ScheduledTask $task -ErrorAction SilentlyContinue) { throw '--no-service registered a task' }
           & $installer @options
           $first = Wait-Gateway
           if (Get-Process node, wscript | Where-Object MainWindowHandle -ne 0) {

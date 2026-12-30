@@ -212,7 +212,10 @@
         <div>
           <h2>Checks</h2>
           <ul>
-            <li>545 app tests, 23 mobile tests, types, lint, format and strict build pass.</li>
+            <li>
+              3,343 app tests, 545 shared tests, 23 mobile tests, types, lint, format and strict
+              build pass.
+            </li>
             <li>Gateway: every test passes except the 48 that run <code>git init</code>.</li>
             <li>Installer and version scripts: 153 pass, 11 stop at <code>git init</code>.</li>
             <li>
@@ -228,6 +231,7 @@
               kills the gateway, reinstalls, stops it, and gives a card its worktree.
             </li>
             <li>The CI user is an administrator, so a standard account is not proven.</li>
+            <li>A private value in a card title is masked before it names a branch.</li>
             <li>
               A remote branch that was never fetched is unknown, so two computers can pick one name.
             </li>

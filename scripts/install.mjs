@@ -347,6 +347,8 @@ async function service(options, interactive) {
     const task = windowsTaskName(os.userInfo().username);
     capture('schtasks', ['/End', '/TN', task]);
     capture('schtasks', ['/Delete', '/TN', task, '/F']);
+    // The runner looks for the end of its task every second.
+    await sleep(2_000);
     warn(
       `The background service did not answer on port ${port} (${health.reason}). It is removed.`,
     );
@@ -390,6 +392,10 @@ async function registerTask({ port, dryRun }, interactive, envPath, before) {
     'gateway.json',
     windowsServiceConfig({ repo, path: envPath, port, logFile, env: process.env }),
   );
+  if (!repo.toLowerCase().startsWith(home.toLowerCase() + path.sep)) {
+    warn(`${repo} is outside your user folder. Other accounts here may be able to change it,`);
+    note('and so what runs when you sign in.');
+  }
   const runner = path.join(repo, 'scripts', 'gateway-service.mjs');
   const launcher = write('gateway.js', windowsLauncher({ node: process.execPath, runner, config }));
   // Git for Windows can put a whoami on the PATH that knows no /user.

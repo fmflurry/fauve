@@ -902,7 +902,16 @@ function codingTool(
       target,
       brief,
       {
-        checkout: input.checkout,
+        // The title can name a branch, which a shipping card pushes.
+        checkout: input.checkout && {
+          ...input.checkout,
+          card: {
+            ...input.checkout.card,
+            title:
+              input.checkout.card.title &&
+              redactOwnerMessage(deps.store, bot.id, input.checkout.card.title),
+          },
+        },
         source: redactOwnerMessage(deps.store, bot.id, input.codeSource ?? input.content),
         workerPane: async (label) => {
           if (!deps.tmux || !(await deps.tmux.available())) return;

@@ -199,11 +199,16 @@ async function readConvention(root: string) {
   return file && Number(file[2]) <= 4096 ? git(root, 'cat-file', 'blob', file[1]!) : '';
 }
 
-// Names wait for an approval before Git knows them. ponytail: a refused card keeps its name until
-// the process restarts, release it if owners notice.
+// Names wait for an approval before Git knows them. A refused card keeps its name until the process
+// restarts.
 const planned = new Map<string, string>();
 
-async function namedTree(root: string, card: CardCheckout, title: string) {
+async function namedTree(
+  root: string,
+  card: CardCheckout,
+  title: string,
+  saved: readonly string[],
+) {
   const file = await readConvention(root);
   if (file === null) return null;
   const refs = await git(root, 'for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes');
@@ -218,7 +223,7 @@ async function namedTree(root: string, card: CardCheckout, title: string) {
   const key = keyOf(card.id);
   const owner = key + root;
   const choices = branchChoices(convention, { title, workItem: card.workItem }, key);
-  const branch = freeBranch(choices, branches, (choice) => {
+  const branch = freeBranch(choices, [...branches, ...saved], (choice) => {
     const { directory } = treeOf(root, card.id, choice);
     return (
       !!lstatSync(directory, { throwIfNoEntry: false }) ||
@@ -263,7 +268,12 @@ async function registered(root: string, directory: string) {
   return branch.slice('branch refs/heads/'.length);
 }
 
-export async function planWorktree(root: string, card: CardCheckout, saved?: Worktree) {
+export async function planWorktree(
+  root: string,
+  card: CardCheckout,
+  saved?: Worktree,
+  others: readonly string[] = [],
+) {
   check(validProjectFolder(root));
   const metadata = lstatSync(path.join(root, '.git'), { throwIfNoEntry: false });
   if (!metadata) {
@@ -284,7 +294,9 @@ export async function planWorktree(root: string, card: CardCheckout, saved?: Wor
   const kept = own ? treeOf(root, card.id, own[0]) : plan;
   if ((own && !card.existing) || lstatSync(kept.directory, { throwIfNoEntry: false })) return kept;
   if (!card.existing)
-    return (card.title === undefined ? null : await namedTree(root, card, card.title)) ?? plan;
+    return (
+      (card.title === undefined ? null : await namedTree(root, card, card.title, others)) ?? plan
+    );
   const directory = card.existing.startsWith('~/')
     ? path.join(homedir(), card.existing.slice(2))
     : card.existing;
@@ -320,14 +332,11 @@ export async function prepareWorktree(tree: Worktree, cardId: string) {
     check(managed && !lstatSync(directory, { throwIfNoEntry: false }));
     const found = await git(root, 'branch', '--list', '--format=%(refname)', branch);
     check(!found || owned);
-    await git(
-      root,
-      'worktree',
-      'add',
-      ...(found ? [directory, branch] : ['-b', branch, directory, 'HEAD']),
-    );
-    check((await registered(root, directory)) === branch);
+    // Git refuses a name that exists. The claim comes before the checkout, which can take minutes.
+    if (!found) await git(root, 'branch', '--no-track', branch, 'HEAD');
     if (!owned) await claimBranch(root, cardId, branch);
+    await git(root, 'worktree', 'add', directory, branch);
+    check((await registered(root, directory)) === branch);
   } else check(current === branch && owned);
 }
 

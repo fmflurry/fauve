@@ -317,8 +317,33 @@ it('answers MCP before its deadline and holds the board run through late permiss
   }
 });
 
+it('keeps a private value of a card title out of the branch name', async () => {
+  const { deps, coder, sessions, store, createdAt } = setup(true);
+  const secret = 'sk-live-9f8e7d6c5b4a3210';
+  store.saveSecret('KEY', { value: secret, allGolems: true }, createdAt);
+  const board = { id: 'b', name: 'Shop', description: '', context: '', autoRun: false };
+  store.createBoard(board, createdAt);
+  const card = {
+    id: 'c',
+    title: 'fix: rotate ' + secret,
+    description: '/code [shop] fix',
+    column: 'todo' as const,
+    priority: 'normal' as const,
+    dependsOn: [],
+    golemId: coder.id,
+  };
+  store.createCard('b', card, createdAt);
+  store.startCardRun('b', 'c', createdAt);
+  const start = vi.spyOn(sessions, 'start');
+  await runCard(deps, store.getBoard('b')!, store.getCard('b', 'c')!, null);
+  const sent = start.mock.calls[0]?.[4].checkout?.card;
+  expect(sent?.title).toContain('fix: rotate ');
+  expect(JSON.stringify(sent)).not.toContain(secret);
+});
+
 it('names the cause when the worker fails, without private values', async () => {
-  const { agents, coder, sessions, controls } = setup();
+  const { agents, coder, harness, dir, targets, controls, store, createdAt } = setup();
+  const sessions = new CodeSessions(targets, harness, dir, store);
   const fail = async (error: Error) => {
     agents.resolve = () => ({
       kind: 'ready',
@@ -336,6 +361,10 @@ it('names the cause when the worker fails, without private values', async () => 
   expect(await fail(new Error('ACP agent failed', { cause: batch }))).toBe(
     'Coding session failed: Cannot launch the Windows batch file C:\\Users\\me\\claude.cmd\n' +
       'Check project access, agent sign-in, adapter and model before retrying.',
+  );
+  store.saveSecret('KEY', { value: 'sk-live-9f8e7d6c5b4a3210', allGolems: true }, createdAt);
+  expect(await fail(new Error('x'.repeat(386) + ' sk-live-9f8e7d6c5b4a3210'))).not.toContain(
+    'sk-live',
   );
   expect(await fail(new Error('ACP agent is not signed in'))).toContain('not signed in');
   expect((await fail(new Error('x'.repeat(5000)))).length).toBeLessThan(600);
@@ -1559,6 +1588,9 @@ it('follows the branch names a project commits and keeps the ones a card got', a
   await run('one', new CodeSessions(targets, harness, dir, store));
   expect(workers.at(-1)?.codeDirectory).toBe(one.directory);
   expect(await planWorktree(root, { id: 'one', title: 'feat: other' })).toEqual(one);
+  expect(store.savedBranches(root, 'one').sort()).toEqual(
+    [old.branch, two.branch, tree('three').branch].sort(),
+  );
   await run('old');
   expect(workers.at(-1)?.codeDirectory).toBe(old.directory);
 

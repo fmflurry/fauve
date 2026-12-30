@@ -379,6 +379,15 @@ describe('ACP provider', () => {
     expect(lines[0]).not.toContain('agent crashed');
   });
 
+  it('names the cause an agent files under its internal error, without its stderr', async () => {
+    await expect(
+      collect(provider({ sessionMode: 'crashed', log: () => undefined }).complete(turn('hello'))),
+    ).rejects.toMatchObject({
+      message: 'ACP agent failed',
+      cause: 'Claude Code process exited with code 1.',
+    });
+  });
+
   it('logs the agent stderr without sending it to the chat', async () => {
     const lines: string[] = [];
     await expect(

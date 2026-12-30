@@ -319,7 +319,7 @@ export class ClientMachines {
     if (card && !client?.cardWorktrees) return Promise.resolve(null);
     const job = coderJob.parse({
       id: randomUUID(),
-      // An older desktop refuses a job with a title, and names the worktree itself.
+      // An older desktop refuses a job with a title, so its cards keep the default names.
       ...(card
         ? { card: client?.cardNames ? card : { id: card.id, existing: card.existing } }
         : {}),

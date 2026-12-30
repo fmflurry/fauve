@@ -21,6 +21,14 @@ const branchName = /^[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)*$/i;
 export const validBranch = (branch: string) => branchName.test(branch);
 export const folderOf = (branch: string) => branch.replaceAll('/', '-');
 
+// Windows device names, HEAD on a disk that ignores case, and the names cards get without a file.
+const reserved = /^(?:con|prn|aux|nul|com\d|lpt\d|head|fauve-(?:card-)?[a-f0-9]{24})$/i;
+// Git would read such a branch before the ref it looks like: origin/main, heads/main.
+const refPrefix = /^(?:refs|heads|tags|remotes|origin)\//i;
+const usable = (branch: string) =>
+  !refPrefix.test(branch) &&
+  ![folderOf(branch), ...branch.split('/')].some((part) => reserved.test(part));
+
 const convention = z
   .strictObject({
     branch: z.string().max(60),
@@ -32,7 +40,11 @@ const convention = z
   .refine((value) =>
     [undefined, '1'].every((id) => {
       const name = render(value.branch, value.defaultType, id, 'a');
-      return validBranch(name) && name !== render(value.branch, value.defaultType, id, 'b');
+      return (
+        validBranch(name) &&
+        usable(name) &&
+        name !== render(value.branch, value.defaultType, id, 'b')
+      );
     }),
   );
 export type NameConvention = z.infer<typeof convention>;
@@ -67,9 +79,6 @@ function slugOf(text: string) {
   return /^.{1,40}(?=-|$)/.exec(slug)?.[0] ?? slug.slice(0, 40);
 }
 
-// Windows device names, HEAD on a disk that ignores case, and the names cards get without a file.
-const reserved = /^(?:con|prn|aux|nul|com\d|lpt\d|head|fauve-(?:card-)?[a-f0-9]{24})$/i;
-
 /** The names a card can take, best first. The later ones carry its key, for a name already in use. */
 export function branchChoices(
   { branch, defaultType }: NameConvention,
@@ -83,9 +92,7 @@ export function branchChoices(
   const slug = slugOf(typed ? rest : title) || 'card-' + key.slice(0, 8);
   return ['', '-' + key.slice(0, 6), '-' + key]
     .map((suffix) => render(branch, type, card.workItem, slug + suffix))
-    .filter(
-      (choice) => ![folderOf(choice), ...choice.split('/')].some((part) => reserved.test(part)),
-    );
+    .filter(usable);
 }
 
 /** Case is ignored because a branch is also a file, and macOS and Windows disks ignore it. */

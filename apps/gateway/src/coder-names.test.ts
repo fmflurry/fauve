@@ -64,6 +64,7 @@ it.each([
   'CON',
   'nul',
   'HEAD',
+  'origin',
   'line\nbreak\0 ' + '\u202e',
   '$(rm -rf ~) `id`',
 ])('turns the hostile title %j into a plain name', (title) => {
@@ -76,6 +77,7 @@ it.each([
       expect(folderOf(branch)).toMatch(/^[a-z0-9][a-z0-9_-]{0,90}$/);
       for (const part of [folderOf(branch), ...branch.split('/')])
         expect(part).not.toMatch(/^(con|nul|head)$/);
+      expect(branch).not.toMatch(/^origin\//);
     }
   }
 });
@@ -112,6 +114,10 @@ it.each([
   '{"branch":"C:/<slug>"}',
   '{"branch":"<slug>.lock"}',
   '{"branch":"<owner>/<slug>"}',
+  '{"branch":"aux/<slug>"}',
+  '{"branch":"<type>/<slug>","defaultType":"con"}',
+  '{"branch":"origin/<slug>"}',
+  '{"branch":"refs/heads/<slug>"}',
   '{"branch":"<slug>","defaulttype":"fix"}',
   '{"branch":"<slug>","defaultType":"--force"}',
   JSON.stringify({ branch: 'a'.repeat(60) + '<slug>' }),
@@ -194,9 +200,10 @@ echo "$*" >> calls.txt
 case "$1 $2 $3" in
   "rev-parse --show-toplevel "*) echo "$cd_to" ;;
   "rev-parse "*) echo common ;;
+  "branch --no-track "*) echo "refs/heads/$3" > branch.txt ;;
   "worktree add "*)
-    mkdir -p "$5" && echo gitdir > "$5/.git"
-    printf 'worktree root\\0branch refs/heads/main\\0\\0worktree %s\\0branch refs/heads/%s\\0\\0' "$5" "$4" > worktree.txt ;;
+    mkdir -p "$3" && echo gitdir > "$3/.git"
+    printf 'worktree root\\0branch refs/heads/main\\0\\0worktree %s\\0branch refs/heads/%s\\0\\0' "$3" "$4" > worktree.txt ;;
   "worktree remove "*) rm -r "$3" ;;
   "config --local branch."*)
     [ -f locked ] || { touch locked; exit 255; }
@@ -242,6 +249,14 @@ esac
     );
     expect(await planWorktree(root, { id: 'one', ...card })).toEqual(one);
     expect((await planWorktree(root, { id: 'three', title: 'fix: cart' }))?.branch).toMatch(
+      /^fix\/cart-[a-f0-9]{6}$/,
+    );
+  });
+
+  it('leaves the name another card has saved, even when its branch is gone', async () => {
+    const { root } = project(convention);
+    const card = { id: 'one', title: 'fix: cart' };
+    expect((await planWorktree(root, card, undefined, ['fix/cart']))?.branch).toMatch(
       /^fix\/cart-[a-f0-9]{6}$/,
     );
   });
@@ -293,7 +308,7 @@ esac
     const plan = async () => (await planWorktree(root, { id: 'one', title: 'fix: cart' }))!;
     const tree = await plan();
     await prepareWorktree(tree, 'one');
-    const added = `worktree add -b fix/cart ${tree.directory} HEAD`;
+    const added = `worktree add ${tree.directory} fix/cart`;
     expect(
       get('calls.txt')
         .split('\n')
