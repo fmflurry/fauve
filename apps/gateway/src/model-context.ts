@@ -535,6 +535,7 @@ export function takeTurnActions(
   reply: string,
   switches: {
     readonly golem: boolean;
+    readonly companionDrafts?: boolean;
     readonly mcpCapable: boolean;
     readonly session?: boolean;
     readonly cards?: boolean;
@@ -544,9 +545,10 @@ export function takeTurnActions(
   const carded = switches.session === true ? takeSessionCard(reply) : { reply, card: null };
   const waiting = takeCardWaiting(carded.reply);
   const status = takeTaskStatus(waiting.reply);
-  const drafted = switches.golem
-    ? takeBotDrafts(status.reply)
-    : { reply: status.reply, drafts: [], stray: false };
+  const drafted =
+    switches.golem || switches.companionDrafts
+      ? takeBotDrafts(status.reply)
+      : { reply: status.reply, drafts: [], stray: false };
   const deletions = switches.golem
     ? takeMarked(drafted.reply, deletePrefix)
     : { reply: drafted.reply, values: [], stray: false };
