@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { branchNames, type BranchNames } from '@fauve/shared';
 
 export const namesFile = '.fauve-branches.json';
 export const namesHelp = `Fix ${namesFile} at the root of the project and commit it. Expected: {"branch": "<type>/[<id>-]<slug>", "defaultType": "feat"}. The name needs one <slug>, an <id> only goes between brackets, and other characters are letters, digits, "-", "_" and "/". No part can be a reserved name such as "con" or "head", and the name cannot start with "origin/", "refs/", "heads/", "tags/" or "remotes/".`;
@@ -23,33 +23,23 @@ export const folderOf = (branch: string) => branch.replaceAll('/', '-');
 
 // Windows device names, HEAD on a disk that ignores case, and the names cards get without a file.
 const reserved = /^(?:con|prn|aux|nul|com\d|lpt\d|head|fauve-(?:card-)?[a-f0-9]{24})$/i;
-// Git would read such a branch before the ref it looks like: origin/main, heads/main.
+// Names Git confuses with other refs: a local origin/main hides the remote one, and heads/main
+// means main.
 const refPrefix = /^(?:refs|heads|tags|remotes|origin)\//i;
 const usable = (branch: string) =>
   !refPrefix.test(branch) &&
   ![folderOf(branch), ...branch.split('/')].some((part) => reserved.test(part));
 
-const convention = z
-  .strictObject({
-    branch: z.string().max(60),
-    defaultType: z
-      .string()
-      .regex(/^[a-z][a-z0-9-]{0,15}$/)
-      .default('feat'),
-  })
-  .refine((value) =>
-    [undefined, '1'].every((id) => {
-      const name = render(value.branch, value.defaultType, id, 'a');
-      return (
-        validBranch(name) &&
-        usable(name) &&
-        name !== render(value.branch, value.defaultType, id, 'b')
-      );
-    }),
-  );
-export type NameConvention = z.infer<typeof convention>;
+const convention = branchNames.refine((value) =>
+  [undefined, '1'].every((id) => {
+    const name = render(value.branch, value.defaultType, id, 'a');
+    return (
+      validBranch(name) && usable(name) && name !== render(value.branch, value.defaultType, id, 'b')
+    );
+  }),
+);
 
-export function parseConvention(text: string): NameConvention | null {
+export function parseConvention(text: string): BranchNames | null {
   try {
     // Notepad and Windows PowerShell can save a byte order mark.
     return convention.parse(JSON.parse(text.replace(/^\uFEFF/, '')));
@@ -81,7 +71,7 @@ function slugOf(text: string) {
 
 /** The names a card can take, best first. The later ones carry its key, for a name already in use. */
 export function branchChoices(
-  { branch, defaultType }: NameConvention,
+  { branch, defaultType }: BranchNames,
   card: { title: string; workItem?: string },
   key: string,
 ): string[] {

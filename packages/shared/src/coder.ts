@@ -198,6 +198,15 @@ const effortQuery = z.strictObject({ id: z.uuid(), agent, model: model.nullable(
 export type EffortQuery = z.infer<typeof effortQuery>;
 const folderQuery = z.strictObject({ id: z.uuid(), directory, git: z.boolean() });
 export type FolderQuery = z.infer<typeof folderQuery>;
+/** `.fauve-branches.json`. The gateway also checks the names it gives. */
+export const branchNames = z.strictObject({
+  branch: z.string().max(60),
+  defaultType: z
+    .string()
+    .regex(/^[a-z][a-z0-9-]{0,15}$/)
+    .default('feat'),
+});
+export type BranchNames = z.infer<typeof branchNames>;
 export const coderPoll = z.strictObject({
   folderChecks: z.literal(true).optional(),
   folderReply: z.strictObject({ id: z.uuid(), valid: z.boolean() }).optional(),
