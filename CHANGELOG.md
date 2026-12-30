@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.242.2
+
+- Add graceful `SIGTERM`/`SIGINT` and update shutdown to the gateway, send `SIGTERM` before `SIGKILL` (and apply mode changes on reconfigure) in the supervisor, stop Coder child processes on desktop exit, automatically restart the chat search indexer after crashes, and count the SQLite WAL file in backup disk-space checks.
+
 ## 0.242.1
 
 - When a coding session fails on a paired computer, Coder now shows the cause instead of a general message. Update Fauve on the gateway and on the paired computer.

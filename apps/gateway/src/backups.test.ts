@@ -6,7 +6,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { backupId, backupPlaces, createBackups, listBackups, type Backups } from './backups.js';
+import {
+  backupId,
+  backupPlaces,
+  createBackups,
+  databaseFootprintBytes,
+  listBackups,
+  type Backups,
+} from './backups.js';
 import { chatCandidates, createChatIndexer, prepareChatIndex } from './chat-index.js';
 import { applyPendingRestore } from './restore-backup.js';
 import { openBotStore, type BotStore } from './store.js';
@@ -142,6 +149,33 @@ describe('backups', () => {
 
   it('honours FAUVE_BACKUP_DIR', () => {
     expect(backupPlaces(dbPath, { FAUVE_BACKUP_DIR: '/mnt/disk' }).folder).toBe('/mnt/disk');
+  });
+
+  it('includes the SQLite WAL file in the free-disk-space check', async () => {
+    const walPath = `${dbPath}-wal`;
+    // Close store first so SQLite finishes its final WAL checkpoint before we measure dbPath.
+    store?.close();
+    store = null;
+    const mainSize = statSync(dbPath).size;
+    // Write a large uncheckpointed WAL file (4 MiB) so db + wal > db alone.
+    const walBytes = 4 * 1024 * 1024;
+    writeFileSync(walPath, Buffer.alloc(walBytes));
+    expect(databaseFootprintBytes(dbPath)).toBe(mainSize + walBytes);
+
+    // Free space covers db + 200 MiB spare, but NOT db + 4 MiB WAL + 200 MiB spare.
+    const spare = 200 * 1024 ** 2;
+    const saved = createBackups({
+      places: places(),
+      automatic: true,
+      now: clock,
+      log: note,
+      copy: async (_source, target) => writeFileSync(target, 'copy'),
+      freeSpace: async () => mainSize + spare + walBytes - 1,
+    });
+    expect(saved.start()).toBeNull();
+    await saved.settled();
+    expect(saved.state().error).toBe('there is not enough free disk space');
+    expect(saved.state().backups).toEqual([]);
   });
 });
 

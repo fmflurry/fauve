@@ -223,7 +223,7 @@ export type AgentCatalog = {
   versions?(): Promise<AgentVersion[]>;
   has(id: string): boolean;
   resolve(id: string): AgentResolution;
-  forget?(botId: string): void;
+  forget?(botId?: string): void;
   signInAdvice?(id: string): string | null;
 };
 

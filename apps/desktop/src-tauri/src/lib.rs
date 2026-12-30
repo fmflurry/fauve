@@ -414,11 +414,17 @@ pub fn run() {
                     tray::request_quit(app);
                     return;
                 }
+                if let Some(coder) = app.try_state::<coder::CoderSlot>() {
+                    coder.stop();
+                }
                 if let Some(supervisor) = app.try_state::<fauve_supervisor::SupervisorHandle>() {
                     supervisor.stop_and_join();
                 }
             }
             tauri::RunEvent::Exit => {
+                if let Some(coder) = app.try_state::<coder::CoderSlot>() {
+                    coder.stop();
+                }
                 if let Some(supervisor) = app.try_state::<fauve_supervisor::SupervisorHandle>() {
                     supervisor.stop_and_join();
                 }
