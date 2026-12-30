@@ -131,6 +131,20 @@ test.describe('phone home', () => {
     await updates.evaluate((element) => element.scrollTo(0, 0));
     await expect(reply).toBeInViewport();
     expect(await composer.boundingBox()).toEqual(box);
+
+    // Keep enough room for the agent while the keyboard shares the screen with a long reply.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await editor.tap();
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!;
+      Object.defineProperty(viewport, 'height', { configurable: true, value: 430 });
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    await expect(page.locator('fauve-companion-home')).toHaveCSS('height', '430px');
+    expect((await page.locator('.room').boundingBox())!.height).toBeGreaterThan(100);
+    await expect(updates).toBeVisible();
+    const typing = (await composer.boundingBox())!;
+    expect(typing.y + typing.height).toBeLessThanOrEqual(430);
   });
 
   test('an update prompt leaves the agent clear of the brief', async ({ page, request }) => {
