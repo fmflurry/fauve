@@ -172,6 +172,7 @@ export class BotsFacade {
   private readonly approvalObservedAt = new Map<string, number>();
   private readonly announcedApprovalIds = new Set<string>();
   private approvalsInitialized = false;
+  private pendingReconcile = false;
   private expiryRecheckTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly liveTurns = signal<ReadonlyMap<string, readonly ChatMessage[]>>(new Map());
   private readonly draftIds = signal<ReadonlyMap<string, string>>(new Map());
@@ -343,6 +344,8 @@ export class BotsFacade {
         subscription.unsubscribe();
       }
       this.steerSubscriptions.clear();
+      this.serverLeft.next();
+      this.serverLeft.complete();
       this.speechSubject.complete();
       this.attentionSubject.complete();
       this.approvalSettledSubject.complete();
@@ -1119,7 +1122,20 @@ export class BotsFacade {
     this.armExpiryRecheck();
   }
 
+  private pruneObservedApprovals(): void {
+    if (this.approvalObservedAt.size === 0) {
+      return;
+    }
+    const active = new Set(this.pendingApprovals().map((item) => item.id));
+    for (const id of this.approvalObservedAt.keys()) {
+      if (!active.has(id)) {
+        this.approvalObservedAt.delete(id);
+      }
+    }
+  }
+
   private armExpiryRecheck(): void {
+    this.pruneObservedApprovals();
     if (this.expiryRecheckTimer !== null) {
       clearTimeout(this.expiryRecheckTimer);
       this.expiryRecheckTimer = null;
@@ -2011,6 +2027,7 @@ export class BotsFacade {
     this.approvalObservedAt.clear();
     this.announcedApprovalIds.clear();
     this.approvalsInitialized = false;
+    this.pendingReconcile = false;
     if (this.expiryRecheckTimer !== null) {
       clearTimeout(this.expiryRecheckTimer);
       this.expiryRecheckTimer = null;
@@ -2055,6 +2072,8 @@ export class BotsFacade {
     this.pendingLayout.set(null);
     this.agentsState.set([]);
     this.agentsFailedState.set(false);
+    this.pendingTicket += 1;
+    this.pendingReconcile = false;
     this.pendingState.set([]);
     this.contextState.set(emptyContext);
     this.replyingToState.set(null);
@@ -2068,44 +2087,48 @@ export class BotsFacade {
   }
 
   loadPending(target?: string | null | { readonly reconcileLive?: boolean }): void {
-    const reconcileLive =
-      typeof target === 'object' && target !== null && target.reconcileLive === true;
+    if (typeof target === 'object' && target !== null && target.reconcileLive === true) {
+      this.pendingReconcile = true;
+    }
     const ticket = ++this.pendingTicket;
     const connection = this.connection.activeId();
-    this.listApprovalsUseCase.execute().subscribe({
-      next: (approvals) => {
-        if (ticket !== this.pendingTicket || connection !== this.connection.activeId()) {
-          return;
-        }
-        const settled = this.settledApprovalIds();
-        const valid = approvals.filter(
-          (item) => item.status === 'pending' && !settled.has(item.id),
-        );
-        const now = Date.now();
-        for (const item of valid) {
-          if (!this.approvalObservedAt.has(item.id)) {
-            this.approvalObservedAt.set(item.id, now);
+    this.listApprovalsUseCase
+      .execute()
+      .pipe(takeUntil(this.serverLeft))
+      .subscribe({
+        next: (approvals) => {
+          if (ticket !== this.pendingTicket || connection !== this.connection.activeId()) {
+            return;
           }
-        }
-        this.pendingState.set(valid);
-        if (reconcileLive) {
-          const activeIds = new Set(valid.map((item) => item.id));
-          for (const [id, entry] of this.liveApprovals()) {
-            if (entry.ticket < ticket && !activeIds.has(id)) {
-              this.dismissApproval(id);
+          const reconcileLive = this.pendingReconcile;
+          this.pendingReconcile = false;
+          const settled = this.settledApprovalIds();
+          const valid = approvals.filter(
+            (item) => item.status === 'pending' && !settled.has(item.id),
+          );
+          const now = Date.now();
+          for (const item of valid) {
+            if (!this.approvalObservedAt.has(item.id)) {
+              this.approvalObservedAt.set(item.id, now);
             }
           }
-        }
-        this.armExpiryRecheck();
-      },
-      error: () => undefined,
-    });
+          this.pendingState.set(valid);
+          if (reconcileLive) {
+            const activeIds = new Set(valid.map((item) => item.id));
+            for (const [id, entry] of this.liveApprovals()) {
+              if (entry.ticket < ticket && !activeIds.has(id)) {
+                this.dismissApproval(id);
+              }
+            }
+          }
+          this.armExpiryRecheck();
+        },
+        error: () => undefined,
+      });
   }
 
   applyApprovalChange(_botId: string, approvalId: string, status: ApprovalEventStatus): void {
     if (status !== 'pending') {
-      // Bump ticket so an older in-flight GET /v1/approvals cannot re-insert stale rows.
-      this.pendingTicket += 1;
       this.dismissApproval(approvalId);
       return;
     }
@@ -2138,25 +2161,28 @@ export class BotsFacade {
       this.decidingIdsState.set(new Set(this.decisionsInFlight));
       this.holdDecisions();
     };
-    this.decideApprovalUseCase.execute(approvalId, decision).subscribe({
-      next: () => {
-        finish();
-        this.dismissApproval(approvalId);
-        this.loadPending();
-      },
-      error: (error: unknown) => {
-        finish();
-        if (isTerminalApprovalError(error)) {
+    this.decideApprovalUseCase
+      .execute(approvalId, decision)
+      .pipe(takeUntil(this.serverLeft))
+      .subscribe({
+        next: () => {
+          finish();
           this.dismissApproval(approvalId);
-        }
-        this.localError.set(
-          error instanceof Error ? error.message : translate('Could not record the decision'),
-        );
-        if (!this.offlineState() && !isUnavailable(error)) {
-          this.loadPending({ reconcileLive: true });
-        }
-      },
-    });
+          this.loadPending();
+        },
+        error: (error: unknown) => {
+          finish();
+          if (isTerminalApprovalError(error)) {
+            this.dismissApproval(approvalId);
+          }
+          this.localError.set(
+            error instanceof Error ? error.message : translate('Could not record the decision'),
+          );
+          if (!this.offlineState() && !isUnavailable(error)) {
+            this.loadPending({ reconcileLive: true });
+          }
+        },
+      });
   }
 
   createRoutine(input: CreateRoutineRequest): void {
@@ -2663,24 +2689,33 @@ export class BotsFacade {
     }
     const connection = this.connection.activeId();
     const ticket = ++this.pendingTicket;
-    this.listApprovalsUseCase.execute().subscribe({
-      next: (approvals) => {
-        if (connection !== this.connection.activeId()) return;
-        const settled = this.settledApprovalIds();
-        const valid = approvals.filter(
-          (item) => item.status === 'pending' && !settled.has(item.id),
-        );
-        if (ticket === this.pendingTicket) {
-          this.pendingState.set(valid);
-          this.armExpiryRecheck();
-        }
-        const approval = valid.find((item) => item.id === approvalId && item.botId === botId);
-        if (approval && this.rememberAnnounced(approval.id)) {
-          this.attentionSubject.next({ kind: 'approval', botId, approval });
-        }
-      },
-      error: () => undefined,
-    });
+    this.listApprovalsUseCase
+      .execute()
+      .pipe(takeUntil(this.serverLeft))
+      .subscribe({
+        next: (approvals) => {
+          if (connection !== this.connection.activeId()) return;
+          const settled = this.settledApprovalIds();
+          const valid = approvals.filter(
+            (item) => item.status === 'pending' && !settled.has(item.id),
+          );
+          if (ticket === this.pendingTicket) {
+            const now = Date.now();
+            for (const item of valid) {
+              if (!this.approvalObservedAt.has(item.id)) {
+                this.approvalObservedAt.set(item.id, now);
+              }
+            }
+            this.pendingState.set(valid);
+            this.armExpiryRecheck();
+          }
+          const approval = valid.find((item) => item.id === approvalId && item.botId === botId);
+          if (approval && this.rememberAnnounced(approval.id)) {
+            this.attentionSubject.next({ kind: 'approval', botId, approval });
+          }
+        },
+        error: () => undefined,
+      });
   }
 
   private announceSessionReplies(

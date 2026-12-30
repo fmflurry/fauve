@@ -421,41 +421,47 @@ describe('members over HTTP', () => {
     expect(owner.computers).toHaveLength(2);
   });
 
-  it.each(['board_coder', 'plugin_proposal', 'agenda_invite', 'agent_browser_reclaim'])(
-    'keeps %s approvals owner-only after a golem is shared',
-    async (action) => {
-      const { baseUrl, store } = await start();
-      const { member, token } = await addMember(baseUrl);
-      const id = '55555555-5555-4555-8555-555555555555';
-      store.insertApproval({
-        id,
-        botId: sharedGolem,
-        action,
-        riskLevel: 'high',
-        argsSummary: 'Private project folder',
-        status: 'pending',
-        createdAt,
-        expiresAt: '2099-01-01T00:00:00.000Z',
-        decidedAt: null,
-      });
-      await grant(baseUrl, member.id, {
-        permissions: ['golems.chat'],
-        golemIds: [sharedGolem],
-        acknowledgeHostAccess: true,
-      });
-      const route = '/v1/approvals/' + id;
-      const decide = { decision: 'approve_once' };
-      const list = async () => (await call(baseUrl, token, 'GET', '/v1/approvals')).json();
-      expect(await list()).toEqual({ approvals: [] });
-      expect((await call(baseUrl, token, 'GET', route + '/audit')).status).toBe(404);
-      expect((await call(baseUrl, token, 'POST', route, decide)).status).toBe(404);
-      expect(store.getApproval(id)?.status).toBe('pending');
-      expect((await call(baseUrl, gatewayToken, 'POST', route, decide)).status).toBe(200);
-      expect((await call(baseUrl, gatewayToken, 'GET', route + '/audit')).status).toBe(200);
-      expect(await list()).toEqual({ approvals: [] });
-      expect((await call(baseUrl, token, 'GET', route + '/audit')).status).toBe(404);
-    },
-  );
+  it.each([
+    'board_coder',
+    'plugin_proposal',
+    'agenda_invite',
+    'agent_browser_reclaim',
+    'bot_update',
+    'shared_write',
+    'skill_save',
+    'skill_enable',
+  ])('keeps %s approvals owner-only after a golem is shared', async (action) => {
+    const { baseUrl, store } = await start();
+    const { member, token } = await addMember(baseUrl);
+    const id = '55555555-5555-4555-8555-555555555555';
+    store.insertApproval({
+      id,
+      botId: sharedGolem,
+      action,
+      riskLevel: 'high',
+      argsSummary: 'Private project folder',
+      status: 'pending',
+      createdAt,
+      expiresAt: '2099-01-01T00:00:00.000Z',
+      decidedAt: null,
+    });
+    await grant(baseUrl, member.id, {
+      permissions: ['golems.chat'],
+      golemIds: [sharedGolem],
+      acknowledgeHostAccess: true,
+    });
+    const route = '/v1/approvals/' + id;
+    const decide = { decision: 'approve_once' };
+    const list = async () => (await call(baseUrl, token, 'GET', '/v1/approvals')).json();
+    expect(await list()).toEqual({ approvals: [] });
+    expect((await call(baseUrl, token, 'GET', route + '/audit')).status).toBe(404);
+    expect((await call(baseUrl, token, 'POST', route, decide)).status).toBe(404);
+    expect(store.getApproval(id)?.status).toBe('pending');
+    expect((await call(baseUrl, gatewayToken, 'POST', route, decide)).status).toBe(200);
+    expect((await call(baseUrl, gatewayToken, 'GET', route + '/audit')).status).toBe(200);
+    expect(await list()).toEqual({ approvals: [] });
+    expect((await call(baseUrl, token, 'GET', route + '/audit')).status).toBe(404);
+  });
 
   it('hides owner-only approval.changed events and recap entries from shared members, and restricts always_allow', async () => {
     const { baseUrl, store } = await start();

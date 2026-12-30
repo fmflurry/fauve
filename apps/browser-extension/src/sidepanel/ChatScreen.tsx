@@ -108,6 +108,16 @@ export function ChatScreen({ client, session, storage, onForget }: Props) {
   const running = useRef<AbortController | null>(null);
   const settledApprovals = useRef<Set<string>>(new Set());
   const decidingApprovalId = useRef<string | null>(null);
+  const pendingApprovalTicket = useRef(0);
+  const liveApprovalTicket = useRef(0);
+  const markSettled = useCallback((approvalId: string): void => {
+    const set = settledApprovals.current;
+    set.add(approvalId);
+    for (const oldest of set) {
+      if (set.size <= 256) break;
+      set.delete(oldest);
+    }
+  }, []);
   const bot = bots === null ? null : tabPilotOf(bots);
   const botId = bot?.id ?? null;
   const shown = useRef<string | null>(null);
@@ -211,16 +221,30 @@ export function ChatScreen({ client, session, storage, onForget }: Props) {
       if (typeof client.listApprovals !== 'function') {
         return;
       }
+      const ticket = ++pendingApprovalTicket.current;
       client.listApprovals(id).then(
         (approvals) => {
-          if (shown.current !== id) {
+          if (shown.current !== id || ticket !== pendingApprovalTicket.current) {
             return;
           }
           const next =
             approvals.find(
-              (item) => item.status === 'pending' && !settledApprovals.current.has(item.id),
+              (item) =>
+                item.status === 'pending' &&
+                !settledApprovals.current.has(item.id) &&
+                decidingApprovalId.current !== item.id,
             ) ?? null;
-          setTranscript((state) => syncPendingApproval(state, next));
+          setTranscript((state) => {
+            if (
+              next === null &&
+              state.approval !== null &&
+              liveApprovalTicket.current >= ticket &&
+              !settledApprovals.current.has(state.approval.id)
+            ) {
+              return state;
+            }
+            return syncPendingApproval(state, next);
+          });
         },
         () => undefined,
       );
@@ -292,7 +316,7 @@ export function ChatScreen({ client, session, storage, onForget }: Props) {
           reloadBots();
         } else if (action.kind === 'approval') {
           if (action.status !== 'pending') {
-            settledApprovals.current.add(action.approvalId);
+            markSettled(action.approvalId);
             setTranscript((state) => resolveApproval(state, action.approvalId));
           } else if (shown.current !== null && !settledApprovals.current.has(action.approvalId)) {
             loadPendingApproval(shown.current);
@@ -313,7 +337,7 @@ export function ChatScreen({ client, session, storage, onForget }: Props) {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [client, loadPendingApproval, loadTranscript]);
+  }, [client, loadPendingApproval, loadTranscript, markSettled]);
 
   useEffect(() => setElsewhere(false), [botId]);
 
@@ -426,6 +450,14 @@ export function ChatScreen({ client, session, storage, onForget }: Props) {
             restoreDraft();
             restoreFile();
           }
+          if (event.type === 'approval.required') {
+            if (settledApprovals.current.has(event.approval.id)) {
+              return;
+            }
+            liveApprovalTicket.current = pendingApprovalTicket.current;
+          } else if (event.type === 'approval.settled') {
+            markSettled(event.approvalId);
+          }
           setTranscript((state) => applyChatEvent(state, event));
         },
         sentFile ?? undefined,
@@ -529,7 +561,7 @@ export function ChatScreen({ client, session, storage, onForget }: Props) {
     client
       .decideApproval(approval.id, decision)
       .then(() => {
-        settledApprovals.current.add(approval.id);
+        markSettled(approval.id);
         if (shown.current !== null) {
           loadPendingApproval(shown.current);
         }
@@ -537,7 +569,7 @@ export function ChatScreen({ client, session, storage, onForget }: Props) {
       .catch((error: unknown) => {
         setNotice(messageOf(error));
         if (error instanceof GatewayError && (error.status === 409 || error.status === 404)) {
-          settledApprovals.current.add(approval.id);
+          markSettled(approval.id);
           if (shown.current !== null) {
             loadPendingApproval(shown.current);
           }

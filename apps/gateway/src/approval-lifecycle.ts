@@ -42,6 +42,10 @@ const ownerOnlyApprovalActions: ReadonlySet<string> = new Set([
   'channel_delete',
   'medic_admin',
   'bot_create',
+  'bot_update',
+  'shared_write',
+  'skill_save',
+  'skill_enable',
 ]);
 
 export function isOwnerOnlyApprovalAction(action: string): boolean {

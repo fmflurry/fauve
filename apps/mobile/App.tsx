@@ -58,12 +58,21 @@ export default function App() {
     if (deviceToken.length === 0) {
       return;
     }
+    let active = true;
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
-        void loadApprovals(url, deviceToken).then(setApprovals, () => undefined);
+        void loadApprovals(url, deviceToken).then(
+          (list) => {
+            if (active) setApprovals(list);
+          },
+          () => undefined,
+        );
       }
     });
-    return () => subscription.remove();
+    return () => {
+      active = false;
+      subscription.remove();
+    };
   }, [url, deviceToken]);
 
   async function pair(): Promise<void> {
