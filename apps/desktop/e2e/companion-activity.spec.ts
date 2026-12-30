@@ -191,7 +191,7 @@ test('the companion follows the real steps of a held chat stream', async ({
   await expect(field).toBeInViewport({ ratio: 1 });
 });
 
-test('the open channel animates the companion outside the transcript until the reply arrives', async ({
+test('the open channel shows its activity beside the participants until the reply arrives', async ({
   page,
   request,
   isMobile,
@@ -264,19 +264,20 @@ test('the open channel animates the companion outside the transcript until the r
   await expect(
     transcript.locator('fauve-working-row, fauve-work-actor, fauve-companion-activity'),
   ).toHaveCount(0);
-  const activity = page.locator('fauve-companion-home .words fauve-companion-activity');
+  const activity = page.locator('fauve-channels-page .people fauve-companion-activity');
   await expect(activity.getByRole('status')).toHaveText('Studio PO · Recherche sur le web');
-  await expect(activity.getByRole('button')).toHaveCount(0);
-  await expect(activity.locator('.seconds')).toContainText(/\d+ s/);
+  await expect(activity.locator('.seconds')).toHaveCount(0);
   const pane = await transcript.boundingBox();
   const status = await activity.boundingBox();
   if (!pane || !status) throw new Error('Missing channel or status');
-  if (isMobile) expect(status.y + status.height).toBeLessThan(pane.y);
-  else expect(status.x + status.width).toBeLessThan(pane.x);
-  const stage = page.locator('fauve-golem-stage');
-  await expect(stage.locator('canvas.lit, .flat')).toHaveCSS('opacity', '1');
-  const elapsed = activity.locator('.seconds');
-  await expect(elapsed).not.toHaveText(await elapsed.innerText());
+  expect(status.y + status.height).toBeLessThanOrEqual(pane.y);
+  await expect(page.locator('fauve-golem-stage')).toBeHidden();
+  await expect(page.locator('.dock .home fauve-companion-portrait')).toBeVisible();
+  await activity.getByRole('button').click();
+  const history = activity.getByRole('dialog');
+  await expect(history).toContainText('Recherche sur le web');
+  await page.keyboard.press('Escape');
+  await expect(history).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath('channel-search.png'), scale: 'css' });
   const advance = async (value: string) => {
     phase = value;
@@ -287,11 +288,10 @@ test('the open channel animates the companion outside the transcript until the r
   };
   await advance('Lecture des résultats');
   await expect(activity.getByRole('status')).toHaveText('Studio PO · Lecture des résultats');
-  await expect(elapsed).not.toHaveText(await elapsed.innerText());
   await page.screenshot({ path: testInfo.outputPath('channel-read.png'), scale: 'css' });
   await activity.getByRole('button').click();
-  const history = activity.getByRole('dialog');
   await expect(history).toContainText('Recherche sur le web');
+  await expect(history).toContainText('Lecture des résultats');
   await history.getByRole('button').click();
   await advance('');
   await expect(transcript).toContainText('Voici les départs.');

@@ -1,4 +1,4 @@
-import { forBoard } from '../../core/rules/places';
+import { belongsHere, forPlace } from '../../core/rules/places';
 import { HarnessLogo } from '../harness-logo.directive';
 import { BookmarksFacade } from '../../application/facades/bookmarks.facade';
 import { translate } from '@/core/i18n';
@@ -42,7 +42,6 @@ import {
   type MessageReaction,
   type RouteTarget,
   boardTag,
-  viewedBoard,
   sketchTag,
   taggedBoardNames,
   taggedSketchTitles,
@@ -298,13 +297,11 @@ export class ChatPage implements AttachmentView {
   readonly connectError = signal<string | null>(null);
   readonly keychainError = this.connection.keychainError;
   readonly bots = this.facade.bots;
-  protected readonly boardId = computed(() => this.solo?.boardId?.());
-  private readonly conversation = computed(() => forBoard(this.facade.messages(), this.boardId()));
-  readonly messages = computed(() => {
-    const only = this.sessions.filter();
-    const all = this.conversation();
-    return only === null ? all : all.filter((message) => message.sessionId === only);
-  });
+  protected readonly scope = computed(() => this.solo?.scope?.() ?? null);
+  protected readonly contextual = computed(() => !!this.scope() || !!this.sessions.filter());
+  readonly messages = computed(() =>
+    forPlace(this.facade.messages(), this.scope(), this.sessions.filter()),
+  );
   readonly quickLength = messageMaxLength - '/btw '.length;
   readonly quickFor = signal<string | null>(null);
   private readonly quickField = viewChild<ElementRef<HTMLInputElement>>('quickField');
@@ -341,10 +338,10 @@ export class ChatPage implements AttachmentView {
     if (choices.length === 0) {
       return [];
     }
-    const rows = new Map(this.conversation().map((message) => [message.id, message] as const));
+    const rows = new Map(this.messages().map((message) => [message.id, message] as const));
     return choices.flatMap((choice) => {
       const message = rows.get(choice.messageId);
-      if (!message && !this.boardId() && this.facade.isCallRequest(choice.messageId)) {
+      if (!message && !this.contextual() && this.facade.isCallRequest(choice.messageId)) {
         return [{ ...choice, excerpt: translate('Voice call') }];
       }
       return message === undefined
@@ -368,14 +365,21 @@ export class ChatPage implements AttachmentView {
     ),
   );
   readonly liveStatus = this.facade.liveStatus;
-  readonly error = this.facade.error;
-  readonly signedOutAgent = this.facade.signedOutAgent;
+  readonly error = computed(() => this.facade.errorFor(this.scope(), this.sessions.filter()));
   readonly chatSignIn = computed(() => {
-    const out = this.signedOutAgent();
+    const out = this.facade.signedOutFor(this.scope(), this.sessions.filter());
     return out !== null && this.hostSignInAgents().includes(out.agent) ? out : null;
   });
   readonly selectedBotId = this.facade.selectedBotId;
-  readonly chatApprovals = computed(() => this.solo?.approvals?.() ?? this.facade.chatApprovals());
+  readonly chatApprovals = computed(() => {
+    const approvals = this.solo?.approvals?.() ?? this.facade.chatApprovals();
+    const session = this.sessions.filter();
+    if (!session) return approvals;
+    const live = this.facade.liveApproval();
+    return live && this.facade.sendingTurn()?.sessionId === session
+      ? approvals.filter((approval) => approval.id === live.id)
+      : [];
+  });
   readonly connectionStatus = this.facade.connectionStatus;
   protected readonly connectionProblem = this.facade.connectionProblem;
   protected readonly historyStatus = this.facade.historyStatus;
@@ -419,12 +423,16 @@ export class ChatPage implements AttachmentView {
   readonly delivering = this.facade.delivering;
   readonly steering = this.facade.steering;
   readonly inflight = this.facade.inflight;
-  readonly awaiting = computed(() => {
-    const id = this.boardId();
-    return [...this.queued(), ...this.inflight()].filter(
-      (row) => !row.voiceCallId && (!id || viewedBoard(row.viewing) === id),
-    );
-  });
+  private inConversation(entry: OutboxEntry): boolean {
+    const session = this.sessions.filter();
+    return (!session || entry.sessionId === session) && belongsHere(entry.viewing, this.scope());
+  }
+
+  readonly awaiting = computed(() =>
+    [...this.queued(), ...this.inflight()].filter(
+      (row) => !row.voiceCallId && this.inConversation(row),
+    ),
+  );
 
   carried(entry: OutboxEntry): string | null {
     if (entry.image === true || entry.screenshotPng !== undefined) {
@@ -438,14 +446,13 @@ export class ChatPage implements AttachmentView {
     this.delivering() === entry.id ||
     this.steering() === entry.id;
   readonly queuedSummary = computed(() => {
-    const id = this.boardId();
-    const total = id
-      ? this.queued().filter((entry) => viewedBoard(entry.viewing) === id).length
+    const total = this.contextual()
+      ? this.queued().filter((entry) => this.inConversation(entry)).length
       : this.facade.queuedTotal();
     if (total === 0) {
       return null;
     }
-    const elsewhere = id ? 0 : total - this.queued().length;
+    const elsewhere = this.contextual() ? 0 : total - this.queued().length;
     return (
       (total === 1
         ? translate('1 message waiting to send')
@@ -575,7 +582,11 @@ export class ChatPage implements AttachmentView {
   readonly golemMenu = computed(() => golemMenu(this.facade.context(), this.sidebar.openTabs()));
   private readonly golemPopover = viewChild<ElementRef<HTMLElement>>('golemPopover');
   readonly busyIds = this.facade.busyIds;
+  private readonly visibleTurns = computed(() =>
+    forPlace(this.facade.openTurns(), this.scope(), this.sessions.filter()),
+  );
   readonly working = computed(() => {
+    if (this.contextual()) return this.visibleTurns().length > 0 && !this.chatApprovals().length;
     const id = this.selectedBotId();
     if (id === null || !this.facade.turnIds().has(id) || this.facade.liveApproval() !== null) {
       return false;
@@ -603,12 +614,15 @@ export class ChatPage implements AttachmentView {
     },
   };
   readonly workingRows = computed(() => {
-    const open = this.facade.openTurns();
+    const open = this.visibleTurns();
     const stopping = this.facade.stoppingTurn();
     const source = this.facade.statusSource();
     const requestId = this.facade.sendingTurn()?.id;
     const hasOwnRow = (turn: BotTurn) =>
-      turn.sessionId !== undefined || turn.kind === 'ask' || turn.kind === 'tag';
+      this.contextual() ||
+      turn.sessionId !== undefined ||
+      turn.kind === 'ask' ||
+      turn.kind === 'tag';
     const turns = open.filter(hasOwnRow);
     if (turns.length === 0) {
       return [
@@ -719,7 +733,8 @@ export class ChatPage implements AttachmentView {
       const all = this.messages();
       const anchor = this.windowAnchor();
       if (all.length === 0) {
-        this.windowAnchor.set(null);
+        // A place can hide the private transcript without closing the page of history we opened.
+        if (!this.scope()) this.windowAnchor.set(null);
       } else if (anchor === null || !all.some((message) => message.id === anchor)) {
         this.windowAnchor.set(all[windowStart(all, null)].id);
       }

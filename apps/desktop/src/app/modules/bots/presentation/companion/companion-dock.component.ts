@@ -1,3 +1,5 @@
+import type { CompanionFace } from '../../application/facades/companion.facade';
+import { CompanionPortrait } from './companion-portrait.component';
 import { translate } from '@/core/i18n';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { placeKinds, type PlaceKind } from '@fauve/shared';
@@ -6,17 +8,26 @@ import { placeNames } from '@/modules/bots/core/rules/places';
 /** The ways out of the golem's home, and back to it. */
 @Component({
   selector: 'fauve-companion-dock',
+  imports: [CompanionPortrait],
   template: `
     <nav [attr.aria-label]="tr('Places')">
       <button
         type="button"
         class="home"
         [attr.aria-current]="open() === null ? 'page' : null"
-        [title]="name()"
+        [title]="face()?.name ?? tr('Home')"
         (click)="chosen.emit(null)"
       >
-        <i aria-hidden="true"></i>
-        <span>{{ name() }}</span>
+        @if (face(); as agent) {
+          <fauve-companion-portrait
+            aria-hidden="true"
+            [botId]="agent.id"
+            [appearance]="agent.appearance ?? null"
+          />
+          <span>{{ agent.name }}</span>
+        } @else {
+          <span>{{ tr('Home') }}</span>
+        }
       </button>
       @for (kind of kinds; track kind) {
         <button
@@ -37,7 +48,7 @@ import { placeNames } from '@/modules/bots/core/rules/places';
 export class CompanionDock {
   protected readonly tr = translate;
 
-  readonly name = input.required<string>();
+  readonly face = input.required<CompanionFace | null>();
   readonly open = input<PlaceKind | null>(null);
   readonly chosen = output<PlaceKind | null>();
 

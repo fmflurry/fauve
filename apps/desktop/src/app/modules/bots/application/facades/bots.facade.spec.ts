@@ -2154,6 +2154,22 @@ describe('BotsFacade', () => {
       send.turns.complete();
     });
 
+    it('does not steer a message from another place into the current request', () => {
+      const facade = running();
+      const place = { kind: 'plugins', id: 'agenda' } as const;
+      const home = TestBed.inject(HomeViewState);
+      home.onStage.set({ botId: nimbus.id, place });
+      facade.send('What is next?');
+      expect(send.steered).toEqual([]);
+      home.onStage.set(null);
+      send.turns.complete();
+      expect(send.viewed).toEqual([undefined, place]);
+      send.turns.next({ messages: [hello], requestMessageIds: [hello.id], pendingApproval: null });
+      expect(facade.messagePlace(hello.id)).toEqual(place);
+      facade.resetConnection();
+      expect(facade.messagePlace(hello.id)).toBeUndefined();
+    });
+
     it('queues a board message separately from an unrelated turn', () => {
       const facade = running();
       const place = { kind: 'boards', id: 'web' } as const;
@@ -3499,13 +3515,20 @@ describe('BotsFacade', () => {
       const facade = TestBed.inject(BotsFacade);
       facade.loadBots();
       facade.selectBot(nimbus.id);
-      facade.send('too long');
+      const place = { kind: 'boards', id: 'release' } as const;
+      const home = TestBed.inject(HomeViewState);
+      home.onStage.set({ botId: nimbus.id, place });
+      facade.send('too long', undefined, false, 'one');
+      home.onStage.set(null);
       send.turns.error(unavailable());
       vi.advanceTimersByTime(5000);
       expect(send.sent).toHaveLength(2);
       send.turns.error(new GatewayRequestError('chat_error', 'Message is too long'));
       expect(facade.queued()).toEqual([]);
       expect(facade.error()).toBe('Message is too long');
+      expect(facade.errorFor(place, 'one')).toBe('Message is too long');
+      expect(facade.errorFor(place, 'two')).toBeNull();
+      expect(facade.errorFor({ kind: 'boards', id: 'other' }, null)).toBeNull();
       expect(send.sent).toHaveLength(2);
     } finally {
       vi.useRealTimers();
@@ -3519,7 +3542,7 @@ describe('BotsFacade', () => {
       facade.loadBots();
       facade.selectBot(nimbus.id);
       expect(facade.signedOutAgent()).toBeNull();
-      facade.send('hello fauve');
+      facade.send('hello fauve', undefined, false, 'one');
       send.turns.error(
         new GatewayRequestError(
           'chat_error',
@@ -3527,6 +3550,8 @@ describe('BotsFacade', () => {
           'vibe',
         ),
       );
+      expect(facade.signedOutFor(null, 'two')).toBeNull();
+      expect(facade.signedOutFor(null, 'one')).toEqual(facade.signedOutAgent());
       expect(facade.signedOutAgent()).toEqual({
         agent: 'vibe',
         message: 'Mistral Vibe is not signed in on the host. Sign it in from Providers.',

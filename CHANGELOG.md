@@ -1,8 +1,12 @@
 # Changelog
 
-## 0.242.3
+## 0.243.1
 
 - The machine control stop button now fits its text and stays below the navigation, so you can still reach every control.
+
+## 0.243.0
+
+- Keep updates in the conversation they belong to. Threads and channels now use the full width, with a shortcut to private chat and the current step beside the participants.
 
 ## 0.242.2
 

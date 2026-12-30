@@ -87,8 +87,10 @@ test('save either side of the chat, jump back after reload and revisit one linke
   await button('Threads').click();
   await threadLink.click();
   await expect(page).toHaveURL(channelUrl);
+  await expect(answer).toHaveCount(0);
   await page.getByRole('navigation', { name: 'Places' }).getByRole('button', { name }).click();
   await expect(page).toHaveURL(/\/$/);
+  await expect(answer).toBeVisible();
   await answer.getByRole('button', { name: 'Open thread · Voyage à vélo' }).click();
   await expect(page).toHaveURL(channelUrl);
   await expect(channel).toBeVisible();

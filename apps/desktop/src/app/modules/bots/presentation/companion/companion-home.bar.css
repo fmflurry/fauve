@@ -51,18 +51,40 @@
 }
 
 .message-companion {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  max-width: 100%;
-  margin-inline: auto;
+  justify-content: center;
+  gap: 0.48rem;
+  padding: 0 0.8rem;
+  min-height: 2.5rem;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 550;
+  color: var(--text);
+  box-shadow: var(--stone-cut);
+}
+
+.message-companion svg {
   color: var(--accent);
 }
 
 .message-companion span {
   overflow: hidden;
+  max-width: 13rem;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (max-width: 1200px) {
+  .message-companion span {
+    display: none;
+  }
+
+  .message-companion {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
 }
 
 .bar .icon {
