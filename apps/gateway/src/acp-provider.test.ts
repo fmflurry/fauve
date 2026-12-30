@@ -197,7 +197,10 @@ describe('ACP provider', () => {
           turn('hello'),
         ),
       ),
-    ).rejects.toThrow('ACP agent failed');
+    ).rejects.toMatchObject({
+      message: 'ACP agent failed',
+      cause: 'Unknown mode',
+    });
     expect(lines.join('\n')).toContain('Unknown mode');
   });
 
@@ -380,7 +383,10 @@ describe('ACP provider', () => {
     const lines: string[] = [];
     await expect(
       collect(provider({ log: (line) => lines.push(line) }).complete(turn('FAIL'))),
-    ).rejects.toThrow('ACP agent failed');
+    ).rejects.toMatchObject({
+      message: 'ACP agent failed',
+      cause: expect.not.stringContaining('agent crashed'),
+    });
     expect(lines).toEqual(['acp: agent crashed']);
   });
 

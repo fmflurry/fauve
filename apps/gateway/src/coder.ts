@@ -14,6 +14,7 @@ import { shipInstructions, workerRules } from './coder-rules.js';
 import { missingTmux, type WorkerPane } from './tmux-worker.js';
 import { HarnessUpdates } from './harness-updates.js';
 import { profile } from './coder-profiles.js';
+import { printable } from './printable.js';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import path from 'node:path';
@@ -869,8 +870,11 @@ export class CodeSessions {
       return { ok: true, text: title + '\n\n' + reply };
     } catch (error) {
       if (error instanceof CodeChoiceError) return refused(error.message);
+      const { cause, message } = error instanceof Error ? error : new Error(String(error));
       return refused(
-        'Coding session failed. Check project access, agent sign-in, adapter and model before retrying.',
+        'Coding session failed: ' +
+          printable(typeof cause === 'string' ? cause : message).slice(0, 400) +
+          '\nCheck project access, agent sign-in, adapter and model before retrying.',
       );
     } finally {
       release?.();

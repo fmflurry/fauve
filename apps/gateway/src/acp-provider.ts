@@ -1114,9 +1114,9 @@ export class AcpModelProvider implements ModelProvider {
         }
       }
     }
-    const log = credentials.size
-      ? (line: string) => writeLog(redactSecrets(line, credentials, maskedSecret))
-      : writeLog;
+    const masked = (text: string) =>
+      credentials.size ? redactSecrets(text, credentials, maskedSecret) : text;
+    const log = (line: string) => writeLog(masked(line));
     if (
       turn.companion === 'prepare' &&
       (!this.options.warm?.enabled || (turn.warmKey && this.options.warm.peek(turn.warmKey)))
@@ -2163,12 +2163,18 @@ export class AcpModelProvider implements ModelProvider {
             connection.overflow ??
             (connection.stderrTail.trim().length > 0 ? connection.stderrTail : event.error.message);
           log(`acp: ${printable(detail)}`);
+          // The agent's own answer, never its stderr, which only the log gets.
+          const cause = masked(
+            printable(
+              (event.error instanceof AcpRequestError && event.error.reason) || event.error.message,
+            ),
+          );
           if (steps.size > 0) {
-            throw new LastingProviderError('ACP agent failed');
+            throw new LastingProviderError('ACP agent failed', { cause });
           }
           throw event.error instanceof AcpRequestError && event.error.authRequired
             ? new AgentSignedOutError('ACP agent is not signed in')
-            : new Error('ACP agent failed');
+            : new Error('ACP agent failed', { cause });
         }
       }
     } finally {

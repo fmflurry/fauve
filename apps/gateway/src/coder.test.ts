@@ -310,6 +310,30 @@ it('answers MCP before its deadline and holds the board run through late permiss
   }
 });
 
+it('names the cause when the worker fails, without private values', async () => {
+  const { agents, coder, sessions, controls } = setup();
+  const fail = async (error: Error) => {
+    agents.resolve = () => ({
+      kind: 'ready',
+      provider: {
+        id: 'acp',
+        // eslint-disable-next-line require-yield
+        async *complete() {
+          throw error;
+        },
+      },
+    });
+    return (await sessions.start(agents, coder, 'shop', 'Run tests', controls)).text;
+  };
+  const batch = 'Cannot launch the Windows batch file\nC:\\Users\\me\\claude.cmd';
+  expect(await fail(new Error('ACP agent failed', { cause: batch }))).toBe(
+    'Coding session failed: Cannot launch the Windows batch file C:\\Users\\me\\claude.cmd\n' +
+      'Check project access, agent sign-in, adapter and model before retrying.',
+  );
+  expect(await fail(new Error('ACP agent is not signed in'))).toContain('not signed in');
+  expect((await fail(new Error('x'.repeat(5000)))).length).toBeLessThan(600);
+});
+
 it('returns a late approval refusal to the original requester without launching', async () => {
   const { deps, chief, chat, workers, sessions, agents } = setup();
   deps.gate!.wait = () => new Promise((resolve) => setTimeout(() => resolve('deny'), 40_000));
