@@ -105,6 +105,29 @@ input {
   text-align: left;
 }
 
+.placeholder {
+  height: 4.5rem;
+  border-radius: 1.3rem;
+  color: color-mix(in srgb, var(--text) 12%, transparent);
+  background:
+    radial-gradient(circle at 2rem 50%, currentColor 1.25rem, transparent 1.3rem),
+    linear-gradient(currentColor 0 0) 4rem 1.35rem / 38% 0.7rem no-repeat,
+    linear-gradient(currentColor 0 0) 4rem 2.55rem / 57% 0.55rem no-repeat,
+    color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .placeholder {
+    animation: pulse 0.9s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.48;
+  }
+}
+
 .preview span,
 .preset b {
   flex: 1;

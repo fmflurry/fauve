@@ -225,7 +225,7 @@ export class GolemScene {
     this.aim();
   }
 
-  setLook(look: MascotAppearance): void {
+  async setLook(look: MascotAppearance): Promise<void> {
     const before = this.look;
     if (before !== null && JSON.stringify(before) === JSON.stringify(look)) {
       return;
@@ -254,6 +254,10 @@ export class GolemScene {
     this.pool.material.color.copy(eyes).multiplyScalar(0.17);
     this.face = this.expression(poses[this.mood].face);
     this.aim();
+    // Let the driver link a new set of shaders without blocking the next user interaction.
+    if (!before || Boolean(before.species) !== Boolean(look.species)) {
+      await this.renderer.compileAsync(this.scene, this.camera);
+    }
   }
 
   setMood(mood: GolemMood, prop: WorkProp | null = null): void {

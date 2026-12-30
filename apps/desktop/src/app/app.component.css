@@ -53,3 +53,39 @@
     transform: translateY(-6px);
   }
 }
+
+.action-progress {
+  position: fixed;
+  inset: env(safe-area-inset-top, 0) 0 auto;
+  z-index: 10000;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.action-progress::after {
+  content: '';
+  display: block;
+  width: 42%;
+  height: 100%;
+  margin: auto;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .action-progress::after {
+    animation: working 1.15s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes working {
+  from {
+    transform: translateX(-75%);
+  }
+  to {
+    transform: translateX(75%);
+  }
+}

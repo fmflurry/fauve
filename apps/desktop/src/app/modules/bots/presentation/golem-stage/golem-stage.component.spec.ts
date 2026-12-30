@@ -88,6 +88,73 @@ class HandledScene {
 }
 
 describe('GolemStage in the hands of the owner', () => {
+  it('paints feedback before building only the latest look and keeps it until the first frame', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const fixture = TestBed.createComponent(GolemStage);
+    const stage = fixture.componentInstance;
+    const host = fixture.nativeElement as HTMLElement;
+    const first = mascotAppearance('moss', null);
+    const next = mascotAppearance('storm', null);
+    let resolve!: () => void;
+    const ready = new Promise<void>((done) => (resolve = done));
+    const scene = Object.assign(new HandledScene(), {
+      awake: true,
+      setLook: vi.fn(() => ready),
+      setFrame: vi.fn(),
+      setVoice: vi.fn(),
+      render: vi.fn(),
+      resize: vi.fn(),
+    });
+    stage['raise'] = async () => {
+      stage['scene'].set(scene as never);
+      stage['watch'](scene as never);
+    };
+    try {
+      fixture.componentRef.setInput('look', first);
+      fixture.detectChanges();
+      fixture.detectChanges();
+      expect(host.querySelector('.skeleton [role=status]')).not.toBeNull();
+      vi.advanceTimersToNextFrame();
+      expect(scene.setLook).not.toHaveBeenCalled();
+      fixture.componentRef.setInput('look', next);
+      fixture.detectChanges();
+      vi.advanceTimersToNextFrame();
+      vi.advanceTimersToNextFrame();
+      expect(scene.setLook).toHaveBeenCalledExactlyOnceWith(next);
+      expect(scene.render).not.toHaveBeenCalled();
+      expect(host.getAttribute('aria-busy')).toBe('true');
+      resolve();
+      await ready;
+      expect(host.querySelector('.skeleton')).not.toBeNull();
+      vi.advanceTimersToNextFrame();
+      fixture.detectChanges();
+      expect(scene.render).toHaveBeenCalled();
+      expect(host.querySelector('.skeleton')).toBeNull();
+      expect(host.getAttribute('aria-busy')).toBe('false');
+      fixture.componentRef.setInput('look', { ...next });
+      fixture.detectChanges();
+      vi.advanceTimersByTime(60);
+      expect(scene.setLook).toHaveBeenCalledTimes(1);
+      expect(host.querySelector('.skeleton')).toBeNull();
+      fixture.componentRef.setInput('look', first);
+      fixture.detectChanges();
+      fixture.destroy();
+      vi.advanceTimersByTime(60);
+      expect(scene.setLook).toHaveBeenCalledTimes(1);
+    } finally {
+      if (!fixture.componentRef.hostView.destroyed) fixture.destroy();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('samples the latest pointer once per frame and leaves the scene resting over menus', () => {
     const fixture = TestBed.createComponent(GolemStage);
     fixture.componentRef.setInput('look', mascotAppearance('moss', null));
@@ -358,6 +425,7 @@ describe('GolemStage in the hands of the owner', () => {
       fixture.componentRef.setInput('look', mascotAppearance('moss', null));
       fixture.detectChanges();
       await Promise.resolve();
+      // Finish the two-frame setLook handoff so only the render loop remains active.
       await flushFrames(16);
       await flushFrames(32);
       await flushFrames(64);

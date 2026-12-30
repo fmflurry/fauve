@@ -2,6 +2,9 @@
 @if (!outlet.isActivated) {
   <div class="startup-skeleton" role="status" [attr.aria-label]="tr('Loading…')"></div>
 }
+@if (working()) {
+  <div class="action-progress" role="status" [attr.aria-label]="tr('Loading…')"></div>
+}
 <fauve-context-menu />
 @if (arrival.phase() === 'updated') {
   <div class="update-notice updated" role="status">

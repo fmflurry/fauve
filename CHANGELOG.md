@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.243.0
+
+- Add immediate press feedback and a delayed top progress bar for user-initiated requests and navigations, show loading placeholders and pending labels in Companion Presets and Marketplace, and display a loading silhouette while 3D mascot shaders compile.
+
 ## 0.242.2
 
 - Add graceful `SIGTERM`/`SIGINT` and update shutdown to the gateway, send `SIGTERM` before `SIGKILL` (and apply mode changes on reconfigure) in the supervisor, stop Coder child processes on desktop exit, automatically restart the chat search indexer after crashes, and count the SQLite WAL file in backup disk-space checks.

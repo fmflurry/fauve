@@ -14,7 +14,7 @@ import {
   type CompanionPreset,
   type CompanionProfile,
 } from '@fauve/shared';
-import type { Observable } from 'rxjs';
+import { finalize, type Observable } from 'rxjs';
 import { CompanionUseCase } from '@/modules/bots/application/use-cases/companion.use-case';
 import { GatewayRequestError } from '@/modules/bots/core/models/gateway-request-error';
 import { BotAvatar } from '@/modules/bots/presentation/bot-avatar/bot-avatar.component';
@@ -60,7 +60,8 @@ export class CompanionPresets {
   protected readonly labelMax = botNameMaxLength;
   protected readonly value = inputValue;
   protected readonly label = signal('');
-  protected readonly busy = signal(false);
+  protected readonly pending = signal<'load' | 'save' | 'delete' | null>(null);
+  protected readonly busy = computed(() => this.pending() !== null);
   protected readonly error = signal('');
   protected readonly notice = signal('');
   protected readonly removing = signal<string | null>(null);
@@ -85,7 +86,7 @@ export class CompanionPresets {
   }
 
   protected load(): void {
-    this.request(this.port.presets());
+    this.request('load', this.port.presets());
   }
 
   protected manner(profile: CompanionProfile): string {
@@ -100,7 +101,7 @@ export class CompanionPresets {
     event.preventDefault();
     if (!this.canSave()) return;
     const label = this.label().trim();
-    this.request(this.port.savePreset({ ...this.profile(), label }), () => {
+    this.request('save', this.port.savePreset({ ...this.profile(), label }), () => {
       this.lastPicked.set(null);
       this.label.set('');
       this.notice.set(translate('Saved “') + label + '”.');
@@ -116,24 +117,26 @@ export class CompanionPresets {
 
   protected remove(preset: CompanionPreset): void {
     this.removing.set(null);
-    this.request(this.port.deletePreset(preset.id), () =>
+    this.request('delete', this.port.deletePreset(preset.id), () =>
       this.notice.set(translate('Deleted “') + preset.label + '”.'),
     );
   }
 
-  private request(result: Observable<readonly CompanionPreset[]>, done?: () => void): void {
+  private request(
+    action: 'load' | 'save' | 'delete',
+    result: Observable<readonly CompanionPreset[]>,
+    done?: () => void,
+  ): void {
     if (this.busy()) return;
-    this.busy.set(true);
+    this.pending.set(action);
     this.error.set('');
     this.notice.set('');
-    result.subscribe({
+    result.pipe(finalize(() => this.pending.set(null))).subscribe({
       next: (presets) => {
         this.presets.set(presets);
-        this.busy.set(false);
         done?.();
       },
       error: (error: unknown) => {
-        this.busy.set(false);
         this.error.set(
           error instanceof GatewayRequestError && error.code === 'not_found'
             ? translate('Update your gateway to use presets.')

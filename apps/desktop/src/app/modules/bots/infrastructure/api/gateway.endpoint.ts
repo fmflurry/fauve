@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { ActionFeedback } from '@/core/action-feedback';
 import { voiceContentType } from '@fauve/shared';
 import { currentDeviceIdentity } from '@/connection/device-identity';
 import { isTauriRuntime } from '@/connection/gateway-connection';
@@ -8,6 +9,7 @@ import { GatewayUrlPort } from '@/modules/bots/core/ports/gateway-url.port';
 @Injectable()
 export class GatewayEndpoint {
   private readonly urls = inject(GatewayUrlPort);
+  private readonly feedback = inject(ActionFeedback);
 
   get(path: string, signal?: AbortSignal): Promise<unknown> {
     return this.send(path, { method: 'GET', signal });
@@ -57,18 +59,25 @@ export class GatewayEndpoint {
   }
 
   postStream(path: string, body: unknown, signal: AbortSignal): Promise<Response> {
-    return this.sendRaw(path, {
-      method: 'POST',
-      body: JSON.stringify(body),
-      signal,
-    });
+    return this.feedback.request(
+      this.sendRaw(path, {
+        method: 'POST',
+        body: JSON.stringify(body),
+        signal,
+      }),
+    );
   }
 
   getStream(path: string, signal: AbortSignal): Promise<Response> {
-    return this.sendRaw(path, { signal });
+    return this.feedback.request(this.sendRaw(path, { signal }));
   }
 
-  private async send(path: string, init: RequestInit): Promise<unknown> {
+  private send(path: string, init: RequestInit): Promise<unknown> {
+    // JSON actions finish after decoding. For a live stream only the handshake is pending.
+    return this.feedback.request(this.sendJson(path, init));
+  }
+
+  private async sendJson(path: string, init: RequestInit): Promise<unknown> {
     const response = await this.sendRaw(path, init);
     // A proxy can return an error page or close the connection mid-download
     // after fetch has already resolved with successful headers.

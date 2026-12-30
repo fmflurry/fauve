@@ -52,6 +52,7 @@ export class Marketplace {
   readonly busy = signal(false);
   readonly code = signal('');
   readonly servers = mcpPresets;
+  readonly installing = signal('');
   readonly templates = computed(() =>
     golemTemplates
       .filter((t) => this.match([t.name, t.description, t.requires, ...t.servers].join(' ')))
@@ -97,11 +98,13 @@ export class Marketplace {
     );
   }
   add(server: (typeof this.servers)[number]): void {
-    if (this.connected().has(server.name)) return;
+    if (this.installing() || this.connected().has(server.name)) return;
+    this.installing.set(server.name);
     this.edits.saveMcpServer(
       sharedMcpScope,
       { name: server.name, url: server.url, type: 'http', headers: [], askEachTool: true },
       () => this.managing.set(true),
+      () => this.installing.set(''),
     );
   }
   share(id: string): void {

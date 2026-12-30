@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { companionManners, stoneKinds, type Bot, type BotAppearance } from '@fauve/shared';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CompanionUseCase } from '@/modules/bots/application/use-cases/companion.use-case';
 import {
@@ -206,6 +206,40 @@ describe('CompanionForge', () => {
     expect(forged).toEqual([change, change]);
     press('Cancel');
     expect(closed).toBe(1);
+  });
+
+  it('shows placeholders and identifies the pending action until a save or delete settles', () => {
+    const preset = { id: 'a', label: 'Dawn', name: 'Chef', manner: null, appearance: firstLook() };
+    const load = new Subject<(typeof preset)[]>();
+    const save = new Subject<(typeof preset)[]>();
+    const remove = new Subject<(typeof preset)[]>();
+    const port = { presets: () => load, savePreset: vi.fn(() => save), deletePreset: () => remove };
+    TestBed.configureTestingModule({
+      providers: [{ provide: CompanionUseCase, useValue: { port } }],
+    });
+    raise({ golem: chef });
+    press('Presets');
+    expect(host().querySelectorAll('.placeholder')).toHaveLength(2);
+    load.next([]);
+    load.complete();
+    fixture.detectChanges();
+    expect(host().querySelector('.placeholder')).toBeNull();
+    type('Preset name', 'Dawn');
+    press('Save preset');
+    expect(button('Saving…').disabled).toBe(true);
+    press('Saving…');
+    expect(port.savePreset).toHaveBeenCalledTimes(1);
+    save.next([preset]);
+    save.complete();
+    fixture.detectChanges();
+    press('Delete Dawn');
+    press('Delete');
+    expect(host().textContent).toContain('Updating…');
+    remove.error(new Error('Offline'));
+    fixture.detectChanges();
+    expect(host().textContent).not.toContain('Updating…');
+    expect(host().querySelector('[role=alert]')?.textContent).toContain('Offline');
+    expect(button('Delete Dawn').disabled).toBe(false);
   });
 
   it('previews a preset without changing the golem until Apply, and saves a separate copy', () => {

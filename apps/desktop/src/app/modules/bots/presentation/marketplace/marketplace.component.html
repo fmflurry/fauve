@@ -74,7 +74,7 @@
               <div class="tools">
                 <button type="button" (click)="editing.set(null)">{{ tr('Cancel') }}</button
                 ><button [disabled]="busy() || (t.id === 'tabs' && installed().has('tabs'))">
-                  {{ tr('Create agent') }}
+                  {{ busy() ? tr('Installing…') : tr('Create agent') }}
                 </button>
               </div>
             </form>
@@ -167,7 +167,13 @@
             </header>
             <p>{{ server.needs }}</p>
             @if (!connected().has(server.name)) {
-              <button (click)="add(server)">{{ tr('Install') }}</button>
+              <button
+                [disabled]="!!installing()"
+                [attr.aria-busy]="installing() === server.name"
+                (click)="add(server)"
+              >
+                {{ installing() === server.name ? tr('Installing…') : tr('Install') }}
+              </button>
             }
           </article>
         }
