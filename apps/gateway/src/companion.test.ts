@@ -301,6 +301,8 @@ describe('what each golem hears', () => {
 
     expect(context).toContain("You are the owner's companion agent");
     expect(context).toContain('"Direct and brief"');
+    expect(context).toContain('CREATE BOT: {');
+    expect(await heardBy(store, chefGolemId, { news: true })).not.toContain('CREATE BOT: {');
   });
 
   it('tells the crew who reads its work, but not while the owner writes to it', async () => {
