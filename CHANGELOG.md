@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.244.1
+
+- Scroll through long replies and routine cards together on a phone. Home keeps the message field in reach and frees up the space below it.
+
 ## 0.244.0
 
 - Dictation now writes into the message while you speak. Pause for a moment and the phrase appears; there is no need to press stop first.
