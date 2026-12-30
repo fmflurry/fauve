@@ -9,7 +9,7 @@ import {
   createMemoryBrowserLauncher,
   type BrowserDriver,
 } from './browser-driver.js';
-import { runChatTurn } from './chat-turn.js';
+import { runChatTurn, type ChatTurnInput } from './chat-turn.js';
 import type { ApprovalWaitResult, DecisionGate } from './decision-gate.js';
 import type { ModelProvider, ModelTurn } from './echo-provider.js';
 import { emptyMcpBridge, type McpBridge } from './mcp-bridge.js';
@@ -647,6 +647,95 @@ async function drain(iterator: AsyncGenerator<ServerEvent>): Promise<ServerEvent
   }
   return events;
 }
+
+describe('companion agent drafts', () => {
+  const coder = {
+    name: 'Coder',
+    description: 'Orchestrates coding sessions',
+    instructions: 'Honor the owner’s choice of machine, model and effort.',
+  };
+
+  async function companionTurn(input: Partial<ChatTurnInput> = {}, autonomous = false) {
+    const env = await harness();
+    ensureDoctorGolem(env.store, clock);
+    env.store.writeSettings({ companionId: bot.id });
+    const turn = runChatTurn(
+      {
+        store: env.store,
+        autonomous: () => autonomous,
+        provider: {
+          id: 'acp',
+          async *complete() {
+            yield `Here is the draft.\n\n${draftLine(coder)}`;
+          },
+        },
+        ids: env.ids,
+        clock,
+        gate: env.gate,
+        sandboxRoot: env.workspace,
+      },
+      { botId: bot.id, requestId: 'draft', content: 'Create a Coder agent', ...input },
+    );
+    return { ...env, turn };
+  }
+
+  it.each(['approve_once', 'deny'] as const)(
+    'shows the draft in the owner chat before %s',
+    async (decision) => {
+      const { turn, store, gate, browser } = await companionTurn();
+      const events = await take(turn, 2);
+      expect(events.at(-1)).toMatchObject({
+        type: 'approval.required',
+        approval: {
+          botId: bot.id,
+          action: 'bot_create',
+          argsSummary: expect.stringContaining(coder.instructions),
+        },
+      });
+      expect(store.listBots().some((item) => item.name === coder.name)).toBe(false);
+      const finishing = drain(turn);
+      gate.release(decision);
+      const rest = await finishing;
+      const approved = decision === 'approve_once';
+      const receipt = approved ? 'Created agent Coder.' : 'Denied bot_create.';
+      expect(rest.at(-1)).toMatchObject({
+        type: 'chat.done',
+        assistantMessage: { content: `Here is the draft.\n\n${receipt}` },
+      });
+      expect(JSON.stringify(rest)).not.toContain('CREATE BOT:');
+      expect(store.listBots().filter((item) => item.name === coder.name)).toHaveLength(
+        approved ? 1 : 0,
+      );
+      store.close();
+      await browser.close();
+    },
+  );
+
+  it('still requires approval in autonomous mode and rechecks the companion role', async () => {
+    const { turn, store, gate, browser } = await companionTurn({}, true);
+    expect((await take(turn, 2)).at(-1)).toMatchObject({ type: 'approval.required' });
+    store.writeSettings({ companionId: null });
+    const finishing = drain(turn);
+    gate.release('approve_once');
+    expect((await finishing).at(-1)).toMatchObject({
+      assistantMessage: { content: expect.stringContaining('companion changed') },
+    });
+    expect(store.listBots()).toHaveLength(2);
+    store.close();
+    await browser.close();
+  });
+
+  it.each([{ news: true }, { askedBy: 'Medic' }, { fromRoutine: true }, { channel: {} }] as const)(
+    'ignores companion drafts outside direct owner requests (%j)',
+    async (input) => {
+      const { turn, store, browser } = await companionTurn(input);
+      for await (const event of turn) expect(event.type).not.toBe('approval.required');
+      expect(store.listBots()).toHaveLength(2);
+      store.close();
+      await browser.close();
+    },
+  );
+});
 
 describe('Medic', () => {
   it('seeds once, keeps the owner edits, and brings a missing skill back', async () => {
