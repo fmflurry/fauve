@@ -1,8 +1,20 @@
 # Changelog
 
-## 0.244.1
+## 0.244.4
 
 - Watch and workflow automations now respect Autonomous mode instead of forcing approval prompts that time out.
+
+## 0.244.3
+
+- Sync approval cards across devices, clear them on decision or expiry, and dismiss stale cards immediately.
+
+## 0.244.2
+
+- The machine control stop button now fits its text and stays below the navigation, so you can still reach every control.
+
+## 0.244.1
+
+- Scroll through long replies and routine cards together on a phone. Home keeps the message field in reach and frees up the space below it.
 
 ## 0.244.0
 

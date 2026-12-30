@@ -95,6 +95,76 @@ async function openBrief(page: Page, request: APIRequestContext) {
   return { card, play, full, reader, report, hide, show, morning, other, read, updateResults };
 }
 
+test.describe('phone home', () => {
+  test.use({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true });
+
+  test('a long reply and the brief share the space above the editor', async ({ page, request }) => {
+    const { card } = await openBrief(page, request);
+    const editor = page.getByRole('textbox', { name: 'Message', exact: true });
+    const composer = page.locator('.talk .composer');
+    const dock = page.getByRole('navigation', { name: 'Places' });
+    await expect(page.getByRole('group', { name: 'Ideas to start from' })).toHaveCount(0);
+
+    const question = 'Please review the changes before the next meeting. '.repeat(6).trim();
+    await editor.fill(question);
+    await page.getByRole('button', { name: 'Send', exact: true }).tap();
+    await editor.blur();
+    const reply = page.locator('.words .reply');
+    await expect(reply).toContainText(question);
+    await expect(reply).toBeInViewport({ ratio: 1 });
+    await expect(card).toBeInViewport({ ratio: 0.99 });
+
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(card).not.toBeInViewport({ ratio: 0.99 });
+    await expect(composer).toBeInViewport({ ratio: 1 });
+    const box = (await composer.boundingBox())!;
+    const gap = (await dock.boundingBox())!.y - (box.y + box.height);
+    expect(gap).toBeGreaterThan(0);
+    expect(gap).toBeLessThan(20);
+
+    const updates = page.locator('.updates');
+    await expect(updates).toHaveCSS('overflow-y', 'auto');
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toBeInViewport({ ratio: 0.99 });
+    expect(await updates.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    expect(await composer.boundingBox()).toEqual(box);
+    await updates.evaluate((element) => element.scrollTo(0, 0));
+    await expect(reply).toBeInViewport();
+    expect(await composer.boundingBox()).toEqual(box);
+
+    // Keep enough room for the agent while the keyboard shares the screen with a long reply.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await editor.tap();
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!;
+      Object.defineProperty(viewport, 'height', { configurable: true, value: 430 });
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    await expect(page.locator('fauve-companion-home')).toHaveCSS('height', '430px');
+    expect((await page.locator('.room').boundingBox())!.height).toBeGreaterThan(100);
+    await expect(updates).toBeVisible();
+    const typing = (await composer.boundingBox())!;
+    expect(typing.y + typing.height).toBeLessThanOrEqual(430);
+  });
+
+  test('an update prompt leaves the agent clear of the brief', async ({ page, request }) => {
+    await openBrief(page, request);
+    await page.route('**/health', (route) =>
+      route.fulfill({ json: { ok: true, version: '0.158.0' } }),
+    );
+    const height = 568;
+    await page.setViewportSize({ width: 320, height });
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Later' })).toBeInViewport();
+    await expect(page.getByRole('article', { name: 'Routine result' })).toBeVisible();
+    // standIn draws the agent at a minimum of 18% of the viewport height.
+    await expect
+      .poll(() => page.locator('.room').evaluate((element) => element.clientHeight))
+      .toBeGreaterThanOrEqual(Math.floor(height * 0.18));
+    await expect(page.getByRole('textbox', { name: 'Message' })).toBeInViewport({ ratio: 1 });
+  });
+});
+
 test('the morning brief keeps its playback and scroll position across readers', async ({
   page,
   request,
@@ -646,14 +716,14 @@ test('replies to a routine in the main mascot conversation and restores its draf
   await expect(page.locator('.reply-bar')).toContainText('Please check it.');
   await expect(editor).toHaveText('For my companion');
   expect(posts).toEqual([url, url]);
-  const history = await (await request.get(url)).json();
+  const history = await (await request.get(url, { maxRetries: 1 })).json();
   expect(history.messages).toContainEqual(
     expect.objectContaining({
       role: 'user',
       content: '> Daily QA · Reviewer · The build is ready for QA.\n\nPlease check it.',
     }),
   );
-  expect(
-    (await (await request.get(`${gatewayUrl}/v1/bots/${botId}/messages`)).json()).messages,
-  ).toEqual([]);
+  const reviewerUrl = `${gatewayUrl}/v1/bots/${botId}/messages`;
+  const reviewerHistory = await (await request.get(reviewerUrl, { maxRetries: 1 })).json();
+  expect(reviewerHistory.messages).toEqual([]);
 });

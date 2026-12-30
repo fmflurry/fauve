@@ -1,5 +1,6 @@
 import type {
   ActivityChanged,
+  ApprovalEventStatus,
   BotContext,
   BotTurnsEvent,
   ComputerControl,
@@ -12,6 +13,12 @@ export type BotEvent =
   | { readonly type: 'changed'; readonly botId: string }
   | { readonly type: 'working'; readonly botId: string; readonly working: boolean }
   | ({ readonly type: 'turns' } & Omit<BotTurnsEvent, 'type'>)
+  | {
+      readonly type: 'approval';
+      readonly botId: string;
+      readonly approvalId: string;
+      readonly status: ApprovalEventStatus;
+    }
   | { readonly type: 'board'; readonly boardId: string }
   | { readonly type: 'sessions'; readonly botId: string }
   | { readonly type: 'plugins' }

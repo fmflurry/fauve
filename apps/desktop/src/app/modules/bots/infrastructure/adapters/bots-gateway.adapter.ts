@@ -1046,7 +1046,9 @@ export class BotsGatewayAdapter
       const decoder = new TextDecoder();
       let buffer = '';
       let user: ChatMessage | null = null;
-      let pendingApproval: Approval | null = null;
+      const streamApprovals = new Map<string, Approval>();
+      const settledIds = new Set<string>();
+      const latestApproval = (): Approval | null => [...streamApprovals.values()].at(-1) ?? null;
       let status: string | null = null;
       let source: ChatTurnSnapshot['source'];
       let intent: string | null = null;
@@ -1093,7 +1095,9 @@ export class BotsGatewayAdapter
             writing && user !== null
               ? [...messages, draftMessage(draftId, draftAt, user, draft)]
               : messages,
-          pendingApproval,
+          pendingApproval: latestApproval(),
+          pendingApprovals: [...streamApprovals.values()],
+          ...(settledIds.size > 0 ? { settledApprovalIds: [...settledIds] } : {}),
           status,
           ...(source ? { source } : {}),
           ...requestRows(writing ? draftId : undefined),
@@ -1140,7 +1144,13 @@ export class BotsGatewayAdapter
             baseDirty = true;
             emit();
           } else if (event.type === 'approval.required') {
-            pendingApproval = event.approval;
+            if (!settledIds.has(event.approval.id)) {
+              streamApprovals.set(event.approval.id, event.approval);
+            }
+            emit();
+          } else if (event.type === 'approval.settled') {
+            settledIds.add(event.approvalId);
+            streamApprovals.delete(event.approvalId);
             emit();
           } else if (event.type === 'chat.status') {
             status = event.status;
@@ -1170,18 +1180,25 @@ export class BotsGatewayAdapter
           } else if (event.type === 'chat.done') {
             flush();
             done = true;
-            pendingApproval = null;
+            streamApprovals.clear();
             subscriber.next({
               messages: withRow(prior, user, finished, event.assistantMessage),
               ...requestRows(event.assistantMessage.id),
               done: true,
-              pendingApproval,
+              pendingApproval: null,
+              pendingApprovals: [],
+              ...(settledIds.size > 0 ? { settledApprovalIds: [...settledIds] } : {}),
               ...(event.notify === undefined ? {} : { notify: event.notify }),
             });
           } else if (event.type === 'chat.error') {
             changed = false;
             if (user !== null) {
-              subscriber.next({ messages: grown(), pendingApproval });
+              subscriber.next({
+                messages: grown(),
+                pendingApproval: latestApproval(),
+                pendingApprovals: [...streamApprovals.values()],
+                ...(settledIds.size > 0 ? { settledApprovalIds: [...settledIds] } : {}),
+              });
             }
             throw new GatewayRequestError('chat_error', event.message, event.agent);
           }
@@ -1190,7 +1207,12 @@ export class BotsGatewayAdapter
       }
       if (!signal.aborted) {
         if (!done && (draft.length > 0 || finished.length > 0)) {
-          subscriber.next({ messages: grown(), pendingApproval });
+          subscriber.next({
+            messages: grown(),
+            pendingApproval: latestApproval(),
+            pendingApprovals: [...streamApprovals.values()],
+            ...(settledIds.size > 0 ? { settledApprovalIds: [...settledIds] } : {}),
+          });
         }
         subscriber.complete();
       }

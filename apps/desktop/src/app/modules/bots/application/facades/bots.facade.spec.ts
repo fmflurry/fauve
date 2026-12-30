@@ -2937,6 +2937,217 @@ describe('BotsFacade', () => {
     ]);
   });
 
+  it('dismisses a live approval card immediately on 409 expired or not_pending and blocks resurrection', () => {
+    const facade = TestBed.inject(BotsFacade);
+    approvals.pending = [];
+    facade.selectBot(nimbus.id);
+    facade.send('/do write_file notes/hello.txt hello');
+    send.turns.next({ messages: [hello], pendingApproval: approval });
+    expect(facade.chatApprovals()).toEqual([approval]);
+
+    decisions.hold = true;
+    facade.decide(approval.id, 'approve_once');
+    expect(facade.decidingIds().has(approval.id)).toBe(true);
+    decisions.pending.error(new GatewayRequestError('expired', 'Approval expired'));
+
+    expect(facade.decidingIds().has(approval.id)).toBe(false);
+    expect(facade.liveApproval()).toBeNull();
+    expect(facade.chatApprovals()).toEqual([]);
+    expect(facade.pendingApprovals()).toEqual([]);
+    expect(facade.approvalIds().has(nimbus.id)).toBe(false);
+
+    // Subsequent stale stream chunks carrying the expired card must not resurrect it.
+    send.turns.next({ messages: [hello], pendingApproval: approval, status: 'Working' });
+    expect(facade.liveApproval()).toBeNull();
+    expect(facade.chatApprovals()).toEqual([]);
+  });
+
+  it('keeps a live approval card retryable after a transient unavailable error', () => {
+    const facade = TestBed.inject(BotsFacade);
+    approvals.pending = [approval];
+    facade.selectBot(nimbus.id);
+    facade.send('/do write_file notes/hello.txt hello');
+    send.turns.next({ messages: [hello], pendingApproval: approval });
+
+    decisions.hold = true;
+    facade.decide(approval.id, 'approve_once');
+    decisions.pending.error(unavailable());
+
+    expect(facade.chatApprovals()).toEqual([approval]);
+  });
+
+  it('dismisses cards across all views when another device settles or expires an approval via SSE', () => {
+    const facade = TestBed.inject(BotsFacade);
+    const settled: string[] = [];
+    facade.approvalSettled.subscribe((id) => settled.push(id));
+    approvals.pending = [approval];
+    facade.selectBot(nimbus.id);
+    facade.send('/do write_file notes/hello.txt hello');
+    send.turns.next({ messages: [hello], pendingApproval: approval });
+    expect(facade.chatApprovals()).toEqual([approval]);
+    expect(facade.pendingApprovals()).toEqual([approval]);
+
+    facade.applyApprovalChange(nimbus.id, approval.id, 'approved');
+
+    expect(facade.liveApproval()).toBeNull();
+    expect(facade.chatApprovals()).toEqual([]);
+    expect(facade.pendingApprovals()).toEqual([]);
+    expect(facade.approvalIds().size).toBe(0);
+    expect(settled).toEqual([approval.id]);
+
+    // Stale stream chunks or an older pending list cannot resurrect the settled card.
+    send.turns.next({ messages: [hello], pendingApproval: approval, status: 'Continuing' });
+    expect(facade.chatApprovals()).toEqual([]);
+  });
+
+  it('loads pending approvals across all bots on SSE creation and preserves delegated/parallel live cards', () => {
+    const facade = TestBed.inject(BotsFacade);
+    const otherBotId = '11111111-2222-4333-8444-555555555555';
+    const second: Approval = {
+      ...approval,
+      id: 'dddddddd-eeee-4fff-8000-222222222222',
+      botId: otherBotId,
+      createdAt: '2026-11-03T21:00:05.000Z',
+    };
+    approvals.pending = [second];
+    facade.selectBot(nimbus.id);
+    expect(facade.chatApprovals()).toEqual([]);
+    expect(facade.pendingApprovals()).toEqual([second]);
+    expect(facade.approvalIds().has(otherBotId)).toBe(true);
+
+    // Parallel approvals on the same turn: settling one keeps the other.
+    const parallelA: Approval = {
+      ...approval,
+      id: 'eeeeeeee-ffff-4000-8111-333333333331',
+      botId: nimbus.id,
+    };
+    const parallelB: Approval = {
+      ...approval,
+      id: 'eeeeeeee-ffff-4000-8111-333333333332',
+      botId: nimbus.id,
+      createdAt: '2026-11-03T21:06:10.000Z',
+    };
+    approvals.pending = [];
+    facade.send('/do parallel');
+    send.turns.next({
+      messages: [hello],
+      pendingApproval: parallelB,
+      pendingApprovals: [parallelA, parallelB],
+    });
+    expect(facade.chatApprovals().map((item) => item.id)).toEqual([parallelA.id, parallelB.id]);
+
+    send.turns.next({
+      messages: [hello],
+      pendingApproval: parallelB,
+      pendingApprovals: [parallelB],
+      settledApprovalIds: [parallelA.id],
+    });
+    expect(facade.chatApprovals().map((item) => item.id)).toEqual([parallelB.id]);
+  });
+
+  it('reconciles stale live approvals on syncOpen while preserving newer live cards', () => {
+    const facade = TestBed.inject(BotsFacade);
+    approvals.pending = [];
+    facade.selectBot(nimbus.id);
+    facade.send('/do write_file notes/hello.txt hello');
+    send.turns.next({ messages: [hello], pendingApproval: approval });
+    expect(facade.chatApprovals()).toEqual([approval]);
+
+    const newer: Approval = {
+      ...approval,
+      id: 'ffffffff-1111-4222-8333-444444444444',
+      createdAt: '2026-11-03T21:07:00.000Z',
+    };
+    approvals.holdEach = true;
+    // Server starts reconciling via syncOpen while a newer live approval arrives on the stream.
+    facade.syncOpen();
+    const syncRequest = approvals.requests.at(-1);
+    if (!syncRequest) throw new Error('expected pending approvals request');
+    send.turns.next({
+      messages: [hello],
+      pendingApproval: newer,
+      pendingApprovals: [approval, newer],
+    });
+    const followUpRequest = approvals.requests.at(-1);
+    if (!followUpRequest || followUpRequest === syncRequest) {
+      throw new Error('expected follow-up pending approvals request');
+    }
+    // Stale pre-arrival response from syncOpen must not wipe the newer card.
+    syncRequest.next([]);
+    syncRequest.complete();
+    expect(facade.chatApprovals()).toEqual([approval, newer]);
+
+    // Follow-up response inherits sticky reconcileLive: pre-sync stale card is pruned, newer stays.
+    followUpRequest.next([newer]);
+    followUpRequest.complete();
+    expect(facade.chatApprovals()).toEqual([newer]);
+    expect(facade.liveApproval()).toEqual(newer);
+
+    // Even without a follow-up request, a live card observed after syncOpen started survives an empty sync.
+    const latest: Approval = {
+      ...approval,
+      id: 'ffffffff-1111-4222-8333-555555555555',
+      createdAt: '2026-11-03T21:08:00.000Z',
+    };
+    facade.syncOpen();
+    const secondSync = approvals.requests.at(-1);
+    if (!secondSync) throw new Error('expected second sync request');
+    send.turns.next({
+      messages: [hello],
+      pendingApproval: newer,
+      pendingApprovals: [latest, newer],
+    });
+    secondSync.next([]);
+    secondSync.complete();
+    expect(facade.chatApprovals()).toEqual([latest]);
+    expect(facade.liveApproval()).toEqual(latest);
+  });
+
+  it('keeps an in-flight pending refresh alive when another approval settles over SSE', () => {
+    const facade = TestBed.inject(BotsFacade);
+    const second: Approval = {
+      ...approval,
+      id: 'ffffffff-2222-4333-8444-555555555555',
+      createdAt: '2026-11-03T21:08:00.000Z',
+    };
+    approvals.holdEach = true;
+    facade.selectBot(nimbus.id);
+    const request = approvals.requests.at(-1);
+    if (!request) throw new Error('expected pending approvals request');
+
+    facade.applyApprovalChange(nimbus.id, approval.id, 'approved');
+    request.next([approval, second]);
+    request.complete();
+
+    expect(facade.pendingApprovals()).toEqual([second]);
+    expect(facade.chatApprovals()).toEqual([second]);
+  });
+
+  it('cancels in-flight approval reads and decisions when the server connection resets', () => {
+    const facade = TestBed.inject(BotsFacade);
+    approvals.pending = [approval];
+    facade.selectBot(nimbus.id);
+    expect(facade.pendingApprovals()).toEqual([approval]);
+
+    approvals.holdEach = true;
+    decisions.hold = true;
+    facade.loadPending();
+    const staleList = approvals.requests.at(-1);
+    if (!staleList) throw new Error('expected held pending request');
+    facade.decide(approval.id, 'approve_once');
+    expect(facade.decidingIds().has(approval.id)).toBe(true);
+
+    facade.resetConnection();
+    expect(facade.decidingIds().size).toBe(0);
+    expect(facade.pendingApprovals()).toEqual([]);
+
+    staleList.next([approval]);
+    decisions.pending.error(new Error('old server decision failed'));
+
+    expect(facade.pendingApprovals()).toEqual([]);
+    expect(facade.error()).toBeNull();
+  });
+
   it('tells who listens about the reply of a session whose turn ended on the gateway', () => {
     const facade = TestBed.inject(BotsFacade);
     lists.bots = [nimbus];

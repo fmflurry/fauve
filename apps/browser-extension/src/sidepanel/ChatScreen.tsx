@@ -18,6 +18,7 @@ import {
   resolveApproval,
   runningPreview,
   startTurn,
+  syncPendingApproval,
   type Transcript,
 } from '../core/chat-turn';
 import { GatewayError, type GatewayClient } from '../core/gateway-client';
@@ -105,6 +106,18 @@ export function ChatScreen({ client, session, storage, onForget }: Props) {
   const picker = useRef<HTMLInputElement | null>(null);
   const field = useRef<HTMLTextAreaElement | null>(null);
   const running = useRef<AbortController | null>(null);
+  const settledApprovals = useRef<Set<string>>(new Set());
+  const decidingApprovalId = useRef<string | null>(null);
+  const pendingApprovalTicket = useRef(0);
+  const liveApprovalTicket = useRef(0);
+  const markSettled = useCallback((approvalId: string): void => {
+    const set = settledApprovals.current;
+    set.add(approvalId);
+    for (const oldest of set) {
+      if (set.size <= 256) break;
+      set.delete(oldest);
+    }
+  }, []);
   const bot = bots === null ? null : tabPilotOf(bots);
   const botId = bot?.id ?? null;
   const shown = useRef<string | null>(null);
@@ -203,6 +216,42 @@ export function ChatScreen({ client, session, storage, onForget }: Props) {
     );
   };
 
+  const loadPendingApproval = useCallback(
+    (id: string) => {
+      if (typeof client.listApprovals !== 'function') {
+        return;
+      }
+      const ticket = ++pendingApprovalTicket.current;
+      client.listApprovals(id).then(
+        (approvals) => {
+          if (shown.current !== id || ticket !== pendingApprovalTicket.current) {
+            return;
+          }
+          const next =
+            approvals.find(
+              (item) =>
+                item.status === 'pending' &&
+                !settledApprovals.current.has(item.id) &&
+                decidingApprovalId.current !== item.id,
+            ) ?? null;
+          setTranscript((state) => {
+            if (
+              next === null &&
+              state.approval !== null &&
+              liveApprovalTicket.current >= ticket &&
+              !settledApprovals.current.has(state.approval.id)
+            ) {
+              return state;
+            }
+            return syncPendingApproval(state, next);
+          });
+        },
+        () => undefined,
+      );
+    },
+    [client],
+  );
+
   const loadTranscript = useCallback(
     (id: string) => {
       client.listMessages(id).then(
@@ -213,8 +262,9 @@ export function ChatScreen({ client, session, storage, onForget }: Props) {
         },
         (error: unknown) => shown.current === id && setNotice(messageOf(error)),
       );
+      loadPendingApproval(id);
     },
-    [client],
+    [client, loadPendingApproval],
   );
 
   useEffect(() => {
@@ -264,14 +314,30 @@ export function ChatScreen({ client, session, storage, onForget }: Props) {
           }
         } else if (action.kind === 'bots') {
           reloadBots();
+        } else if (action.kind === 'approval') {
+          if (action.status !== 'pending') {
+            markSettled(action.approvalId);
+            setTranscript((state) => resolveApproval(state, action.approvalId));
+          } else if (shown.current !== null && !settledApprovals.current.has(action.approvalId)) {
+            loadPendingApproval(shown.current);
+          }
         }
       },
     });
+    const onVisible = (): void => {
+      if (document.visibilityState === 'visible' && shown.current !== null) {
+        loadPendingApproval(shown.current);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
     return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
       controller.abort();
       clearTimeout(timer);
     };
-  }, [client, loadTranscript]);
+  }, [client, loadPendingApproval, loadTranscript, markSettled]);
 
   useEffect(() => setElsewhere(false), [botId]);
 
@@ -384,6 +450,14 @@ export function ChatScreen({ client, session, storage, onForget }: Props) {
             restoreDraft();
             restoreFile();
           }
+          if (event.type === 'approval.required') {
+            if (settledApprovals.current.has(event.approval.id)) {
+              return;
+            }
+            liveApprovalTicket.current = pendingApprovalTicket.current;
+          } else if (event.type === 'approval.settled') {
+            markSettled(event.approvalId);
+          }
           setTranscript((state) => applyChatEvent(state, event));
         },
         sentFile ?? undefined,
@@ -479,13 +553,39 @@ export function ChatScreen({ client, session, storage, onForget }: Props) {
 
   const decide = (decision: 'approve_once' | 'deny'): void => {
     const approval = transcript.approval;
-    if (approval === null) {
+    if (approval === null || decidingApprovalId.current === approval.id) {
       return;
     }
-    setTranscript(resolveApproval);
-    client.decideApproval(approval.id, decision).catch((error: unknown) => {
-      setNotice(messageOf(error));
-    });
+    decidingApprovalId.current = approval.id;
+    setTranscript((state) => resolveApproval(state, approval.id));
+    client
+      .decideApproval(approval.id, decision)
+      .then(() => {
+        markSettled(approval.id);
+        if (shown.current !== null) {
+          loadPendingApproval(shown.current);
+        }
+      })
+      .catch((error: unknown) => {
+        setNotice(messageOf(error));
+        if (error instanceof GatewayError && (error.status === 409 || error.status === 404)) {
+          markSettled(approval.id);
+          if (shown.current !== null) {
+            loadPendingApproval(shown.current);
+          }
+          return;
+        }
+        if (shown.current === approval.botId && !settledApprovals.current.has(approval.id)) {
+          setTranscript((state) =>
+            state.approval === null ? syncPendingApproval(state, approval) : state,
+          );
+        }
+      })
+      .finally(() => {
+        if (decidingApprovalId.current === approval.id) {
+          decidingApprovalId.current = null;
+        }
+      });
   };
 
   const insertWords = useCallback((words: string) => {

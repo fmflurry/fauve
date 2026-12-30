@@ -88,7 +88,8 @@ async function next(iterator: AsyncGenerator<ServerEvent>): Promise<ServerEvent 
 }
 
 async function finishApproval(iterator: AsyncGenerator<ServerEvent>) {
-  const delta = await next(iterator);
+  const first = await next(iterator);
+  const delta = first?.type === 'approval.settled' ? await next(iterator) : first;
   const done = await next(iterator);
   if (done?.type !== 'chat.done') throw new Error('Expected the final answer after approval');
   expect(delta).toMatchObject({ type: 'chat.delta', delta: done.assistantMessage.content });

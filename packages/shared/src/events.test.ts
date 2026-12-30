@@ -41,6 +41,34 @@ describe('parseBotStreamEvent', () => {
     );
   });
 
+  it('reads approval.changed events for all statuses and rejects malformed ones', () => {
+    const approvalId = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+    for (const status of ['pending', 'approved', 'denied', 'expired'] as const) {
+      expect(
+        parseBotStreamEvent({ type: 'approval.changed', botId: 'bot-a', approvalId, status }),
+      ).toEqual({
+        success: true,
+        data: { type: 'approval.changed', botId: 'bot-a', approvalId, status },
+      });
+    }
+    expect(
+      parseBotStreamEvent({
+        type: 'approval.changed',
+        botId: 'bot-a',
+        approvalId: 'not-a-uuid',
+        status: 'approved',
+      }).success,
+    ).toBe(false);
+    expect(
+      parseBotStreamEvent({
+        type: 'approval.changed',
+        botId: 'bot-a',
+        approvalId,
+        status: 'unknown',
+      }).success,
+    ).toBe(false);
+  });
+
   it('refuses an event this version does not know, or one missing its state', () => {
     expect(parseBotStreamEvent({ type: 'bot.status', botId: 'bot-a' }).success).toBe(false);
     expect(parseBotStreamEvent({ type: 'bot.working', botId: 'bot-a' }).success).toBe(false);

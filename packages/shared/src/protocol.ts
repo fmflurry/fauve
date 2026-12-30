@@ -1194,6 +1194,14 @@ const serverEventSchema = z.discriminatedUnion('type', [
     approval: approvalSchema,
   }),
   z.object({
+    type: z.literal('approval.settled'),
+    requestId: z.string().min(1),
+    approvalId: z.uuid(),
+    botId: z.uuid(),
+    status: z.enum(['approved', 'denied', 'expired']),
+    decidedAt: z.iso.datetime(),
+  }),
+  z.object({
     type: z.literal('chat.routed'),
     requestId: z.string().min(1),
     sessionId: z.uuid().nullable(),

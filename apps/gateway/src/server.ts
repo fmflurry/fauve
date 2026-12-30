@@ -175,7 +175,11 @@ import {
   linkAttachment,
   storeChatOwnerFile,
 } from './attachments.js';
-import { applyApprovalDecision, expirePending } from './approval-lifecycle.js';
+import {
+  applyApprovalDecision,
+  expirePending,
+  isOwnerOnlyApprovalAction,
+} from './approval-lifecycle.js';
 import {
   BrowserLiveUnavailableError,
   browserTabChangedMessage,
@@ -848,8 +852,12 @@ function moment(options: GatewayHttpOptions): Date {
 }
 
 function sweep(options: GatewayHttpOptions, gate: DecisionGate): void {
+  const pending = options.store.listApprovals({ status: 'pending' });
+  if (pending.length === 0) {
+    return;
+  }
   const now = moment(options);
-  for (const approval of options.store.listApprovals({ status: 'pending' })) {
+  for (const approval of pending) {
     const expired = expirePending(approval, now);
     if (expired !== null) {
       expireCard(options, gate, expired, now);
@@ -2448,7 +2456,7 @@ async function handle(
     return;
   }
   if (approvalMatch && req.method === 'POST') {
-    await postDecision(req, res, options, gate, pathId(approvalMatch));
+    await postDecision(req, res, options, gate, pathId(approvalMatch), access);
     return;
   }
   if (await routineRoutes(req, res, options, gate, path)) {
@@ -3178,13 +3186,7 @@ function expireAgentCards(options: GatewayHttpOptions, gate: DecisionGate, botId
 
 // A later share must never grant access to the owner's destination or decision.
 function seesApproval(access: MemberAccess, approval: Approval): boolean {
-  return [
-    'board_coder',
-    'plugin_proposal',
-    'agenda_invite',
-    'app_settings',
-    'agent_browser_reclaim',
-  ].includes(approval.action)
+  return isOwnerOnlyApprovalAction(approval.action)
     ? access.owner
     : seesGolem(access, approval.botId);
 }
@@ -3227,10 +3229,11 @@ async function postDecision(
   options: GatewayHttpOptions,
   gate: DecisionGate,
   approvalId: string,
+  access: MemberAccess,
 ): Promise<void> {
   sweep(options, gate);
   const current = options.store.getApproval(approvalId);
-  if (!current) {
+  if (!current || !seesApproval(access, current)) {
     writeJson(res, 404, approvalNotFound, options.corsOrigin);
     return;
   }
@@ -3244,21 +3247,50 @@ async function postDecision(
     writeJson(res, 400, invalidDecision, options.corsOrigin);
     return;
   }
-  if (current.status !== 'pending') {
-    writeJson(res, 409, notPending, options.corsOrigin);
+  if (
+    parsed.data.decision === 'always_allow' &&
+    !access.owner &&
+    !access.permissions.has('golems.configure')
+  ) {
+    writeJson(res, 403, memberForbidden, options.corsOrigin);
+    return;
+  }
+  sweep(options, gate);
+  const fresh = options.store.getApproval(approvalId);
+  if (!fresh || !seesApproval(access, fresh)) {
+    writeJson(res, 404, approvalNotFound, options.corsOrigin);
+    return;
+  }
+  if (fresh.status !== 'pending') {
+    writeJson(
+      res,
+      409,
+      fresh.status === 'expired' ? expiredDecision : notPending,
+      options.corsOrigin,
+    );
     return;
   }
   const now = moment(options);
-  const outcome = applyApprovalDecision(current, parsed.data.decision, now);
+  const outcome = applyApprovalDecision(fresh, parsed.data.decision, now);
   if (!options.store.saveApprovalIfPending(outcome.approval)) {
-    writeJson(res, 409, notPending, options.corsOrigin);
+    const latest = options.store.getApproval(approvalId);
+    writeJson(
+      res,
+      409,
+      latest?.status === 'expired' ? expiredDecision : notPending,
+      options.corsOrigin,
+    );
     return;
   }
-  if (outcome.ok && outcome.createRule) {
+  if (
+    outcome.ok &&
+    outcome.createRule &&
+    options.store.findAllowRule(fresh.botId, fresh.action) === null
+  ) {
     options.store.insertAllowRule({
       id: options.ids(),
-      botId: current.botId,
-      action: current.action,
+      botId: fresh.botId,
+      action: fresh.action,
       createdAt: now.toISOString(),
     });
   }
@@ -4344,7 +4376,56 @@ export function createGatewayServer(options: GatewayHttpOptions) {
   if (watcher !== null) {
     prWatcherByServer.set(server, watcher);
   }
+  let approvalSweepTimer: ReturnType<typeof setTimeout> | null = null;
+  let serverClosed = false;
+  const armApprovalSweep = (): void => {
+    if (approvalSweepTimer !== null) {
+      clearTimeout(approvalSweepTimer);
+      approvalSweepTimer = null;
+    }
+    if (serverClosed) {
+      return;
+    }
+    const pending = resolved.store.listApprovals({ status: 'pending' });
+    if (pending.length === 0) {
+      return;
+    }
+    let earliest = Number.POSITIVE_INFINITY;
+    for (const item of pending) {
+      const at = Date.parse(item.expiresAt);
+      if (Number.isFinite(at) && at < earliest) {
+        earliest = at;
+      }
+    }
+    if (!Number.isFinite(earliest)) {
+      return;
+    }
+    const delay = Math.min(Math.max(0, earliest - moment(resolved).getTime()), 2_147_483_647);
+    approvalSweepTimer = setTimeout(() => {
+      approvalSweepTimer = null;
+      if (serverClosed) {
+        return;
+      }
+      try {
+        sweep(resolved, gate);
+      } finally {
+        armApprovalSweep();
+      }
+    }, delay);
+    approvalSweepTimer.unref();
+  };
+  const leaveApprovalSweep = resolved.store.onApprovalChange((approval) => {
+    if (approval.status === 'pending') {
+      armApprovalSweep();
+    }
+  });
   server.on('close', () => {
+    serverClosed = true;
+    leaveApprovalSweep();
+    if (approvalSweepTimer !== null) {
+      clearTimeout(approvalSweepTimer);
+      approvalSweepTimer = null;
+    }
     compactions.close();
     workItems.close();
     workItemStates.close();
@@ -4361,6 +4442,8 @@ export function createGatewayServer(options: GatewayHttpOptions) {
     queue.close();
   });
   server.once('listening', () => {
+    sweep(resolved, gate);
+    armApprovalSweep();
     const closedRuns = resolved.store.failUnfinishedRoutineRuns(
       'The gateway stopped during this run',
       (options.now?.() ?? new Date()).toISOString(),
@@ -6376,7 +6459,40 @@ function botEvents(
     send(botId, { type: 'bot.working', botId, working });
   });
   const leaveTurns = turns.onTurns((botId, list, notice) => {
-    send(botId, { type: 'bot.turns', botId, turns: list, ...notice });
+    if (notice?.approvalId === undefined) {
+      send(botId, { type: 'bot.turns', botId, turns: list, ...notice });
+      return;
+    }
+    const access = options.store.memberAccess(deviceId);
+    if (access === null) {
+      if (!res.destroyed && !res.writableEnded) {
+        res.end();
+      }
+      return;
+    }
+    const card = options.store.getApproval(notice.approvalId);
+    const allowed = card !== null && seesApproval(access, card);
+    const filtered = allowed ? notice : notice.reply ? { reply: notice.reply } : undefined;
+    send(botId, { type: 'bot.turns', botId, turns: list, ...filtered });
+  });
+  const leaveApprovals = options.store.onApprovalChange((approval) => {
+    if (res.destroyed || res.writableEnded) {
+      return;
+    }
+    const access = options.store.memberAccess(deviceId);
+    if (access === null) {
+      res.end();
+      return;
+    }
+    if (seesApproval(access, approval)) {
+      const event: BotStreamEvent = {
+        type: 'approval.changed',
+        botId: approval.botId,
+        approvalId: approval.id,
+        status: approval.status,
+      };
+      res.write(`data: ${JSON.stringify(event)}\n\n`);
+    }
   });
   const leaveSessions = options.store.onSessionsChange((botId) => {
     send(botId, { type: 'bot.sessions', botId });
@@ -6415,6 +6531,7 @@ function botEvents(
     leaveChannels();
     leaveWorking();
     leaveTurns();
+    leaveApprovals();
     leaveSessions();
     leaveContext();
     leaveCompacting();

@@ -53,7 +53,9 @@ test('private replies stay out of an open channel and wait in the conversation',
   const view = page.locator('.thread-view');
   await updated;
   await expect(view).not.toContainText('Please review');
-  await expect(page.locator('.scene > .words')).toBeHidden();
+  const words = page.locator('.scene .updates > .words');
+  await expect(words).toHaveCount(1);
+  await expect(words).toBeHidden();
   expect(await height()).toBe(initial);
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeInViewport();
   const chat = page.getByRole('button', { name: /Message Reef .* privately/ });

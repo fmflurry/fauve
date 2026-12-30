@@ -22,6 +22,8 @@ export class ApprovalCard {
   readonly approval = input.required<Approval>();
   readonly details = computed(() => approvalView(this.approval()));
   readonly held = this.facade.decisionsHeld;
+  readonly deciding = computed(() => this.facade.decidingIds?.().has(this.approval().id) === true);
+  readonly disabled = computed(() => this.held() || this.deciding());
 
   decide(decision: ApprovalDecisionName): void {
     this.facade.decide(this.approval().id, decision);

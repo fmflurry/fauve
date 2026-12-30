@@ -25,8 +25,8 @@
 }
 
 :host(.on-call.talking) .scene {
-  grid-template-rows: minmax(0, 1fr) auto auto auto;
-  grid-template-areas: '. talk' 'words talk' 'asks talk' 'wire talk';
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'bar bar' '. talk' 'words talk' 'asks talk' 'wire talk';
 }
 
 :host(.on-call.talking:not(.phone)) .wire {

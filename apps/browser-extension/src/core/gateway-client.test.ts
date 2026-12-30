@@ -185,6 +185,47 @@ describe('chat stream', () => {
     expect(states[1]?.approval).toBeNull();
   });
 
+  it('clears the approval immediately on approval.settled before chat.done', () => {
+    const approval = {
+      id: '11111111-2222-4333-8444-555555555555',
+      botId,
+      action: 'browser_navigate',
+      riskLevel: 'medium' as const,
+      argsSummary: 'Host: example.com',
+      status: 'pending' as const,
+      createdAt: '2026-11-27T10:00:00.000Z',
+      expiresAt: '2026-11-27T10:05:00.000Z',
+      decidedAt: null,
+    };
+    const states = replay(
+      [
+        { type: 'approval.required', requestId, approval },
+        {
+          type: 'approval.settled',
+          requestId,
+          approvalId: '22222222-3333-4444-8555-666666666666',
+          botId,
+          status: 'approved',
+          decidedAt: '2026-11-27T10:00:10.000Z',
+        },
+        {
+          type: 'approval.settled',
+          requestId,
+          approvalId: approval.id,
+          botId,
+          status: 'approved',
+          decidedAt: '2026-11-27T10:00:12.000Z',
+        },
+        { type: 'chat.delta', requestId, delta: 'Done.' },
+      ],
+      startTurn(emptyTranscript, requestId, 'Go'),
+    );
+    expect(states[0]?.approval).toEqual(approval);
+    expect(states[1]?.approval).toEqual(approval);
+    expect(states[2]?.approval).toBeNull();
+    expect(states[3]?.approval).toBeNull();
+  });
+
   it('drops the unsent row after a stop before the ack, and keeps it after', () => {
     const before = endTurn(startTurn(emptyTranscript, requestId, 'Hello'), null);
     expect(before).toMatchObject({ streaming: false, pending: { content: 'Hello' } });

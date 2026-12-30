@@ -154,7 +154,9 @@ test('a phone keeps the speakers and latest replies in sight while writing in a 
     data: { content: 'Check the release notes.' },
   });
   expect(reply.ok()).toBe(true);
-  await expect(page.locator('.scene > .words')).toBeHidden();
+  const words = page.locator('.scene .updates > .words');
+  await expect(words).toHaveCount(1);
+  await expect(words).toBeHidden();
   await expect(view).not.toContainText('Check the release notes.');
   await expect(progress).toBeVisible();
   await field.tap();

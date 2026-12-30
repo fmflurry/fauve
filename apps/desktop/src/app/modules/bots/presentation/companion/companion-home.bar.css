@@ -4,7 +4,12 @@
 
 @media (max-width: 650px) {
   :host-context(fauve-root:has(fauve-update-prompt)):not(.placed, .talking) .room {
-    margin-top: min(calc(14rem + env(safe-area-inset-top)), 34dvh);
+    /* Leave room for the agent, a scrollable update and a multiline editor above the keyboard. */
+    margin-top: min(
+      calc(14rem + env(safe-area-inset-top)),
+      34dvh,
+      max(0px, var(--visual-height, 100dvh) - 20rem)
+    );
   }
 }
 
@@ -22,6 +27,20 @@
 .bar .dock,
 .side > * {
   pointer-events: auto;
+}
+
+:host(.talking:not(.phone)) .scene > .bar {
+  position: static;
+  grid-area: bar;
+  padding-block: calc(0.8rem + env(safe-area-inset-top)) 0;
+}
+
+/* Messages can scroll behind the navigation, but the stop and its confirmation must stay clear. */
+:host(.phone.talking) .talk,
+:host(.talking) .talk:has(fauve-machine-control-banner:not(:empty)) {
+  grid-row-start: talk;
+  --bar-height: 0rem;
+  --bar-shade: 1.2rem;
 }
 
 /* Two equal sides keep the dock in the middle, until one of them needs the room. */

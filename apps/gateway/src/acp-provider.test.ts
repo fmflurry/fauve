@@ -619,6 +619,7 @@ describe('ACP permission through the approval gate', () => {
       expect(events.map((event) => event.type)).toEqual([
         'chat.ack',
         'approval.required',
+        'approval.settled',
         'chat.delta',
         'chat.done',
       ]);

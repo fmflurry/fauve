@@ -87,6 +87,7 @@
   @case ('home') {
     <div
       class="scene"
+      [class.phone-home]="phone() && side() === 'none' && !wire()"
       fauveSidePanelGrid
       [boardChat]="resizable()"
       [class.delivered]="
@@ -268,172 +269,176 @@
           ></button>
         }
       </div>
-      <section class="words" [attr.aria-label]="tr('What your agent says')">
-        @if (
-          (call() || side() === 'talk' || statusSource() !== 'delta' || !spoken()) && activity();
-          as turn
-        ) {
-          @if (!call() && side() !== 'talk' && !spoken() && exchange()?.asked; as asked) {
-            <p class="asked">{{ asked }}</p>
-          }
-          <fauve-companion-activity
-            [turn]="turn"
-            [scope]="scopeKey()"
-            [step]="turn.step"
-            [compact]="side() !== 'none'"
-            [discreet]="discreet()"
-          />
-        } @else if (side() === 'talk') {
-          @if (status(); as doing) {
-            @if (!call()) {
-              <p class="status" role="status">{{ doing }}</p>
+      <div class="updates">
+        <section class="words" [attr.aria-label]="tr('What your agent says')">
+          @if (
+            (call() || side() === 'talk' || statusSource() !== 'delta' || !spoken()) && activity();
+            as turn
+          ) {
+            @if (!call() && side() !== 'talk' && !spoken() && exchange()?.asked; as asked) {
+              <p class="asked">{{ asked }}</p>
             }
-          }
-        } @else if (call(); as talk) {
-          <p
-            class="reply"
-            aria-live="polite"
-            [class.heard]="talk.caption?.owner"
-            [class.long]="(talk.caption?.text ?? '').length > 150"
-          >
-            {{ caption() ?? opening() }}
-          </p>
-          @if (held()) {
-            <ng-container [ngTemplateOutlet]="settle" />
-          }
-        } @else if (held(); as held) {
-          <p class="said" role="status">
-            {{ held === 'ok' ? line() : tr('An agent has to be signed in before I can go on.') }}
-          </p>
-          <ng-container [ngTemplateOutlet]="settle" />
-        } @else if (exchange()?.handoff; as recipient) {
-          <fauve-handoff-button [recipient]="recipient" (pressed)="unfold()" />
-        } @else if (rolled() && spoken(); as words) {
-          <button #roller type="button" class="rolled" (click)="roll(false)">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
-            <span class="sr-only">{{ tr('Show again:') }}</span>
-            <span class="peek">{{ words }}</span>
-          </button>
-        } @else if (spoken(); as words) {
-          @if (exchange()?.asked; as asked) {
-            <p class="asked">{{ asked }}</p>
-          }
-          <p
-            class="reply"
-            [class.long]="words.length > 150"
-            aria-live="polite"
-            [attr.aria-busy]="busy()"
-          >
-            {{ words }}
-          </p>
-          <div class="row">
-            <button
-              type="button"
-              class="quiet"
-              [attr.aria-label]="tr('Open the conversation')"
-              (click)="unfold()"
+            <fauve-companion-activity
+              [turn]="turn"
+              [scope]="scopeKey()"
+              [step]="turn.step"
+              [compact]="side() !== 'none'"
+              [discreet]="discreet()"
+            />
+          } @else if (side() === 'talk') {
+            @if (status(); as doing) {
+              @if (!call()) {
+                <p class="status" role="status">{{ doing }}</p>
+              }
+            }
+          } @else if (call(); as talk) {
+            <p
+              class="reply"
+              aria-live="polite"
+              [class.heard]="talk.caption?.owner"
+              [class.long]="(talk.caption?.text ?? '').length > 150"
             >
-              {{ tr('Open|action') }}<span class="where"> {{ tr('the conversation') }}</span>
+              {{ caption() ?? opening() }}
+            </p>
+            @if (held()) {
+              <ng-container [ngTemplateOutlet]="settle" />
+            }
+          } @else if (held(); as held) {
+            <p class="said" role="status">
+              {{ held === 'ok' ? line() : tr('An agent has to be signed in before I can go on.') }}
+            </p>
+            <ng-container [ngTemplateOutlet]="settle" />
+          } @else if (exchange()?.handoff; as recipient) {
+            <fauve-handoff-button [recipient]="recipient" (pressed)="unfold()" />
+          } @else if (rolled() && spoken(); as words) {
+            <button #roller type="button" class="rolled" (click)="roll(false)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+              <span class="sr-only">{{ tr('Show again:') }}</span>
+              <span class="peek">{{ words }}</span>
             </button>
-            @if (!busy() && exchange()?.replyId; as id) {
-              @let saved = !!bookmarks.byId().get(id)?.savedAt;
+          } @else if (spoken(); as words) {
+            @if (exchange()?.asked; as asked) {
+              <p class="asked">{{ asked }}</p>
+            }
+            <p
+              class="reply"
+              [class.long]="words.length > 150"
+              aria-live="polite"
+              [attr.aria-busy]="busy()"
+            >
+              {{ words }}
+            </p>
+            <div class="row">
               <button
                 type="button"
-                class="quiet bookmark"
-                [attr.aria-label]="saved ? tr('Remove bookmark') : tr('Save for later')"
-                [attr.aria-pressed]="saved"
-                [title]="saved ? tr('Remove bookmark') : tr('Save for later')"
-                [disabled]="bookmarks.saving()"
-                (click)="bookmarks.toggle(id)"
+                class="quiet"
+                [attr.aria-label]="tr('Open the conversation')"
+                (click)="unfold()"
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z" /></svg>
+                {{ tr('Open|action') }}<span class="where"> {{ tr('the conversation') }}</span>
               </button>
-            }
-            <button #roller type="button" class="quiet" (click)="roll(true)">
-              {{ tr('Hide') }}
-            </button>
-            <button type="button" class="quiet" (click)="putAway()">Done</button>
-          </div>
-        } @else if (exchange()?.asked; as asked) {
-          <p class="asked">{{ asked }}</p>
-          @if (status(); as doing) {
-            <p class="status" role="status">{{ doing }}</p>
-          } @else {
-            <div class="row">
-              <button type="button" class="quiet" (click)="unfold()">
-                {{ tr('Open the conversation') }}
-              </button>
-            </div>
-          }
-        } @else if (side() === 'place' || side() === 'work') {
-          @if (
-            !fullThread() && (status() ?? said()?.line ?? (contextual() ? null : line()));
-            as text
-          ) {
-            <p class="said" role="status">{{ text }}</p>
-          }
-        } @else {
-          @if (
-            !offline() &&
-            !asking() &&
-            !busy() &&
-            (companion.stage() === 'loading' || bots.historyStatus() === 'loading')
-          ) {
-            <div class="greeting-skeleton" role="status" [attr.aria-label]="tr('Loading…')"></div>
-          } @else if (approvals().length === 0) {
-            <h1>{{ hello() }}</h1>
-            <p class="line" role="status">{{ status() ?? line() }}</p>
-          } @else {
-            <div role="status">
-              <h1>{{ line() }}</h1>
-            </div>
-          }
-          @if (phone() && jobs().length > 0) {
-            <ul class="deeds" [attr.aria-label]="tr('In hand')">
-              @for (job of jobs().slice(0, 2); track job.id) {
-                <li>
-                  <button type="button" (click)="see(job.botId)">
-                    <fauve-golem-portrait
-                      aria-hidden="true"
-                      [stone]="true"
-                      [botId]="job.botId"
-                      [appearance]="lookOf(job.botId)"
-                      [busy]="!job.waiting"
-                    />
-                    <span>
-                      <strong>{{ job.label }}</strong>
-                      <small>{{
-                        job.waiting ? tr('Waiting for your OK') : (job.status ?? tr('At work'))
-                      }}</small>
-                    </span>
-                  </button>
-                </li>
+              @if (!busy() && exchange()?.replyId; as id) {
+                @let saved = !!bookmarks.byId().get(id)?.savedAt;
+                <button
+                  type="button"
+                  class="quiet bookmark"
+                  [attr.aria-label]="saved ? tr('Remove bookmark') : tr('Save for later')"
+                  [attr.aria-pressed]="saved"
+                  [title]="saved ? tr('Remove bookmark') : tr('Save for later')"
+                  [disabled]="bookmarks.saving()"
+                  (click)="bookmarks.toggle(id)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 4h12v17l-6-4-6 4z" />
+                  </svg>
+                </button>
               }
-            </ul>
+              <button #roller type="button" class="quiet" (click)="roll(true)">
+                {{ tr('Hide') }}
+              </button>
+              <button type="button" class="quiet" (click)="putAway()">Done</button>
+            </div>
+          } @else if (exchange()?.asked; as asked) {
+            <p class="asked">{{ asked }}</p>
+            @if (status(); as doing) {
+              <p class="status" role="status">{{ doing }}</p>
+            } @else {
+              <div class="row">
+                <button type="button" class="quiet" (click)="unfold()">
+                  {{ tr('Open the conversation') }}
+                </button>
+              </div>
+            }
+          } @else if (side() === 'place' || side() === 'work') {
+            @if (
+              !fullThread() && (status() ?? said()?.line ?? (contextual() ? null : line()));
+              as text
+            ) {
+              <p class="said" role="status">{{ text }}</p>
+            }
+          } @else {
+            @if (
+              !offline() &&
+              !asking() &&
+              !busy() &&
+              (companion.stage() === 'loading' || bots.historyStatus() === 'loading')
+            ) {
+              <div class="greeting-skeleton" role="status" [attr.aria-label]="tr('Loading…')"></div>
+            } @else if (approvals().length === 0) {
+              <h1>{{ hello() }}</h1>
+              <p class="line" role="status">{{ status() ?? line() }}</p>
+            } @else {
+              <div role="status">
+                <h1>{{ line() }}</h1>
+              </div>
+            }
+            @if (phone() && jobs().length > 0) {
+              <ul class="deeds" [attr.aria-label]="tr('In hand')">
+                @for (job of jobs().slice(0, 2); track job.id) {
+                  <li>
+                    <button type="button" (click)="see(job.botId)">
+                      <fauve-golem-portrait
+                        aria-hidden="true"
+                        [stone]="true"
+                        [botId]="job.botId"
+                        [appearance]="lookOf(job.botId)"
+                        [busy]="!job.waiting"
+                      />
+                      <span>
+                        <strong>{{ job.label }}</strong>
+                        <small>{{
+                          job.waiting ? tr('Waiting for your OK') : (job.status ?? tr('At work'))
+                        }}</small>
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
           }
-        }
-      </section>
+        </section>
 
-      @if (side() === 'none') {
-        <div class="recap">
-          @if (!wire() && !call()) {
-            <fauve-companion-results (reply)="replyToReport($event)" />
-            <fauve-automations (ask)="suggest($event)" (region)="addRegion($event)" />
-            <fauve-personal-follow-ups />
-          }
-          <fauve-away-recap [presented]="deliveries()?.results() ?? []" />
-        </div>
-      }
-      @if (approvals().length > 0 && side() !== 'work') {
-        <ul class="asks" [attr.aria-label]="tr('Waiting for your OK')">
-          @for (approval of approvals(); track approval.id) {
-            <li>
-              <p class="asker">{{ tr('{0} asks', asker(approval.botId)) }}</p>
-              <fauve-approval-card [approval]="approval" [showActor]="false" />
-            </li>
-          }
-        </ul>
-      }
+        @if (side() === 'none') {
+          <div class="recap">
+            @if (!wire() && !call()) {
+              <fauve-companion-results (reply)="replyToReport($event)" />
+              <fauve-automations (ask)="suggest($event)" (region)="addRegion($event)" />
+              <fauve-personal-follow-ups />
+            }
+            <fauve-away-recap [presented]="deliveries()?.results() ?? []" />
+          </div>
+        }
+        @if (approvals().length > 0 && side() !== 'work') {
+          <ul class="asks" [attr.aria-label]="tr('Waiting for your OK')">
+            @for (approval of approvals(); track approval.id) {
+              <li>
+                <p class="asker">{{ tr('{0} asks', asker(approval.botId)) }}</p>
+                <fauve-approval-card [approval]="approval" [showActor]="false" />
+              </li>
+            }
+          </ul>
+        }
+      </div>
 
       @if (wire(); as panel) {
         <div class="wire"><ng-container [ngTemplateOutlet]="panel" /></div>
