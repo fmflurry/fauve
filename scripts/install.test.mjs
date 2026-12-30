@@ -643,7 +643,7 @@ function runWizard(args, env = {}) {
     let stderr = '';
     child.stdout.on('data', (chunk) => (stdout += chunk));
     child.stderr.on('data', (chunk) => (stderr += chunk));
-    child.on('exit', (code) => resolveRun({ code, stdout, stderr }));
+    child.on('close', (code) => resolveRun({ code, stdout, stderr }));
   });
 }
 
@@ -783,7 +783,7 @@ case "$1" in
     : > "$HOME/registered" ;;
   /Run)
     if [ -n "$STUCK" ]; then echo 'The task cannot start.' >&2; exit 1; fi
-    : > "$HOME/running" ;;
+    test -n "$SILENT" || : > "$HOME/running" ;;
   /Delete) /bin/rm "$HOME/registered" ;;
   /End) /bin/rm "$HOME/running" ;;
 esac`,
@@ -837,6 +837,18 @@ esac`,
       assert.equal(stuck.code, 0, stuck.stdout + stuck.stderr);
       assert.deepEqual(stuck.calls, ['/Query', '/Create', '/Run', '/Delete']);
       assert.match(stuck.stdout, /Windows refused the background service: The task cannot start\./);
+
+      // Each look at the clock moves it on, so the wizard's minute lasts a few seconds.
+      const clock = 'let now = Date.now(); Date.now = () => (now += 25_000)';
+      const silent = await install({
+        SILENT: '1',
+        NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(`${windows};${clock}`)}`,
+      });
+      assert.equal(silent.code, 0, silent.stdout + silent.stderr);
+      assert.deepEqual(silent.calls, ['/Query', '/Create', '/Run', '/End', '/Delete']);
+      assert.match(silent.stdout, /The background service did not answer .* It is removed\./);
+      assert.match(silent.stdout, /Start it yourself and keep that terminal open/);
+      assert.ok(!existsSync(file('registered')));
     },
   );
 

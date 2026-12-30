@@ -2162,12 +2162,10 @@ export class AcpModelProvider implements ModelProvider {
           const detail =
             connection.overflow ??
             (connection.stderrTail.trim().length > 0 ? connection.stderrTail : event.error.message);
-          log(`acp: ${printable(detail)}`);
+          log(`acp: ${printable(masked(detail))}`);
           // The agent's own answer. Its stderr goes to the log above.
           const cause = masked(
-            printable(
-              event.error instanceof AcpRequestError ? event.error.answer : event.error.message,
-            ),
+            event.error instanceof AcpRequestError ? event.error.answer : event.error.message,
           );
           if (steps.size > 0) {
             throw new LastingProviderError('ACP agent failed', { cause });

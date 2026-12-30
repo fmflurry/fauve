@@ -370,7 +370,8 @@ describe('ACP provider', () => {
         name: 'search',
         command: 'npx',
         args: [],
-        env: [{ name: 'API_KEY', value: 'agent crashed' }],
+        // Cleaning the text before masking it would lose the control character, and the match.
+        env: [{ name: 'API_KEY', value: '\u0007agent crashed' }],
       },
     ];
     await expect(
@@ -394,6 +395,7 @@ describe('ACP provider', () => {
     ['Internal error', 'stderr: trace', 'Internal error'],
     ['Exited with code 1\nStderr output: trace', '', 'Exited with code 1'],
     ['Exited\n\u001b[31mstderr: trace', '', 'Exited\n\u001b[31m'],
+    ['Exited stderr_tail: trace', '', 'Exited'],
     ['', 'trace', 'The agent gave no reason.'],
   ])('reads the answer %j with details %j as %j', (reason, details, answer) => {
     expect(new AcpRequestError('{}', -32603, reason, details).answer).toBe(answer);

@@ -1,0 +1,123 @@
+{
+  "feature": {
+    "repo": "fmflurry/fauve",
+    "branch": "fix/coder-paired-failure-cause",
+    "pr": null
+  },
+  "prs": [],
+  "wall_ms": 29674000,
+  "active_ms": 5142000,
+  "idle_gap_min": 5,
+  "sessions": {
+    "cursor": 0,
+    "claude": 1,
+    "opencode": 0,
+    "agy": 0,
+    "codex": 0
+  },
+  "tools": [
+    {
+      "name": "Bash",
+      "count": 43
+    },
+    {
+      "name": "Write",
+      "count": 25
+    },
+    {
+      "name": "SubagentHandback",
+      "count": 17
+    },
+    {
+      "name": "mcp__ccd_turn__wrap_up",
+      "count": 14
+    },
+    {
+      "name": "SendMessage",
+      "count": 13
+    },
+    {
+      "name": "mcp__ccd_turn__update_plan",
+      "count": 10
+    },
+    {
+      "name": "Agent",
+      "count": 7
+    },
+    {
+      "name": "Read",
+      "count": 7
+    }
+  ],
+  "skills": [
+    {
+      "name": "angular-cop",
+      "count": 1
+    },
+    {
+      "name": "blast-radius",
+      "count": 1
+    },
+    {
+      "name": "chimera",
+      "count": 1
+    },
+    {
+      "name": "loop-on-ci",
+      "count": 1
+    },
+    {
+      "name": "ship",
+      "count": 1
+    },
+    {
+      "name": "verify",
+      "count": 1
+    }
+  ],
+  "agents": [
+    {
+      "name": "main",
+      "calls": 0
+    },
+    {
+      "name": "security-reviewer",
+      "calls": 153
+    },
+    {
+      "name": "general-purpose",
+      "calls": 3
+    },
+    {
+      "name": "code-reviewer",
+      "calls": 2
+    },
+    {
+      "name": "cop",
+      "calls": 1
+    }
+  ],
+  "tool_failures": 0,
+  "failure_tools": [],
+  "duration_ms": {
+    "n": 123,
+    "sum": 176296,
+    "mean": 1433,
+    "max": 45501
+  },
+  "guard_blocks": 0,
+  "guards": {},
+  "review_rounds": 0,
+  "fix_rounds": 0,
+  "tokens": 442729,
+  "tokens_known": 1,
+  "events": 333,
+  "first_ts": "2026-12-30T02:13:58Z",
+  "last_ts": "2026-12-30T10:28:32Z",
+  "partial": false,
+  "coverage": {
+    "collected": true,
+    "reason": null,
+    "warnings": []
+  }
+}

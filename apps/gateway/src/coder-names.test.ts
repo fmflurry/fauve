@@ -11,6 +11,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { coderJob, coderPoll } from '@fauve/shared';
+import type { AgentCatalog } from './agent-catalog.js';
+import { CodeSessions } from './coder.js';
+import { openBotStore } from './store.js';
 import {
   branchChoices,
   folderOf,
@@ -271,6 +274,42 @@ esac
     expect((await planWorktree(root, card, undefined, ['fix/cart']))?.branch).toMatch(
       /^fix\/cart-[a-f0-9]{6}$/,
     );
+  });
+
+  it('asks the store for the names other cards have saved', async () => {
+    const { root } = project(convention);
+    const store = openBotStore(path.join(path.dirname(root), 'store.db'));
+    try {
+      const saved = vi.spyOn(store, 'savedBranches').mockReturnValue(['fix/cart']);
+      const createdAt = new Date().toISOString();
+      const coder = store.createBot({ id: 'coder', name: 'Coder', createdAt, templateId: 'coder' });
+      const target = { id: 'shop', project: 'shop', directory: root, machine: 'Mac' };
+      const sessions = new CodeSessions(
+        [{ ...target, location: 'gateway', agent: 'codex' }],
+        root,
+        root,
+        store,
+      );
+      const agents: AgentCatalog = {
+        has: () => true,
+        list: () => [],
+        resolve: () => ({ kind: 'ready', provider: { id: 'acp', async *complete() {} } }),
+      };
+      const signal = new AbortController().signal;
+      const approve = vi.fn(async (_summary: string) => false);
+      const card = { id: 'new', title: 'fix: cart' };
+      await sessions.start(agents, coder, 'shop', 'Fix the cart', {
+        signal,
+        approve,
+        permission: vi.fn(),
+        status: vi.fn(),
+        checkout: { card, signal, started: vi.fn(), waiting: vi.fn() },
+      });
+      expect(saved).toHaveBeenCalledWith(root, 'new');
+      expect(approve.mock.calls[0]?.[0]).toMatch(/^Git branch: fix\/cart-[a-f0-9]{6}$/m);
+    } finally {
+      store.close();
+    }
   });
 
   it('leaves the path of a worktree whose folder was deleted by hand', async () => {

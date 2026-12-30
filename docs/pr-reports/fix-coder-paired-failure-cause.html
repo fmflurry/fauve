@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The cause of a failure on a paired computer</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #faf6ee;
+        color: #352f25;
+        font:
+          17px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 44px 32px;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, serif;
+        font-weight: normal;
+        letter-spacing: -0.02em;
+        margin: 0 0 12px;
+      }
+      h1 {
+        font-size: 42px;
+        line-height: 1.1;
+      }
+      h2 {
+        font-size: 26px;
+      }
+      p {
+        margin: 0 0 12px;
+      }
+      section {
+        background: #fffdf8;
+        border: 1px solid #e2d6bf;
+        border-radius: 16px;
+        padding: 24px 26px;
+        margin-top: 22px;
+      }
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 26px;
+      }
+      .flow > div {
+        position: relative;
+        background: #f3eada;
+        border-radius: 12px;
+        padding: 14px 16px;
+      }
+      .flow > div + div::before {
+        content: '→';
+        position: absolute;
+        left: -21px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #a2592b;
+        font-size: 20px;
+      }
+      .flow b {
+        display: block;
+      }
+      .flow span {
+        font-size: 15px;
+        color: #6a5d48;
+      }
+      code {
+        font:
+          15px ui-monospace,
+          Menlo,
+          monospace;
+        background: #f3eada;
+        border-radius: 5px;
+        padding: 1px 6px;
+        overflow-wrap: anywhere;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 9px 12px 9px 0;
+        border-top: 1px solid #eadfca;
+      }
+      th {
+        border-top: 0;
+        color: #764829;
+        font-size: 14px;
+      }
+      ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      li {
+        margin-bottom: 7px;
+      }
+      @media (max-width: 760px) {
+        .flow {
+          grid-template-columns: 1fr;
+        }
+        .flow > div + div::before {
+          content: '↓';
+          left: 50%;
+          top: -25px;
+          transform: none;
+        }
+        h1 {
+          font-size: 32px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>The cause of a failure on a paired computer</h1>
+      <p>Follow-up of pull request 41, in version 0.242.1.</p>
+
+      <section>
+        <h2>What the owner reads</h2>
+        <table>
+          <tr>
+            <th>On the paired computer</th>
+            <th>Before</th>
+            <th>Now</th>
+          </tr>
+          <tr>
+            <td>The agent is signed out</td>
+            <td rowspan="2">“Client disconnected or declined the session.”</td>
+            <td>“Coding session failed: ACP agent is not signed in”</td>
+          </tr>
+          <tr>
+            <td>The agent crashes</td>
+            <td>“Coding session failed: ACP agent output closed”</td>
+          </tr>
+          <tr>
+            <td>The owner declines</td>
+            <td colspan="2">Unchanged: “Client disconnected or declined the session.”</td>
+          </tr>
+        </table>
+      </section>
+
+      <section>
+        <h2>How the cause travels</h2>
+        <div class="flow">
+          <div>
+            <b>Gateway</b><span>announces <code>failureCauses</code> when the computer polls</span>
+          </div>
+          <div>
+            <b>Paired computer</b><span>adds the agent’s answer to <code>failed</code></span>
+          </div>
+          <div>
+            <b>Gateway</b><span>masks stored private values, then cuts at 400 characters</span>
+          </div>
+          <div><b>Coder</b><span>shows it in the chat or on the card</span></div>
+        </div>
+        <p style="margin-top: 14px">
+          An older gateway never announces it, so it never receives a field it would reject. The
+          agent’s stderr stays in the log of the paired computer.
+        </p>
+      </section>
+
+      <section>
+        <h2>Tests added</h2>
+        <ul>
+          <li>
+            A task that Windows accepts but that starts nothing: the installer stops it, removes it
+            and prints the manual start.
+          </li>
+          <li>A card never takes the branch name another card has saved.</li>
+          <li>Both were seen to fail with the protected code removed.</li>
+          <li>
+            A real paired process was run against a real gateway for the four cases above. CI runs
+            two of them again.
+          </li>
+        </ul>
+      </section>
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve fix/coder-paired-failure-cause pr n/a. Status: complete.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">8h14m</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              1h25m (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              cursor 0, claude 1, opencode 0, agy 0, codex 0
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">442729</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+        </table>
+        <p style="margin: 10px 0 0">
+          Tools: Bash 43, Write 25, SubagentHandback 17, mcp__ccd_turn__wrap_up 14, SendMessage 13,
+          mcp__ccd_turn__update_plan 10, Agent 7, Read 7
+        </p>
+        <p style="margin: 4px 0 0">
+          Skills: angular-cop 1, blast-radius 1, chimera 1, loop-on-ci 1, ship 1, verify 1
+        </p>
+        <p style="margin: 4px 0 0">
+          Agents: main 0, security-reviewer 153, general-purpose 3, code-reviewer 2, cop 1
+        </p>
+        <p style="margin: 4px 0 0">Failure tools: none. Durations: mean 1s, max 46s, n 123.</p>
+      </section>
+    </main>
+  </body>
+</html>

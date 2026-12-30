@@ -9,7 +9,12 @@ import {
   type CardCheckout,
   type Worktree,
 } from './coder-worktrees.js';
-import { CodeChoiceError, requestedChoices, resolveChoices } from './coder-choices.js';
+import {
+  CodeChoiceError,
+  failureCause,
+  requestedChoices,
+  resolveChoices,
+} from './coder-choices.js';
 import { shipInstructions, workerRules } from './coder-rules.js';
 import { missingTmux, type WorkerPane } from './tmux-worker.js';
 import { HarnessUpdates } from './harness-updates.js';
@@ -871,13 +876,14 @@ export class CodeSessions {
       return { ok: true, text: title + '\n\n' + reply };
     } catch (error) {
       if (error instanceof CodeChoiceError) return refused(error.message);
-      const { cause, message } = error instanceof Error ? error : new Error(String(error));
-      const reason = printable(typeof cause === 'string' ? cause : message);
-      // Mask before the cut, or half of a private value would no longer match.
-      const masked = this.store ? redactOwnerMessage(this.store, bot.id, reason) : reason;
+      const mask = (text: string) =>
+        this.store ? redactOwnerMessage(this.store, bot.id, text) : text;
+      // Mask before any change, which could hide a private value on several lines or in an address.
+      // Mask again after it, because cleaning joins one that invisible characters split.
+      const cleaned = printable(mask(failureCause(error)).replace(/\/\/[^\s/]+@/g, '//'));
       return refused(
         'Coding session failed: ' +
-          masked.slice(0, 400) +
+          mask(cleaned).slice(0, 400) +
           '\nCheck project access, agent sign-in, adapter and model before retrying.',
       );
     } finally {

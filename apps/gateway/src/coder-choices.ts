@@ -35,6 +35,12 @@ function agentId(value: string) {
 
 export class CodeChoiceError extends Error {}
 
+/** What an agent answered when it gave a cause, otherwise the message. Raw: mask it first. */
+export function failureCause(error: unknown): string {
+  const { cause, message } = error instanceof Error ? error : new Error(String(error));
+  return typeof cause === 'string' ? cause : message;
+}
+
 // Only read execution directives in the source request. In particular never
 // scan a generated board prompt, a previous worker report or a tool brief.
 export function requestedChoices(
