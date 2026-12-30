@@ -297,10 +297,11 @@ export class BoardsPage {
   constructor() {
     effect(() => {
       const board = this.facade.board();
+      const id = this.routedBoardId();
       this.staged?.talk.set(
-        board !== null
+        board !== null && board.id === id
           ? boardTalk(board)
-          : this.facade.listed()
+          : id === null && this.facade.listed()
             ? boardsTalk(this.facade.boards())
             : null,
       );

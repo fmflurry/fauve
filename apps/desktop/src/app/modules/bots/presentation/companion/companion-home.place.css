@@ -157,36 +157,8 @@
   padding-bottom: 0;
 }
 
-/* On phones the header opens the conversation. Its settings panel lives inside .talk. */
-:host(.phone-plugins) .talk,
-:host(.phone.threaded:not(.paneled)) .talk,
-:host(.phone.threaded) .ideas {
+:host(.phone-plugins) .talk {
   display: none;
-}
-
-/* A tap blurs the editor before the click. Keep the controls still until the keyboard recedes. */
-:host(.phone.threaded) {
-  container: channel-frame / size;
-}
-
-@container channel-frame (height < 80dvh) {
-  :host(.phone.threaded) .bar,
-  .dock,
-  .room,
-  .words,
-  fauve-golem-stage {
-    display: none;
-  }
-
-  :host(.phone.threaded) .scene {
-    padding-block: env(safe-area-inset-top) 0;
-    gap: 0;
-  }
-
-  /* Take the row that normally holds a folded companion reply, too. */
-  .pane {
-    grid-row: 1 / -1;
-  }
 }
 
 :host(.phone-plugins:not(.on-call)) .scene {

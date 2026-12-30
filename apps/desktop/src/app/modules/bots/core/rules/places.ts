@@ -10,7 +10,6 @@ import {
   type Place,
   type PlaceKind,
 } from '@fauve/shared';
-import type { ChannelWork } from './channel-view';
 
 /** Keep unscoped history at home. A session may contain work for several boards. */
 export function forBoard<T extends { readonly boardId?: string }>(
@@ -87,7 +86,6 @@ export const workIdeas: readonly Idea[] = [
 
 /** What the golem says of the place it presents, and what it can do there. */
 export type PlaceTalk = {
-  readonly channelWork?: ChannelWork | null;
   readonly line: string;
   readonly ideas: readonly Idea[];
 };

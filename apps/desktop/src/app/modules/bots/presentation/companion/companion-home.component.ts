@@ -32,6 +32,7 @@ import { ScreenHistory, type ScreenEntry } from '@/core/screen-history';
 import { BotsFacade } from '@/modules/bots/application/facades/bots.facade';
 import { CompanionFacade } from '@/modules/bots/application/facades/companion.facade';
 import { SearchFacade } from '@/modules/bots/application/facades/search.facade';
+import { SessionsFacade } from '@/modules/bots/application/facades/sessions.facade';
 import { WorkFacade } from '@/modules/bots/application/facades/work.facade';
 import { VoiceFacade } from '@/modules/bots/application/facades/voice.facade';
 import { PlaceRoute } from '@/modules/bots/application/services/place-route';
@@ -53,7 +54,10 @@ import { HomeViewState, type Entry, type TalkPartner } from '@/modules/bots/core
 import { MessageTarget } from '@/modules/bots/core/rules/message-target';
 import {
   PlaceStage,
-  forBoard,
+  belongsHere,
+  forPlace,
+  hasOwnConversation,
+  placeLink,
   homeIdeas,
   placeNames,
   samePlace,
@@ -147,7 +151,7 @@ type Said = {
         return {
           open: page.talking,
           aside: page.beside,
-          boardId: page.boardId,
+          scope: page.scope,
           approvals: page.chatApprovals,
           reportReply: page.report.active,
           fold: () => page.fold(),
@@ -162,6 +166,7 @@ type Said = {
     './companion-home.words.css',
     './companion-home.bar.css',
     './companion-home.place.css',
+    './companion-home.thread.css',
     './companion-home.call.css',
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -173,6 +178,7 @@ type Said = {
     '[class.on-call]': 'wire() !== null',
     '[class.unrolled]': 'unrolled()',
     '[class.threaded]': 'threaded()',
+    '[class.full-thread]': 'fullThread()',
     '[class.phone]': 'phone()',
     '[class.paneled]': 'sidebar.panelOpen()',
     '[class.phone-plugins]': 'phonePlugins() && !sidebar.panelOpen()',
@@ -187,6 +193,7 @@ export class CompanionHome {
 
   protected readonly companion = inject(CompanionFacade);
   protected readonly bots = inject(BotsFacade);
+  private readonly sessions = inject(SessionsFacade);
   protected readonly bookmarks = inject(BookmarksFacade);
   protected readonly voice = inject(VoiceFacade);
   protected readonly search = inject(SearchFacade, { optional: true });
@@ -234,12 +241,32 @@ export class CompanionHome {
   protected readonly resizable = computed(
     () => !!this.boardId() && this.side() === 'place' && !this.phone(),
   );
-  protected readonly jobs = computed(() => forBoard(this.companion.jobs(), this.boardId()));
-  private readonly messages = computed(() => forBoard(this.bots.messages(), this.boardId()));
-  protected readonly readingThread = computed(() => {
-    const place = this.place();
-    return (place?.kind === 'channels' || place?.kind === 'threads') && place.id !== null;
+  // Private chat and In hand cover the place. Only board chat stays scoped when expanded.
+  protected readonly scope = computed(() =>
+    this.side() === 'place' || this.boardId() ? this.place() : null,
+  );
+  private readonly session = computed(() => (this.talking() ? this.sessions.filter() : null));
+  protected readonly contextual = computed(() => !!this.scope() || !!this.session());
+  protected readonly scopeKey = computed(() => {
+    const place = this.scope();
+    const path = place ? placeLink(place) : undefined;
+    const session = this.session();
+    return session ? (path ?? '') + '#' + session : path;
   });
+  protected readonly jobs = computed(() =>
+    forPlace(this.companion.jobs(), this.scope(), this.session()),
+  );
+  protected readonly approvals = computed(() =>
+    this.contextual() ? [] : this.companion.approvals(),
+  );
+  private readonly messages = computed(() => {
+    const place = this.scope();
+    if (hasOwnConversation(place)) return [];
+    const rows = this.bots.messages();
+    if (!place || this.boardId()) return forPlace(rows, place, this.session());
+    return rows.filter((row) => !row.boardId && belongsHere(this.bots.messagePlace(row.id), place));
+  });
+  protected readonly readingThread = computed(() => hasOwnConversation(this.place()));
   readonly beside = computed(() => this.place() !== null);
   private readonly presenting = signal(false);
   private readonly pictured = signal<unknown>(null);
@@ -296,6 +323,14 @@ export class CompanionHome {
             : 'none',
   );
   protected readonly threaded = computed(() => this.side() === 'place' && this.readingThread());
+  protected readonly fullThread = computed(() => this.threaded() && !this.wire() && !this.call());
+  protected readonly chatLabel = computed(() =>
+    this.talking()
+      ? translate('Close the conversation')
+      : this.threaded()
+        ? translate('Message {0} privately', this.name())
+        : translate('Open the conversation'),
+  );
   protected readonly phonePlugins = computed(
     () => this.phone() && this.side() === 'place' && this.place()?.kind === 'plugins',
   );
@@ -333,38 +368,32 @@ export class CompanionHome {
     const call = this.voice.onCall();
     return call !== null && call.botId === this.companion.id() ? call : null;
   });
-  private readonly turns = computed(() => forBoard(this.bots.openTurns(), this.boardId()));
+  private readonly turns = computed(() =>
+    forPlace(this.bots.openTurns(), this.scope(), this.session()),
+  );
   private readonly sending = computed(() => {
-    const id = this.boardId();
     const turn = this.bots.sendingTurn();
-    return !id || turn?.boardId === id ? turn : null;
+    const session = this.session();
+    if (session && turn?.sessionId !== session) return null;
+    const id = this.boardId();
+    if (id) return turn?.boardId === id ? turn : null;
+    return belongsHere(turn?.viewing, this.scope()) ? turn : null;
   });
   private readonly chatApprovals = computed(() => {
-    if (!this.boardId()) return this.bots.chatApprovals();
-    // Pending approvals from other devices only identify the agent. Only a live one can
-    // be attributed to the request on this board.
+    if (!this.contextual()) return this.bots.chatApprovals();
+    // Pending approvals from other devices only identify the agent.
     const live = this.sending() && this.bots.liveApproval();
     return live ? this.bots.chatApprovals().filter((ask) => ask.id === live.id) : [];
   });
   protected readonly busy = computed(() =>
-    this.boardId()
+    this.contextual()
       ? this.sending() !== null || this.turns().length > 0
       : this.bots.turnIds().has(this.companion.id() ?? ''),
   );
   protected readonly statusSource = computed(() =>
-    this.boardId() && !this.sending() ? undefined : this.bots.statusSource(),
+    this.contextual() && !this.sending() ? undefined : this.bots.statusSource(),
   );
-  protected readonly channelWork = computed(() => {
-    const place = this.place();
-    const work = this.said()?.channelWork;
-    if (!work || !this.readingThread() || work.channelId !== place?.id) return null;
-    if (this.call() || this.offline() || this.stuck() || this.asking()) return null;
-    return this.bots.selectedBotId() === this.companion.id() && this.bots.sendingTurn()
-      ? null
-      : work;
-  });
   private readonly doing = computed(() => {
-    if (this.channelWork()) return 'working';
     if (!this.busy()) return null;
     const source = this.statusSource();
     if (source === 'delta') return 'speaking';
@@ -375,14 +404,13 @@ export class CompanionHome {
     if (!this.busy()) return null;
     const turns = this.turns();
     const id = turns.length === 1 ? turns[0]?.id : 'busy';
-    return this.companion.id() + '/' + id;
+    return [this.companion.id(), this.scopeKey(), id].join('/');
   });
   private readonly observedAt = computed(() => (this.observedTurn() === null ? null : Date.now()));
   protected readonly activity = computed(() => {
     if (this.act() !== 'home' || this.offline() || this.stuck()) return null;
     const call = this.call();
     if (call) return call.work ?? null;
-    if (this.channelWork()) return null;
     if (this.bots.selectedBotId() !== this.companion.id()) return null;
     const sending = this.sending();
     if (sending)
@@ -395,7 +423,7 @@ export class CompanionHome {
     return serverActivity(this.turns(), since);
   });
   private readonly visibleWork = computed(() => {
-    const activity = this.channelWork() ?? this.activity();
+    const activity = this.activity();
     if (!activity || this.discreet()) return null;
     const mood = this.mood();
     if (!this.call() && mood !== 'thinking' && mood !== 'working' && mood !== 'speaking')
@@ -419,7 +447,7 @@ export class CompanionHome {
     if (this.offline()) return this.line();
     if (!this.busy()) return null;
     if (this.doing() === 'speaking') return null;
-    if (this.boardId() && !this.sending()) return null;
+    if (this.contextual() && !this.sending()) return null;
     const live = this.bots.liveStatus();
     return live === null ? translate('Working on your request') : workingStatusText(live);
   });
@@ -435,8 +463,8 @@ export class CompanionHome {
           typing: this.typing(),
           asking: this.asking(),
           doing: this.doing(),
-          presenting: this.presenting() && !this.channelWork(),
-          finished: this.pleased(),
+          presenting: this.presenting(),
+          finished: !this.contextual() && this.pleased(),
           drowsy: this.drowsy(),
         }),
   );
@@ -475,7 +503,7 @@ export class CompanionHome {
     const since = this.since();
     if (since === null || this.bots.selectedBotId() !== this.companion.id()) return null;
     return lastExchange(
-      afterSeen(this.messages(), this.seen().get(this.boardId()) ?? null),
+      afterSeen(this.messages(), this.seen().get(this.scopeKey()) ?? null),
       since,
       (text) => letterPeek(splitLearnedSkills(text).markdown, spokenMax),
       this.bots.chipBots(),
@@ -503,8 +531,7 @@ export class CompanionHome {
   protected readonly line = computed(() =>
     dayLine({
       offline: this.offline(),
-      approvals:
-        (this.boardId() ? 0 : this.companion.approvals().length) + this.chatApprovals().length,
+      approvals: this.approvals().length + this.chatApprovals().length,
       jobs: this.jobs().length,
       results: this.deliveries()?.visibleCount() ?? 0,
     }),
@@ -528,11 +555,9 @@ export class CompanionHome {
   );
   /** Only the conversation has the card or the sign-in the golem waits for. */
   protected readonly stuck = computed(() => {
-    if (this.boardId() && !this.sending()) return null;
     const approvals = this.chatApprovals();
-    return approvals.length > 0
-      ? approvals.map((approval) => approval.id).join(' ')
-      : (this.bots.signedOutAgent()?.agent ?? null);
+    if (approvals.length) return approvals.map((approval) => approval.id).join(' ');
+    return this.bots.signedOutFor(this.scope(), this.session())?.agent ?? null;
   });
   /** What only the conversation can settle, while something else is open beside the golem. */
   protected readonly held = computed(() => {
@@ -541,8 +566,7 @@ export class CompanionHome {
     return this.chatApprovals().length > 0 ? 'ok' : 'sign-in';
   });
   protected readonly asking = computed(
-    () =>
-      this.chatApprovals().length > 0 || (!this.boardId() && this.companion.approvals().length > 0),
+    () => this.chatApprovals().length > 0 || this.approvals().length > 0,
   );
   protected readonly loudness = this.voice.loudness;
   protected readonly unpictured = computed(
@@ -628,8 +652,8 @@ export class CompanionHome {
       const alone = place === null && before === null;
       before = place;
       if (alone) return;
-      // Entering a board must not dismiss a reply that arrived while another board was open.
-      untracked(() => this.leave(!this.boardId()));
+      // Navigation must never mark an unseen reply in the destination as read.
+      untracked(() => this.leave(false));
       if (place === null) return;
       if (!this.home.talkComesBack(place)) this.home.keepTalkAtHome();
       this.keepFocus();
@@ -743,7 +767,7 @@ export class CompanionHome {
 
   /** The owner pointed at the light of a job around the golem. */
   protected seeJob(id: string): void {
-    const job = this.companion.jobs().find((one) => one.id === id);
+    const job = this.jobs().find((one) => one.id === id);
     if (job !== undefined) this.see(job.botId);
   }
 
@@ -794,12 +818,14 @@ export class CompanionHome {
 
   /** Makes room for something else, and the conversation comes back after it. */
   private leave(clear = true): void {
+    // Clear the conversation being closed, before the underlying place becomes visible.
+    if (clear && !this.busy()) this.clear();
     this.report.cancel();
     this.leaveWork();
+    // A session selected in private chat must not filter the next place's composer.
+    if (this.session()) this.sessions.clearFilter();
     this.talking.set(false);
     this.closeScreen();
-    // The words already read do not come back under the golem. A reply on its way still does.
-    if (clear && !this.busy()) this.clear();
   }
 
   /** Shows the place that the conversation or the work covers. The conversation is open at home. */
@@ -820,7 +846,12 @@ export class CompanionHome {
 
   private clear(): void {
     const last = seenUpTo(this.messages());
-    if (last) this.seen.update((seen) => new Map(seen).set(this.boardId(), last));
+    if (!last) return;
+    const seen = new Map(this.seen()).set(this.scopeKey(), last);
+    // Dismiss the same preview on Home, without acknowledging a newer, unrelated reply.
+    const latest = seenUpTo(this.bots.messages());
+    if (latest?.id === last.id) seen.set(undefined, latest);
+    this.seen.set(seen);
   }
 
   protected roll(up: boolean): void {
@@ -839,7 +870,8 @@ export class CompanionHome {
       return;
     }
     if (this.working()) this.leaveWork(true);
-    else if (document.activeElement === this.wayBack()?.nativeElement) this.goBack();
+    else if (this.readingThread() || document.activeElement === this.wayBack()?.nativeElement)
+      this.goBack();
     else this.fold();
   }
 

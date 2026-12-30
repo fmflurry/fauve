@@ -1,0 +1,47 @@
+/* The toolbar opens private chat. Keep its settings panel reachable inside .talk. */
+:host(.threaded:not(.paneled)) .talk,
+:host(.full-thread) :is(.light, .room, .words) {
+  display: none;
+}
+
+/* Keep one stage available for portraits and calls. */
+:host(.full-thread) fauve-golem-stage {
+  visibility: hidden;
+}
+
+:host(.placed.full-thread) .scene {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'pane';
+  gap: 0;
+}
+
+:host(.full-thread.paneled) .talk {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+
+:host(.phone.placed.full-thread) .scene {
+  padding-top: calc(60px + env(safe-area-inset-top));
+}
+
+/* A tap blurs the editor before the click. Keep the controls still until the keyboard recedes. */
+:host(.phone.threaded) {
+  container: channel-frame / size;
+}
+
+@container channel-frame (height < 80dvh) {
+  :host(.phone.threaded) .bar,
+  .dock,
+  .room,
+  .words,
+  fauve-golem-stage {
+    display: none;
+  }
+
+  :host(.phone.threaded.placed) .scene {
+    padding-block: env(safe-area-inset-top) 0;
+    gap: 0;
+  }
+}
