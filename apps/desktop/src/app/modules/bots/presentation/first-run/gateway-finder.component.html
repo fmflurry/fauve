@@ -23,6 +23,11 @@
               : tr('Use a pairing link, or sign in to Tailscale on both computers and try again.')
           }}
         </p>
+        <p>
+          {{
+            tr('If it runs on this computer, open {0} in your browser.', 'http://127.0.0.1:4937')
+          }}
+        </p>
       }
     } @else {
       <strong>{{ tr('Looking for your gateway…') }}</strong>

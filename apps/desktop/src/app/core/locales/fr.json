@@ -1289,6 +1289,7 @@
   "Ideas to start from": "Quelques idées pour commencer",
   "Identity": "Identité",
   "Idle": "Au repos",
+  "If it runs on this computer, open {0} in your browser.": "Si elle tourne sur cet ordinateur, ouvre {0} dans ton navigateur.",
   "If the browser didn’t open, run": "Si le navigateur ne s’est pas ouvert, exécute",
   "If the problem continues, ask the server owner to check the gateway service and its logs.": "Si le problème persiste, demande au propriétaire du serveur de vérifier le service de la gateway et ses journaux.",
   "Image": "Image",
