@@ -924,6 +924,11 @@ it('discovers a paired desktop and runs only the approved project on its ACP', a
     });
     expect(info.text).toContain('"effort":"high"');
     expect(confirm.mock.calls[0]?.[0]).not.toHaveProperty('instructions');
+    const signedOut = await sessions.start(agents, coder, 'shop', 'SIGNED_OUT', controls);
+    expect(signedOut.text).toContain('Coding session failed: ACP agent is not signed in');
+    const crashed = await sessions.start(agents, coder, 'shop', 'FAIL', controls);
+    expect(crashed.text).toContain('Coding session failed: ACP agent');
+    expect(crashed.text).not.toContain('agent crashed');
     controls.permission.mockImplementation((r) => r.answer('reject'));
     const answer = await sessions.start(agents, coder, 'shop', 'ASK', controls);
     expect(answer.text).toContain('permission: no');
@@ -947,7 +952,7 @@ it('discovers a paired desktop and runs only the approved project on its ACP', a
     expect((await saveBoard({ ...defaults, model: 'missing' })).status).toBe(400);
     const levels = await fetch(root + '/efforts?target=shop&model=opus');
     expect(await levels.json()).toEqual(['low', 'high', 'max']);
-    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(confirm).toHaveBeenCalledTimes(4);
     const saved = await saveBoard(defaults);
     expect(saved.status).toBe(201);
     expect(await saved.json()).toMatchObject({ coderDefaults: defaults });
@@ -2075,6 +2080,49 @@ it('sends the title of a card only to a desktop that reads it', async () => {
   expect(named.card).toEqual(card);
   await clients.event(deviceId, named.id, { kind: 'failed', reason: 'names' });
   await refused;
+});
+
+it('shows the cause a paired desktop reports, without private values', async () => {
+  const { agents, coder, harness, dir, targets, controls, store, createdAt } = setup();
+  const device = randomUUID();
+  store.insertDevice(
+    {
+      id: device,
+      name: 'MacBook',
+      platform: 'darwin',
+      role: 'node',
+      createdAt,
+      revokedAt: null,
+      lastSeenAt: null,
+    },
+    sha256Text(randomUUID()),
+  );
+  store.saveSecret('KEY', { value: 'sk-live-9f8e7d6c5b4a3210', allGolems: true }, createdAt);
+  const target: CodeTarget = { ...targets[0]!, location: 'client', deviceId: device };
+  const paired = new CodeSessions([target], harness, dir, store);
+  const poll = {
+    name: 'MacBook',
+    instance: randomUUID(),
+    active: [],
+    verifiedSettings: true,
+    inventory: [{ id: 'codex', label: 'Codex', models: [], state: 'unknown' }],
+  };
+  expect(paired.clients.poll(device, poll)).toMatchObject({ failureCauses: true });
+  const fail = async (event: object) => {
+    const result = paired.start(agents, coder, 'shop', 'Run tests', controls);
+    const job = await vi.waitFor(() => {
+      const [next] = paired.clients.poll(device, poll)!.jobs;
+      expect(next).toBeDefined();
+      return next!;
+    });
+    expect(await paired.clients.event(device, job.id, { kind: 'failed', ...event })).not.toBeNull();
+    return (await result).text;
+  };
+  expect(await fail({ cause: 'Cannot launch claude.exe\nwith sk-live-9f8e7d6c5b4a3210' })).toBe(
+    'Coding session failed: Cannot launch claude.exe with {{secrets.KEY}}\n' +
+      'Check project access, agent sign-in, adapter and model before retrying.',
+  );
+  expect(await fail({})).toContain('Client disconnected or declined the session.');
 });
 
 function harnessRepository(version: string) {

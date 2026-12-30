@@ -248,6 +248,7 @@ export const coderDispatch = z.object({
   verifiedSettings: z.literal(true).optional(),
   cardWorktrees: z.literal(true).optional(),
   cardNames: z.literal(true).optional(),
+  failureCauses: z.literal(true).optional(),
   jobs: z.array(coderJob),
   active: z.array(z.uuid()),
   refresh: z.boolean(),
@@ -277,5 +278,6 @@ export const coderEvent = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('failed'),
     reason: z.enum(['settings', 'worktree', 'names']).optional(),
+    cause: z.string().max(8000).optional(),
   }),
 ]);

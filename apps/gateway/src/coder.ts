@@ -9,12 +9,16 @@ import {
   type CardCheckout,
   type Worktree,
 } from './coder-worktrees.js';
-import { CodeChoiceError, requestedChoices, resolveChoices } from './coder-choices.js';
+import {
+  CodeChoiceError,
+  failureCause,
+  requestedChoices,
+  resolveChoices,
+} from './coder-choices.js';
 import { shipInstructions, workerRules } from './coder-rules.js';
 import { missingTmux, type WorkerPane } from './tmux-worker.js';
 import { HarnessUpdates } from './harness-updates.js';
 import { profile } from './coder-profiles.js';
-import { printable } from './printable.js';
 import { redactOwnerMessage } from './owner-secrets.js';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
@@ -871,8 +875,7 @@ export class CodeSessions {
       return { ok: true, text: title + '\n\n' + reply };
     } catch (error) {
       if (error instanceof CodeChoiceError) return refused(error.message);
-      const { cause, message } = error instanceof Error ? error : new Error(String(error));
-      const reason = printable(typeof cause === 'string' ? cause : message);
+      const reason = failureCause(error);
       // Mask before the cut, or half of a private value would no longer match.
       const masked = this.store ? redactOwnerMessage(this.store, bot.id, reason) : reason;
       return refused(

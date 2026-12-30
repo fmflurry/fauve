@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.242.1
+
+- When a coding session fails on a paired computer, Coder now shows the cause instead of a general message. Update Fauve on the gateway and on the paired computer.
+
 ## 0.242.0
 
 - On Windows, the gateway now starts by itself when you sign in and restarts after a crash. Run the gateway installer again to turn it on.

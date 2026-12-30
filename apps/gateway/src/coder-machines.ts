@@ -90,7 +90,11 @@ type Pending = {
   queued?: boolean;
   sent: boolean;
   waiting: boolean;
-  finish: (report: string | null, reason?: 'settings' | 'worktree' | 'names') => void;
+  finish: (
+    report: string | null,
+    reason?: 'settings' | 'worktree' | 'names',
+    cause?: string,
+  ) => void;
 };
 export function supports(
   agents: CoderInventory | undefined,
@@ -253,6 +257,7 @@ export class ClientMachines {
       verifiedSettings: true,
       cardWorktrees: true,
       cardNames: true,
+      failureCauses: true,
     };
   }
   async event(device: string, id: string, value: unknown) {
@@ -302,6 +307,7 @@ export class ClientMachines {
     p.finish(
       event.kind === 'done' ? event.text : null,
       event.kind === 'failed' ? event.reason : undefined,
+      event.kind === 'failed' ? event.cause : undefined,
     );
     return { ok: true };
   }
@@ -339,7 +345,7 @@ export class ClientMachines {
       }, 3000);
       timer.unref();
       const abort = () => finish(null);
-      const finish: Pending['finish'] = (text, reason) => {
+      const finish: Pending['finish'] = (text, reason, cause) => {
         clearInterval(timer);
         if (this.jobs.get(job.id)?.queued) controls.checkout?.waiting(false);
         this.jobs.delete(job.id);
@@ -358,6 +364,7 @@ export class ClientMachines {
               'The paired ACP could not confirm the requested model or effort. Check its catalogue.',
             ),
           );
+        else if (cause) reject(new Error('The paired session failed', { cause }));
         else resolve(text);
       };
       controls.signal.addEventListener('abort', abort, { once: true });

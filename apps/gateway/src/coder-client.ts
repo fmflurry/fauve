@@ -16,7 +16,7 @@ import { profileWorker } from './coder-profiles.js';
 import { acpRoot, acpArgs } from './select-provider.js';
 import { agentSearchPath, resolveOnPath } from './path-lookup.js';
 import { agentModelCatalogs, modelCatalog } from './model-catalog.js';
-import { CodeChoiceError } from './coder-choices.js';
+import { CodeChoiceError, failureCause } from './coder-choices.js';
 import { LocalInventory, supports } from './coder-machines.js';
 import { macComputerName } from './host-command.js';
 import { machineName } from './coder.js';
@@ -168,6 +168,8 @@ async function connect(url: string, token: string) {
             : verified && error instanceof CodeChoiceError
               ? 'settings'
               : undefined,
+        // The gateway masks its secrets in it. An empty one is a refusal, not a failure.
+        ...(causes ? { cause: failureCause(error).slice(0, 8000) } : {}),
       }).catch(() => undefined);
     } finally {
       release?.();
@@ -180,6 +182,7 @@ async function connect(url: string, token: string) {
   let verified = false;
   let cardWorktrees = false;
   let cardNames = false;
+  let causes = false;
   let folderChecks = false;
   let folderReply: { id: string; valid: boolean } | undefined;
   let latestQuery: string | undefined;
@@ -231,6 +234,7 @@ async function connect(url: string, token: string) {
       verified = answer.verifiedSettings === true;
       cardWorktrees = answer.cardWorktrees === true;
       cardNames = answer.cardNames === true;
+      causes = answer.failureCauses === true;
       if (refresh || answer.publish) wait = 120;
       for (const [id, controller] of running) if (!answer.active.includes(id)) controller.abort();
       for (const job of answer.jobs) {
@@ -248,6 +252,7 @@ async function connect(url: string, token: string) {
       folderReply = undefined;
       cardWorktrees = false;
       cardNames = false;
+      causes = false;
       wait = 8000;
     }
     await delay(wait);
