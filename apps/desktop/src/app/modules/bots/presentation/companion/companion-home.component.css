@@ -135,7 +135,7 @@
   grid-template-rows: minmax(28dvh, 1fr) minmax(0, auto) auto;
 }
 
-.scene.reading :is(.words, .ideas, fauve-away-recap, fauve-personal-follow-ups) {
+.scene.reading :is(.words, fauve-away-recap, fauve-personal-follow-ups) {
   display: none;
 }
 

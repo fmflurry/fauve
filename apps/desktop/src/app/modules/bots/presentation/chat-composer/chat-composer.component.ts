@@ -4,7 +4,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  type ElementRef,
+  ElementRef,
   type ComponentRef,
   EnvironmentInjector,
   createComponent,
@@ -73,6 +73,7 @@ import { ComposerResize } from './composer-resize.component';
 import {
   caretHolder,
   caretIntoDraft,
+  caretRange,
   chipBeside,
   chipBot,
   textOver,
@@ -89,9 +90,9 @@ import {
   draftView,
   flattenDraft,
   insertText,
+  insertWords,
   isChip,
   nameAtEnd,
-  needsSpaceAtCaret,
   overWholeChips,
   placeDraftCaret,
   removeChip,
@@ -187,7 +188,6 @@ export class ChatComposer {
   private readonly voiceIdle = computed(
     () => !this.voice.calling() && this.voice.phase() === 'idle',
   );
-  readonly canDictate = computed(() => this.voice.offered() && this.voiceIdle());
   readonly channelCall = input<ChannelCall | null>(null);
   private readonly line = inject(CallLine);
   protected readonly shareTarget = computed(() => {
@@ -215,6 +215,7 @@ export class ChatComposer {
         : this.facade.selectedBotId() !== null) && this.voiceIdle(),
   );
   readonly offline = this.facade.offline;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly drafts = inject(ComposerDraftsFacade);
   private readonly sessions = inject(SessionsFacade);
   private readonly tags = inject(TagsFacade);
@@ -244,11 +245,16 @@ export class ChatComposer {
     const id = this.hosted() ? null : this.facade.selectedBotId();
     return id === null ? null : this.drafts.key(id);
   });
+  protected readonly draftId = computed(() => this.golemKey() ?? this.draftKey() ?? '');
+  private spokenAt: Range | null = null;
+  private ending: Promise<boolean> | null = null;
+  private meant: readonly unknown[] = [];
+  private clearedAt = -Infinity;
   private binding?: { editor: HTMLElement; golem: string | null; key: string | null };
   private attachmentIds = 0;
   private draftEpoch = 0;
   private readonly faces = new Map<HTMLElement, ComponentRef<BotAvatar>>();
-  private composing = false;
+  private readonly composing = signal(false);
   private register: VimRegister | null = null;
   private lastFind: VimFind | null = null;
   private commandKeys: VimKey[] = [];
@@ -391,7 +397,7 @@ export class ChatComposer {
       editor.ownerDocument.addEventListener(
         'selectionchange',
         () => {
-          if (!this.composing) {
+          if (!this.composing()) {
             settleCaret(editor);
           }
           if (this.vimMode() !== null) {
@@ -437,7 +443,19 @@ export class ChatComposer {
         untracked(() => this.confirmingStop.set(null));
       }
     });
-    effect(() => this.bindDraft());
+    effect(() => {
+      this.bindDraft();
+      this.takeSpoken();
+    });
+    effect(() => {
+      const editor = this.field()?.nativeElement;
+      if (editor && this.voice.draft() === this.draftId()) this.spokenAt = caretRange(editor);
+    });
+    // Home stays under a thread or a channel with its composer hidden: the microphone must not.
+    effect((onCleanup) => {
+      this.scope();
+      onCleanup(() => untracked(() => this.leaveDictation()));
+    });
     afterRenderEffect(() => {
       this.tagOptions()[this.activeChoice()]?.nativeElement.scrollIntoView?.({ block: 'nearest' });
     });
@@ -475,6 +493,7 @@ export class ChatComposer {
     )
       return;
     untracked(() => {
+      this.leaveDictation();
       this.clearDraft(false);
       this.binding = { editor, golem, key };
       if (golem !== null) {
@@ -499,6 +518,17 @@ export class ChatComposer {
         /* Storage is optional. */
       }
     });
+  }
+
+  // What was said belongs to the draft it was said in, which gets it when it is open again. A reply
+  // that is not kept gets nothing: the next one is to someone else.
+  private leaveDictation(): void {
+    if (!this.binding) return;
+    const left = this.binding.golem ?? this.binding.key ?? '';
+    if (!left) this.voice.takeWords(left);
+    if (this.voice.draft() !== left) return;
+    if (!left) this.voice.cancel();
+    else if (this.voice.phase() !== 'idle') void this.voice.finish();
   }
 
   cancelReply(): void {
@@ -592,16 +622,36 @@ export class ChatComposer {
     this.afterEdit();
   }
 
-  onSpoken(text: string): void {
+  // Words come while the owner types, or works elsewhere: they go where the dictation started, and
+  // leave the focus, the selection and an unfinished input method composition alone.
+  private takeSpoken(): void {
     const editor = this.field()?.nativeElement;
-    if (editor === undefined) {
+    if (editor === undefined || this.composing()) {
       return;
     }
-    caretIntoDraft(editor);
-    if (!this.canCapture && !this.sidebar.phone()) {
-      editor.focus({ preventScroll: true });
+    const words = this.voice.takeWords(this.draftId());
+    if (words.length === 0) {
+      return;
     }
-    this.insertPlain(needsSpaceAtCaret(editor) ? ` ${text}` : text);
+    untracked(() => {
+      const selection = document.getSelection();
+      // Settling the draft moves a caret left in it, and a browser moves the focus with the caret.
+      if (editor !== document.activeElement && editor.contains(selection?.anchorNode ?? null)) {
+        selection?.removeAllRanges();
+      }
+      this.leaveVisual();
+      this.beforeTyping(editor);
+      const atEnd = editor.scrollTop + editor.clientHeight >= editor.scrollHeight - 1;
+      const room = Math.max(0, messageMaxLength - draftLength(editor));
+      this.spokenAt = insertWords(editor, this.spokenAt, words, room);
+      this.afterEdit();
+      if (atEnd) editor.scrollTop = editor.scrollHeight;
+    });
+  }
+
+  protected startCall(): void {
+    // The second tap of a double tap on Send lands here, on the button that took its place.
+    if (performance.now() - this.clearedAt > 500) this.voice.callRequested.next(this.channelCall());
   }
 
   choosePhoto(): void {
@@ -872,13 +922,13 @@ export class ChatComposer {
 
   onComposeStart(): void {
     this.bindDraft();
-    this.composing = true;
+    this.composing.set(true);
     const editor = this.field()?.nativeElement;
     this.composeStep = editor !== undefined && this.commanding() ? this.snapshot(editor) : null;
   }
 
   onComposeEnd(): void {
-    this.composing = false;
+    this.composing.set(false);
     const editor = this.field()?.nativeElement;
     const step = this.composeStep;
     this.composeStep = null;
@@ -1428,21 +1478,46 @@ export class ChatComposer {
     this.clearDraft();
   }
 
+  /**
+   * Where a message goes, read when it is sent. One that waits for its last words stays a draft if
+   * this changed meanwhile: the page may show another channel, session or board by then.
+   */
+  private destination(): readonly unknown[] {
+    return [this.draftEpoch, this.sessions.target(), this.sessions.filter(), this.scope()];
+  }
+
   send(event: Event): void {
     event.preventDefault();
     if (
       this.locked() ||
+      this.reading() ||
       this.binding?.golem !== this.golemKey() ||
       this.binding?.key !== this.draftKey()
     ) {
       return;
     }
+    const draft = this.draftId();
+    if (this.voice.draft() === draft && this.voice.phase() !== 'idle') {
+      const ending = this.voice.finish();
+      this.meant = this.destination();
+      if (ending === this.ending) return;
+      this.ending = ending;
+      void ending.then((written) => {
+        if (ending !== this.ending) return;
+        this.ending = null;
+        const now = this.destination();
+        if (written && this.meant.every((part, index) => part === now[index])) this.send(event);
+      });
+      return;
+    }
+    this.composing.set(false);
+    this.takeSpoken();
     const editor = this.field()?.nativeElement;
     const content = (editor === undefined ? '' : draftText(editor))
       .trim()
       .slice(0, messageMaxLength);
     const waiting = this.attachments();
-    if (this.reading() || (content.length === 0 && waiting.length === 0)) {
+    if (content.length === 0 && waiting.length === 0) {
       return;
     }
     const alone = waiting.every((item) => item.kind === 'image')
@@ -1503,7 +1578,7 @@ export class ChatComposer {
   private convertTypedTag(): boolean {
     const editor = this.field()?.nativeElement;
     const typed = this.tagQuery();
-    if (editor === undefined || typed === null || this.composing) {
+    if (editor === undefined || typed === null || this.composing()) {
       return false;
     }
     const bots = this.facade.bots();
@@ -1533,8 +1608,8 @@ export class ChatComposer {
     if (this.convertTypedTag()) {
       this.readTag();
     }
-    if (!this.composing) {
-      settleDraft(editor);
+    if (!this.composing()) {
+      settleDraft(editor, this.spokenAt);
     }
     this.draftMessage.set(draftText(editor));
     this.saveDraft();
@@ -1584,13 +1659,16 @@ export class ChatComposer {
     if (editor !== undefined) {
       editor.replaceChildren();
       editor.setAttribute('data-empty', '');
-      if (sent) editor.focus();
+      const focused = editor.ownerDocument.activeElement;
+      if (sent && (focused === null || focused === document.body || this.host.contains(focused)))
+        editor.focus();
     }
     this.dropFaces();
     this.resetVim();
     this.tagQuery.set(null);
     this.draftMessage.set('');
-    this.composing = false;
+    this.composing.set(false);
+    this.spokenAt = null;
     this.photoMenuOpen.set(false);
     this.fileReads.set(0);
     this.imageReads.set(0);
@@ -1598,7 +1676,10 @@ export class ChatComposer {
     this.draftEpoch += 1;
     this.attachments.set([]);
     this.imageError.set(null);
-    if (sent) this.saveDraft();
+    if (sent) {
+      this.clearedAt = performance.now();
+      this.saveDraft();
+    }
   }
 
   private mountFaces(): void {

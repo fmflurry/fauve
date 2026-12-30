@@ -1,8 +1,14 @@
 # Changelog
 
-## 0.243.1
+## 0.244.1
 
 - The machine control stop button now fits its text and stays below the navigation, so you can still reach every control.
+
+## 0.244.0
+
+- Dictation now writes into the message while you speak. Pause for a moment and the phrase appears; there is no need to press stop first.
+- The microphone is always visible in the message field. Beside it there is one button: Call while the field is empty, Send once it holds text or a file. To call, start from an empty field.
+- Home is lighter. The suggestions under the message field are gone, and read updates open from the ☰ menu. New updates still show on Home.
 
 ## 0.243.0
 

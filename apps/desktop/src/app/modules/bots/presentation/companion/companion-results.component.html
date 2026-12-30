@@ -16,13 +16,6 @@
       (browse)="folder(archived() ? 'read' : 'new')"
     />
   }
-} @else if (inbox.read().length) {
-  <button type="button" class="history" aria-haspopup="dialog" (click)="folder('read')">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 12a9 9 0 1 1 3 6.7M3 6v6h6m3-5v5l3 2" />
-    </svg>
-    {{ tr('View read updates') }}
-  </button>
 }
 @if (browse()) {
   <fauve-sheet-dialog [heading]="tr('Routine results')" (closed)="folder(null)">

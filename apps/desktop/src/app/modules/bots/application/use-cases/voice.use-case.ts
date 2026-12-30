@@ -59,8 +59,12 @@ export class VoiceUseCase {
     return this.recorder.blocker();
   }
 
-  record(): Promise<VoiceRecording> {
-    return this.recorder.start();
+  record(
+    heard: (frame: Float32Array) => void,
+    lost: () => void,
+    signal: AbortSignal,
+  ): Promise<VoiceRecording> {
+    return this.recorder.start(heard, lost, signal);
   }
 
   transcribe(pcm: Uint8Array<ArrayBuffer>, provider?: SttProvider): Promise<string> {

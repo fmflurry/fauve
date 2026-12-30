@@ -195,10 +195,6 @@
   :host .scene.delivered {
     row-gap: 0.55rem;
   }
-
-  .scene.delivered .ideas {
-    display: none;
-  }
 }
 
 @media (max-height: 610px) {

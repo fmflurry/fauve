@@ -278,7 +278,7 @@ test('Vim stays below the writing area and actions stay centered as the draft gr
       const form = editor.closest('form')!;
       const { top, bottom, height, width } = editor.getBoundingClientRect();
       const badgeTop = form.querySelector('.vim-mode')!.getBoundingClientRect().top;
-      const actions = form.querySelectorAll('.photo-button, .call, .send, .stop');
+      const actions = form.querySelectorAll('.photo-button, .mic, .call, .send, .stop');
       const offsets = Array.from(actions, (action) => {
         const rect = action.getBoundingClientRect();
         return Math.abs(rect.top + rect.height / 2 - (top + height / 2));

@@ -417,16 +417,14 @@ test('keeps the original call and microphone across golems, boards, settings and
   const composer = page.locator('fauve-chat-composer');
   const field = composer.getByRole('textbox');
   await page.screenshot({ path: test.info().outputPath('composer.png') });
-  await field.fill('Brouillon');
   await composer.getByRole('button', { name: 'Start voice call' }).click();
   const call = page.locator('fauve-voice-call');
   await expect(call).toContainText('Listening');
+  await field.fill('Brouillon');
   await open(other);
   await expect(call).toContainText(name);
   await expect(composer.locator('.call')).toHaveCount(0);
-  await composer.locator('.photo-button').click();
-  await expect(composer.getByText('Dictate')).toHaveCount(0);
-  await page.keyboard.press('Escape');
+  await expect(composer.getByRole('button', { name: 'Dictate' })).toHaveCount(0);
   await field.fill('Autre brouillon');
   await expect(composer.getByRole('button', { name: 'Add to call' })).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath('call.png') });
@@ -540,12 +538,12 @@ test('a channel call keeps captions separate and work in its original thread acr
   await page.goto('/channels/' + channel.id);
   const composer = page.locator('fauve-chat-composer');
   const field = composer.getByRole('textbox');
-  await field.fill('Brouillon');
   const start = composer.getByRole('button', { name: 'Start voice call' });
   await expect(start).toBeVisible();
   await start.click();
   const call = page.locator('fauve-voice-call');
   await expect(call).toContainText('Listening');
+  await field.fill('Brouillon');
   await expect(call).toContainText(channel.title);
   await expect(call.getByLabel('Work agent')).toHaveCount(0);
   await page.evaluate(() => window.dispatchEvent(new Event('phrase')));
@@ -1596,12 +1594,12 @@ test('the next spoken instruction carries the link, screenshot and document toge
   await page.locator('aside').getByRole('button', { name, exact: true }).click();
   const link = 'https://example.test/plan?part=1';
   const field = page.getByRole('textbox', { name: 'Message', exact: true });
-  await field.fill(link);
   const add = page.getByRole('button', { name: 'Add to call' });
-  await expect(add).toHaveCount(0);
   await page.getByRole('button', { name: 'Start voice call' }).click();
   const call = page.locator('fauve-voice-call');
   await expect(call).toContainText('Listening');
+  await expect(add).toHaveCount(0);
+  await field.fill(link);
   const sent: { content: string; voiceCallId: string; attachments: { mimeType: string }[] }[] = [];
   page.on('request', (req) => {
     if (req.url() === gatewayUrl + '/v1/bots/' + id + '/messages' && req.method() === 'POST')

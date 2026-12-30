@@ -241,21 +241,27 @@ test('read reports reopen from history after reload', async ({ page, request }, 
   await page.screenshot({ path: testInfo.outputPath('read.png'), scale: 'css' });
   await list.getByRole('button', { name: 'Close' }).click();
   await card.getByRole('button', { name: 'Mark as read' }).click();
+  const menu = page.getByRole('button', { name: 'Behind the scenes' });
   const history = page.getByRole('button', { name: 'View read updates' });
+  await expect(card).toHaveCount(0);
+  await expect(history).toBeHidden();
+  await menu.click();
   await expect(history).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('caught-up.png'), scale: 'css' });
   await page.reload();
   await expect(card).toBeHidden();
+  await menu.click();
   await history.click();
   await list.getByRole('button', { name: /Morning brief/ }).click();
   await expect(play).toBeVisible();
   await expect(report).toBeVisible();
   await expect(card.getByRole('button', { name: 'Mark as read' })).toHaveCount(0);
   await hide.click();
+  await menu.click();
   await expect(history).toBeVisible();
   read.length = 0;
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await expect(history).toBeHidden();
+  await expect(history).toHaveCount(0);
   await expect(card).toHaveCount(0);
 });
 
