@@ -86,7 +86,13 @@ fn hide<R: Runtime>(app: &AppHandle<R>, slot: &State<'_, NotchSlot>, focus: Focu
 
 #[cfg(target_os = "macos")]
 fn give_focus_back<R: Runtime>(app: &AppHandle<R>) {
-    let _ = app.hide();
+    let main_visible = app
+        .get_webview_window(MAIN_LABEL)
+        .and_then(|window| window.is_visible().ok())
+        .unwrap_or(false);
+    if !main_visible {
+        let _ = app.hide();
+    }
 }
 
 #[cfg(not(target_os = "macos"))]

@@ -37,7 +37,7 @@ export class NotificationTaps {
     this.destroyRef.onDestroy(
       this.push.onTap((botId, target) => {
         const tap = ++latest;
-        if (!target) this.showChat(botId);
+        if (!target && botId !== null) this.showChat(botId);
         void this.gateway.prepare().then(() => {
           if (tap !== latest || this.destroyRef.destroyed) return;
           if (target?.kind === 'agenda') {
@@ -52,7 +52,7 @@ export class NotificationTaps {
             void this.router.navigate(['/boards', target.boardId], {
               queryParams: { cardId: target.cardId },
             });
-          } else {
+          } else if (botId !== null) {
             this.sessions.clearFilter();
             this.bots.selectBot(botId);
             this.bots.syncBot(botId);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.241.1
+
+- Fix desktop Tauri permissions for opening tmux sessions (with Linux terminal fallbacks), resolve active macOS keyboard layouts for computer use, prevent dismissing the notch from hiding the main window, route non-bot push notification taps, and handle CRLF-delimited SSE streams.
+
 ## 0.241.0
 
 - Drag the divider to widen the chat beside a board. Update the gateway to record new conversations and activity against the open board. Each board shows only its own activity. Older conversations remain on Home.

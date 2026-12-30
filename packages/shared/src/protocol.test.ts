@@ -694,6 +694,15 @@ describe('protocol', () => {
     expect(consumeSseBuffer(': keepalive\n\n')).toEqual({ events: [], rest: '' });
   });
 
+  it('parses CRLF-delimited SSE frames across split chunks', () => {
+    const delta = { type: 'chat.delta' as const, requestId: 'req-1', delta: 'hello' };
+    const crlf = encodeServerEvent(delta).replace(/\n/g, '\r\n');
+    const first = consumeSseBuffer(crlf.slice(0, -1));
+    expect(first.events).toEqual([]);
+    const second = consumeSseBuffer(first.rest + crlf.slice(-1));
+    expect(second).toEqual({ events: [delta], rest: '' });
+  });
+
   it('accepts a pending approval and the three decisions', () => {
     const approval = {
       id: 'cccccccc-dddd-4eee-8fff-111111111111',

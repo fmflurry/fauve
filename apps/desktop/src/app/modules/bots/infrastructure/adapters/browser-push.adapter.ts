@@ -67,14 +67,19 @@ export class BrowserPushAdapter extends BrowserPushPort {
     return idPattern.test(botId) ? botId : null;
   }
 
-  onTap(handler: (botId: string, target?: PushTarget) => void): () => void {
+  onTap(handler: (botId: string | null, target?: PushTarget) => void): () => void {
     if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
       return () => undefined;
     }
     const listen = (event: MessageEvent<unknown>) => {
       const data = event.data as { type?: unknown; botId?: unknown; target?: unknown } | null;
-      if (data?.type === 'fauve.open-bot' && validId(data.botId)) {
-        handler(data.botId, readTarget(data.target));
+      if (data?.type !== 'fauve.open-bot') {
+        return;
+      }
+      const botId = validId(data.botId) ? data.botId : null;
+      const target = readTarget(data.target);
+      if (botId !== null || target !== undefined) {
+        handler(botId, target);
         event.ports[0]?.postMessage('received');
       }
     };

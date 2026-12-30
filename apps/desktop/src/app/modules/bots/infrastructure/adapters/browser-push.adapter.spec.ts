@@ -95,16 +95,20 @@ describe('BrowserPushAdapter', () => {
   it('passes on the golem of each tap the service worker posts, and ignores other messages', () => {
     const target = new EventTarget();
     Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: target });
-    const opened: string[] = [];
-    const stop = adapter().onTap((id) => opened.push(id));
+    const opened: { id: string | null; target: unknown }[] = [];
+    const stop = adapter().onTap((id, pushTarget) => opened.push({ id, target: pushTarget }));
     const post = (data: unknown) => target.dispatchEvent(new MessageEvent('message', { data }));
     post({ type: 'fauve.open-bot', botId });
+    post({ type: 'fauve.open-bot', target: { kind: 'agenda', day: '2026-12-30' } });
     post({ type: 'fauve.open-bot', botId: 'javascript:alert(1)' });
     post({ type: 'other', botId });
     post(null);
     stop();
     post({ type: 'fauve.open-bot', botId });
-    expect(opened).toEqual([botId]);
+    expect(opened).toEqual([
+      { id: botId, target: undefined },
+      { id: null, target: { kind: 'agenda', day: '2026-12-30' } },
+    ]);
   });
 
   it('keeps a subscription made with the server key', async () => {

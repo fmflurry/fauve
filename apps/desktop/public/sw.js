@@ -24,7 +24,11 @@ const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 const validId = (id) => typeof id === 'string' && idPattern.test(id);
 
 function destination(botId, target) {
-  if (target?.kind === 'agenda' && /^\d{4}-\d{2}-\d{2}$/.test(target.day))
+  if (
+    target?.kind === 'agenda' &&
+    typeof target.day === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(target.day)
+  )
     return `/plugins?plugin=fauve.agenda&day=${target.day}`;
   if (target?.kind === 'channel' && validId(target.channelId)) {
     return `/channels/${target.channelId}`;
@@ -39,7 +43,7 @@ const receiptTimeoutMs = 2000;
 let latestTap = 0;
 
 async function deliver(page, url, { botId, target }, tap) {
-  if (tap !== latestTap || !validId(botId)) return true;
+  if (tap !== latestTap || (!validId(botId) && destination(null, target) === '/')) return true;
   const { port1, port2 } = new MessageChannel();
   let timeout;
   try {

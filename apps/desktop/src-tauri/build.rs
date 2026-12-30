@@ -40,6 +40,7 @@ fn main() {
             "host_setup_open_log",
             "host_setup_start_server",
             "host_setup_codex_login",
+            "open_tmux",
             "keychain_set",
             "keychain_get",
             "keychain_delete",
