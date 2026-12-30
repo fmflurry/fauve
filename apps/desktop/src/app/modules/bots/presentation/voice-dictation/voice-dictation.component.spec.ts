@@ -105,6 +105,30 @@ describe('VoiceDictation', () => {
     expect(facade.dismissNotice).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the unsent words while the owner goes to install the model', () => {
+    const { fixture, facade, host } = render();
+    facade.notice.set('The speech model is not installed on this server yet.');
+    facade.installOffered.set(true);
+    facade.unsent.set(true);
+    fixture.detectChanges();
+    host.querySelector<HTMLAnchorElement>('[role="alert"] a')?.click();
+    expect(facade.cancel).not.toHaveBeenCalled();
+    expect(facade.dismissNotice).not.toHaveBeenCalled();
+  });
+
+  it('gives the focus of Try again to the microphone, since the notice goes away', () => {
+    const { fixture, facade, button, host } = render();
+    document.body.append(host);
+    facade.notice.set('Unreachable');
+    facade.unsent.set(true);
+    fixture.detectChanges();
+    const again = host.querySelector<HTMLButtonElement>('.notice .again');
+    again?.focus();
+    again?.click();
+    expect(document.activeElement).toBe(button());
+    host.remove();
+  });
+
   it('waits while the server writes the words', () => {
     const { fixture, facade, button } = render();
     facade.phase.set('transcribing');

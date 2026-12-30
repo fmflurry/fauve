@@ -1,5 +1,14 @@
 import { translate } from '@/core/i18n';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  type ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { VoiceFacade } from '@/modules/bots/application/facades/voice.facade';
 import { voiceClock } from '@/modules/bots/core/rules/voice-pcm';
@@ -15,6 +24,7 @@ export class VoiceDictation {
   protected readonly tr = translate;
 
   private readonly voice = inject(VoiceFacade);
+  private readonly mic = viewChild<ElementRef<HTMLButtonElement>>('mic');
 
   /** The draft the words are for. */
   readonly draft = input.required<string>();
@@ -76,6 +86,20 @@ export class VoiceDictation {
       void this.voice.finish();
     } else {
       void this.voice.begin(this.draft());
+    }
+  }
+
+  again(event: Event): void {
+    if (event.currentTarget === document.activeElement) {
+      this.mic()?.nativeElement.focus();
+    }
+    this.toggle();
+  }
+
+  /** Unsent words and their notice are still there after a visit to Settings. */
+  install(): void {
+    if (!this.unsent()) {
+      this.voice.dismissNotice();
     }
   }
 

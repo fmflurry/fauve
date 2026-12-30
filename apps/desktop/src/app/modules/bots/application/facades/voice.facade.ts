@@ -38,6 +38,7 @@ type Dictation = {
   readonly draft: string;
   readonly server: readonly (string | null)[];
   readonly audio: DictationAudio;
+  readonly microphone: AbortController;
   provider: SttProvider;
   recording: VoiceRecording | null;
   /** The part a failed request leaves waiting: it goes out again once there is more than this. */
@@ -237,6 +238,7 @@ export class VoiceFacade {
       draft,
       server: this.serverId(),
       audio: new DictationAudio(),
+      microphone: new AbortController(),
       provider: 'parakeet',
       recording: null,
       held: 0,
@@ -261,18 +263,14 @@ export class VoiceFacade {
           void this.finish();
         }
       },
+      dictation.microphone.signal,
     );
-    const drop = (): void => {
-      asked.then(
-        (recording) => recording.cancel(),
-        () => undefined,
-      );
-    };
     if (this.statusState()?.state !== 'ready') {
       await this.refresh();
     }
     if (dictation !== this.dictation || !this.ready()) {
-      drop();
+      dictation.microphone.abort();
+      asked.catch(() => undefined);
       return;
     }
     dictation.provider = this.statusState()?.provider ?? 'parakeet';
@@ -293,7 +291,6 @@ export class VoiceFacade {
       return;
     }
     if (dictation !== this.dictation) {
-      dictation.recording.cancel();
       return;
     }
     this.secondsState.set(0);
@@ -431,7 +428,7 @@ export class VoiceFacade {
   }
 
   cancel(): void {
-    this.dictation?.recording?.cancel();
+    this.dictation?.microphone.abort();
     this.rest();
   }
 

@@ -247,7 +247,7 @@ export class ChatComposer {
   });
   protected readonly draftId = computed(() => this.golemKey() ?? this.draftKey() ?? '');
   private spokenAt: Range | null = null;
-  private sendsNext = false;
+  private ending: Promise<boolean> | null = null;
   private clearedAt = -Infinity;
   private binding?: { editor: HTMLElement; golem: string | null; key: string | null };
   private attachmentIds = 0;
@@ -520,6 +520,7 @@ export class ChatComposer {
   private leaveDictation(): void {
     if (!this.binding) return;
     const left = this.binding.golem ?? this.binding.key ?? '';
+    if (!left) this.voice.takeWords(left);
     if (this.voice.draft() !== left) return;
     if (!left) this.voice.cancel();
     else if (this.voice.phase() !== 'idle') void this.voice.finish();
@@ -1472,6 +1473,14 @@ export class ChatComposer {
     this.clearDraft();
   }
 
+  /**
+   * Where a message goes, read when it is sent. One that waits for its last words stays a draft if
+   * this changed meanwhile: the page may show another channel, session or board by then.
+   */
+  private destination(): readonly unknown[] {
+    return [this.draftEpoch, this.sessions.target(), this.sessions.filter(), this.scope()];
+  }
+
   send(event: Event): void {
     event.preventDefault();
     if (
@@ -1484,11 +1493,15 @@ export class ChatComposer {
     }
     const draft = this.draftId();
     if (this.voice.draft() === draft && this.voice.phase() !== 'idle') {
-      if (this.sendsNext) return;
-      this.sendsNext = true;
-      void this.voice.finish().then((written) => {
-        this.sendsNext = false;
-        if (written && draft === this.draftId()) this.send(event);
+      const ending = this.voice.finish();
+      if (ending === this.ending) return;
+      this.ending = ending;
+      const meant = this.destination();
+      void ending.then((written) => {
+        if (ending !== this.ending) return;
+        this.ending = null;
+        const now = this.destination();
+        if (written && meant.every((part, index) => part === now[index])) this.send(event);
       });
       return;
     }

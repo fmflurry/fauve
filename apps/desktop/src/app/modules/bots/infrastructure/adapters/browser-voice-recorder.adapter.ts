@@ -27,11 +27,16 @@ export class BrowserVoiceRecorderAdapter extends VoiceRecorderPort {
       : 'unsupported';
   }
 
-  async start(heard: (frame: Float32Array) => void, lost: () => void): Promise<VoiceRecording> {
+  async start(
+    heard: (frame: Float32Array) => void,
+    lost: () => void,
+    signal: AbortSignal,
+  ): Promise<VoiceRecording> {
     if (!this.supported()) {
       throw new VoiceRecorderError('unavailable');
     }
     const ended = new AbortController();
+    signal.addEventListener('abort', () => ended.abort());
     try {
       // At the rate of the device: Firefox may refuse to connect a microphone to any other.
       const context = new AudioContext();
@@ -42,7 +47,6 @@ export class BrowserVoiceRecorderAdapter extends VoiceRecorderPort {
           await new Promise((resolve) => setTimeout(resolve, drainMs));
           ended.abort();
         },
-        cancel: () => ended.abort(),
       };
     } catch (error) {
       ended.abort();

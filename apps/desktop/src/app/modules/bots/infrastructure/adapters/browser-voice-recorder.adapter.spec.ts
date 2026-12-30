@@ -51,6 +51,7 @@ class FakeAudioContext {
 }
 
 const none = (): void => undefined;
+const open = new AbortController().signal;
 
 function browser(getUserMedia: () => Promise<unknown>) {
   const track = Object.assign(new EventTarget(), { stop: vi.fn(), readyState: 'live' });
@@ -77,7 +78,7 @@ describe('BrowserVoiceRecorderAdapter', () => {
     const adapter = new BrowserVoiceRecorderAdapter();
     expect(adapter.supported()).toBe(false);
     expect(adapter.blocker()).toBe('unsupported');
-    await expect(adapter.start(none, none)).rejects.toMatchObject({ reason: 'unavailable' });
+    await expect(adapter.start(none, none, open)).rejects.toMatchObject({ reason: 'unavailable' });
     browser(() => Promise.resolve(undefined));
     expect(adapter.supported()).toBe(true);
     vi.stubGlobal('isSecureContext', false);
@@ -86,7 +87,7 @@ describe('BrowserVoiceRecorderAdapter', () => {
 
   it('asks for the microphone and starts the sound inside the tap, at the rate of the device', () => {
     browser(() => new Promise(() => undefined));
-    void new BrowserVoiceRecorderAdapter().start(none, none);
+    void new BrowserVoiceRecorderAdapter().start(none, none, open);
     expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(1);
     expect([FakeAudioContext.made, FakeAudioContext.resumed]).toEqual([[undefined], 1]);
   });
@@ -97,6 +98,7 @@ describe('BrowserVoiceRecorderAdapter', () => {
     const recording = await new BrowserVoiceRecorderAdapter().start(
       (frame) => frames.push(frame),
       none,
+      open,
     );
     expect(recording.sampleRate).toBe(48_000);
     const port = FakeNode.last!.port;
@@ -114,21 +116,39 @@ describe('BrowserVoiceRecorderAdapter', () => {
   it('says when the microphone goes away, and frees it when cancelled', async () => {
     const { track } = browser(() => Promise.resolve(undefined));
     const lost = vi.fn();
-    const recording = await new BrowserVoiceRecorderAdapter().start(none, lost);
+    const cancel = new AbortController();
+    await new BrowserVoiceRecorderAdapter().start(none, lost, cancel.signal);
     track.dispatchEvent(new Event('ended'));
     expect(lost).toHaveBeenCalledTimes(1);
-    recording.cancel();
+    cancel.abort();
     expect(track.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('frees the microphone while the rest is still loading', async () => {
+    const { track } = browser(() => Promise.resolve(undefined));
+    vi.stubGlobal(
+      'AudioContext',
+      class extends FakeAudioContext {
+        override readonly audioWorklet = { addModule: () => new Promise<void>(() => undefined) };
+      },
+    );
+    const cancel = new AbortController();
+    void new BrowserVoiceRecorderAdapter().start(none, none, cancel.signal);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(track.stop).not.toHaveBeenCalled();
+    cancel.abort();
+    expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(FakeAudioContext.closed).toBe(1);
   });
 
   it('tells a refused microphone from one that is not there', async () => {
     browser(() => Promise.reject(new DOMException('no', 'NotAllowedError')));
-    await expect(new BrowserVoiceRecorderAdapter().start(none, none)).rejects.toMatchObject({
+    await expect(new BrowserVoiceRecorderAdapter().start(none, none, open)).rejects.toMatchObject({
       reason: 'denied',
     });
     expect(FakeAudioContext.closed).toBe(1);
     browser(() => Promise.reject(new DOMException('no', 'NotFoundError')));
-    const failed = new BrowserVoiceRecorderAdapter().start(none, none);
+    const failed = new BrowserVoiceRecorderAdapter().start(none, none, open);
     await expect(failed).rejects.toBeInstanceOf(VoiceRecorderError);
     await expect(failed).rejects.toMatchObject({ reason: 'unavailable' });
   });

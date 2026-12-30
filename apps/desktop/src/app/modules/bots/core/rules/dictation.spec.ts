@@ -116,6 +116,30 @@ describe('DictationAudio', () => {
     expect(written().length).toBeGreaterThanOrEqual(1660);
   });
 
+  it.each([1, second])(
+    'sends all that was said and no silence alone, wherever the wait for a pause ends, in steps of %i',
+    (step) => {
+      // The wait for a pause ends after 10 s, 500 frames: inside the silence for some of these.
+      for (let talk = 450; talk <= 510; talk += 1) {
+        const { parts, say, stop } = dictate(step);
+        say(talk, loud);
+        say(300, 0.003);
+        stop();
+        const silent = parts.filter((part) => part.every((sample) => Math.abs(sample) < 200));
+        expect([talk, silent.length]).toEqual([talk, 0]);
+        const said = parts.flatMap((part) => Array.from(part)).filter((sample) => sample > 3000);
+        expect([talk, said.length]).toEqual([talk, talk * 320]);
+      }
+    },
+  );
+
+  it('has nothing to send from a muted microphone', () => {
+    const { parts, say, stop } = dictate(1);
+    say(700, 0);
+    stop();
+    expect(parts).toHaveLength(0);
+  });
+
   it('keeps a last word said softly', () => {
     const { parts, spoken, say, stop, written } = dictate(1);
     say(60, loud);
@@ -129,7 +153,7 @@ describe('DictationAudio', () => {
   it('stops at the two minutes one request can carry', () => {
     const audio = new DictationAudio();
     for (let index = 0; index < voiceMaxSeconds * second + 80; index += 1) {
-      audio.push(new Float32Array(320));
+      audio.push(new Float32Array(320).fill(loud));
     }
     audio.end();
     expect(audio.seconds).toBe(voiceMaxSeconds);

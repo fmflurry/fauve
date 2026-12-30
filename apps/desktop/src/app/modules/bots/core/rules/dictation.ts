@@ -6,11 +6,11 @@ import { toVoicePcm } from './voice-pcm';
 const second = 50;
 const pauseLead = 12;
 const settled = 25;
-// Parts of 7 s already cost Parakeet words.
+// How long to wait for a pause. In a trial, Parakeet lost words with 7 s and none with 10 s.
 const longest = 10 * second;
 const around = 5;
-/** An end below this level, and far below what was said, holds no words. */
-const faint = 0.0025;
+/** The level of a microphone that is muted. */
+const mute = 0.0005;
 
 function level(frame: Float32Array): number {
   return Math.sqrt(frame.reduce((sum, sample) => sum + sample * sample, 0) / frame.length);
@@ -28,14 +28,15 @@ function loudness(levels: readonly number[]): number {
 /**
  * Cuts a dictation at its pauses into parts that follow each other without a gap or an overlap.
  * The detector only tells where a pause is: the phrases it returns leave out quiet words, and
- * everything it heard when nobody pauses for a minute. Silence is never a part of its own, because
- * some models put words to it: it goes with the speech after it.
+ * everything it heard when nobody pauses for a minute. Some models put words to silence, so it
+ * goes with the speech after it, and what is left of it at the end is dropped.
  */
 export class DictationAudio {
   private readonly detector = new SpeechDetector();
   private frames: Float32Array[] = [];
   private levels: number[] = [];
   private loudest = 0;
+  private room = Infinity;
   private recorded = 0;
   private speech: number | null = null;
   private pause: number | null = null;
@@ -59,7 +60,9 @@ export class DictationAudio {
     this.recorded += 1;
     this.frames.push(frame);
     this.levels.push(level(frame));
-    this.loudest = Math.max(this.loudest, loudness(this.levels.slice(-around)));
+    const latest = this.levels.slice(-around);
+    this.loudest = Math.max(this.loudest, loudness(latest));
+    if (latest.length === around) this.room = Math.min(this.room, Math.max(...latest));
     const heard = this.detector.push(frame, false);
     if (heard === 'start') {
       this.pause = null;
@@ -69,17 +72,18 @@ export class DictationAudio {
     }
     const calm = this.whole(this.frames.length - settled);
     if (this.pause !== null && calm >= Math.max(this.pause, this.cut + second)) {
-      this.cut = calm;
+      if (!this.silent(this.cut)) this.cut = calm;
       this.pause = null;
       this.speech = null;
     } else if (this.speech !== null && this.frames.length - this.speech >= longest) {
-      this.cut = this.quietest(this.speech);
-      this.speech = this.cut;
+      const at = this.quietest(this.speech);
+      // A cut just before the owner stops would leave the end of the last word behind.
+      if (!this.silent(at)) this.speech = this.cut = at;
     }
   }
 
   end(): void {
-    if (loudness(this.levels.slice(this.cut)) < Math.min(this.loudest / 50, faint)) {
+    if (this.silent(this.cut)) {
       this.frames.length = this.levels.length = this.cut;
     }
     this.cut = this.frames.length;
@@ -98,6 +102,12 @@ export class DictationAudio {
     this.cut -= count;
     this.speech = this.speech === null ? null : this.speech - count;
     this.pause = this.pause === null ? null : this.pause - count;
+  }
+
+  /** Whether nothing was said from a frame on. Even a soft word stands out from its room. */
+  private silent(from: number): boolean {
+    const said = loudness(this.levels.slice(from));
+    return said < mute || (said < this.loudest / 10 && said < 2 * this.room);
   }
 
   private whole(count: number): number {

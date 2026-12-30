@@ -53,7 +53,8 @@ class FakeUseCase {
     return this.blocker;
   }
 
-  record(heard: (frame: Float32Array) => void, lost: () => void) {
+  record(heard: (frame: Float32Array) => void, lost: () => void, signal: AbortSignal) {
+    signal.addEventListener('abort', () => (this.cancelled += 1));
     this.recordCalls += 1;
     this.hear = heard;
     this.lose = lost;
@@ -65,9 +66,6 @@ class FakeUseCase {
       stop: () => {
         this.stopped += 1;
         return Promise.resolve();
-      },
-      cancel: () => {
-        this.cancelled += 1;
       },
     });
   }
@@ -553,6 +551,15 @@ describe('VoiceFacade', () => {
     await expect(done).resolves.toBe(false);
     expect(facade.takeWords('d')).toBe('');
     expect(facade.phase()).toBe('idle');
+  });
+
+  it('frees the microphone at once when cancelled while the server is slow to answer', () => {
+    const { facade, useCase } = setup();
+    useCase.held = new Promise(() => undefined);
+    void facade.begin('d');
+    expect(useCase.recordCalls).toBe(1);
+    facade.cancel();
+    expect(useCase.cancelled).toBe(1);
   });
 
   it('frees the microphone of a recording cancelled before it started', async () => {

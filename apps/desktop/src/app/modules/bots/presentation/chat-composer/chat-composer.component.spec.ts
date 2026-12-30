@@ -44,6 +44,7 @@ class ComposerVoice {
   readonly callRequested = { next: vi.fn() };
   private readonly words = signal<Record<string, string>>({});
   private target = '';
+  private ending: Promise<boolean> | null = null;
   private ended: (written: boolean) => void = () => undefined;
 
   begin(draft: string): void {
@@ -64,22 +65,26 @@ class ComposerVoice {
 
   readonly finish = vi.fn(() => {
     this.phase.set('transcribing');
-    return new Promise<boolean>((resolve) => (this.ended = resolve));
+    return (this.ending ??= new Promise<boolean>((resolve) => (this.ended = resolve)));
   });
 
   readonly cancel = vi.fn(() => {
+    this.ending = null;
+    this.ended = () => undefined;
     this.draft.set(null);
     this.phase.set('idle');
   });
 
   end(tail: string): void {
     if (tail) this.say(tail);
+    this.ending = null;
     this.draft.set(null);
     this.phase.set('idle');
     this.ended(true);
   }
 
   fail(): void {
+    this.ending = null;
     this.phase.set('idle');
     this.ended(false);
   }
@@ -2392,6 +2397,65 @@ describe('ChatComposer', () => {
       expect(draftText(field)).toBe('Buy milk.');
       press(field, 'Enter');
       expect(facade.sent).toEqual(['Buy milk.']);
+    });
+
+    it('send nothing once their channel is gone, since the next one is open by then', async () => {
+      const { fixture, field, dictate, speak } = compose();
+      const sent = vi.fn();
+      fixture.componentRef.setInput('sender', sent);
+      fixture.componentRef.setInput('draftKey', 'channel-a');
+      fixture.detectChanges();
+      dictate();
+      speak('For A only.');
+      press(field, 'Enter');
+      fixture.destroy();
+      voice.end('Really.');
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(sent).not.toHaveBeenCalled();
+      expect(localStorage.getItem('channel-a')).toBe('For A only.');
+    });
+
+    it('keep the message a draft when the owner turned to a board meanwhile', async () => {
+      const { fixture, field, dictate, speak } = compose();
+      dictate();
+      speak('Buy milk.');
+      press(field, 'Enter');
+      fixture.componentRef.setInput('scope', { kind: 'boards', id: 'b' });
+      fixture.detectChanges();
+      voice.end('And bread.');
+      await fixture.whenStable();
+      expect(facade.sent).toEqual([]);
+      expect(draftText(field)).toBe('Buy milk. And bread.');
+    });
+
+    it('are sent after a cancelled dictation whose own send still waits', async () => {
+      const { fixture, field, dictate, speak } = compose();
+      dictate();
+      speak('Buy milk.');
+      press(field, 'Enter');
+      voice.cancel();
+      fixture.detectChanges();
+      dictate();
+      press(field, 'Enter');
+      voice.end('And bread.');
+      await fixture.whenStable();
+      expect(facade.sent).toEqual(['Buy milk. And bread.']);
+    });
+
+    it('do not reach the next reply when a composition held them back in a dropped one', () => {
+      const { fixture, field, dictate, speak } = compose();
+      fixture.componentRef.setInput('sender', () => undefined);
+      fixture.detectChanges();
+      dictate();
+      field.dispatchEvent(new Event('compositionstart'));
+      speak('To the first.');
+      voice.end('');
+      fixture.componentRef.setInput('sender', null);
+      fixture.detectChanges();
+      fixture.componentRef.setInput('sender', () => undefined);
+      fixture.detectChanges();
+      expect(draftText(field)).toBe('');
+      expect(voice.takeWords('')).toBe('');
     });
 
     it('are not asked for again each time the owner leaves the draft they failed in', () => {
