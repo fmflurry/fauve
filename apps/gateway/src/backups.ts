@@ -133,16 +133,33 @@ function copyInWorker(source: string, target: string): Promise<void> {
   });
 }
 
+export function databaseFootprintBytes(dbPath: string): number {
+  let walSize = 0;
+  try {
+    walSize = statSync(`${dbPath}-wal`).size;
+  } catch {
+    // Missing or inaccessible WAL file contributes 0 bytes.
+  }
+  return statSync(dbPath).size + walSize;
+}
+
 export function createBackups(options: {
   readonly places: BackupPlaces;
   readonly automatic: boolean;
   readonly now: () => Date;
   readonly log: (line: string) => void;
   readonly copy?: (source: string, target: string) => Promise<void>;
+  readonly freeSpace?: (folder: string) => Promise<number>;
 }): Backups {
   const { places, now, log } = options;
   const { folder, marker, dbPath } = places;
   const copy = options.copy ?? copyInWorker;
+  const freeSpace =
+    options.freeSpace ??
+    (async (dir: string): Promise<number> => {
+      const disk = await statfs(dir);
+      return disk.bavail * disk.bsize;
+    });
   let running: Promise<void> | null = null;
   let error: string | null = null;
 
@@ -152,8 +169,8 @@ export function createBackups(options: {
     try {
       mkdirSync(folder, { recursive: true, mode: 0o700 });
       clearPartials(folder);
-      const disk = await statfs(folder);
-      if (disk.bavail * disk.bsize < statSync(dbPath).size + spareBytes) {
+      const available = await freeSpace(folder);
+      if (available < databaseFootprintBytes(dbPath) + spareBytes) {
         throw new Error('there is not enough free disk space');
       }
       closeSync(openSync(partial, 'w', 0o600));

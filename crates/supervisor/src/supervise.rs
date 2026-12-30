@@ -147,13 +147,14 @@ impl<S: Spawner> Supervisor<S> {
             Control::Stop => self.machine.hold(),
             Control::Restart => self.machine.restart(),
             Control::Reconfigure(config) => {
-                self.launch = if config.mode() == Mode::Host {
+                let mode = config.mode();
+                self.launch = if mode == Mode::Host {
                     config.launch()
                 } else {
                     None
                 };
-                self.machine.set_script_ready(self.launch.is_some());
-                if self.child.is_some() {
+                self.machine.set_mode(mode, self.launch.is_some());
+                if mode == Mode::Host && self.child.is_some() {
                     self.machine.restart();
                 }
             }
@@ -214,6 +215,47 @@ pub struct NodeChild {
     child: Option<Child>,
 }
 
+const STOP_GRACE: Duration = Duration::from_secs(5);
+
+#[cfg(unix)]
+fn send_sigterm(child: &Child) {
+    extern "C" {
+        fn kill(pid: i32, sig: i32) -> i32;
+    }
+    const SIGTERM: i32 = 15;
+    if let Ok(pid) = i32::try_from(child.id()) {
+        if pid > 0 {
+            // SAFETY: pid > 0 targets only the spawned child process, never the process group.
+            unsafe {
+                let _ = kill(pid, SIGTERM);
+            }
+        }
+    }
+}
+
+fn terminate_child(child: &mut Child, grace: Duration) {
+    #[cfg(unix)]
+    {
+        match child.try_wait() {
+            Ok(None) => {}
+            _ => return,
+        }
+        send_sigterm(child);
+        let deadline = Instant::now() + grace;
+        while Instant::now() < deadline {
+            match child.try_wait() {
+                Ok(Some(_)) => return,
+                Ok(None) => thread::sleep(Duration::from_millis(25)),
+                Err(_) => break,
+            }
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = grace;
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
 impl ChildProcess for NodeChild {
     fn exited(&mut self) -> bool {
         let Some(child) = self.child.as_mut() else {
@@ -234,8 +276,7 @@ impl ChildProcess for NodeChild {
 
     fn kill(&mut self) {
         if let Some(mut child) = self.child.take() {
-            let _ = child.kill();
-            let _ = child.wait();
+            terminate_child(&mut child, STOP_GRACE);
         }
     }
 }
@@ -758,6 +799,100 @@ mod tests {
                 std::process::id()
             )
         );
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn reconfigure_switches_between_host_and_client_modes() {
+        let log = Arc::new(Mutex::new(Log::default()));
+        let config = host_config("reconfigure-mode");
+        let mut supervisor = Supervisor::new(
+            config.clone(),
+            FakeSpawner {
+                log: Arc::clone(&log),
+                exits: Vec::new(),
+                fail: false,
+            },
+        );
+        supervisor.reconcile(0, || false);
+        supervisor.reconcile(100, || true);
+        assert_eq!(supervisor.phase(), Phase::Running);
+
+        let mut client = config.clone();
+        client.fauve_mode = Some("client".to_string());
+        supervisor.control(Control::Reconfigure(client));
+        supervisor.reconcile(200, || true);
+        assert_eq!(log.lock().unwrap().kills, 1);
+        assert_eq!(supervisor.phase(), Phase::Remote);
+
+        supervisor.control(Control::Reconfigure(config.clone()));
+        assert_eq!(supervisor.phase(), Phase::Starting);
+        supervisor.reconcile(300, || false);
+        assert_eq!(log.lock().unwrap().spawns, 2);
+        let _ = config.script_path.map(fs::remove_file);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn terminate_child_sends_sigterm_before_escalating_to_sigkill() {
+        if Command::new("node").arg("--version").output().is_err() {
+            return;
+        }
+        let root =
+            std::env::temp_dir().join(format!("fauve-supervisor-sigterm-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let marker = root.join("sigterm.txt");
+        let ready = root.join("ready.txt");
+        let script = root.join("graceful.js");
+        fs::write(
+            &script,
+            format!(
+                "const fs = require('node:fs');\nprocess.on('SIGTERM', () => {{ fs.writeFileSync({:?}, 'graceful'); process.exit(0); }});\nfs.writeFileSync({:?}, 'ready');\nsetInterval(() => {{}}, 1000);\n",
+                marker, ready
+            ),
+        )
+        .unwrap();
+        let mut child = Command::new("node")
+            .arg(&script)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let wait_ready = Instant::now();
+        while !ready.is_file() && wait_ready.elapsed() < Duration::from_secs(5) {
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(ready.is_file());
+        terminate_child(&mut child, Duration::from_secs(2));
+        assert_eq!(fs::read_to_string(&marker).unwrap(), "graceful");
+
+        // Now verify escalation to SIGKILL when SIGTERM is ignored.
+        let ready2 = root.join("ready2.txt");
+        let stubborn = root.join("stubborn.js");
+        fs::write(
+            &stubborn,
+            format!(
+                "const fs = require('node:fs');\nprocess.on('SIGTERM', () => {{}});\nfs.writeFileSync({:?}, 'ready');\nsetInterval(() => {{}}, 1000);\n",
+                ready2
+            ),
+        )
+        .unwrap();
+        let mut child2 = Command::new("node")
+            .arg(&stubborn)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let wait_ready2 = Instant::now();
+        while !ready2.is_file() && wait_ready2.elapsed() < Duration::from_secs(5) {
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(ready2.is_file());
+        terminate_child(&mut child2, Duration::from_millis(150));
+        assert!(matches!(child2.try_wait(), Ok(Some(_))));
         let _ = fs::remove_dir_all(root);
     }
 }

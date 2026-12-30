@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -6,7 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { searchTerms } from '@fauve/shared';
 import { chatCandidates, createChatIndexer, prepareChatIndex } from './chat-index.js';
 import { guardedLookBack } from './look-back.js';
-import { createMessageSearch, startChatIndex, type MessageSearch } from './message-search.js';
+import {
+  createMessageSearch,
+  startChatIndex,
+  type ChatIndexWorker,
+  type MessageSearch,
+} from './message-search.js';
 import { openBotStore, type BotStore } from './store.js';
 
 const first = '11111111-2222-4333-8444-555555555555';
@@ -249,5 +255,115 @@ describe('chat search index', () => {
     } finally {
       await stop();
     }
+  });
+
+  it('automatically restarts the chat index worker after an unexpected crash and stops cleanly during backoff', async () => {
+    class FakeWorker extends EventEmitter implements ChatIndexWorker {
+      readonly messages: unknown[] = [];
+      ref = vi.fn();
+      unref = vi.fn();
+      postMessage = vi.fn((message: unknown) => {
+        this.messages.push(message);
+        if (message === 'close') {
+          queueMicrotask(() => this.emit('exit', 0));
+        }
+      });
+    }
+
+    const workers: FakeWorker[] = [];
+    const notes: string[] = [];
+    const stop = startChatIndex(file, store, (line) => notes.push(line), {
+      createWorker: () => {
+        const next = new FakeWorker();
+        workers.push(next);
+        return next;
+      },
+      initialBackoffMs: 10,
+      maxBackoffMs: 20,
+      maxRestarts: 2,
+    });
+
+    expect(workers).toHaveLength(1);
+    workers[0]!.emit('error', new Error('sqlite busy'));
+    workers[0]!.emit('exit', 1);
+    await vi.waitFor(() => expect(workers).toHaveLength(2), { timeout: 1000 });
+    expect(workers[1]!.messages).toContain('changed');
+
+    say('after-restart', 'Osaka');
+    await Promise.resolve();
+    expect(workers[1]!.messages.filter((m) => m === 'changed').length).toBeGreaterThanOrEqual(2);
+
+    // Crash a second time and stop while waiting in backoff — must not spawn a 3rd worker.
+    workers[1]!.emit('exit', 1);
+    await stop();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    expect(workers).toHaveLength(2);
+    expect(notes.some((line) => line.includes('restarting in 10ms'))).toBe(true);
+  });
+
+  it('stops restarting the chat index worker after hitting maxRestarts', async () => {
+    class FakeWorker extends EventEmitter implements ChatIndexWorker {
+      ref = vi.fn();
+      unref = vi.fn();
+      postMessage = vi.fn();
+    }
+
+    const workers: FakeWorker[] = [];
+    const notes: string[] = [];
+    const stop = startChatIndex(file, store, (line) => notes.push(line), {
+      createWorker: () => {
+        const next = new FakeWorker();
+        workers.push(next);
+        return next;
+      },
+      initialBackoffMs: 5,
+      maxBackoffMs: 10,
+      maxRestarts: 2,
+    });
+
+    workers[0]!.emit('exit', 1);
+    await vi.waitFor(() => expect(workers).toHaveLength(2), { timeout: 1000 });
+    workers[1]!.emit('exit', 1);
+    await vi.waitFor(() => expect(workers).toHaveLength(3), { timeout: 1000 });
+    workers[2]!.emit('exit', 1);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    expect(workers).toHaveLength(3);
+    expect(notes.some((line) => line.includes('stopped after 2 restarts'))).toBe(true);
+    await stop();
+  });
+
+  it('recovers when createWorker throws synchronously during restart', async () => {
+    class FakeWorker extends EventEmitter implements ChatIndexWorker {
+      ref = vi.fn();
+      unref = vi.fn();
+      postMessage = vi.fn((message: unknown) => {
+        if (message === 'close') {
+          queueMicrotask(() => this.emit('exit', 0));
+        }
+      });
+    }
+
+    let attempts = 0;
+    const workers: FakeWorker[] = [];
+    const notes: string[] = [];
+    const stop = startChatIndex(file, store, (line) => notes.push(line), {
+      createWorker: () => {
+        attempts += 1;
+        if (attempts === 2) {
+          throw new Error('temporary EAGAIN');
+        }
+        const next = new FakeWorker();
+        workers.push(next);
+        return next;
+      },
+      initialBackoffMs: 5,
+      maxBackoffMs: 10,
+      maxRestarts: 3,
+    });
+
+    workers[0]!.emit('exit', 1);
+    await vi.waitFor(() => expect(workers).toHaveLength(2), { timeout: 1000 });
+    expect(notes.some((line) => line.includes('temporary EAGAIN'))).toBe(true);
+    await stop();
   });
 });

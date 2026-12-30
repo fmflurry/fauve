@@ -4,7 +4,10 @@ use serde_json::json;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, ChildStdin, Stdio};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+
+const CODER_STOP_GRACE: Duration = Duration::from_secs(3);
 
 struct Client {
     child: Child,
@@ -14,8 +17,48 @@ struct Client {
     token: String,
 }
 
+fn stop_client(mut client: Client, grace: Duration) {
+    {
+        let mut input = client
+            .input
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let _ = writeln!(input, "stop");
+        let _ = input.flush();
+    }
+    let deadline = Instant::now() + grace;
+    while Instant::now() < deadline {
+        match client.child.try_wait() {
+            Ok(Some(_)) => return,
+            Ok(None) => std::thread::sleep(Duration::from_millis(50)),
+            Err(_) => break,
+        }
+    }
+    let _ = client.child.kill();
+    let _ = client.child.wait();
+}
+
 #[derive(Default)]
 pub struct CoderSlot(Mutex<Option<Client>>);
+
+impl CoderSlot {
+    pub fn stop(&self) {
+        let client = self
+            .0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take();
+        if let Some(client) = client {
+            stop_client(client, CODER_STOP_GRACE);
+        }
+    }
+}
+
+impl Drop for CoderSlot {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
 
 #[derive(Deserialize)]
 struct Request {
@@ -42,20 +85,8 @@ pub async fn coder_connect(
             return Ok(());
         }
     }
-    if let Some(mut client) = slot.take() {
-        if let Ok(mut input) = client.input.lock() {
-            let _ = writeln!(input, "stop");
-        }
-        std::thread::spawn(move || {
-            for _ in 0..30 {
-                if matches!(client.child.try_wait(), Ok(Some(_))) {
-                    return;
-                }
-                std::thread::sleep(std::time::Duration::from_millis(100));
-            }
-            let _ = client.child.kill();
-            let _ = client.child.wait();
-        });
+    if let Some(client) = slot.take() {
+        std::thread::spawn(move || stop_client(client, CODER_STOP_GRACE));
     }
     if token.is_empty() || url.is_empty() {
         return Ok(());
@@ -168,6 +199,10 @@ pub async fn coder_profile(
 
 #[cfg(test)]
 mod tests {
+    use super::{Client, CoderSlot};
+    use std::process::{Command, Stdio};
+    use std::sync::{Arc, Mutex};
+
     #[test]
     fn only_profile_names_can_address_local_registrations() {
         for name in ["local-review", "cloud-acp-1"] {
@@ -182,5 +217,32 @@ mod tests {
         ] {
             assert!(!super::profile_key(name));
         }
+    }
+
+    #[test]
+    fn coder_slot_stop_sends_stop_and_reaps_child() {
+        if Command::new("node").arg("--version").output().is_err() {
+            return;
+        }
+        let mut child = Command::new("node")
+            .args([
+                "-e",
+                "const rl = require('node:readline').createInterface({ input: process.stdin }); rl.on('line', (l) => { if (l === 'stop') process.exit(0); });",
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let stdin = child.stdin.take().unwrap();
+        let slot = CoderSlot(Mutex::new(Some(Client {
+            child,
+            _worker: None,
+            input: Arc::new(Mutex::new(stdin)),
+            url: "http://127.0.0.1:4937".into(),
+            token: "tok".into(),
+        })));
+        slot.stop();
+        assert!(slot.0.lock().unwrap().is_none());
     }
 }

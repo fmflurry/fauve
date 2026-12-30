@@ -68,6 +68,7 @@ import { createMessageSearch, startChatIndex } from './message-search.js';
 import { applyPendingRestore } from './restore-backup.js';
 import { readPrivateNetworks } from './private-networks.js';
 import { createGatewayServer, gatewayPrWatcher, gatewayTurnDeps } from './server.js';
+import { createGracefulShutdown, type CloseableServer } from './shutdown.js';
 import { prWatchConfig } from './pr-watch.js';
 import {
   createLocalApi,
@@ -95,7 +96,17 @@ const listen = readListenConfig(process.env);
 const note = (line: string): void => {
   process.stderr.write(`fauve: ${line}\n`);
 };
-watchParent(process.env, { log: note });
+let triggerShutdown: ((reason: string) => void) | null = null;
+const stopParentWatch = watchParent(process.env, {
+  log: note,
+  exit: () => {
+    if (triggerShutdown !== null) {
+      triggerShutdown('parent exited');
+    } else {
+      process.exit(0);
+    }
+  },
+});
 const peers = readPeerPolicy(process.env);
 const privateNetworks = readPrivateNetworks(process.env);
 const tls = readTlsConfig(process.env, listen.port);
@@ -197,7 +208,7 @@ migrateGolemCapabilities({
 seedTeam(store, () => new Date());
 if (store.getBot(tabPilotId) && !store.getBot(tabPilotId)?.templateId)
   ensureTabPilot(store, () => new Date());
-startSkillSweep(
+const stopSkillSweep = startSkillSweep(
   store,
   () => new Date(),
   (line) => {
@@ -418,7 +429,7 @@ const server = createGatewayServer({
   providerFallbackOn: process.env.FAUVE_PROVIDER_FALLBACK !== 'off',
 });
 
-const watchOpenCode = (): void => {
+const watchOpenCode = (): (() => void) =>
   new OpenCodeRestartWatch({
     read: () => readOpenCodeService(process.env),
     clean: (service) =>
@@ -431,7 +442,6 @@ const watchOpenCode = (): void => {
       }),
     log: (line) => process.stderr.write(`fauve: ${line}\n`),
   }).start();
-};
 
 const tlsFront = tlsPem === null ? null : createTlsFront(server, tlsPem);
 if (peers === 'private') {
@@ -450,6 +460,34 @@ for (const line of exposureNotes({
 }
 
 const localPort = localApiPort(process.env);
+let localApiServer: CloseableServer | null = null;
+let stopIndex: (() => Promise<void>) | null = null;
+let stopOpenCode: (() => void) | null = null;
+const shutdown = createGracefulShutdown({
+  servers: () => [server, tlsFront, localApiServer],
+  onClose: async () => {
+    stopParentWatch?.();
+    stopSkillSweep();
+    stopOpenCode?.();
+    agents.forget?.();
+    await Promise.allSettled([
+      stopIndex?.() ?? Promise.resolve(),
+      search.close(),
+      browser.close(),
+      backups.settled(),
+    ]);
+    try {
+      store.close();
+    } catch {
+      // Already closed.
+    }
+  },
+  log: note,
+});
+triggerShutdown = (reason) => void shutdown(reason);
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));
+
 const startLocalApi = (): void => {
   const turnDeps = gatewayTurnDeps(server);
   if (turnDeps === null) {
@@ -476,6 +514,7 @@ const startLocalApi = (): void => {
     log: note,
     prWatcher: () => gatewayPrWatcher(server),
   });
+  localApiServer = localApi.server;
   listenLocalApi(localApi, localPort, note, () => {
     process.stdout.write(`Fauve local API listening on http://127.0.0.1:${localPort}\n`);
   });
@@ -485,7 +524,7 @@ const startLocalApi = (): void => {
 };
 
 server.listen(listen.port, listen.host, () => {
-  const stopIndex = startChatIndex(listen.dbPath, store, note);
+  stopIndex = startChatIndex(listen.dbPath, store, note);
   server.once('close', codeSessions.harness.start());
   const checkStorage = () =>
     void medic.check(new Date()).catch(() => note('Medic could not check storage.'));
@@ -500,10 +539,8 @@ server.listen(listen.port, listen.host, () => {
   server.once('close', () => {
     clearTimeout(firstBackup);
     clearInterval(backupTimer);
-    void stopIndex();
-    void search.close();
   });
-  watchOpenCode();
+  stopOpenCode = watchOpenCode();
   const runningSha = readBuildSha();
   if (updateActivity && runningSha) {
     const controller = new AbortController();
@@ -512,7 +549,7 @@ server.listen(listen.port, listen.host, () => {
       runningSha,
       activity: updateActivity,
       signal: controller.signal,
-      restart: () => process.exit(0),
+      restart: () => void shutdown('update'),
     });
   }
   startLocalApi();

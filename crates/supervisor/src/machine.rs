@@ -129,6 +129,35 @@ impl Machine {
         }
     }
 
+    pub fn set_mode(&mut self, mode: Mode, script_ready: bool) {
+        let changed = self.mode != mode;
+        self.mode = mode;
+        self.script_ready = script_ready;
+        if mode == Mode::Client {
+            self.held = false;
+            self.restart_pending = false;
+            self.next_spawn_at = None;
+            self.backoff_ms = INITIAL_BACKOFF_MS;
+            self.restarts = 0;
+            if !self.child_alive() {
+                self.phase = Phase::Remote;
+            }
+            return;
+        }
+        if changed {
+            self.backoff_ms = INITIAL_BACKOFF_MS;
+            self.restarts = 0;
+            self.next_spawn_at = None;
+        }
+        if !self.child_alive() && !self.held {
+            self.phase = if script_ready {
+                Phase::Starting
+            } else {
+                Phase::Unavailable
+            };
+        }
+    }
+
     fn fresh_start(&mut self) {
         self.restart_pending = false;
         self.backoff_ms = INITIAL_BACKOFF_MS;

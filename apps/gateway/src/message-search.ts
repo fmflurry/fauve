@@ -4,29 +4,143 @@ import type { Found, FoundRow, MessageLookup } from './look-back.js';
 import type { BotStore } from './store.js';
 import { workerFile } from './worker-file.js';
 
+export type ChatIndexWorker = Pick<Worker, 'postMessage' | 'ref' | 'unref' | 'once'>;
+
+export type ChatIndexOptions = {
+  readonly createWorker?: () => ChatIndexWorker;
+  readonly initialBackoffMs?: number;
+  readonly maxBackoffMs?: number;
+  readonly stableMs?: number;
+  readonly maxRestarts?: number;
+};
+
 /** Wake on committed bot changes, with no polling while the gateway is idle. */
 export function startChatIndex(
   dbPath: string,
   store: Pick<BotStore, 'onBotChange'>,
   note: (line: string) => void,
+  options: ChatIndexOptions = {},
 ): () => Promise<void> {
-  const worker = new Worker(workerFile('chat-index-worker', import.meta.url), {
-    workerData: { dbPath },
+  const createWorker =
+    options.createWorker ??
+    (() =>
+      new Worker(workerFile('chat-index-worker', import.meta.url), {
+        workerData: { dbPath },
+      }));
+  const initialBackoffMs = options.initialBackoffMs ?? 1_000;
+  const maxBackoffMs = options.maxBackoffMs ?? 30_000;
+  const stableMs = options.stableMs ?? 60_000;
+  const maxRestarts = options.maxRestarts ?? 5;
+
+  let worker: ChatIndexWorker | null = null;
+  let closed: Promise<void> = Promise.resolve();
+  let restartTimer: NodeJS.Timeout | null = null;
+  let stopped = false;
+  let restarts = 0;
+
+  const unsubscribe = store.onBotChange(() => {
+    try {
+      worker?.postMessage('changed');
+    } catch {
+      // Worker is exiting; the restart cycle will catch up with missed changes.
+    }
   });
-  const unsubscribe = store.onBotChange(() => worker.postMessage('changed'));
-  const closed = new Promise<void>((resolve) => {
-    worker.once('error', (error) => note(`Chat indexing stopped: ${error.message}`));
-    worker.once('exit', () => {
+
+  const scheduleRestart = (reason: string): void => {
+    if (stopped) {
+      return;
+    }
+    if (restarts >= maxRestarts) {
+      note(`Chat indexing stopped after ${maxRestarts} restarts (${reason})`);
       unsubscribe();
-      resolve();
+      return;
+    }
+    const delay = Math.min(maxBackoffMs, initialBackoffMs * 2 ** restarts);
+    restarts += 1;
+    note(`Chat indexing exited (${reason}); restarting in ${delay}ms`);
+    restartTimer = setTimeout(() => {
+      restartTimer = null;
+      spawn(true);
+    }, delay);
+    restartTimer.unref();
+  };
+
+  const spawn = (catchUp: boolean): void => {
+    if (stopped) {
+      return;
+    }
+    let next: ChatIndexWorker;
+    try {
+      next = createWorker();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      note(`Chat indexing failed to start: ${message}`);
+      scheduleRestart('spawn error');
+      return;
+    }
+    const startedAt = Date.now();
+    worker = next;
+    let settled = false;
+    let finish!: () => void;
+    closed = new Promise<void>((resolve) => {
+      finish = () => {
+        if (!settled) {
+          settled = true;
+          resolve();
+        }
+      };
     });
-  });
-  worker.unref();
+    next.once('error', (error: Error) => {
+      note(`Chat indexing stopped: ${error.message}`);
+    });
+    next.once('exit', (code: number) => {
+      if (worker === next) {
+        worker = null;
+      }
+      finish();
+      if (stopped) {
+        return;
+      }
+      if (Date.now() - startedAt >= stableMs) {
+        restarts = 0;
+      }
+      scheduleRestart(`code ${code}`);
+    });
+    next.unref();
+    if (catchUp) {
+      try {
+        next.postMessage('changed');
+      } catch {
+        // Exit handler will reschedule if the worker died immediately.
+      }
+    }
+  };
+
+  spawn(false);
+
   return () => {
+    if (stopped) {
+      return closed;
+    }
+    stopped = true;
     unsubscribe();
+    if (restartTimer !== null) {
+      clearTimeout(restartTimer);
+      restartTimer = null;
+    }
+    const active = worker;
+    if (active === null) {
+      return closed;
+    }
     // Let an active write finish and close SQLite before the last server handle disappears.
-    worker.ref();
-    worker.postMessage('close');
+    active.ref();
+    try {
+      active.postMessage('close');
+    } catch {
+      worker = null;
+      closed = Promise.resolve();
+      return closed;
+    }
     return closed;
   };
 }
@@ -50,6 +164,7 @@ const golemsMax = 4;
 
 export function createMessageSearch(dbPath: string): MessageSearch {
   let worker: Worker | null = null;
+  let closingPromise: Promise<void> | null = null;
   let last = 0;
   const waiting = new Map<number, Waiting>();
 
@@ -117,10 +232,19 @@ export function createMessageSearch(dbPath: string): MessageSearch {
       read: async (id, botId, scope) =>
         (await askForGolem<{ row: FoundRow | null }>({ read: id, botId, scope })).row,
     },
-    async close() {
+    close() {
+      if (closingPromise !== null) {
+        return closingPromise;
+      }
       const closing = worker;
       stop(new Error('the gateway is closing'));
-      await closing?.terminate();
+      closingPromise = closing
+        ? closing.terminate().then(
+            () => undefined,
+            () => undefined,
+          )
+        : Promise.resolve();
+      return closingPromise;
     },
   };
 }

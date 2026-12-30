@@ -1,6 +1,6 @@
 [package]
 name = "fauve-supervisor"
-version = "0.242.1"
+version = "0.242.2"
 edition = "2021"
 publish = false
 description = "Spawn, health-check, and stop the Fauve gateway"
