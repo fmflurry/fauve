@@ -3,13 +3,24 @@ import { createHash } from 'node:crypto';
 import { lstatSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
-import { isPullRequestRepo } from '@fauve/shared';
+import { isPullRequestRepo, workItemId, type BoardCard } from '@fauve/shared';
 import type { BoardStore } from './board-store.js';
 import { githubRepoOf } from './cloud-sessions.js';
 import { CodeChoiceError } from './coder-choices.js';
+import {
+  branchChoices,
+  folderOf,
+  freeBranch,
+  namesFile,
+  namesHelp,
+  parseConvention,
+  validBranch,
+} from './coder-names.js';
 
 export class WorktreeError extends CodeChoiceError {}
+export class WorktreeNamesError extends WorktreeError {}
 
 type Grant = () => void;
 type Waiter = (release: Grant) => void;
@@ -66,15 +77,25 @@ export class CheckoutQueue {
 export type CardCheckout = {
   id: string;
   existing?: string;
+  title?: string;
+  workItem?: string;
 };
 
 // Only the original card can designate a pre-existing, linked worktree.
 // Neither worker output nor a coordinator's generated brief supplies a path.
-export function cardCheckout(id: string, source: string): CardCheckout {
+export function cardCheckout(
+  card: Pick<BoardCard, 'id' | 'title' | 'description' | 'workItemUrl'>,
+): CardCheckout {
   const match = /\bworktree[ \t]*:?[ \t]+(?:`(~?\/[^`\r\n]+)`|(~?\/\S+?)[.,;]?(?=\s|$))/i.exec(
-    source,
+    [card.title, card.description].join('\n'),
   );
-  return { id, existing: match?.[1] ?? match?.[2] };
+  const workItem = workItemId(card.workItemUrl ?? '');
+  return {
+    id: card.id,
+    existing: match?.[1] ?? match?.[2],
+    title: card.title,
+    workItem: workItem && workItem.length <= 10 ? workItem : undefined,
+  };
 }
 
 const execute = promisify(execFile);
@@ -84,7 +105,7 @@ async function gitWithin(timeout: number, cwd: string, ...args: string[]) {
   for (const name of Object.keys(env)) if (name.startsWith('GIT_')) delete env[name];
   env.GIT_TERMINAL_PROMPT = '0';
   try {
-    const { stdout } = await execute('git', args, { cwd, env, timeout });
+    const { stdout } = await execute('git', args, { cwd, env, timeout, maxBuffer: 2 ** 26 });
     return stdout.replace(/\r?\n$/, '');
   } catch {
     throw new WorktreeError(
@@ -118,8 +139,10 @@ export type Worktree = {
   managed: boolean;
 };
 
+const keyOf = (id: string) => createHash('sha256').update(id).digest('hex').slice(0, 24);
+
 function automated(root: string, id: string): Worktree {
-  const key = createHash('sha256').update(id).digest('hex').slice(0, 24);
+  const key = keyOf(id);
   return {
     root,
     directory: path.join(root + '-wt', 'fauve-' + key),
@@ -128,19 +151,113 @@ function automated(root: string, id: string): Worktree {
   };
 }
 
-async function registered(root: string, directory: string) {
+// The folder follows from the branch, so whoever knows the branch of a card knows its folder.
+function treeOf(root: string, id: string, branch: string): Worktree {
+  const plan = automated(root, id);
+  if (branch === plan.branch) return plan;
+  check(validBranch(branch));
+  return { root, directory: path.join(root + '-wt', folderOf(branch)), branch, managed: true };
+}
+
+// A paired desktop has no database, so the repository itself remembers the card of a named branch.
+// Git drops the entry with the branch. The value repeats the name because a renamed or copied
+// branch keeps the entry, and that branch is the owner's.
+async function cardBranches(root: string) {
+  const config = await git(root, 'config', '--local', '--list', '-z');
+  const cards = new Map<string, string>();
+  for (const entry of config.split('\0')) {
+    const match = /^branch\.(.+)\.fauvecard\n([a-f0-9]{24}) (.+)$/.exec(entry);
+    if (match && match[1] === match[3]) cards.set(match[1]!, match[2]!);
+  }
+  return cards;
+}
+
+async function ownsBranch(root: string, id: string, branch: string) {
+  return (
+    branch === automated(root, id).branch || (await cardBranches(root)).get(branch) === keyOf(id)
+  );
+}
+
+async function claimBranch(root: string, id: string, branch: string) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await git(root, 'config', '--local', `branch.${branch}.fauveCard`, keyOf(id) + ' ' + branch);
+      return;
+    } catch (error) {
+      // Git fails at once, without waiting, while another process writes this file.
+      if (attempt === 5) throw error;
+      await delay(100 * attempt);
+    }
+  }
+}
+
+// The committed file, so an edit in progress or a link to another file never counts.
+async function readConvention(root: string) {
+  const entry = await git(root, 'ls-tree', '-l', 'HEAD', '--', namesFile);
+  if (!entry) return null;
+  const file = /^100(?:644|755) blob ([a-f0-9]+) +(\d+)\t/.exec(entry);
+  return file && Number(file[2]) <= 4096 ? git(root, 'cat-file', 'blob', file[1]!) : '';
+}
+
+// Names wait for an approval before Git knows them. ponytail: a refused card keeps its name until
+// the process restarts, release it if owners notice.
+const planned = new Map<string, string>();
+
+async function namedTree(root: string, card: CardCheckout, title: string) {
+  const file = await readConvention(root);
+  if (file === null) return null;
+  const refs = await git(root, 'for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes');
+  const branches = refs
+    .split(/\r?\n/)
+    .map((ref) => ref.replace(/^refs\/(?:heads|remotes\/[^/]+)\//, ''));
+  if (branches.includes(automated(root, card.id).branch)) return null;
+  const convention = parseConvention(file);
+  if (!convention) throw new WorktreeNamesError(namesHelp);
+  // Git still knows a worktree whose folder was deleted by hand, and refuses its path.
+  const known = (await worktrees(root)).map((entry) => entry.directory.toLowerCase());
+  const key = keyOf(card.id);
+  const owner = key + root;
+  const choices = branchChoices(convention, { title, workItem: card.workItem }, key);
+  const branch = freeBranch(choices, branches, (choice) => {
+    const { directory } = treeOf(root, card.id, choice);
+    return (
+      !!lstatSync(directory, { throwIfNoEntry: false }) ||
+      known.includes(directory.toLowerCase()) ||
+      [...planned].some(
+        ([other, taken]) => other !== owner && taken.toLowerCase() === directory.toLowerCase(),
+      )
+    );
+  });
+  if (!branch)
+    throw new WorktreeError(
+      'No branch name is free for this card. Rename the card, or a branch such as "feat" that blocks "feat/...".',
+    );
+  const tree = treeOf(root, card.id, branch);
+  planned.set(owner, tree.directory);
+  return tree;
+}
+
+// Git for Windows prints C:/shop for C:\shop.
+const nativePath = (folder: string) => path.normalize(folder);
+
+async function worktrees(root: string) {
   const listing = await git(root, 'worktree', 'list', '--porcelain', '-z');
   // The first entry is the main checkout, never an eligible linked worktree.
-  const record = listing
+  return listing
     .split('\0\0')
     .slice(1)
-    .find((entry) => entry.startsWith('worktree ' + directory + '\0'));
+    .map((entry) => entry.split('\0'))
+    .map((fields) => ({ directory: nativePath(fields[0]!.slice('worktree '.length)), fields }));
+}
+
+async function registered(root: string, directory: string) {
+  const record = (await worktrees(root)).find((entry) => entry.directory === directory);
   if (!record) return null;
-  const branch = record.split('\0').find((field) => field.startsWith('branch refs/heads/'));
+  const branch = record.fields.find((field) => field.startsWith('branch refs/heads/'));
   check(
     branch && validProjectFolder(directory) && lstatSync(path.join(directory, '.git')).isFile(),
   );
-  check((await git(directory, 'rev-parse', '--show-toplevel')) === directory);
+  check(nativePath(await git(directory, 'rev-parse', '--show-toplevel')) === directory);
   const common = ['rev-parse', '--path-format=absolute', '--git-common-dir'];
   check((await git(root, ...common)) === (await git(directory, ...common)));
   return branch.slice('branch refs/heads/'.length);
@@ -158,11 +275,16 @@ export async function planWorktree(root: string, card: CardCheckout, saved?: Wor
   if (saved) {
     check(
       saved.root === root &&
-        (!saved.managed || (plan.directory === saved.directory && plan.branch === saved.branch)),
+        (!saved.managed || treeOf(root, card.id, saved.branch).directory === saved.directory),
     );
     return saved;
   }
-  if (!card.existing || lstatSync(plan.directory, { throwIfNoEntry: false })) return plan;
+  const cards = await cardBranches(root);
+  const own = [...cards].find(([, key]) => key === keyOf(card.id));
+  const kept = own ? treeOf(root, card.id, own[0]) : plan;
+  if ((own && !card.existing) || lstatSync(kept.directory, { throwIfNoEntry: false })) return kept;
+  if (!card.existing)
+    return (card.title === undefined ? null : await namedTree(root, card, card.title)) ?? plan;
   const directory = card.existing.startsWith('~/')
     ? path.join(homedir(), card.existing.slice(2))
     : card.existing;
@@ -173,20 +295,31 @@ export async function planWorktree(root: string, card: CardCheckout, saved?: Wor
   );
   const branch = await registered(root, directory);
   check(branch && !branch.startsWith('fauve/card-'));
+  // Another card keeps its folder even when someone switched the branch inside it.
+  check(
+    ![...cards.keys()].some(
+      (name) => name === branch || folderOf(name) === path.basename(directory),
+    ),
+  );
   return { root, directory, branch, managed: false };
 }
 
 // The read-only plan goes in the permission prompt. Revalidate it under
 // the reservation after approval, before writing anything or starting ACP.
-export async function prepareWorktree(tree: Worktree) {
+export async function prepareWorktree(tree: Worktree, cardId: string) {
   const { root, directory, branch, managed } = tree;
-  check(validProjectFolder(root) && (await git(root, 'rev-parse', '--show-toplevel')) === root);
+  check(
+    validProjectFolder(root) &&
+      nativePath(await git(root, 'rev-parse', '--show-toplevel')) === root,
+  );
   const parent = path.dirname(directory);
   if (lstatSync(parent, { throwIfNoEntry: false })) check(validProjectFolder(parent));
+  const owned = !managed || (await ownsBranch(root, cardId, branch));
   const current = await registered(root, directory);
   if (current === null) {
     check(managed && !lstatSync(directory, { throwIfNoEntry: false }));
     const found = await git(root, 'branch', '--list', '--format=%(refname)', branch);
+    check(!found || owned);
     await git(
       root,
       'worktree',
@@ -194,7 +327,8 @@ export async function prepareWorktree(tree: Worktree) {
       ...(found ? [directory, branch] : ['-b', branch, directory, 'HEAD']),
     );
     check((await registered(root, directory)) === branch);
-  } else check(current === branch);
+    if (!owned) await claimBranch(root, cardId, branch);
+  } else check(current === branch && owned);
 }
 
 export function gitRepoOf(folder: string): Promise<string | null> {
@@ -226,9 +360,9 @@ export function worktreeInstructions(instructions: string, tree: Worktree | null
 
 export async function removeMergedWorktree(tree: Worktree, cardId: string) {
   const { root, directory, branch } = tree;
-  const expected = automated(root, cardId);
-  if (!tree.managed || expected.directory !== directory || expected.branch !== branch) return;
-  if (!validProjectFolder(root) || (await registered(root, directory)) !== branch) return;
+  if (!tree.managed || treeOf(root, cardId, branch).directory !== directory) return;
+  if (!validProjectFolder(root) || !(await ownsBranch(root, cardId, branch))) return;
+  if ((await registered(root, directory)) !== branch) return;
   if (await git(directory, 'status', '--porcelain', '--ignored', '--untracked-files=all')) return;
   await git(root, 'merge-base', '--is-ancestor', 'refs/heads/' + branch, 'HEAD');
   await git(root, 'worktree', 'remove', directory);

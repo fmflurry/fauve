@@ -32,8 +32,12 @@ export function inferWorkItemUrl(text: string): string | null {
   return found;
 }
 
+export function workItemId(url: string): string | undefined {
+  return /\/_workitems\/edit\/(\d+)\/?(?:[?#]|$)/i.exec(url)?.[1];
+}
+
 export function workItemLabel(url: string): string {
-  const id = /\/_workitems\/edit\/(\d+)\/?(?:[?#]|$)/i.exec(url)?.[1];
+  const id = workItemId(url);
   return id ? 'Work item #' + id : 'Work item';
 }
 

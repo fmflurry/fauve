@@ -820,7 +820,7 @@ export class CodeSessions {
       if (ship) request?.shipping?.();
       if (tree && card) {
         controls.status('Preparing card worktree');
-        await prepareWorktree(tree);
+        await prepareWorktree(tree, card.id);
         const repo = await checkoutRepoOf(tree.directory);
         if (controls.signal.aborted || !ready()) return refused('Coding session stopped.');
         this.store?.bindWorktree(card.id, tree, repo);
