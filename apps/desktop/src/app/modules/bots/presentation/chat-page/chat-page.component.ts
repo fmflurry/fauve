@@ -697,6 +697,8 @@ export class ChatPage implements AttachmentView {
           .find((file) => file.id === id) ?? null);
   });
   private readonly requestedAttachments = new Set<string>();
+  private readonly requestedScreenshots = new Set<string>();
+  private attachmentGeneration = 0;
   private readonly copyStates = signal<Readonly<Record<string, CopyOutcome>>>({});
   private readonly copyResets = new Map<string, ReturnType<typeof setTimeout>>();
   readonly copyAnnouncement = signal('');
@@ -912,29 +914,55 @@ export class ChatPage implements AttachmentView {
       );
     });
     effect(() => {
-      const files = this.shownMessages()
-        .flatMap((message) => message.attachments ?? [])
-        .filter((file, index, all) => all.findIndex((other) => other.id === file.id) === index)
-        .filter((file) => !this.requestedAttachments.has(file.id));
+      const shown = this.shownMessages();
+      const visibleAttachments = new Set<string>();
+      const files: MessageAttachment[] = [];
+      for (const message of shown) {
+        for (const file of message.attachments ?? []) {
+          if (!visibleAttachments.has(file.id)) {
+            visibleAttachments.add(file.id);
+            if (!this.requestedAttachments.has(file.id)) {
+              files.push(file);
+            }
+          }
+        }
+      }
+      const viewing = untracked(() => this.viewingAttachmentId());
+      untracked(() => this.pruneAttachments(visibleAttachments, viewing));
       const base = this.connection.url();
       const chat = this.selectedBotId();
+      const generation = this.attachmentGeneration;
       for (const file of files) {
         this.requestedAttachments.add(file.id);
         void loadAttachment(attachmentUrl(base, file)).then(
           (blob) => {
-            if (this.selectedBotId() !== chat) {
+            if (
+              this.destroyRef.destroyed ||
+              this.selectedBotId() !== chat ||
+              this.attachmentGeneration !== generation
+            ) {
               return;
             }
             const url = blob === null ? null : URL.createObjectURL(shownAttachmentBlob(file, blob));
             this.attachmentBlobs.update((current) => ({ ...current, [file.id]: blob }));
-            this.attachmentUrls.update((current) => ({ ...current, [file.id]: url ?? '' }));
+            this.attachmentUrls.update((current) => {
+              const previous = current[file.id];
+              if (previous && previous !== url && typeof URL.revokeObjectURL === 'function') {
+                URL.revokeObjectURL(previous);
+              }
+              return { ...current, [file.id]: url ?? '' };
+            });
             this.attachmentPreviewUrls.update((current) => ({
               ...current,
               [file.id]: url === null ? null : this.sanitizer.bypassSecurityTrustResourceUrl(url),
             }));
           },
           () => {
-            if (this.selectedBotId() !== chat) {
+            if (
+              this.destroyRef.destroyed ||
+              this.selectedBotId() !== chat ||
+              this.attachmentGeneration !== generation
+            ) {
               return;
             }
             this.attachmentBlobs.update((current) => ({ ...current, [file.id]: null }));
@@ -945,19 +973,57 @@ export class ChatPage implements AttachmentView {
       }
     });
     effect(() => {
-      const pending = this.shownMessages()
-        .map((message) => message.screenshotId)
-        .filter((id): id is string => id !== null && this.screenshotUrls()[id] === undefined);
+      const shown = this.shownMessages();
+      const visibleScreenshots = new Set<string>();
+      const pending: string[] = [];
+      for (const message of shown) {
+        const id = message.screenshotId;
+        if (id !== null && !visibleScreenshots.has(id)) {
+          visibleScreenshots.add(id);
+          if (
+            !this.requestedScreenshots.has(id) &&
+            untracked(() => this.screenshotUrls()[id]) === undefined
+          ) {
+            pending.push(id);
+          }
+        }
+      }
+      const viewingId = untracked(() => this.viewingAttachmentId());
+      const viewingScreenshot = viewingId === null ? null : pictureScreenshotId(viewingId);
+      untracked(() => this.pruneScreenshots(visibleScreenshots, viewingScreenshot));
       const base = this.connection.url();
       const token = this.connection.token();
+      const chat = this.selectedBotId();
+      const generation = this.attachmentGeneration;
       for (const id of pending) {
+        this.requestedScreenshots.add(id);
         void loadScreenshotBlob(base, token, id).then(
           (blob) => {
+            if (
+              this.destroyRef.destroyed ||
+              this.selectedBotId() !== chat ||
+              this.attachmentGeneration !== generation
+            ) {
+              return;
+            }
             const url = blob === null ? '' : URL.createObjectURL(blob);
             this.screenshotBlobs.update((current) => ({ ...current, [id]: blob }));
-            this.screenshotUrls.update((current) => ({ ...current, [id]: url }));
+            this.screenshotUrls.update((current) => {
+              const previous = current[id];
+              if (previous && previous !== url && typeof URL.revokeObjectURL === 'function') {
+                URL.revokeObjectURL(previous);
+              }
+              return { ...current, [id]: url };
+            });
           },
           () => {
+            if (
+              this.destroyRef.destroyed ||
+              this.selectedBotId() !== chat ||
+              this.attachmentGeneration !== generation
+            ) {
+              return;
+            }
             this.screenshotBlobs.update((current) => ({ ...current, [id]: null }));
             this.screenshotUrls.update((current) => ({ ...current, [id]: '' }));
           },
@@ -1462,16 +1528,70 @@ export class ChatPage implements AttachmentView {
     return url !== undefined && url.length > 0 ? url : null;
   }
 
+  private pruneAttachments(visible: ReadonlySet<string>, viewing: string | null): void {
+    const urls = this.attachmentUrls();
+    const stale = Object.keys(urls).filter((id) => !visible.has(id) && id !== viewing);
+    if (stale.length === 0) {
+      return;
+    }
+    const nextUrls = { ...urls };
+    const nextBlobs = { ...this.attachmentBlobs() };
+    const nextPreviews = { ...this.attachmentPreviewUrls() };
+    for (const id of stale) {
+      const url = nextUrls[id];
+      if (url && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(url);
+      }
+      delete nextUrls[id];
+      delete nextBlobs[id];
+      delete nextPreviews[id];
+      this.requestedAttachments.delete(id);
+    }
+    this.attachmentUrls.set(nextUrls);
+    this.attachmentBlobs.set(nextBlobs);
+    this.attachmentPreviewUrls.set(nextPreviews);
+  }
+
+  private pruneScreenshots(visible: ReadonlySet<string>, viewing: string | null): void {
+    const urls = this.screenshotUrls();
+    const stale = Object.keys(urls).filter((id) => !visible.has(id) && id !== viewing);
+    if (stale.length === 0) {
+      return;
+    }
+    const nextUrls = { ...urls };
+    const nextBlobs = { ...this.screenshotBlobs() };
+    for (const id of stale) {
+      const url = nextUrls[id];
+      if (url && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(url);
+      }
+      delete nextUrls[id];
+      delete nextBlobs[id];
+      this.requestedScreenshots.delete(id);
+    }
+    this.screenshotUrls.set(nextUrls);
+    this.screenshotBlobs.set(nextBlobs);
+  }
+
   private releaseAttachments(): void {
+    this.attachmentGeneration += 1;
     for (const url of Object.values(this.attachmentUrls())) {
       if (url.length > 0 && typeof URL.revokeObjectURL === 'function') {
         URL.revokeObjectURL(url);
       }
     }
+    for (const url of Object.values(this.screenshotUrls())) {
+      if (url.length > 0 && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(url);
+      }
+    }
     this.requestedAttachments.clear();
+    this.requestedScreenshots.clear();
     this.attachmentUrls.set({});
     this.attachmentBlobs.set({});
     this.attachmentPreviewUrls.set({});
+    this.screenshotUrls.set({});
+    this.screenshotBlobs.set({});
     for (const reset of this.copyResets.values()) {
       clearTimeout(reset);
     }

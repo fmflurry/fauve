@@ -1,0 +1,50 @@
+{
+  "feature": {
+    "repo": "fmflurry/fauve",
+    "branch": "feat/desktop-companion-brain",
+    "pr": 33
+  },
+  "prs": [33],
+  "wall_ms": 3002000,
+  "active_ms": 840000,
+  "idle_gap_min": 5,
+  "sessions": {
+    "cursor": null,
+    "claude": null,
+    "opencode": null,
+    "agy": null,
+    "codex": null,
+    "vibe": null
+  },
+  "tools": [],
+  "skills": [],
+  "agents": [],
+  "tool_failures": null,
+  "failure_tools": [],
+  "duration_ms": null,
+  "guard_blocks": 0,
+  "guards": {},
+  "review_rounds": 8,
+  "fix_rounds": 3,
+  "tokens": null,
+  "input_tokens": null,
+  "output_tokens": null,
+  "cache_read_tokens": null,
+  "cache_write_tokens": null,
+  "reasoning_tokens": null,
+  "user_turns": null,
+  "iterations": null,
+  "questions": null,
+  "models": [],
+  "reasoning_efforts": [],
+  "tokens_known": 0,
+  "events": 46,
+  "first_ts": "2026-12-29T19:26:31Z",
+  "last_ts": "2026-12-29T20:16:33Z",
+  "partial": true,
+  "coverage": {
+    "collected": false,
+    "reason": "no session events for branch",
+    "warnings": ["no session events for branch"]
+  }
+}

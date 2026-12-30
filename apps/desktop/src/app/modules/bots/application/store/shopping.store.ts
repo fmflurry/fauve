@@ -4,4 +4,4 @@ import { Store } from 'flurryx';
 interface ShoppingStoreConfig {
   LIST: ShoppingList;
 }
-export const ShoppingStore = Store.for<ShoppingStoreConfig>().build();
+export const ShoppingStore = Store.for<ShoppingStoreConfig>().build({ historyLimit: 0 });

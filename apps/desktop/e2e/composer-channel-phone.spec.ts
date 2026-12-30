@@ -98,6 +98,8 @@ test('a phone keeps the speakers and latest replies in sight while writing in a 
   const view = page.locator('fauve-channels-page');
   const field = view.getByRole('textbox', { name: 'Message' });
   const thread = view.locator('.transcript');
+  // Direct navigation restarts the app. Check the toolbar once the channel has loaded.
+  await thread.getByText('Tests passed.', { exact: true }).waitFor();
   const remaining = () => thread.evaluate((e) => e.scrollHeight - e.scrollTop - e.clientHeight);
   const bar = page.locator('fauve-companion-home .bar');
   await expect(bar).toBeVisible();

@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Companion controls · Fauve</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      background: #faf6ee;
+      color: #2d2721;
+      max-width: 980px;
+      padding: 48px 32px;
+      font:
+        18px/1.5 Georgia,
+        serif;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(34px, 4.7vw, 54px);
+      line-height: 1.13;
+      letter-spacing: -0.03em;
+      margin: 10px 0 16px;
+    }
+    h2 {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+    header {
+      margin-bottom: 24px;
+    }
+    small {
+      font: 700 13px system-ui;
+      letter-spacing: 0.13em;
+      color: #974418;
+      text-transform: uppercase;
+    }
+    section,
+    figure {
+      padding: 24px;
+      border: 1px solid #e6dfd0;
+      border-radius: 20px;
+      background: #fffcf6;
+      margin: 0;
+    }
+    figure,
+    footer {
+      grid-column: 1/-1;
+    }
+    figure {
+      background: #1e1e2d;
+      color: #ece9ff;
+      text-align: center;
+      padding: 34px 14px;
+      font: 500 16px system-ui;
+    }
+    strong {
+      font-weight: 550;
+      color: #ffc976;
+    }
+    figure span {
+      border: 1px solid #46475a;
+      background: #323242;
+      display: inline-block;
+      padding: 8px 14px;
+      border-radius: 40px;
+      margin: 3px;
+    }
+    figure p {
+      border-radius: 20px;
+      border: 1px solid #706055;
+      max-width: 600px;
+      margin: 14px auto 0;
+      padding: 14px;
+      background: #3a363e;
+      color: #b9b8cb;
+      text-align: left;
+    }
+    footer {
+      padding: 6px 0;
+      font-size: 16px;
+    }
+    footer p {
+      margin: 8px 0;
+    }
+    code {
+      font: 14px monospace;
+    }
+    @media (max-width: 650px) {
+      body {
+        padding: 24px 12px;
+      }
+      main {
+        grid-template-columns: 1fr;
+      }
+      figure {
+        font-size: 13px;
+      }
+    }
+  </style>
+  <header>
+    <small>Fauve / Desktop</small>
+    <h1>Choose a brain before you send</h1>
+    <p>Check the companion’s model and provider limits while keeping your draft in view.</p>
+  </header>
+  <main>
+    <figure>
+      <span>Claude Code · <strong>Opus 5.5</strong> · High</span> <span>Usage</span>
+      <p>+　Describe a task</p>
+    </figure>
+    <section>
+      <small>01 / Brain</small>
+      <h2>One shared picker</h2>
+      <p>
+        Open the model above the message box or in Agent Settings. Preview a different provider and
+        select Use when ready. The label reflects the saved selection.
+      </p>
+    </section>
+    <section>
+      <small>02 / Usage</small>
+      <h2>Limits and history</h2>
+      <p>
+        Open Usage to check provider allowances and reset times. Follow Token usage for history. On
+        small screens the gauge keeps its accessible name.
+      </p>
+    </section>
+    <footer>
+      <p>
+        <b>Implementation</b>　<code>chat-page</code> places <code>model-picker</code> and
+        <code>provider-usage</code> beside each other. Both reuse the gateway’s existing data and
+        permissions. When room is tight, routine playback and reply controls take priority over
+        suggestions.
+      </p>
+      <p>
+        <b>Verification</b>　Focused component tests covered saved values, defaults and previews.
+        The desktop production build, type check, targeted lint and version checks passed. Both
+        popovers fit at 360, 800 and 1280 pixels wide.
+      </p>
+      <p>
+        <b>Limits</b>　Providers may omit effort levels or quotas. Long model names truncate
+        visually and remain available in the full label.
+      </p>
+    </footer>
+
+    <section id="kpi-metrics" style="margin-top: 28px; grid-column: 1 / -1">
+      <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+      <p style="margin: 0 0 10px; color: #57534e">
+        fmflurry/fauve feat/desktop-companion-brain pr 33. Status: partial. Coverage: no session
+        events for branch.
+      </p>
+      <table
+        style="width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #d6d3d1"
+      >
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Wall
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">50m02s</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Active
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            14m00s (gaps over 5m excluded)
+          </td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Sessions
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tokens
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Models
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Reasoning effort
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Token breakdown
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            input N/A, output N/A, cache read N/A, cache write N/A, reasoning N/A
+          </td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            User turns
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Model iterations
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Questions
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tools
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Skills
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tool failures
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Guard blocks
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Review rounds
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">8</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Fix rounds
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">3</td>
+        </tr>
+      </table>
+      <p style="margin: 4px 0 0">Agents: N/A</p>
+      <p style="margin: 4px 0 0">Failure tools: N/A. Durations: n/a.</p>
+    </section>
+  </main>
+</html>

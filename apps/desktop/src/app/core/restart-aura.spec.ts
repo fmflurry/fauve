@@ -93,4 +93,61 @@ describe('RestartAura', () => {
     expect(auraRadius(auraMs / 1000, reach)).toBe(reach);
     expect(auraReach({ x: 0, y: 0 }, 960, 720)).toBeGreaterThan(Math.hypot(960, 720));
   });
+
+  it('stops scheduling frames after auraMs and releases the WebGL context on clear', async () => {
+    const loseContext = vi.fn();
+    const deleteBuffer = vi.fn();
+    const deleteShader = vi.fn();
+    const deleteProgram = vi.fn();
+    const fakeGl = {
+      VERTEX_SHADER: 1,
+      FRAGMENT_SHADER: 2,
+      LINK_STATUS: 3,
+      ARRAY_BUFFER: 4,
+      STATIC_DRAW: 5,
+      FLOAT: 6,
+      TRIANGLES: 7,
+      createProgram: () => ({}),
+      createShader: () => ({}),
+      shaderSource: () => undefined,
+      compileShader: () => undefined,
+      attachShader: () => undefined,
+      linkProgram: () => undefined,
+      getProgramParameter: () => true,
+      useProgram: () => undefined,
+      createBuffer: () => ({}),
+      bindBuffer: () => undefined,
+      bufferData: () => undefined,
+      getAttribLocation: () => 0,
+      enableVertexAttribArray: () => undefined,
+      vertexAttribPointer: () => undefined,
+      getUniformLocation: () => ({}),
+      uniform2f: () => undefined,
+      uniform3fv: () => undefined,
+      uniform1f: () => undefined,
+      viewport: () => undefined,
+      drawArrays: () => undefined,
+      deleteBuffer,
+      deleteShader,
+      deleteProgram,
+      getExtension: (name: string) => (name === 'WEBGL_lose_context' ? { loseContext } : null),
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(fakeGl as never);
+    const raf = vi.spyOn(window, 'requestAnimationFrame');
+
+    const done = aura.rise();
+    await vi.advanceTimersByTimeAsync(auraMs + 50);
+    await done;
+
+    const scheduledAfterDone = raf.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(200);
+    expect(raf.mock.calls.length).toBe(scheduledAfterDone);
+
+    aura.fade();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(deleteBuffer).toHaveBeenCalledOnce();
+    expect(deleteShader).toHaveBeenCalledTimes(2);
+    expect(deleteProgram).toHaveBeenCalledOnce();
+    expect(loseContext).toHaveBeenCalledOnce();
+  });
 });

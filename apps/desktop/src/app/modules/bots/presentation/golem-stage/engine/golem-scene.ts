@@ -161,7 +161,7 @@ export class GolemScene {
       canvas,
       antialias: true,
       alpha: true,
-      powerPreference: 'high-performance',
+      powerPreference: 'default',
       // Drawn by the processor alone, the scene would starve the page: the flat golem stands in.
       failIfMajorPerformanceCaveat: true,
     });

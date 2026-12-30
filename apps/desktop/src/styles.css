@@ -1062,11 +1062,6 @@ fauve-chat-page .server-badge + .dot {
   box-shadow: 0 0 0 2px var(--bg-sidebar);
 }
 
-/* Beside the companion, only Golem settings opens the model menu. */
-fauve-chat-page .solo fauve-model-picker .chip {
-  display: none;
-}
-
 fauve-chat-page .foot-actions {
   display: flex;
   flex: none;

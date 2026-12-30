@@ -1,7 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { Store, immutable } from 'flurryx';
 import { describe, expect, it } from 'vitest';
+import { ActivityStore } from '@/modules/bots/application/store/activity.store';
+import { BoardsStore } from '@/modules/bots/application/store/boards.store';
 import { BotsStore } from '@/modules/bots/application/store/bots.store';
+import { ChannelsStore } from '@/modules/bots/application/store/channels.store';
+import { ContextEditStore } from '@/modules/bots/application/store/context-edit.store';
+import { ContextGaugeStore } from '@/modules/bots/application/store/context-gauge.store';
+import { HostMcpStore } from '@/modules/bots/application/store/host-mcp.store';
+import { SketchesStore } from '@/modules/bots/application/store/sketches.store';
 import { keepRows } from '@/modules/bots/application/store/live-turn';
 import type { ChatMessage } from '@/modules/bots/core/models/bot.model';
 
@@ -45,6 +52,41 @@ describe('BotsStore', () => {
     expect(Object.isFrozen(frozen[0])).toBe(true);
     expect(store.get('MESSAGES').for('pebble')().data).not.toBe(plain);
     expect(store.get('MESSAGES').for('pebble')().data).toEqual(plain);
+  });
+
+  it('keeps no unbounded history in frequently written workspace stores', () => {
+    const hostMcp = TestBed.inject(HostMcpStore);
+    const activity = TestBed.inject(ActivityStore);
+    const channels = TestBed.inject(ChannelsStore);
+    const boards = TestBed.inject(BoardsStore);
+    const sketches = TestBed.inject(SketchesStore);
+    const context = TestBed.inject(ContextEditStore);
+    const gauges = TestBed.inject(ContextGaugeStore);
+
+    for (let i = 0; i < 10; i++) {
+      hostMcp.update('SERVERS', { data: [] });
+      activity.update('COUNTS', {
+        data: {
+          type: 'activity.changed',
+          golems: [],
+          running: i,
+          waiting: 0,
+        } as never,
+      });
+      channels.update('CHANNELS', { data: [] });
+      boards.update('BOARDS', { data: [] });
+      sketches.update('SKETCHES', { data: [] });
+      context.update('MEMORIES', { data: [`note-${i}`] });
+      gauges.updateKeyedOne('GAUGES', 'bot-1', {
+        used: i,
+        limit: 100,
+      } as never);
+    }
+
+    for (const store of [hostMcp, activity, channels, boards, sketches, context, gauges]) {
+      expect(store.getHistory()).toHaveLength(1);
+      expect(store.getMessages()).toHaveLength(0);
+    }
   });
 });
 

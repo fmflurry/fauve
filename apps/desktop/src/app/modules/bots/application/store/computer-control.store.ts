@@ -6,4 +6,6 @@ interface ComputerControlStoreConfig {
   CONTROLS: KeyedResourceData<string, ComputerControl>;
 }
 
-export const ComputerControlStore = Store.for<ComputerControlStoreConfig>().build();
+export const ComputerControlStore = Store.for<ComputerControlStoreConfig>().build({
+  historyLimit: 0,
+});

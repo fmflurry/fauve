@@ -5,4 +5,4 @@ interface TagsStoreConfig {
   BOARDS: readonly BoardSummary[];
 }
 
-export const TagsStore = Store.for<TagsStoreConfig>().build();
+export const TagsStore = Store.for<TagsStoreConfig>().build({ historyLimit: 0 });

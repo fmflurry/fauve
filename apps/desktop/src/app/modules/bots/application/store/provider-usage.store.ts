@@ -5,4 +5,4 @@ interface ProviderUsageStoreConfig {
   PROVIDERS: ProviderUsage[];
 }
 
-export const ProviderUsageStore = Store.for<ProviderUsageStoreConfig>().build();
+export const ProviderUsageStore = Store.for<ProviderUsageStoreConfig>().build({ historyLimit: 0 });

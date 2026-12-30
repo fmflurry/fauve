@@ -1,8 +1,20 @@
 # Changelog
 
-## 0.240.0
+## 0.241.0
 
 - Drag the divider to widen the chat beside a board. Update the gateway to record new conversations and activity against the open board. Each board shows only its own activity. Older conversations remain on Home.
+
+## 0.240.0
+
+- See and change the harness, model and thinking effort above the companion message box. Open Usage beside it to check provider limits and token history.
+
+## 0.239.2
+
+- When a paired computer is missing from the coding machines, private agents now name it and explain what to check. Standalone Fauve Client before 0.237.0 cannot run coding sessions, so update it first.
+
+## 0.239.1
+
+- Reduce Fauve Client memory and GPU usage by disabling unbounded store snapshot history, revoking and pruning screenshot and attachment blob URLs, pausing 3D stage rendering while hidden, and capping high-DPI WebGL pixel budgets.
 
 ## 0.239.0
 

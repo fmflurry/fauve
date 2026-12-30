@@ -7,4 +7,4 @@ interface InsightStoreConfig {
   BACKUPS: BackupState;
 }
 
-export const InsightStore = Store.for<InsightStoreConfig>().build();
+export const InsightStore = Store.for<InsightStoreConfig>().build({ historyLimit: 0 });

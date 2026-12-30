@@ -12,4 +12,4 @@ interface ChannelsStoreConfig {
   CHANNEL_OUTBOX: readonly ChannelOutboxEntry[];
 }
 
-export const ChannelsStore = Store.for<ChannelsStoreConfig>().build();
+export const ChannelsStore = Store.for<ChannelsStoreConfig>().build({ historyLimit: 0 });

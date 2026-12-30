@@ -30,12 +30,14 @@ import {
   selector: 'fauve-model-picker',
   imports: [HarnessLogo, NgTemplateOutlet, Combobox],
   templateUrl: './model-picker.component.html',
-  styleUrl: './model-picker.component.css',
+  styleUrls: ['./model-picker.component.css', './model-picker.companion.css'],
+  host: { '[class.companion]': 'companion()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModelPicker {
   protected readonly tr = translate;
 
+  readonly companion = input(false);
   readonly label = input.required<string>();
   readonly loading = input(false);
   readonly loadingEfforts = input(false);
@@ -217,14 +219,29 @@ export class ModelPicker {
     ];
   });
 
-  readonly modelLabel = computed(() => runningModelLabel(this.list(), this.value(), this.label()));
+  readonly modelLabel = computed(() => {
+    const list = this.list();
+    const fallback =
+      this.companion() && (this.current() || this.effort()) ? translate('Default') : this.label();
+    return runningModelLabel(list, this.value(), fallback);
+  });
 
   readonly effortLabel = computed(() => {
     if (this.loadingEfforts()) return null;
     const list = this.list();
     const id = this.effort() ?? list?.defaultEffort ?? null;
-    return id === null ? null : (list?.efforts.find((entry) => entry.id === id)?.label ?? id);
+    if (id === null) return this.companion() && list?.efforts.length ? translate('Default') : null;
+    return list?.efforts.find((entry) => entry.id === id)?.label ?? id;
   });
+
+  readonly harnessLabel = computed(() => {
+    if (!this.companion()) return null;
+    const harness = this.currentAgent()?.label ?? this.current();
+    return harness && harness !== this.modelLabel() ? harness : null;
+  });
+  readonly brainLabel = computed(() =>
+    [this.harnessLabel(), this.modelLabel(), this.effortLabel()].filter(Boolean).join(' · '),
+  );
 
   pickAgent(agent: AgentSummary): void {
     if (!agent.installed || this.loading() || agent.id === this.shownAgent()) {

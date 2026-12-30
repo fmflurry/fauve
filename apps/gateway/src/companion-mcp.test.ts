@@ -14,7 +14,7 @@ import {
   type FolderQuery,
 } from '@fauve/shared';
 import { parseTokenUsageReport } from '@fauve/shared/token-usage';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isOwnCompanionTool } from './acp-provider.js';
 import { CodeSessions } from './coder.js';
 import { createCompanionMcp } from './companion-mcp.js';
@@ -141,7 +141,16 @@ async function start(
     });
     return answer.text();
   };
-  return { codeSessions, store, turns, dir, tools, say, deps, base: `http://127.0.0.1:${port}` };
+  return {
+    codeSessions,
+    store,
+    turns,
+    dir,
+    tools,
+    say,
+    deps,
+    base: `http://127.0.0.1:${port}`,
+  };
 }
 
 async function rpc(server: HttpMcpServer | undefined, method: string, params?: object) {
@@ -1221,7 +1230,7 @@ it('takes a private watch from the mascot to owner approval and rejects a replay
 });
 
 describe('agent-managed Coder destinations', () => {
-  function pair({ store, codeSessions }: Fixture) {
+  function pair({ store, codeSessions }: Fixture, worker = true) {
     const machineId = crypto.randomUUID();
     const instance = crypto.randomUUID();
     store.insertDevice(
@@ -1254,7 +1263,7 @@ describe('agent-managed Coder destinations', () => {
         ],
         ...extra,
       });
-    poll();
+    if (worker) poll();
     const save = {
       id: 'laptop',
       project: 'Shop',
@@ -1488,6 +1497,70 @@ describe('agent-managed Coder destinations', () => {
       } else expect(store.getBoard(boardId)?.coderDefaults).toEqual(old);
     },
   );
+
+  it('tells a computer without a Coder worker from one that is registered or asleep', async () => {
+    const reads: Answer[] = [];
+    const fixture = await start(async ({ call }) => {
+      reads.push(await call('app', { area: 'coder' }));
+    });
+    // No computer-use registration: screen control may be off or unsupported.
+    const { save, poll } = pair(fixture, false);
+    const { store, codeSessions } = fixture;
+    const other = { createdAt: at, lastSeenAt: null } as const;
+    store.insertDevice(
+      {
+        ...other,
+        id: crypto.randomUUID(),
+        name: 'Phone',
+        role: 'phone',
+        platform: 'ios',
+        revokedAt: null,
+      },
+      '4'.repeat(64),
+    );
+    store.insertDevice(
+      {
+        ...other,
+        id: crypto.randomUUID(),
+        name: 'Old Mac',
+        role: 'node',
+        platform: 'darwin',
+        revokedAt: at,
+      },
+      '5'.repeat(64),
+    );
+    const ask = () => fixture.say('Which machines can code?', {}, builder);
+    await ask();
+    poll({ inventory: [] });
+    await ask();
+    vi.spyOn(codeSessions.clients, 'online').mockReturnValue(undefined);
+    await ask();
+
+    const [missing, registered, asleep] = reads.map(
+      (r) =>
+        data(r) as {
+          query: string;
+          unregistered?: { items: { name: string; workerSeenAt?: string }[] };
+          unregisteredHelp?: string;
+          machines: { items: { id: string; agentCount: number }[] };
+        },
+    );
+    expect(missing?.unregistered?.items).toEqual([
+      { name: 'Laptop', platform: 'darwin', lastSeenAt: null },
+    ]);
+    expect(missing?.unregisteredHelp).toContain('Standalone Fauve Client before 0.237.0');
+    expect(missing?.unregisteredHelp).toContain('localhost');
+    // The worker runs without any ACP command, so this advice cannot depend on its absence.
+    expect(registered?.unregistered).toBeUndefined();
+    expect(registered?.unregisteredHelp).toBeUndefined();
+    expect(registered?.query).toContain('claude-agent-acp');
+    expect(registered?.machines.items).toContainEqual(
+      expect.objectContaining({ id: save.machineId, agentCount: 0 }),
+    );
+    expect(asleep?.unregistered?.items).toEqual([
+      expect.objectContaining({ name: 'Laptop', workerSeenAt: expect.any(String) }),
+    ]);
+  });
 
   it('adds, patches and removes just the requested target and leaves Harness intact', async () => {
     const answers: Answer[] = [];

@@ -241,7 +241,8 @@ header + .recording {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
-  max-height: clamp(6rem, 36dvh - 44px - 0.5rem, 25rem);
+  /* The stage keeps 28dvh. Reserve space below it for the player, reply and composer. */
+  max-height: clamp(6rem, 72dvh - 24rem - env(safe-area-inset-bottom), min(36dvh, 25rem));
   overflow: auto;
   overscroll-behavior: contain;
   padding: 0.85rem 1.05rem 1.1rem;
@@ -264,7 +265,7 @@ header + .recording {
   }
 
   .report {
-    max-height: clamp(6rem, 72dvh - 19.5rem - 44px - env(safe-area-inset-bottom), 36dvh);
+    max-height: clamp(6rem, 72dvh - 27rem - env(safe-area-inset-bottom), 36dvh);
   }
 }
 

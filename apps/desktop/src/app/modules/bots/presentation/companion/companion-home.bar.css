@@ -129,6 +129,14 @@
   }
 }
 
+:host(.phone.talking) .scene {
+  --golem-row: max(calc(env(safe-area-inset-top) + 4.8rem), 15%);
+}
+
+:host(.phone.talking) .scene:has(.words > *) {
+  --golem-row: max(calc(env(safe-area-inset-top) + 4.8rem), 18%);
+}
+
 :host(.phone) .bar {
   padding: 0.5rem 0.6rem 0.5rem 1rem;
 }
@@ -144,6 +152,17 @@
 
 :host(.phone.placed) .side:first-child {
   margin-left: auto;
+}
+
+/* Leave the routine controls in reach above the brain picker and composer. */
+@media (max-height: 780px) {
+  :host .scene.delivered {
+    row-gap: 0.55rem;
+  }
+
+  .scene.delivered .ideas {
+    display: none;
+  }
 }
 
 @media (max-height: 610px) {

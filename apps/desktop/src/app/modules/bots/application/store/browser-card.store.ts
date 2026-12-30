@@ -6,4 +6,4 @@ interface BrowserCardStoreConfig {
   CARDS: KeyedResourceData<string, BrowserCard>;
 }
 
-export const BrowserCardStore = Store.for<BrowserCardStoreConfig>().build();
+export const BrowserCardStore = Store.for<BrowserCardStoreConfig>().build({ historyLimit: 0 });

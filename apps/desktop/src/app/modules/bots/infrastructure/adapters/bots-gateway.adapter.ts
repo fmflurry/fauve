@@ -1054,10 +1054,26 @@ export class BotsGatewayAdapter
       let draft = '';
       const finished: ChatMessage[] = [];
       let done = false;
-      const grown = (): ChatMessage[] => [
-        ...snapshot(prior, user, null).messages,
-        ...finished.filter((row) => !prior.some((known) => known.id === row.id)),
-      ];
+      const priorIds = new Set(prior.map((row) => row.id));
+      let baseMessages: ChatMessage[] = prior;
+      let baseDirty = true;
+      const grown = (): ChatMessage[] => {
+        if (!baseDirty) {
+          return baseMessages;
+        }
+        const extra: ChatMessage[] = [];
+        if (user !== null && !priorIds.has(user.id)) {
+          extra.push(user);
+        }
+        for (const row of finished) {
+          if (!priorIds.has(row.id) && row.id !== user?.id) {
+            extra.push(row);
+          }
+        }
+        baseMessages = extra.length === 0 ? prior : [...prior, ...extra];
+        baseDirty = false;
+        return baseMessages;
+      };
       const live = (): ChatTurnSnapshot => {
         const messages = grown();
         const writing = draft.length > 0 && user !== null;
@@ -1105,9 +1121,11 @@ export class BotsGatewayAdapter
           speech?.(event);
           if (event.type === 'chat.ack') {
             user = speech ? { ...event.userMessage, spoken: true } : event.userMessage;
+            baseDirty = true;
             emit();
           } else if (event.type === 'chat.routed' && speech && event.sessionId) {
             user = routedMessage(user, event.sessionId);
+            baseDirty = true;
             emit();
           } else if (event.type === 'approval.required') {
             pendingApproval = event.approval;
@@ -1125,7 +1143,10 @@ export class BotsGatewayAdapter
             source = 'delta';
             emit();
           } else if (event.type === 'chat.message') {
-            if (!event.message.spoken) finished.push(event.message);
+            if (!event.message.spoken) {
+              finished.push(event.message);
+              baseDirty = true;
+            }
             if (source === 'delta') {
               source = undefined;
               status = intent ?? 'Working on it';

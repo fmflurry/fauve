@@ -418,6 +418,7 @@ export class ChannelsPage {
     effect(() => {
       const id = this.routeId();
       untracked(() => {
+        this.files.release();
         this.tools()?.nativeElement.hidePopover?.();
         this.facade.open(id);
         this.picker.set(null);

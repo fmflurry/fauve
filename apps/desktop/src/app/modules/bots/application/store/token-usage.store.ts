@@ -6,4 +6,4 @@ interface TokenUsageStoreConfig {
   TODAY: TokenUsageSessionPage;
 }
 
-export const TokenUsageStore = Store.for<TokenUsageStoreConfig>().build();
+export const TokenUsageStore = Store.for<TokenUsageStoreConfig>().build({ historyLimit: 0 });

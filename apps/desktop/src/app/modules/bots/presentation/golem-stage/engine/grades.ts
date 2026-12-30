@@ -21,7 +21,7 @@ export type Quality = 'high' | 'phone' | 'low';
 export const grades: Readonly<Record<Quality, Grade>> = {
   high: {
     sharpest: 2,
-    pixels: Infinity,
+    pixels: 4_200_000,
     shadow: 2048,
     mirror: 1024,
     grain: 4,
@@ -40,7 +40,7 @@ export const grades: Readonly<Record<Quality, Grade>> = {
   },
   low: {
     sharpest: 1.6,
-    pixels: Infinity,
+    pixels: 2_400_000,
     shadow: 1024,
     mirror: 512,
     grain: 3,
