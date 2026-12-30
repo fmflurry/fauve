@@ -1,0 +1,62 @@
+/* Keep the editor in reach. The stage shrinks first, then the whole update scrolls. */
+:host(.phone) .phone-home {
+  /* golemSpot starts at 9% and standIn needs at least 18% of the visible height. */
+  --min-room: calc(var(--visual-height, 100dvh) * 0.27);
+  grid-template-areas: 'room' 'updates' 'talk';
+  grid-template-rows: minmax(var(--min-room), 1fr) minmax(0, auto) max-content;
+  row-gap: 0.5rem;
+}
+
+.phone-home .ideas {
+  display: none;
+}
+
+/* Leave the stones at the agent's feet clear of the first line. */
+.phone-home .room {
+  margin-bottom: 0.5rem;
+}
+
+.phone-home .updates {
+  grid-area: updates;
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  overflow-wrap: anywhere;
+}
+
+.phone-home .updates > * {
+  flex: none;
+  max-height: none;
+  overflow: visible;
+}
+
+.phone-home .words {
+  padding-inline: 0.8rem;
+}
+
+.phone-home .asked {
+  max-width: 100%;
+}
+
+.phone-home .reply.long {
+  font-size: clamp(1rem, 4.1vw, 1.12rem);
+  line-height: 1.4;
+}
+
+.phone-home .words .row {
+  gap: 0.25rem;
+}
+
+.phone-home .words .quiet {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 0.5rem;
+}
+
+@media (max-width: 370px) {
+  .phone-home .where {
+    display: none;
+  }
+}

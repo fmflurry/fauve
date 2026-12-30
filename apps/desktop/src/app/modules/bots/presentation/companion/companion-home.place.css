@@ -197,7 +197,7 @@
 }
 
 /* A long answer can otherwise push the editor below the keyboard. */
-:host(.phone:not(.placed, .talking)) .scene:has(.talk [contenteditable]:focus) .words {
+:host(.phone.on-call:not(.placed, .talking)) .scene:has(.talk [contenteditable]:focus) .words {
   max-height: calc(var(--visual-height, 100dvh) * 0.3);
   overflow: auto;
   pointer-events: auto;
