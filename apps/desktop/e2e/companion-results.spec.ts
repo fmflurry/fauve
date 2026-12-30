@@ -132,6 +132,23 @@ test.describe('phone home', () => {
     await expect(reply).toBeInViewport();
     expect(await composer.boundingBox()).toEqual(box);
   });
+
+  test('an update prompt leaves the agent clear of the brief', async ({ page, request }) => {
+    await openBrief(page, request);
+    await page.route('**/health', (route) =>
+      route.fulfill({ json: { ok: true, version: '0.158.0' } }),
+    );
+    const height = 568;
+    await page.setViewportSize({ width: 320, height });
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Later' })).toBeInViewport();
+    await expect(page.getByRole('article', { name: 'Routine result' })).toBeVisible();
+    // standIn draws the agent at a minimum of 18% of the viewport height.
+    await expect
+      .poll(() => page.locator('.room').evaluate((element) => element.clientHeight))
+      .toBeGreaterThanOrEqual(Math.floor(height * 0.18));
+    await expect(page.getByRole('textbox', { name: 'Message' })).toBeInViewport({ ratio: 1 });
+  });
 });
 
 test('the morning brief keeps its playback and scroll position across readers', async ({
