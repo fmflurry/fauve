@@ -108,10 +108,8 @@
       #photoButton
       type="button"
       class="photo-button"
-      [attr.aria-label]="
-        canDictate() ? tr('Attach a photo or a file, or dictate') : tr('Attach a photo or a file')
-      "
-      [title]="canDictate() ? tr('Attachments and dictation') : tr('Attachments')"
+      [attr.aria-label]="tr('Attach a photo or a file')"
+      [title]="tr('Attachments')"
       [attr.aria-expanded]="photoMenuOpen()"
       [attr.aria-controls]="photoMenuOpen() ? 'photo-choices' : null"
       (click)="choosePhoto()"
@@ -140,13 +138,6 @@
         <button type="button" (click)="pickFile()">
           <fauve-rune name="file" />{{ tr('Choose a file') }}
         </button>
-        @if (canDictate()) {
-          <button type="button" (click)="closePhotoMenu(); dictation.toggle()">
-            <fauve-rune name="microphone" />{{
-              voice.status()?.provider === 'voxtral' ? tr('Dictate with Mistral') : tr('Dictate')
-            }}
-          </button>
-        }
       </div>
     }
     <input #library type="file" accept="image/*" multiple hidden (change)="onPhoto($event)" />
@@ -195,7 +186,6 @@
     </button>
     <span class="sr-only" role="status">{{ badge.name }}</span>
   }
-  <fauve-voice-dictation #dictation [showIdle]="false" (spoken)="onSpoken($event)" />
   @if (working()) {
     <div #stopBox class="stop-box" (keydown.escape)="closeStopMenu()">
       <button
@@ -250,7 +240,8 @@
       (cancelled)="cancelStop()"
     />
   }
-  @if (canCall()) {
+  <fauve-voice-dictation [draft]="draftId()" />
+  @if (canCall() && !hasShare() && !reading()) {
     <button
       type="button"
       class="call"
@@ -261,7 +252,7 @@
           : tr('Start voice call · Speech sends automatically')
       "
       [disabled]="offline()"
-      (click)="voice.callRequested.next(channelCall())"
+      (click)="startCall()"
     >
       <svg
         width="19"
@@ -276,24 +267,25 @@
         <path d="M4 3h4l2 5-2.5 2.5a15 15 0 006 6L16 14l5 2v4q0 2-3 1A19 19 0 013 6Q2 3 4 3Z" />
       </svg>
     </button>
+  } @else {
+    <button
+      type="submit"
+      class="send"
+      [attr.aria-label]="tr('Send')"
+      [disabled]="reading() || locked()"
+      (mousedown)="$event.preventDefault()"
+      (touchend)="sendFromTouch($event)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M12 19V5M6 11l6-6 6 6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </button>
   }
-  <button
-    type="submit"
-    class="send"
-    [attr.aria-label]="tr('Send')"
-    [disabled]="reading() || locked()"
-    (mousedown)="$event.preventDefault()"
-    (touchend)="sendFromTouch($event)"
-  >
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M12 19V5M6 11l6-6 6 6"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-    </svg>
-  </button>
 </form>

@@ -2,11 +2,12 @@ import { translate } from '@/core/i18n';
 import {
   ChangeDetectionStrategy,
   Component,
+  type ElementRef,
   computed,
   effect,
   inject,
   input,
-  output,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { VoiceFacade } from '@/modules/bots/application/facades/voice.facade';
@@ -23,14 +24,15 @@ export class VoiceDictation {
   protected readonly tr = translate;
 
   private readonly voice = inject(VoiceFacade);
-  private readonly deliver = (text: string): void => this.spoken.emit(text);
+  private readonly mic = viewChild<ElementRef<HTMLButtonElement>>('mic');
 
-  readonly showIdle = input(true);
-  readonly spoken = output<string>();
+  /** The draft the words are for. */
+  readonly draft = input.required<string>();
   readonly offered = computed(() => this.voice.offered() && !this.voice.calling());
   readonly phase = this.voice.phase;
   readonly notice = this.voice.notice;
   readonly installOffered = this.voice.installOffered;
+  readonly unsent = this.voice.unsent;
   readonly installQuery = { section: 'server' };
   readonly recording = computed(() => this.phase() === 'recording');
   readonly waiting = computed(() => this.phase() === 'starting' || this.phase() === 'transcribing');
@@ -44,6 +46,7 @@ export class VoiceDictation {
       case 'starting':
         return translate('Starting the microphone');
       default:
+        if (this.unsent()) return translate('Try again');
         return this.voice.status()?.provider === 'voxtral'
           ? translate('Dictate with Voxtral · Audio sent to Mistral')
           : translate('Dictate');
@@ -79,14 +82,31 @@ export class VoiceDictation {
   }
 
   toggle(): void {
-    if (this.recording()) {
-      void this.voice.finish(this.deliver);
+    if (this.recording() || this.unsent()) {
+      void this.voice.finish();
     } else {
-      void this.voice.begin(this.deliver);
+      void this.voice.begin(this.draft());
+    }
+  }
+
+  again(event: Event): void {
+    if (event.currentTarget === document.activeElement) {
+      this.mic()?.nativeElement.focus();
+    }
+    this.toggle();
+  }
+
+  /** Unsent words and their notice are still there after a visit to Settings. */
+  install(): void {
+    if (!this.unsent()) {
+      this.voice.dismissNotice();
     }
   }
 
   dismiss(): void {
+    if (this.unsent()) {
+      this.voice.cancel();
+    }
     this.voice.dismissNotice();
   }
 }

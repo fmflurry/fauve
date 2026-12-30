@@ -7,11 +7,9 @@ import { VoiceDictation } from '@/modules/bots/presentation/voice-dictation/voic
 
 @Component({
   imports: [VoiceDictation],
-  template: '<fauve-voice-dictation (spoken)="texts.push($event)" />',
+  template: '<fauve-voice-dictation draft="d" />',
 })
-class Host {
-  readonly texts: string[] = [];
-}
+class Host {}
 
 function render(offered = true) {
   const facade = {
@@ -22,14 +20,12 @@ function render(offered = true) {
     seconds: signal(0),
     notice: signal<string | null>(null),
     installOffered: signal(false),
+    unsent: signal(false),
     load: vi.fn(),
     cancel: vi.fn(),
     dismissNotice: vi.fn(),
-    begin: vi.fn((_: (text: string) => void) => Promise.resolve()),
-    finish: vi.fn((onText: (text: string) => void) => {
-      onText('Hello there.');
-      return Promise.resolve();
-    }),
+    begin: vi.fn((_: string) => Promise.resolve()),
+    finish: vi.fn(() => Promise.resolve(true)),
   };
   @Component({ template: '' })
   class Blank {}
@@ -43,7 +39,7 @@ function render(offered = true) {
   fixture.detectChanges();
   const host = fixture.nativeElement as HTMLElement;
   const button = (): HTMLButtonElement | null => host.querySelector('button.mic');
-  return { fixture, host, facade, button, texts: fixture.componentInstance.texts };
+  return { fixture, host, facade, button };
 }
 
 describe('VoiceDictation', () => {
@@ -68,16 +64,19 @@ describe('VoiceDictation', () => {
     expect(button()).not.toBeNull();
   });
 
-  it('starts a recording on a press', () => {
+  it('starts a recording for its draft on a press, and leaves the focus where it is', () => {
     const { facade, button } = render();
     expect(button()?.getAttribute('aria-label')).toBe('Dictate');
     expect(button()?.getAttribute('aria-pressed')).toBe('false');
+    const press = new MouseEvent('mousedown', { cancelable: true });
+    button()?.dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(true);
     button()?.click();
-    expect(facade.begin).toHaveBeenCalledTimes(1);
+    expect(facade.begin.mock.calls).toEqual([['d']]);
   });
 
-  it('shows the time while recording, and hands over the words on the second press', () => {
-    const { fixture, facade, button, host, texts } = render();
+  it('shows the time while recording, and ends it on the second press', () => {
+    const { fixture, facade, button, host } = render();
     facade.phase.set('recording');
     facade.seconds.set(75);
     fixture.detectChanges();
@@ -87,7 +86,47 @@ describe('VoiceDictation', () => {
     expect(host.querySelector('[role="status"]')?.textContent).toContain('Recording');
     button()?.click();
     expect(facade.finish).toHaveBeenCalledTimes(1);
-    expect(texts).toEqual(['Hello there.']);
+  });
+
+  it('tries again after a failure, or lets the last words go with the notice', () => {
+    const { fixture, facade, button, host } = render();
+    facade.notice.set('Unreachable');
+    fixture.detectChanges();
+    expect(host.querySelector('.notice .again')).toBeNull();
+    facade.unsent.set(true);
+    fixture.detectChanges();
+    expect(button()?.getAttribute('aria-label')).toBe('Try again');
+    button()?.click();
+    host.querySelector<HTMLButtonElement>('.notice .again')?.click();
+    expect(facade.finish).toHaveBeenCalledTimes(2);
+    expect(facade.begin).not.toHaveBeenCalled();
+    host.querySelector<HTMLButtonElement>('.notice button[aria-label="Dismiss"]')?.click();
+    expect(facade.cancel).toHaveBeenCalledTimes(1);
+    expect(facade.dismissNotice).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the unsent words while the owner goes to install the model', () => {
+    const { fixture, facade, host } = render();
+    facade.notice.set('The speech model is not installed on this server yet.');
+    facade.installOffered.set(true);
+    facade.unsent.set(true);
+    fixture.detectChanges();
+    host.querySelector<HTMLAnchorElement>('[role="alert"] a')?.click();
+    expect(facade.cancel).not.toHaveBeenCalled();
+    expect(facade.dismissNotice).not.toHaveBeenCalled();
+  });
+
+  it('gives the focus of Try again to the microphone, since the notice goes away', () => {
+    const { fixture, facade, button, host } = render();
+    document.body.append(host);
+    facade.notice.set('Unreachable');
+    facade.unsent.set(true);
+    fixture.detectChanges();
+    const again = host.querySelector<HTMLButtonElement>('.notice .again');
+    again?.focus();
+    again?.click();
+    expect(document.activeElement).toBe(button());
+    host.remove();
   });
 
   it('waits while the server writes the words', () => {

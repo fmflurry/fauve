@@ -1907,7 +1907,6 @@ test.describe('on a touch phone', () => {
       'Take a photo',
       'Choose a photo',
       'Choose a file',
-      'Dictate',
     ]);
     const camera = page.waitForEvent('filechooser');
     await menu.getByRole('button', { name: 'Take a photo' }).click();
@@ -2332,7 +2331,7 @@ test('a photo chosen from the computer goes with the message', async ({ page }) 
   await createNamedBot(page, `Album ${test.info().retry}`);
   await page.getByRole('button', { name: 'Attach a photo or a file' }).click();
   const menu = page.locator('#photo-choices');
-  await expect(menu.getByRole('button')).toHaveText(['Choose a photo', 'Choose a file', 'Dictate']);
+  await expect(menu.getByRole('button')).toHaveText(['Choose a photo', 'Choose a file']);
   const picker = page.waitForEvent('filechooser');
   await menu.getByRole('button', { name: 'Choose a photo' }).click();
   const chooser = await picker;

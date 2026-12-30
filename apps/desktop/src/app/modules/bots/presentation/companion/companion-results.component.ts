@@ -33,6 +33,7 @@ export class CompanionResults {
   readonly reply = output<CompanionResult>();
   readonly results = computed(() => [...this.inbox.results(), ...this.inbox.read()]);
   protected readonly folded = inject(Preferences).foldedRoutines;
+  readonly available = computed(() => this.inbox.read().length > 0);
   readonly visibleCount = computed(() => (this.folded() ? 0 : this.inbox.results().length));
   protected readonly archived = computed(() =>
     this.inbox.read().find((item) => item.id === this.historyId()),
@@ -62,6 +63,10 @@ export class CompanionResults {
     const failed = this.inbox.failed();
     return failed && typeof failed !== 'string' && failed.read === (this.browse() === 'new');
   });
+
+  open(): void {
+    this.folder('read');
+  }
 
   protected folder(tab: 'read' | 'new' | null): void {
     this.selection.set(null);

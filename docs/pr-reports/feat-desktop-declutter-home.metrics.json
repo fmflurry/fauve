@@ -1,0 +1,125 @@
+{
+  "feature": {
+    "repo": "fmflurry/fauve",
+    "branch": "feat/desktop-declutter-home",
+    "pr": null
+  },
+  "prs": [],
+  "wall_ms": 7019000,
+  "active_ms": 3533000,
+  "idle_gap_min": 5,
+  "sessions": {
+    "cursor": 0,
+    "claude": 1,
+    "opencode": 0,
+    "agy": 0,
+    "codex": 0
+  },
+  "tools": [
+    {
+      "name": "Bash",
+      "count": 341
+    },
+    {
+      "name": "Read",
+      "count": 57
+    },
+    {
+      "name": "Write",
+      "count": 15
+    },
+    {
+      "name": "Agent",
+      "count": 9
+    },
+    {
+      "name": "SubagentHandback",
+      "count": 8
+    },
+    {
+      "name": "mcp__ccd_turn__update_plan",
+      "count": 6
+    },
+    {
+      "name": "Skill",
+      "count": 6
+    },
+    {
+      "name": "SendMessage",
+      "count": 4
+    }
+  ],
+  "skills": [
+    {
+      "name": "angular-cop",
+      "count": 1
+    },
+    {
+      "name": "blast-radius",
+      "count": 1
+    },
+    {
+      "name": "chimera",
+      "count": 1
+    },
+    {
+      "name": "pr-visual-report",
+      "count": 1
+    },
+    {
+      "name": "ship",
+      "count": 1
+    },
+    {
+      "name": "verify",
+      "count": 1
+    }
+  ],
+  "agents": [
+    {
+      "name": "main",
+      "calls": 0
+    },
+    {
+      "name": "code-reviewer",
+      "calls": 451
+    },
+    {
+      "name": "general-purpose",
+      "calls": 5
+    },
+    {
+      "name": "cop",
+      "calls": 1
+    },
+    {
+      "name": "security-reviewer",
+      "calls": 1
+    }
+  ],
+  "tool_failures": 0,
+  "failure_tools": [],
+  "duration_ms": {
+    "n": 413,
+    "sum": 1171893,
+    "mean": 2838,
+    "max": 105901
+  },
+  "guard_blocks": 2,
+  "guards": {
+    "git": 2
+  },
+  "review_rounds": 2,
+  "fix_rounds": 1,
+  "tokens": 210082,
+  "tokens_known": 1,
+  "events": 912,
+  "first_ts": "2026-12-30T14:12:46Z",
+  "last_ts": "2026-12-30T16:09:45Z",
+  "partial": false,
+  "coverage": {
+    "collected": true,
+    "reason": null,
+    "warnings": []
+  }
+}
