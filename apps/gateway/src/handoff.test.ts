@@ -19,6 +19,12 @@ import { hostDeviceId, openBotStore, type BotStore } from './store.js';
 const createdAt = '2026-12-03T10:00:00.000Z';
 const dev = { id: '6f1c1e3a-7b2d-4c8e-9a10-11b2c3d4e5f6', name: 'Fauve Dev', createdAt };
 const shipper = { id: '7a2d2f4b-8c3e-4d9f-8b21-22c3d4e5f607', name: 'Fauve Shipper', createdAt };
+const scout = {
+  id: '8b3e3a5c-9d4f-4eaf-9c32-33d4e5f60718',
+  name: 'Scout',
+  templateId: 'researcher',
+  createdAt,
+};
 
 const dirs: string[] = [];
 afterEach(async () => {
@@ -83,8 +89,14 @@ async function setup(scripts: Record<string, Script>) {
 const lastPrompt = (turn: ModelTurn): string =>
   withoutOriginLine(turn.messages.at(-1)?.content ?? '');
 
-async function drain(deps: ChatTurnDeps, botId: string, content: string): Promise<void> {
-  for await (const event of runChatTurn(deps, { botId, content, requestId: crypto.randomUUID() })) {
+async function drain(
+  deps: ChatTurnDeps,
+  botId: string,
+  content: string,
+  extra: { readonly cardRun?: true } = {},
+): Promise<void> {
+  const input = { botId, content, requestId: crypto.randomUUID(), ...extra };
+  for await (const event of runChatTurn(deps, input)) {
     void event;
   }
 }
@@ -747,6 +759,90 @@ describe('ask_bot handoff (ADR 0223)', () => {
     expect(answer).toContain('Fauve Shipper answered.');
     expect(answer).toContain('master');
   });
+
+  it('releases the reply when the agent finishes before a waited ask, and reports later', async () => {
+    const finish = Promise.withResolvers<string>();
+    let workerSignal: AbortSignal | undefined;
+    const { store, deps, queue } = await setup({
+      [dev.id]: async (turn, ask) => {
+        if (lastPrompt(turn).startsWith('From Fauve Shipper')) return 'Shipper confirmed it.';
+        void ask('Fauve Shipper', 'look into it', true);
+        await vi.waitFor(() => expect(workerSignal).toBeDefined());
+        return 'My own answer.';
+      },
+      [shipper.id]: (turn) => {
+        workerSignal = turn.signal;
+        return finish.promise;
+      },
+    });
+    const rows = () => store.listMessages(dev.id).map((row) => row.content);
+    // The default wait is five minutes, so a held reply fails this test by timing out.
+    await drain(deps, dev.id, 'go');
+    expect(rows().at(-1)).toContain('My own answer.');
+    expect(rows().some((row) => row.includes('task report'))).toBe(false);
+    expect(workerSignal?.aborted).toBe(false);
+    finish.resolve('Checked.');
+    await vi.waitFor(() => expect(rows().at(-1)).toBe('Shipper confirmed it.'));
+    await queue.idle();
+    expect(rows().filter((row) => row.includes('task report [done]'))).toHaveLength(1);
+  });
+
+  it('keeps a card run in progress until the agent it asked has answered', async () => {
+    const finish = Promise.withResolvers<string>();
+    const started = Promise.withResolvers<void>();
+    const { store, deps } = await setup({
+      [dev.id]: async (_turn, ask) => {
+        void ask('Fauve Shipper', 'look into it', true);
+        await started.promise;
+        return 'My own answer.';
+      },
+      [shipper.id]: () => {
+        started.resolve();
+        return finish.promise;
+      },
+    });
+    let ended = false;
+    const run = drain(deps, dev.id, 'go', { cardRun: true }).then(() => {
+      ended = true;
+    });
+    await started.promise;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(ended).toBe(false);
+    finish.resolve('Checked.');
+    await run;
+    const rows = store.listMessages(dev.id).map((row) => row.content);
+    expect(rows.some((row) => row.includes('still working on it'))).toBe(false);
+    expect(rows.some((row) => row.includes('Checked.'))).toBe(true);
+  });
+
+  it.each([true, false])(
+    'lets the companion hand research over, or wait when a later step needs it (wait = %s)',
+    async (wait) => {
+      let scope = '';
+      let answer = '';
+      const { store, deps, queue } = await setup({
+        [dev.id]: async (turn, ask) => {
+          if (lastPrompt(turn).startsWith('From Scout')) return 'Here is what came of it.';
+          answer = await ask('Scout', 'what happened?', wait);
+          return 'On it.';
+        },
+        [scout.id]: async (turn) => {
+          scope = turn.context ?? '';
+          return 'Found it.';
+        },
+      });
+      store.createBot(scout);
+      store.writeSettings({ companionId: dev.id });
+      await drain(deps, dev.id, 'go');
+      await queue.idle();
+      expect(answer).toContain(wait ? 'Scout answered.' : 'Handed to Scout');
+      expect(answer.includes('end your turn')).toBe(!wait);
+      expect(scope).toContain('open at most five pages');
+      expect(store.listMessages(dev.id).at(-1)?.content).toBe(
+        wait ? 'On it.' : 'Here is what came of it.',
+      );
+    },
+  );
 
   it('writes why in the asker chat when the asked golem fails', async () => {
     const { store, deps, queue } = await setup({

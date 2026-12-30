@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.240.1
+
+- Your companion now replies as soon as it has finished, instead of waiting up to five minutes for another agent. It is also told not to repeat work it handed over, and casual questions no longer use maximum reasoning effort by default.
+
 ## 0.240.0
 
 - See and change the harness, model and thinking effort above the companion message box. Open Usage beside it to check provider limits and token history.
