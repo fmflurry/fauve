@@ -1,5 +1,5 @@
-H/x4rUqsoPH+w5K/1bvbwRnwg5pbDKcXox3Hh64aBGyyzT2xto2UgGjsdFM7ETYhFpNbQWEYNxqJPqCRAwpPCQ==
-client-v0.244.3
-1e0b90adb7817a1d55ce18af5969d322d48631382f485f2e23344675f75324ef  Fauve-Client-windows-x64.exe
-0c44f2abffc3b55d5775b01b7ad8a1d1c25a3f195703825d205ba2e56de47bfb  Fauve-Client-macos-universal.zip
-4d219be3f0ae0dd607032d791864f0fb6a3932624570e24ee96d2bec60b559f1  Fauve-Client-linux-x64.AppImage
+/1xELtpFyPknA2cbcxCe+aEQ5C0TJMsgLOZQJWHyvrr4rjX2Ro4+sroqd329u1GRcAPUgwmpuUq+9cJOQROYDg==
+client-v0.245.0
+bf62c7931dc30b6e3c69d1038cf8c7c72ba2086941d13facb5af237124596e80  Fauve-Client-windows-x64.exe
+fe41df4556c5dd028bac0a2b8cd5b5605072301131355db269b2f51a85023517  Fauve-Client-macos-universal.zip
+99fbe249686d689e090f5c01f23adef7ccfc1d493e86f9e80e50bdee14bdab68  Fauve-Client-linux-x64.AppImage
