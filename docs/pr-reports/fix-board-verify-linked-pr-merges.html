@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fauve · Vérification des PR</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #faf6ee;
+        color: #342e26;
+        font:
+          18px/1.45 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1070px;
+        margin: auto;
+        padding: 45px 32px;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, serif;
+        font-weight: normal;
+        line-height: 1.13;
+      }
+      h1 {
+        font-size: clamp(35px, 5vw, 57px);
+        letter-spacing: -0.04em;
+        margin: 12px 0 16px;
+      }
+      h2 {
+        font-size: 29px;
+        margin: 6px 0 10px;
+      }
+      p {
+        margin: 5px 0 10px;
+      }
+      small {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: #7a5735;
+      }
+      section {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-top: 22px;
+      }
+      article {
+        border: 1px solid #dfd6c7;
+        border-radius: 17px;
+        padding: 22px;
+        background: #fffcf6;
+      }
+      aside {
+        background: #373f3d;
+        color: #fff9ea;
+        padding: 20px;
+        text-align: center;
+        border-radius: 15px;
+        margin: 16px 0;
+      }
+      aside strong {
+        display: block;
+        font:
+          26px Georgia,
+          serif;
+      }
+      aside p {
+        font-size: 16px;
+        margin: 7px 0 0;
+      }
+      section + aside + section {
+        margin-top: 0;
+      }
+      .ok {
+        background: #e2edde;
+        border-color: #c5d6bd;
+      }
+      .wait {
+        background: #f8e9d3;
+        border-color: #e8d1b3;
+      }
+      .ok small {
+        color: #335539;
+      }
+      code {
+        font:
+          0.91em ui-monospace,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      footer {
+        padding-top: 25px;
+        font-size: 16px;
+      }
+      footer p {
+        color: #574e40;
+      }
+      @media (max-width: 670px) {
+        main {
+          padding: 24px 15px;
+        }
+        section {
+          grid-template-columns: 1fr;
+        }
+        article {
+          padding: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <small>Fauve &nbsp; / &nbsp; Gateway 0.245.2 &nbsp; / &nbsp; Boards</small>
+      <h1>De Review à Done, sans clic</h1>
+      <p>
+        Sans dépôt global, le gateway laissait les cartes en attente. Il vérifie désormais chaque PR
+        dans le dépôt indiqué par son lien.
+      </p>
+      <section>
+        <article>
+          <small>01 &nbsp; Agent ou routine</small>
+          <h2>Vérifier à la demande</h2>
+          <p>
+            <code>check_card_prs</code> lit les états sans déplacer la carte.
+            <code>move_card</code> les contrôle à nouveau avant de valider Done.
+          </p>
+        </article>
+        <article>
+          <small>02 &nbsp; Watcher</small>
+          <h2>Surveiller les cartes</h2>
+          <p>
+            Au démarrage puis toutes les minutes par défaut, le gateway vérifie les cartes en Review
+            qui exigent une fusion.
+          </p>
+        </article>
+      </section>
+      <aside>
+        <strong>GitHub confirme-t-il toutes les fusions ?</strong>
+        <p>
+          Chaque lien associe un dépôt et un numéro. Pour un run de livraison, au moins une PR de
+          son rapport doit avoir fusionné depuis son démarrage.
+        </p>
+      </aside>
+      <section>
+        <article class="ok">
+          <small>Oui &nbsp; ↓ &nbsp; Done</small>
+          <h2>Débloquer la suite</h2>
+          <p>
+            Si la carte est toujours la même, le gateway la clôt et peut lancer les tâches
+            dépendantes en mode automatique.
+          </p>
+        </article>
+        <article class="wait">
+          <small>En attente &nbsp; ↓ &nbsp; Review</small>
+          <h2>Expliquer le blocage</h2>
+          <p>
+            Une PR ouverte, fermée sans fusion, inaccessible ou ambiguë bloque la transition.
+            L’agent reçoit le détail par lien.
+          </p>
+        </article>
+      </section>
+      <footer>
+        <small>Validation locale</small>
+        <p>
+          217 tests ciblés réussis. Une lecture sur un dépôt privé a confirmé la fusion avec un
+          second compte GitHub déjà connecté. Le compte actif reste inchangé.
+        </p>
+        <p>
+          <code>board-card-tools.ts</code> · <code>board-prs.ts</code> ·
+          <code>board-github.ts</code> · <code>server.ts</code>
+        </p>
+      </footer>
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve fix/board-verify-linked-pr-merges pr n/a. Status: partial. Coverage: no
+          session events for branch.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">7s</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              7s (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+        </table>
+        <p style="margin: 10px 0 0">Tools: N/A</p>
+        <p style="margin: 4px 0 0">Skills: N/A</p>
+        <p style="margin: 4px 0 0">Agents: N/A</p>
+        <p style="margin: 4px 0 0">Failure tools: N/A. Durations: n/a.</p>
+      </section>
+    </main>
+  </body>
+</html>
