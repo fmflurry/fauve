@@ -247,6 +247,20 @@ Fauve records which card owns a branch as `branch.<name>.fauveCard` in the local
 
 Local builds work without a remote. The update commands that fetch a newer branch require an upstream. When working offline, rebuild the checked-out sources with `pnpm build` and restart the local gateway.
 
+A gateway built from a Git clone reads the version on `origin/master` at startup and every 15 minutes. When it runs an older one, Fauve shows **Server update available** with both versions, even if the app you are using is just as old. The check only fetches that branch into `refs/fauve/master`. It changes no file and no branch.
+
+#### Automatic gateway updates on macOS
+
+The gateway can also install these updates by itself. This is off unless you accept it: the installation wizard asks on macOS, in its page and in the terminal. For an unattended installation add `--auto-update`. Running the wizard again keeps your choice, and `--no-auto-update` turns it off.
+
+```bash
+node scripts/install.mjs --gateway-only --yes --auto-update
+```
+
+The gateway then looks at `origin/master` every two minutes. When a commit arrives it waits until no turn, job or request is running, pulls, builds, waits again and restarts. The update stops, and the server card says why, if the clone is not on `master`, has changes to tracked files or cannot fast-forward. After a failure it tries again every 15 minutes. Every commit merged into `master` reaches this gateway, including those `ci` has not finished checking.
+
+The wizard stores the choice as `FAUVE_GATEWAY_AUTO_UPDATE=launchd` in `~/Library/LaunchAgents/com.fauve.gateway.plist`. If you wrote the launchd agent yourself, such as `com.fauve.fauve-gateway` on the original two-job installation, the wizard does not change it. Add that variable to its `EnvironmentVariables` and load the agent again. It needs `KeepAlive`, and launchd must start `node` directly rather than through a script.
+
 ### Automatic recovery on macOS
 
 The wizard installs a watchdog alongside the macOS background service. On an existing installation, run this once from the updated host checkout while the gateway job is loaded. It works even when the gateway process has crashed.
@@ -451,7 +465,9 @@ The token has no owner rights. A run is an unattended turn of the golem, like a 
 
 ### Standalone client releases
 
-To publish the client, push a dedicated `client-vX.Y.Z` tag on a commit from `master` with that project version. The [client-release workflow](../.github/workflows/client-release.yml) uses the `client-only` Tauri configuration and creates a release with a Windows executable, a universal macOS app archive, a Linux AppImage and `SHA256SUMS`. Only the publish and promotion jobs have write access. Pull requests run the build with read-only permissions. Keep the desktop updater’s `vX.Y.Z` tags separate.
+The [client-schedule workflow](../.github/workflows/client-schedule.yml) publishes the client once a day, at 04:23 UTC. It compares the version on `master` with the signed one in `scripts/client-update.txt`. If `master` is newer, it takes the latest commit with that version on which the `ci` workflow succeeded, tags it `client-vX.Y.Z` and starts the release workflow on the tag. Otherwise it does nothing. While `ci` fails on `master`, no client is released. If a release fails before publication, the next run tries the same tag again. If it was published but not promoted, the run fails and asks you to rerun the `promote` job. To release without waiting, start `client-schedule` from the Actions tab.
+
+You can still publish by hand. Push a dedicated `client-vX.Y.Z` tag on a commit from `master` with that project version. The [client-release workflow](../.github/workflows/client-release.yml) uses the `client-only` Tauri configuration and creates a release with a Windows executable, a universal macOS app archive, a Linux AppImage and `SHA256SUMS`. Only the publish and promotion jobs have write access. Pull requests run the build with read-only permissions. Keep the desktop updater’s `vX.Y.Z` tags separate.
 
 Before upload, each runner installs the candidate over a running test executable in a temporary directory, starts the new binary and checks its version. The publish job uses the dedicated `FAUVE_CLIENT_SIGNING_KEY` secret to sign the tag and checksums with Ed25519. It verifies the signature against the public key embedded in the client before creating the release. Preserve that key across releases. Key rotation requires a transition version trusted by installed clients.
 
