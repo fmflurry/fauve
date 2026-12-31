@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.245.1
+
+- Update the WebSocket library to ws 8.23.4 to fix two denial-of-service vulnerabilities. Update your gateway separately to get the server fix.
+
 ## 0.245.0
 
 - Add immediate press feedback and a delayed top progress bar for user-initiated requests and navigations, show loading placeholders and pending labels in Companion Presets and Marketplace, and display a loading silhouette while 3D mascot shaders compile.
