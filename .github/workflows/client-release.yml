@@ -11,6 +11,8 @@ on:
       - 'scripts/client-*'
   push:
     tags: ['client-v*']
+  # client-schedule starts it on the tag it just made.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -35,7 +37,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - name: Check client release tag
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         shell: bash
         run: test "$GITHUB_REF_NAME" = "client-v$(node scripts/version.mjs current)"
       - uses: dtolnay/rust-toolchain@stable
@@ -100,7 +102,7 @@ jobs:
           compression-level: 0
 
   publish:
-    if: github.repository == 'fmflurry/fauve' && github.event_name == 'push' && !github.event.deleted && startsWith(github.ref, 'refs/tags/client-v')
+    if: github.repository == 'fmflurry/fauve' && github.event_name != 'pull_request' && !github.event.deleted && startsWith(github.ref, 'refs/tags/client-v')
     needs: build
     runs-on: ubuntu-latest
     permissions:
