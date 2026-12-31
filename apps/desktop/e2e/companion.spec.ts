@@ -134,6 +134,27 @@ test('the forge fits the built-in selectors between the tabs and actions', async
   expect(await choices.evaluate((el) => el.scrollTop)).toBe(0);
 });
 
+test('the preset placeholders fit the forge while the presets load', async ({ page }) => {
+  await connect(page);
+  await page.route('**/v1/companion/presets', () => undefined);
+  await page.getByRole('button', { name: 'Create my agent' }).click();
+  await page.getByRole('button', { name: 'Later', exact: true }).click();
+  const forge = page.locator('fauve-companion-forge');
+  await forge.getByRole('button', { name: 'Presets', exact: true }).click();
+  await expect(forge.locator('.placeholder')).toHaveCount(2);
+  for (const [width, height] of [
+    [960, 720],
+    [800, 600],
+    [375, 667],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const hidden = await forge
+      .locator('.choices')
+      .evaluate((el) => el.scrollHeight - el.clientHeight);
+    expect(hidden, `${width}×${height}`).toBe(0);
+  }
+});
+
 test('the owner shapes a golem, wakes it and hands it a first task', async ({ page }) => {
   await connect(page);
   await expect(page.getByRole('heading', { name: 'It starts with a few stones.' })).toBeVisible();

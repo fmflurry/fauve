@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.245.0
+
+- Add immediate press feedback and a delayed top progress bar for user-initiated requests and navigations, show loading placeholders and pending labels in Companion Presets and Marketplace, and display a loading silhouette while 3D mascot shaders compile.
+- Watch and workflow automations now respect Autonomous mode instead of forcing approval prompts that time out.
+
 ## 0.244.3
 
 - Sync approval cards across devices, clear them on decision or expiry, and dismiss stale cards immediately.

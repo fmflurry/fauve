@@ -1,6 +1,6 @@
 {
   "name": "@fauve/gateway",
-  "version": "0.244.3",
+  "version": "0.245.0",
   "private": true,
   "files": [
     "dist"

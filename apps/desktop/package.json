@@ -1,6 +1,6 @@
 {
   "name": "@fauve/desktop",
-  "version": "0.244.3",
+  "version": "0.245.0",
   "private": true,
   "scripts": {
     "prestart": "pnpm --filter @fauve/shared build",

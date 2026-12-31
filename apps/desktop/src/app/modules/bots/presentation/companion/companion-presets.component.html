@@ -1,5 +1,7 @@
 <div class="draft">
-  @if (profile().name) {
+  @if (pending() === 'load') {
+    <p role="status">{{ tr('Loading presets…') }}</p>
+  } @else if (profile().name) {
     <p>
       {{ tr('Save the look, name and personality of {0}.', profile().name) }}
     </p>
@@ -17,8 +19,14 @@
       (input)="label.set(value($event))"
       (keydown.enter)="save($event)"
     />
-    <button type="button" class="keep" [disabled]="!canSave()" (click)="save($event)">
-      {{ tr('Save preset') }}
+    <button
+      type="button"
+      class="keep"
+      [disabled]="!canSave()"
+      [attr.aria-busy]="pending() === 'save'"
+      (click)="save($event)"
+    >
+      {{ pending() === 'save' ? tr('Saving…') : tr('Save preset') }}
     </button>
   </div>
 </div>
@@ -28,7 +36,9 @@
     {{ error() }} <button type="button" (click)="load()">{{ tr('Refresh') }}</button>
   </p>
 }
-@if (notice()) {
+@if (pending() === 'delete') {
+  <p role="status">{{ tr('Updating…') }}</p>
+} @else if (notice()) {
   <p role="status">{{ notice() }}</p>
 }
 @if (presets(); as saved) {
@@ -71,6 +81,8 @@
   } @empty {
     <p>{{ tr('No presets yet. Save a favorite, then try another look with Surprise me.') }}</p>
   }
-} @else if (busy()) {
-  <p role="status">{{ tr('Loading presets…') }}</p>
+}
+@if (pending() === 'load' && !presets()) {
+  <div class="placeholder" aria-hidden="true"></div>
+  <div class="placeholder" aria-hidden="true"></div>
 }

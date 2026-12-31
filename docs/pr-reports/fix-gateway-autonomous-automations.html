@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>fix(gateway): respect autonomous mode for watch and workflow automations</title>
+    <style>
+      :root {
+        --bg: #faf6ee;
+        --bg-soft: #f3ede0;
+        --card: #fffcf6;
+        --text: #3a342c;
+        --muted: #7a7164;
+        --line: #d9cfc0;
+        --accent: #8b6f47;
+        --sage: #6b8f71;
+        --sage-bg: #e7f0e8;
+        --rose: #9b4b4b;
+        --rose-bg: #f7e4e4;
+        --honey: #9a7028;
+        --honey-bg: #f7ecdd;
+        --shadow: 0 8px 28px rgba(58, 52, 44, 0.07);
+        --radius: 16px;
+        --serif:
+          'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia,
+          'Times New Roman', serif;
+        --sans: 'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0 auto;
+        max-width: 1040px;
+        padding: 2.2rem 1.4rem 3.5rem;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--serif);
+        line-height: 1.55;
+      }
+
+      header {
+        margin-bottom: 1.6rem;
+      }
+
+      .eyebrow {
+        font-family: var(--sans);
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 0.4rem;
+      }
+
+      h1 {
+        margin: 0 0 0.5rem;
+        font-size: 1.85rem;
+        line-height: 1.2;
+      }
+
+      .subtitle {
+        margin: 0;
+        color: var(--muted);
+        max-width: 48rem;
+        font-size: 1.02rem;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.2rem;
+        margin-bottom: 1.4rem;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 1.2rem 1.35rem;
+      }
+
+      .card h2 {
+        margin: 0 0 0.7rem;
+        font-size: 1.15rem;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+      }
+
+      .pill {
+        font-family: var(--sans);
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 0.16rem 0.55rem;
+        border-radius: 999px;
+        letter-spacing: 0.03em;
+      }
+
+      .pill-bad {
+        background: var(--rose-bg);
+        color: var(--rose);
+      }
+
+      .pill-good {
+        background: var(--sage-bg);
+        color: #3f6445;
+      }
+
+      .pill-warn {
+        background: var(--honey-bg);
+        color: var(--honey);
+      }
+
+      .flow {
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        font-family: var(--sans);
+        font-size: 0.88rem;
+      }
+
+      .node {
+        background: var(--bg-soft);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 0.55rem 0.75rem;
+      }
+
+      .node.breaks {
+        background: var(--rose-bg);
+        border-color: #c88686;
+        color: #6e2a2a;
+      }
+
+      .node.passes {
+        background: var(--sage-bg);
+        border-color: #93b397;
+        color: #2f4d34;
+      }
+
+      .arrow {
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.82rem;
+        line-height: 1;
+      }
+
+      code {
+        font-family: var(--mono);
+        font-size: 0.85em;
+        background: var(--bg-soft);
+        padding: 0.08rem 0.34rem;
+        border-radius: 5px;
+      }
+
+      .node.breaks code {
+        background: rgba(155, 75, 75, 0.12);
+      }
+
+      .node.passes code {
+        background: rgba(63, 100, 69, 0.12);
+      }
+
+      .section {
+        margin-bottom: 1.3rem;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-family: var(--sans);
+        font-size: 0.88rem;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 0.55rem 0.65rem;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      tr:last-child td {
+        border-bottom: none;
+      }
+
+      ul {
+        margin: 0.4rem 0 0;
+        padding-left: 1.2rem;
+      }
+
+      li {
+        margin-bottom: 0.35rem;
+      }
+
+      @media (max-width: 760px) {
+        body {
+          padding: 1.4rem 1rem 2.5rem;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="eyebrow">Fauve Gateway · PR Visual Report · v0.244.1</div>
+      <h1>Respect Autonomous Mode for Watch &amp; Workflow Automations</h1>
+      <p class="subtitle">
+        Scheduled automation plans (<code>watch</code> and <code>workflow</code>) previously
+        hardcoded <code>autonomous: () =&gt; false</code>, causing every tool call such as
+        <code>list_cards</code> to wait on the 60s approval gate and fail with
+        <code>tool_denied</code> even when gateway Autonomous mode was active.
+      </p>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Before <span class="pill pill-bad">Blocked · 60s timeout</span></h2>
+        <div class="flow">
+          <div class="node">
+            Scheduler triggers <code>runDueRoutines(deps)</code> with
+            <code>autonomous = true</code>
+          </div>
+          <div class="arrow">▼</div>
+          <div class="node breaks">
+            <code>routines.ts</code> / <code>mascot-run.ts</code> overwrites
+            <code>deps.autonomous = () =&gt; false</code>
+          </div>
+          <div class="arrow">▼</div>
+          <div class="node breaks">
+            Tool call (<code>list_cards</code>, browser step, …) enters
+            <code>askApproval</code> with no <code>allowed_autonomous</code> bypass
+          </div>
+          <div class="arrow">▼</div>
+          <div class="node breaks">
+            Pending card waits <code>approvalTimeoutMs</code> (60s) unattended → expires →
+            <code>permission.answer('reject')</code> → <code>tool_denied</code>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>After <span class="pill pill-good">Autonomous respected</span></h2>
+        <div class="flow">
+          <div class="node">
+            Scheduler triggers <code>runDueRoutines(deps)</code> with server setting
+            <code>autonomous</code>
+          </div>
+          <div class="arrow">▼</div>
+          <div class="node passes">
+            <code>routines.ts</code> and <code>mascot-run.ts</code> preserve
+            <code>deps.autonomous</code>
+          </div>
+          <div class="arrow">▼</div>
+          <div class="node passes">
+            When <code>autonomous = true</code>: <code>askApproval</code> audits
+            <code>allowed_autonomous</code> and approves immediately (0 waits)
+          </div>
+          <div class="arrow">▼</div>
+          <div class="node">
+            When <code>autonomous = false</code> or action is <code>ownerOnly</code>: approval card
+            gate stays active unchanged
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card section">
+      <h2>Changed Files</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Change</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>apps/gateway/src/routines.ts</code></td>
+            <td>
+              Remove forced <code>autonomous: () =&gt; false</code> override for automation plans.
+            </td>
+          </tr>
+          <tr>
+            <td><code>apps/gateway/src/mascot-run.ts</code></td>
+            <td>
+              Remove forced <code>autonomous: () =&gt; false</code> override in workflow specialist
+              steps (retaining <code>unattended: true</code>).
+            </td>
+          </tr>
+          <tr>
+            <td><code>apps/gateway/src/mascot.test.ts</code></td>
+            <td>
+              Add unit test verifying watch and workflow automations approve tool permissions with
+              <code>allowed_autonomous</code> when autonomous mode is on, and still wait on the gate
+              when autonomous mode is off.
+            </td>
+          </tr>
+          <tr>
+            <td>Version bump (<code>0.244.0 → 0.244.1</code>)</td>
+            <td>
+              Updated manifests, lockfiles, <code>version.ts</code>, and <code>CHANGELOG.md</code>.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Verification <span class="pill pill-good">All green</span></h2>
+        <ul>
+          <li>
+            <code>vitest</code> (<code>mascot</code>, <code>routines</code>,
+            <code>chat-approval</code>, <code>companion</code>, <code>companion-mcp</code>): 133/133
+            passed
+          </li>
+          <li><code>node --test scripts/version.test.mjs</code>: passed</li>
+          <li>
+            <code>node scripts/version.mjs verify --base-ref origin/master</code>:
+            <code>0.244.0 -&gt; 0.244.1</code> OK
+          </li>
+          <li>
+            <code>pnpm typecheck</code>, <code>pnpm lint</code>, <code>pnpm format:check</code>:
+            passed
+          </li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Guardrails Preserved <span class="pill pill-warn">Security</span></h2>
+        <ul>
+          <li>
+            <code>ownerOnly</code> actions in <code>askApproval</code> (agent/channel deletion,
+            admin lines, app settings, agenda invites, typing vault secrets) still require explicit
+            owner approval even in autonomous mode.
+          </li>
+          <li>
+            Routine restrictions (<code>routineStarted(input)</code>) and workflow specialist prompt
+            boundaries remain intact.
+          </li>
+          <li>
+            When server <code>autonomous = false</code>, both watches and workflow steps still gate
+            every tool call through owner approval (<code>unattended: true</code> prevents
+            allow-rule bypass).
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <section id="kpi-metrics" style="margin-top: 28px">
+      <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+      <p style="margin: 0 0 10px; color: #57534e">
+        fmflurry/fauve fix/gateway-autonomous-automations pr 48. Status: partial. Coverage: no
+        session events for branch.
+      </p>
+      <table
+        style="width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #d6d3d1"
+      >
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Wall
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">4m28s</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Active
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            4m28s (gaps over 5m excluded)
+          </td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Sessions
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tokens
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tool failures
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Guard blocks
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Review rounds
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">2</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Fix rounds
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+      </table>
+      <p style="margin: 10px 0 0">Tools: N/A</p>
+      <p style="margin: 4px 0 0">Skills: N/A</p>
+      <p style="margin: 4px 0 0">Agents: N/A</p>
+      <p style="margin: 4px 0 0">Failure tools: N/A. Durations: n/a.</p>
+    </section>
+  </body>
+</html>

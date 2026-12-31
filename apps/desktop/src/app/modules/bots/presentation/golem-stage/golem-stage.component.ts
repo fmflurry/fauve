@@ -15,6 +15,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import type { MascotAppearance } from '@fauve/shared';
+import { translate } from '@/core/i18n';
 import { BotAvatar } from '@/modules/bots/presentation/bot-avatar/bot-avatar.component';
 import type { WorkProp } from '../../core/rules/companion-activity';
 import type { GolemMood } from '@/modules/bots/core/rules/companion';
@@ -73,11 +74,13 @@ const restMs = 500;
 @Component({
   selector: 'fauve-golem-stage',
   imports: [BotAvatar],
+  host: { '[attr.aria-busy]': 'previewing()' },
   template: `
     <canvas
       #canvas
       aria-hidden="true"
       [class.lit]="lit()"
+      [class.pending]="previewing()"
       [style.cursor]="cursor()"
       (pointerdown)="take($event)"
       (pointerup)="leave($event)"
@@ -98,9 +101,10 @@ const restMs = 500;
         }
       </div>
     }
-    @if (broken()) {
+    @if (broken() || (previewing() && !rubble())) {
       <div
-        class="flat"
+        [class.flat]="broken()"
+        [class.skeleton]="previewing()"
         [class.rubble]="rubble()"
         [style.left.%]="spot().x * 100"
         [style.top.%]="spot().y * 100"
@@ -115,9 +119,12 @@ const restMs = 500;
         <fauve-bot-avatar
           [botId]="'companion'"
           [appearance]="look()"
-          [alive]="true"
-          [busy]="mood() === 'working'"
+          [alive]="broken()"
+          [busy]="broken() && mood() === 'working'"
         />
+        @if (previewing()) {
+          <span role="status">{{ tr('Loading…') }}</span>
+        }
       </div>
     }
   `,
@@ -153,7 +160,17 @@ export class GolemStage {
   /** The last stone is in place. */
   readonly woke = output<void>();
 
+  protected readonly tr = translate;
   protected readonly lit = signal(false);
+  private readonly appearance = computed(() => this.look(), {
+    equal: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  });
+  private readonly painted = signal<MascotAppearance | null>(null);
+  protected readonly previewing = computed(
+    () => !this.broken() && this.painted() !== this.appearance(),
+  );
+  private preparing = false;
+  private sizes: ResizeObserver | null = null;
   protected readonly cursor = signal<'grab' | 'grabbing' | 'pointer' | null>(null);
   protected readonly broken = signal(false);
   protected readonly tagged = computed(() => this.sparks().slice(0, taggedMax));
@@ -194,7 +211,30 @@ export class GolemStage {
       });
       void this.raise();
     });
-    effect(() => this.scene()?.setLook(this.look()));
+    effect((onCleanup) => {
+      const scene = this.scene();
+      if (!scene || this.broken()) return;
+      const look = this.appearance();
+      this.preparing = true;
+      // Leave one paint for the pressed choice and silhouette. A newer edit cancels this one.
+      let cancelled = false;
+      let frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(async () => {
+          try {
+            await scene.setLook(look);
+            if (cancelled) return;
+            this.preparing = false;
+            this.stir();
+          } catch {
+            if (!cancelled) this.fallback();
+          }
+        });
+      });
+      onCleanup(() => {
+        cancelled = true;
+        cancelAnimationFrame(frame);
+      });
+    });
     effect(() => {
       this.scene()?.setPhone(this.phone());
       this.scene()?.setMood(this.mood(), this.prop());
@@ -350,6 +390,24 @@ export class GolemStage {
     this.stirred = performance.now();
   }
 
+  private fallback(): void {
+    this.sizes?.disconnect();
+    this.sizes = null;
+    cancelAnimationFrame(this.loop);
+    this.loop = 0;
+    const current = this.scene();
+    if (current !== null) {
+      this.scene.set(null);
+      try {
+        current.dispose();
+      } catch {
+        // A lost WebGL context can throw while releasing resources.
+      }
+    }
+    this.lit.set(false);
+    this.broken.set(true);
+  }
+
   private async raise(): Promise<void> {
     let scene: GolemScene;
     try {
@@ -388,8 +446,9 @@ export class GolemStage {
     const sizes = new ResizeObserver(() => {
       fit();
       // A canvas that changes size is empty until something is drawn on it.
-      if (this.lit()) scene.render(0);
+      if (this.lit() && !this.previewing()) scene.render(0);
     });
+    this.sizes = sizes;
     sizes.observe(this.host.nativeElement);
     let pointer: PointerEvent | null = null;
     const look = (event: PointerEvent): void => {
@@ -419,20 +478,7 @@ export class GolemStage {
     };
     const lost = (event: Event): void => {
       event.preventDefault();
-      sizes.disconnect();
-      cancelAnimationFrame(this.loop);
-      this.loop = 0;
-      const current = this.scene();
-      if (current !== null) {
-        this.scene.set(null);
-        try {
-          current.dispose();
-        } catch {
-          // A lost WebGL context can throw while releasing resources.
-        }
-      }
-      this.lit.set(false);
-      this.broken.set(true);
+      this.fallback();
     };
     const typing = (): void => {
       this.lastInput = performance.now();
@@ -480,7 +526,7 @@ export class GolemStage {
     scene.setFrame(frame.x, frame.y, frame.distance);
     let settled = 0;
     const glides = (goal: StageFrame, now: number): boolean => {
-      if (!this.touch || this.calm || !this.lit()) return false;
+      if (!this.touch || this.calm || !this.lit() || this.previewing()) return false;
       return farFrom(frame, goal) || (now < settled && apart(frame, goal) > 0.002);
     };
     const draw = (now: number): void => {
@@ -491,6 +537,7 @@ export class GolemStage {
         this.last = 0;
         return;
       }
+      if (this.preparing) return;
       const goal = stageFrame(this.spot(), this.size);
       if (glides(goal, now)) {
         if (farFrom(frame, goal)) settled = now + settleMs;
@@ -526,7 +573,13 @@ export class GolemStage {
       scene.setFrame(frame.x, frame.y, frame.distance);
       if (busy && this.pace.adapts(delta)) fit();
       scene.setVoice(this.mood() === 'speaking' ? (this.loudness()() ?? murmur(now)) : 0);
-      scene.render(delta, !busy);
+      try {
+        scene.render(delta, !busy);
+      } catch {
+        this.fallback();
+        return;
+      }
+      if (this.previewing()) this.painted.set(this.appearance());
       this.follow(scene);
       // Carving a golem holds the page for a moment, which a key pressed then would feel.
       const still = !busy && now - this.lastInput > calmMs;
