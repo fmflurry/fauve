@@ -29,6 +29,8 @@ Choose a role in the graphical installer or in the terminal on headless computer
   --port <port>       The gateway port (default ${defaultPort}, env FAUVE_PORT)
   --phone-url <url>   The gateway address your phone opens (default: found from tailscale serve)
   --no-service        Install without starting the gateway
+  --auto-update       Let a macOS gateway follow the master branch by itself when it is idle
+  --no-auto-update    Stop that (default: keep the current choice, off on a new installation)
   --no-pair           Skip the phone pairing step
   --dry-run           Print what would be done, change nothing
   --help, -h          Show this help
@@ -51,6 +53,7 @@ export function parseArgs(argv, env = {}) {
     phoneUrl: null,
     service: true,
     pair: true,
+    autoUpdate: null,
     dryRun: false,
     help: false,
   };
@@ -124,6 +127,10 @@ export function parseArgs(argv, env = {}) {
       case '--no-pair':
         options.pair = false;
         break;
+      case '--auto-update':
+      case '--no-auto-update':
+        options.autoUpdate = flag === '--auto-update';
+        break;
       case '--dry-run':
         options.dryRun = true;
         break;
@@ -143,6 +150,12 @@ export function parseArgs(argv, env = {}) {
   }
   if (options.pairOnly && !options.pair) {
     return { ok: false, error: '--pair and --no-pair cannot go together' };
+  }
+  if (
+    options.autoUpdate !== null &&
+    (options.mode === 'client' || options.pairOnly || options.watchdogOnly || !options.service)
+  ) {
+    return { ok: false, error: '--auto-update and --no-auto-update need the gateway service' };
   }
   if (options.port === null) {
     const fromEnv = env.FAUVE_PORT?.trim();
@@ -431,8 +444,23 @@ export function serviceEnv({ path, port, env = {} }) {
   return { PATH: path, ...kept, FAUVE_HOST: '127.0.0.1', FAUVE_PORT: String(port) };
 }
 
-export function launchdPlist({ node, repo, path, port, logFile, env: shellEnv = {} }) {
-  const env = Object.entries(serviceEnv({ path, port, env: shellEnv }))
+/** Whether the owner accepted automatic updates when the wizard wrote this launchd agent. */
+export const autoUpdates = (plist) =>
+  /<key>FAUVE_GATEWAY_AUTO_UPDATE<\/key>\s*<string>launchd<\/string>/.test(plist);
+
+export function launchdPlist({
+  node,
+  repo,
+  path,
+  port,
+  logFile,
+  autoUpdate = false,
+  env: shellEnv = {},
+}) {
+  const env = Object.entries({
+    ...serviceEnv({ path, port, env: shellEnv }),
+    ...(autoUpdate ? { FAUVE_GATEWAY_AUTO_UPDATE: 'launchd' } : {}),
+  })
     .map(([key, value]) => `    <key>${xml(key)}</key>\n    <string>${xml(value)}</string>`)
     .join('\n');
   const args = [node, '--experimental-sqlite', `${repo}/apps/gateway/dist/index.js`]

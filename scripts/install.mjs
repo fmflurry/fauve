@@ -13,6 +13,7 @@ import { installClient, releaseFolder } from './install-client.mjs';
 import { graphicalChoice, hasDisplay, launch } from './install-ui.mjs';
 import { binCommand } from './command.mjs';
 import {
+  autoUpdates,
   checkPrerequisites,
   detectPhoneUrl,
   gatewayHealth,
@@ -254,11 +255,13 @@ async function showInstaller(options) {
     'installer',
   ]);
   note('Choose what to install in your browser. Keep this terminal open.');
-  const ui = await graphicalChoice(path.join(repo, 'apps/desktop/dist/installer/browser'), () =>
-    requirements('client')
+  const ui = await graphicalChoice(path.join(repo, 'apps/desktop/dist/installer/browser'), () => ({
+    missing: requirements('client')
       .filter((result) => !result.ok)
       .map((result) => result.fix),
-  );
+    // Null hides the choice.
+    autoUpdate: savedAutoUpdate() === null ? null : (options.autoUpdate ?? savedAutoUpdate()),
+  }));
   if (!ui) warn('Could not open a browser. Continuing here.');
   return ui;
 }
@@ -294,6 +297,29 @@ function writeFileShown(file, text, dryRun) {
   }
 }
 
+const gatewayPlist = path.join(home, 'Library', 'LaunchAgents', `${launchdLabel}.plist`);
+
+/** The owner's earlier choice, or null where the gateway cannot update itself. */
+function savedAutoUpdate() {
+  if (process.platform !== 'darwin' || !existsSync(path.join(repo, '.git'))) return null;
+  return existsSync(gatewayPlist) && autoUpdates(readFileSync(gatewayPlist, 'utf8'));
+}
+
+async function chooseAutoUpdate(options, interactive) {
+  const saved = savedAutoUpdate();
+  if (saved === null) return false;
+  const autoUpdate =
+    options.autoUpdate ??
+    (await confirm(
+      'Let the gateway update itself from the master branch when it is idle?',
+      interactive,
+      saved,
+    ));
+  if (autoUpdate) tick('The gateway follows the master branch when it is idle');
+  else note('Automatic updates are off. Turn them on with --auto-update.');
+  return autoUpdate;
+}
+
 /** False when the system refuses the service. */
 async function service(options, interactive) {
   step('Background service');
@@ -302,15 +328,16 @@ async function service(options, interactive) {
   const envPath = process.env.PATH ?? '/usr/bin:/bin';
   const before = dryRun ? { up: false } : await gatewayHealth({ fetch, port });
   if (process.platform === 'darwin') {
-    const plist = path.join(home, 'Library', 'LaunchAgents', `${launchdLabel}.plist`);
+    const plist = gatewayPlist;
     const logFile = path.join(home, 'Library', 'Logs', 'Fauve', 'gateway.log');
     await guardPort(before, existsSync(plist), port, interactive);
+    const autoUpdate = await chooseAutoUpdate(options, interactive);
     if (!dryRun) {
       mkdirSync(path.dirname(logFile), { recursive: true });
     }
     writeFileShown(
       plist,
-      launchdPlist({ node, repo, path: envPath, port, logFile, env: process.env }),
+      launchdPlist({ node, repo, path: envPath, port, logFile, autoUpdate, env: process.env }),
       dryRun,
     );
     const target = `gui/${process.getuid()}`;
@@ -741,6 +768,9 @@ async function main() {
     await pair(options, interactive);
     return 0;
   }
+  if (options.autoUpdate && savedAutoUpdate() === null) {
+    throw new Stop('Automatic gateway updates need macOS and a Git clone of Fauve.', 2);
+  }
   const graphical =
     interactive &&
     !options.mode &&
@@ -752,6 +782,7 @@ async function main() {
   const ui = graphical ? await showInstaller(options) : null;
   try {
     const mode = ui?.mode ?? (await chooseMode(options, interactive));
+    if (ui) options.autoUpdate = ui.autoUpdate;
     return await installRole(mode, options, interactive && !ui, ui);
   } catch (error) {
     ui?.finish({ error: error.message });

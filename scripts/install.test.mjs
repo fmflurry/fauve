@@ -11,6 +11,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import {
   atLeast,
+  autoUpdates,
   checkPrerequisites,
   defaultPort,
   detectPhoneUrl,
@@ -50,6 +51,7 @@ describe('parseArgs', () => {
       phoneUrl: null,
       service: true,
       pair: true,
+      autoUpdate: null,
       dryRun: false,
       help: false,
     });
@@ -72,6 +74,8 @@ describe('parseArgs', () => {
     assert.equal(parseArgs(['--watchdog-only'], {}).options.watchdogOnly, true);
     assert.equal(parseArgs(['--no-service'], {}).options.service, false);
     assert.equal(parseArgs(['--no-pair'], {}).options.pair, false);
+    assert.equal(parseArgs(['--auto-update'], {}).options.autoUpdate, true);
+    assert.equal(parseArgs(['--no-auto-update'], {}).options.autoUpdate, false);
     assert.equal(parseArgs(['--dry-run'], {}).options.dryRun, true);
     assert.equal(parseArgs(['-h'], {}).options.help, true);
   });
@@ -93,6 +97,9 @@ describe('parseArgs', () => {
       [['--watchdog-only', '--pair'], 'existing macOS service'],
       [['--pair', '--gateway-only'], '--pair pairs a phone only'],
       [['--pair', '--no-pair'], 'cannot go together'],
+      [['--auto-update', '--no-service'], 'need the gateway service'],
+      [['--auto-update', '--client-only'], 'need the gateway service'],
+      [['--no-auto-update', '--pair'], 'need the gateway service'],
       [['--port', '0'], '--port must be'],
       [['--port', '70000'], '--port must be'],
       [['--port', 'abc'], '--port must be'],
@@ -351,6 +358,15 @@ describe('the background service', () => {
     assert.match(plist, /<key>FAUVE_HOST<\/key>\n {4}<string>127\.0\.0\.1<\/string>/);
     assert.match(plist, /<key>KeepAlive<\/key>\n {2}<true\/>/);
     assert.doesNotMatch(plist, /a&b/);
+  });
+
+  it('turns on automatic updates only when the owner accepted them', () => {
+    const exported = { FAUVE_GATEWAY_AUTO_UPDATE: 'launchd' };
+    const off = launchdPlist({ ...service, env: exported });
+    assert.doesNotMatch(off, /AUTO_UPDATE/);
+    assert.equal(autoUpdates(off), false);
+    assert.equal(autoUpdates(launchdPlist({ ...service, autoUpdate: true })), true);
+    assert.doesNotMatch(systemdUnit({ ...service, env: exported }), /AUTO_UPDATE/);
   });
 
   it('schedules a separate periodic health check without keeping the restart command alive', () => {
@@ -718,6 +734,16 @@ esac`,
         assert.ok(loaded.includes(`<string>${port}</string>`));
         assert.match(loaded, /<string>com\.fauve\.gateway<\/string>/);
       }
+      const gateway = resolve(home, 'Library/LaunchAgents/com.fauve.gateway.plist');
+      const updates = async (...flags) => {
+        const run = await runWizard([...args, '--gateway-only', ...flags], env);
+        assert.equal(run.code, 0, run.stdout + run.stderr);
+        return autoUpdates(readFileSync(gateway, 'utf8'));
+      };
+      assert.equal(autoUpdates(readFileSync(gateway, 'utf8')), false);
+      assert.equal(await updates('--auto-update'), true);
+      assert.equal(await updates(), true, 'a reinstall keeps the choice');
+      assert.equal(await updates('--no-auto-update'), false);
       const failed = await runWizard([...args, '--gateway-only'], { ...env, FAIL_MONITOR: '1' });
       assert.equal(failed.code, 1);
       assert.match(failed.stdout, /Automatic recovery failed/);
@@ -906,6 +932,16 @@ esac`,
     assert.match(run.stdout, /http:\/\/127\.0\.0\.1:4937/);
     assert.match(run.stdout, /nothing was changed/);
   });
+
+  it(
+    'refuses automatic updates where the gateway cannot update itself',
+    { skip: process.platform === 'darwin' },
+    async () => {
+      const run = await runWizard(['--dry-run', '--yes', '--gateway-only', '--auto-update']);
+      assert.equal(run.code, 2);
+      assert.match(run.stdout, /need macOS and a Git clone/);
+    },
+  );
 
   it('asks for --yes when there is no terminal, and refuses a bad option', async () => {
     const noTty = await runWizard(['--gateway-only']);

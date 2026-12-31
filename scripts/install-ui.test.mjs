@@ -32,9 +32,10 @@ it('accepts a single authenticated choice and streams the build result', async (
   assert.equal((await submit('/client', { 'x-fauve-install': '' })).status, 403);
   assert.equal((await submit('/arbitrary')).status, 404);
   assert.deepEqual(await (await submit('/check')).json(), ['Rust']);
-  const response = await submit('/client');
+  const response = await submit('/client', { 'x-fauve-auto-update': 'on' });
   const ui = await choice;
   assert.equal(ui.mode, 'client');
+  assert.equal(ui.autoUpdate, true);
   ui.update({ phase: 'desktop' });
   assert.equal((await submit('/server')).status, 409);
   ui.finish({ done: true });

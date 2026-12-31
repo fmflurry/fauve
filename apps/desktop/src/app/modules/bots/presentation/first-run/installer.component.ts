@@ -62,6 +62,8 @@ export class Installer {
   readonly mode = signal<InstallMode>('server');
   readonly missing = signal<string[] | null>(null);
   readonly status = signal<Update | null>(null);
+  /** Null until the wizard says that this computer can update its gateway. */
+  readonly autoUpdate = signal<boolean | null>(null);
   private readonly token = location.hash.slice(1);
 
   constructor() {
@@ -71,7 +73,10 @@ export class Installer {
   private async request(action: InstallMode | 'check') {
     const response = await fetch('/' + action, {
       method: 'POST',
-      headers: { 'X-Fauve-Install': this.token },
+      headers: {
+        'X-Fauve-Install': this.token,
+        ...(this.autoUpdate() ? { 'X-Fauve-Auto-Update': 'on' } : {}),
+      },
     });
     if (!response.ok) throw new Error();
     return response;
@@ -81,7 +86,9 @@ export class Installer {
     this.missing.set(null);
     try {
       const response = await this.request('check');
-      this.missing.set(await response.json());
+      const { missing, autoUpdate } = await response.json();
+      this.missing.set(missing);
+      this.autoUpdate.update((chosen) => chosen ?? autoUpdate);
     } catch {
       this.disconnected();
     }

@@ -36,7 +36,8 @@ const types = {
 };
 
 // One local page, one role selection. The URL fragment stays out of HTTP requests and referrers.
-// Only a same-origin request with the secret can start a build. No paths or commands come from it.
+// Only a same-origin request with the secret can start a build. No paths or commands come from it,
+// only the role and whether the gateway may update itself.
 export async function graphicalChoice(root, requirements, open = openBrowser) {
   const token = randomBytes(32).toString('hex');
   const choice = Promise.withResolvers();
@@ -84,6 +85,7 @@ export async function graphicalChoice(root, requirements, open = openBrowser) {
     const update = (data) => res.write(JSON.stringify(data) + '\n');
     choice.resolve({
       mode,
+      autoUpdate: req.headers['x-fauve-auto-update'] === 'on',
       update,
       finish(data) {
         update(data);
