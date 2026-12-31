@@ -10,6 +10,7 @@ import {
 } from '@fauve/shared';
 import { answerRpc, result, turnRoutes, type AttachedTurn } from './browser-mcp.js';
 import { badTags, callCardTool, cardTools, tagsInput } from './board-card-tools.js';
+import type { CardChecks } from './board-prs.js';
 import type { NewCard } from './board-store.js';
 import { printable } from './printable.js';
 import type { BotStore } from './store.js';
@@ -254,6 +255,7 @@ export function createBoardMcp(
   ids: () => string,
   now: () => Date,
   secret: Buffer = randomBytes(32),
+  checks: CardChecks = {},
 ): BoardMcp {
   const routes = turnRoutes<{ manage: boolean }>(boardServerName, 'board-mcp', baseUrl, secret);
   const canManage = (botId: string) => store.getBot(botId)?.capabilities.includes('board') === true;
@@ -279,7 +281,7 @@ export function createBoardMcp(
           const outcome = addCards(store, ids, now, args);
           return result(outcome.text, outcome.isError);
         }
-        return callCardTool(store, name, args, now);
+        return callCardTool(store, name, args, now, checks, () => toolsFor(botId, turn) === tools);
       });
     },
   };

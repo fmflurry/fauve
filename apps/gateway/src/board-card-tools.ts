@@ -14,7 +14,7 @@ import {
   workItemUrlMaxLength,
   type BoardCard,
 } from '@fauve/shared';
-import { singlePullRequest } from './board-prs.js';
+import { inspectCardPulls, singlePullRequest, type CardChecks } from './board-prs.js';
 import type { BoardStore } from './board-store.js';
 import { result } from './browser-mcp.js';
 import { defaultToolOutputMaxChars } from './tool-output.js';
@@ -65,9 +65,15 @@ export const cardTools = [
     },
   },
   {
+    name: 'check_card_prs',
+    description:
+      'Read the live GitHub state of each linked PR without moving the card. For unknown_repo use link_pr with the full GitHub URL. For unavailable check repository access. Use move_card to verify again and finish.',
+    inputSchema: { type: 'object', properties: target, required: ['boardId', 'cardId'] },
+  },
+  {
     name: 'move_card',
     description:
-      'Move or reorder an active card. Running cards cannot move. Put a card that waits on something outside the board in blocked, where no automatic run starts it. When it no longer waits, move it to todo, where it may start. Check the returned column as Done may wait in Review for PR merges.',
+      'Move or reorder an active card. Running cards cannot move. Put a card that waits on something outside the board in blocked, where no automatic run starts it. When it no longer waits, move it to todo, where it may start. Done verifies linked PRs on GitHub without merging them. Check the returned column and pulls. If waitingFor is run_merge, the latest run needs a PR from its report merged since it started.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -175,18 +181,24 @@ function readCard(card: BoardCard, start: number) {
   return result(JSON.stringify({ jsonPart, nextOffset: end < text.length ? end : null }));
 }
 
-function changedCard(card: BoardCard | string | null) {
+function changedCard(
+  card: BoardCard | string | null,
+  pulls?: Awaited<ReturnType<typeof inspectCardPulls>>['pulls'],
+  waitingFor?: 'linked_pr' | 'merge' | 'run_merge',
+) {
   if (!card || typeof card === 'string')
     return result(`Cannot update card (${card ?? 'not found or archived'}).`, true);
   const { id, column, position, tags, pullRequests } = card;
-  return result(JSON.stringify({ id, column, position, tags, pullRequests }));
+  return result(JSON.stringify({ id, column, position, tags, pullRequests, pulls, waitingFor }));
 }
 
-export function callCardTool(
+export async function callCardTool(
   store: BoardStore,
   name: unknown,
   args: Record<string, unknown>,
   now: () => Date,
+  checks: CardChecks,
+  authorized: () => boolean,
 ) {
   const board = args['boardId'];
   if (typeof board !== 'string' || !board.trim())
@@ -203,6 +215,12 @@ export function callCardTool(
       ? readCard(card, start)
       : result('Card not found on this board. Use list_cards.', true);
   }
+  if (name === 'check_card_prs') {
+    const card = store.getCard(board, id);
+    if (!card || card.archivedAt !== null) return result('Active card not found.', true);
+    const { pulls } = await inspectCardPulls(card, checks);
+    return authorized() ? changedCard(card, pulls) : result('Board access expired.', true);
+  }
   if (name === 'move_card') {
     const move = parseMoveCardRequest({
       column: args['column'],
@@ -210,11 +228,26 @@ export function callCardTool(
     });
     if (!move.success)
       return result('Invalid column or position. Running is reserved for the gateway.', true);
-    return changedCard(
-      store.moveCard(board, id, move.data.column, move.data.position, now().toISOString(), {
-        report: '',
-      }),
-    );
+    const { column, position } = move.data;
+    const card = store.moveCard(board, id, column, position, now().toISOString(), { report: '' });
+    if (column !== 'done' || !card || typeof card === 'string' || card.column !== 'review')
+      return changedCard(card);
+    const waiting = store.cardsAwaitingMerge().find((entry) => entry.card.id === id);
+    const { pulls, confirmed } = await inspectCardPulls(card, checks);
+    if (!authorized()) return result('Board access expired.', true);
+    if (!waiting || !confirmed(waiting.own)) {
+      const latest = store.getCard(board, id);
+      if (latest?.column !== 'review') return changedCard(latest);
+      const reason = !pulls.length ? 'linked_pr' : confirmed(null) ? 'run_merge' : 'merge';
+      return changedCard(latest, pulls, reason);
+    }
+    const moved = store.moveCard(board, id, 'done', position, now().toISOString(), {
+      verified: card,
+    });
+    if (!moved || typeof moved === 'string')
+      return result('Card changed during verification. Read it again.', true);
+    await checks.onMerged?.(moved);
+    return changedCard(moved, pulls);
   }
   if (name === 'tag_card') {
     const tags = parseCardTags(args['tags']);

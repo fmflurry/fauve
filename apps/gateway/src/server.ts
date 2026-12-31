@@ -225,6 +225,7 @@ import { runNoteTurn, runWake } from './wake-turn.js';
 import { GolemQueue } from './golem-queue.js';
 import {
   ghPrSource,
+  prWatchEveryMs,
   PrWatcher,
   prEventLabel,
   prEventPrompt,
@@ -259,6 +260,7 @@ import { defaultFallbacks, serverFallbacks, type FallbackEntry } from './provide
 import type { BoardMcp } from './board-mcp.js';
 import type { CompanionMcp } from './companion-mcp.js';
 import type { Stage } from './stage.js';
+import type { BoardSource } from './board-github.js';
 import { boardMergeCheck, checkCardPulls } from './board-prs.js';
 import { cancelChecks, hasRunningCards, resumeWaitingCards, runReady } from './board-run.js';
 import type { BotsMcp } from './bots-mcp.js';
@@ -381,6 +383,7 @@ export type GatewayHttpOptions = {
   readonly tmux?: TmuxSessionsOptions | false;
   readonly cloudSessions?: Partial<CloudSessionsOptions> & { readonly stateFile: string | null };
   readonly activityTickMs?: number;
+  readonly boardPoll?: { readonly everyMs: number; readonly sourceFor?: BoardSource };
   readonly prWatch?: {
     readonly config: PrWatchConfig;
     readonly stateFile: string;
@@ -4163,22 +4166,23 @@ export function createGatewayServer(options: GatewayHttpOptions) {
   const queue = new GolemQueue(turns, resolved.log, resolved.routineLimit);
   queueByGate.set(gate, queue);
   const prWatch = options.prWatch;
+  const reviewCards = boardMergeCheck(
+    resolved.store,
+    prWatch?.config.repo ?? '',
+    resolved.clock,
+    (id) => {
+      runReady(chatDeps(resolved, gate, browser, mcp), id);
+    },
+    options.boardPoll?.sourceFor,
+    (id) => resolved.codeSessions?.cleanMergedCard(id, resolved.log),
+  );
   const watcher =
     prWatch === undefined
       ? null
       : new PrWatcher({
           repo: prWatch.config.repo,
           source: prWatch.source ?? ghPrSource(prWatch.config.repo),
-          reviewCards: boardMergeCheck(
-            resolved.store,
-            prWatch.config.repo,
-            resolved.clock,
-            (id) => {
-              runReady(chatDeps(resolved, gate, browser, mcp), id);
-            },
-            undefined,
-            (id) => resolved.codeSessions?.cleanMergedCard(id, resolved.log),
-          ),
+          reviewCards: (known) => reviewCards(known, prWatch.source),
           stateFile: prWatch.stateFile,
           shipper: prWatch.config.shipper,
           dev: prWatch.config.dev,
@@ -4352,10 +4356,12 @@ export function createGatewayServer(options: GatewayHttpOptions) {
   );
   let ticking = false;
   let checkingAgenda = false;
+  let checkingCards = false;
   options.updateActivity?.observe(() => {
     const backup = resolved.backups?.state();
     return Boolean(
       ticking ||
+      checkingCards ||
       backup?.running ||
       backup?.restoring ||
       turns.working().length ||
@@ -4485,6 +4491,22 @@ export function createGatewayServer(options: GatewayHttpOptions) {
     ).catch(() => undefined);
     void dispatcher.resume(options.now?.() ?? new Date()).catch(() => undefined);
     watcher?.start(prWatch?.config.everyMs);
+    const pollMs = options.boardPoll?.everyMs ?? prWatchEveryMs;
+    if (!watcher && pollMs > 0) {
+      const poll = () => {
+        if (checkingCards || serverClosed) return;
+        checkingCards = true;
+        void reviewCards()
+          .catch(() => resolved.log?.('boards: PR check failed'))
+          .finally(() => {
+            checkingCards = false;
+          });
+      };
+      poll();
+      const timer = setInterval(poll, pollMs);
+      timer.unref();
+      server.once('close', () => clearInterval(timer));
+    }
     const pruneMs = options.sessionPruneMs ?? 5 * 60_000;
     if (pruneMs > 0) {
       const pruning = setInterval(() => {

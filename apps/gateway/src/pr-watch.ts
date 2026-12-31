@@ -697,7 +697,7 @@ export function snapshotFromGh(pr: GhPr): PrSnapshot {
 
 export type RunGh = (args: readonly string[]) => Promise<string>;
 
-export function runGh(command = 'gh'): RunGh {
+export function runGh(command = 'gh', token?: string): RunGh {
   return (args) =>
     new Promise((resolve, reject) => {
       execFile(
@@ -706,7 +706,11 @@ export function runGh(command = 'gh'): RunGh {
         {
           timeout: 30_000,
           maxBuffer: 8 * 1024 * 1024,
-          env: { ...process.env, GH_PROMPT_DISABLED: '1' },
+          env: {
+            ...process.env,
+            GH_PROMPT_DISABLED: '1',
+            ...(token ? { GH_HOST: 'github.com', GH_TOKEN: token } : {}),
+          },
         },
         (error, stdout, stderr) => {
           if (error !== null) {
@@ -772,19 +776,23 @@ export type PrWatchConfig = {
   readonly repoDir: string;
 };
 
+export function boardPollMs(env: NodeJS.ProcessEnv): number {
+  if (env.FAUVE_PR_WATCH?.trim().toLowerCase() === 'off') return 0;
+  const seconds = Number(env.FAUVE_PR_WATCH_EVERY_SECONDS);
+  return Number.isFinite(seconds) && seconds >= 15 ? seconds * 1000 : prWatchEveryMs;
+}
+
 export function prWatchConfig(env: NodeJS.ProcessEnv): PrWatchConfig | null {
   const repo = env.FAUVE_PR_WATCH_REPO?.trim();
-  if (!repo || (env.FAUVE_PR_WATCH ?? '').trim().toLowerCase() === 'off') {
-    return null;
-  }
-  const seconds = Number(env.FAUVE_PR_WATCH_EVERY_SECONDS ?? '');
+  const everyMs = boardPollMs(env);
+  if (!repo || !everyMs) return null;
   const worktreeDir = env.FAUVE_PR_WATCH_WORKTREE_DIR?.trim() ?? '';
   return {
     repo,
     shipper: env.FAUVE_PR_WATCH_SHIPPER?.trim() || 'Fauve Shipper',
     dev: env.FAUVE_PR_WATCH_DEV?.trim() || 'Fauve Dev',
     allOpen: (env.FAUVE_PR_WATCH_ALL ?? '').trim().toLowerCase() !== 'off',
-    everyMs: Number.isFinite(seconds) && seconds >= 15 ? seconds * 1000 : prWatchEveryMs,
+    everyMs,
     worktreeDir:
       worktreeDir === ''
         ? path.join(homedir(), 'fauve-wt')
