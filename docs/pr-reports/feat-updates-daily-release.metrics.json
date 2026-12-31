@@ -5,8 +5,8 @@
     "pr": null
   },
   "prs": [],
-  "wall_ms": 24000,
-  "active_ms": 24000,
+  "wall_ms": 627000,
+  "active_ms": 627000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": 0,
@@ -18,33 +18,74 @@
   "tools": [
     {
       "name": "Bash",
+      "count": 36
+    },
+    {
+      "name": "Read",
+      "count": 10
+    },
+    {
+      "name": "mcp__ccd_turn__update_plan",
       "count": 2
+    },
+    {
+      "name": "Skill",
+      "count": 2
+    },
+    {
+      "name": "ToolSearch",
+      "count": 2
+    },
+    {
+      "name": "Agent",
+      "count": 1
+    },
+    {
+      "name": "SendMessage",
+      "count": 1
+    },
+    {
+      "name": "SubagentHandback",
+      "count": 1
     }
   ],
-  "skills": [],
+  "skills": [
+    {
+      "name": "angular-cop",
+      "count": 1
+    },
+    {
+      "name": "cop-review",
+      "count": 1
+    }
+  ],
   "agents": [
     {
       "name": "main",
-      "calls": 2
+      "calls": 0
+    },
+    {
+      "name": "cop",
+      "calls": 57
     }
   ],
   "tool_failures": 0,
   "failure_tools": [],
   "duration_ms": {
-    "n": 2,
-    "sum": 6186,
-    "mean": 3093,
-    "max": 3379
+    "n": 51,
+    "sum": 127465,
+    "mean": 2499,
+    "max": 55126
   },
   "guard_blocks": 0,
   "guards": {},
   "review_rounds": 0,
   "fix_rounds": 0,
-  "tokens": null,
-  "tokens_known": 0,
-  "events": 4,
+  "tokens": 335722,
+  "tokens_known": 1,
+  "events": 112,
   "first_ts": "2026-12-31T01:21:10Z",
-  "last_ts": "2026-12-31T01:21:34Z",
+  "last_ts": "2026-12-31T01:31:37Z",
   "partial": false,
   "coverage": {
     "collected": true,

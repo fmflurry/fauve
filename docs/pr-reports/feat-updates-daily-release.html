@@ -173,7 +173,10 @@
             <b>plan</b>read-only job. Is master newer than the signed
             <code>client-update.txt</code>?
           </li>
-          <li><b>ci succeeded?</b>newest master commit with that version and a green ci run</li>
+          <li>
+            <b>ci succeeded?</b>only the latest master commit with a ci run counts, and it must be
+            green
+          </li>
           <li><b>release</b>tags that commit, then dispatches client-release on the tag</li>
           <li>
             <b>client-release</b>same build, signature, <code>--verify-tag</code> and promote job
@@ -291,11 +294,11 @@
           </tr>
           <tr>
             <td>Desktop unit tests</td>
-            <td class="now">3420 pass</td>
+            <td class="now">3422 pass</td>
           </tr>
           <tr>
-            <td>server-update.spec.ts, Chromium, one worker</td>
-            <td class="now">3 pass</td>
+            <td>server-update and desktop-update-aura specs, Chromium, one worker</td>
+            <td class="now">8 pass</td>
           </tr>
           <tr>
             <td>Script tests</td>
@@ -340,14 +343,14 @@
             <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
               Wall
             </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">24s</td>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">10m27s</td>
           </tr>
           <tr>
             <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
               Active
             </th>
             <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              24s (gaps over 5m excluded)
+              10m27s (gaps over 5m excluded)
             </td>
           </tr>
           <tr>
@@ -362,7 +365,7 @@
             <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
               Tokens
             </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">335722</td>
           </tr>
           <tr>
             <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
@@ -389,10 +392,13 @@
             <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
           </tr>
         </table>
-        <p style="margin: 10px 0 0">Tools: Bash 2</p>
-        <p style="margin: 4px 0 0">Skills: none</p>
-        <p style="margin: 4px 0 0">Agents: main 2</p>
-        <p style="margin: 4px 0 0">Failure tools: none. Durations: mean 3s, max 3s, n 2.</p>
+        <p style="margin: 10px 0 0">
+          Tools: Bash 36, Read 10, mcp__ccd_turn__update_plan 2, Skill 2, ToolSearch 2, Agent 1,
+          SendMessage 1, SubagentHandback 1
+        </p>
+        <p style="margin: 4px 0 0">Skills: angular-cop 1, cop-review 1</p>
+        <p style="margin: 4px 0 0">Agents: main 0, cop 57</p>
+        <p style="margin: 4px 0 0">Failure tools: none. Durations: mean 2s, max 55s, n 51.</p>
       </section>
     </main>
   </body>
