@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.245.0
+
+- Client updates now publish by themselves: once a day, the version on `master` is released when its checks pass.
+- Fauve now says when the gateway is behind the latest version, even if your app is just as old. This needs one more gateway update by hand.
+- On macOS, the gateway can install updates by itself while it is idle. Run the gateway installer again and accept, or add `--auto-update`. See [Automatic gateway updates on macOS](docs/reference.md#automatic-gateway-updates-on-macos).
+
 ## 0.244.3
 
 - Sync approval cards across devices, clear them on decision or expiry, and dismiss stale cards immediately.
