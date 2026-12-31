@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Updates reach clients and gateways by themselves</title>
+    <style>
+      :root {
+        --bg: #faf6ee;
+        --card: #fffdf8;
+        --ink: #2b2620;
+        --soft: #6f665a;
+        --line: #e4dccd;
+        --accent: #b4632d;
+        --ok: #3f7a4e;
+        --off: #a33f33;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 40px 28px;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.5 ui-serif,
+          Georgia,
+          serif;
+      }
+      main {
+        max-width: 1060px;
+        margin: auto;
+        display: grid;
+        gap: 22px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 32px;
+        line-height: 1.15;
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 20px;
+      }
+      p {
+        margin: 0;
+      }
+      .lead {
+        color: var(--soft);
+        margin-top: 8px;
+        max-width: 72ch;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 20px 22px;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 22px;
+      }
+      .flow {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .flow li {
+        flex: 1 1 150px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 12px;
+        background: var(--bg);
+        font-size: 14px;
+      }
+      .flow b {
+        display: block;
+        font-size: 15px;
+      }
+      .flow .stop {
+        border-style: dashed;
+        color: var(--soft);
+      }
+      .was {
+        color: var(--off);
+      }
+      .now {
+        color: var(--ok);
+      }
+      .label {
+        font-size: 13px;
+        letter-spacing: 0.04em;
+        margin: 14px 0 6px;
+        font-weight: 600;
+      }
+      .label:first-of-type {
+        margin-top: 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14.5px;
+      }
+      td,
+      th {
+        text-align: left;
+        padding: 7px 8px 7px 0;
+        border-top: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        border-top: 0;
+        color: var(--soft);
+        font-weight: 600;
+      }
+      code {
+        font:
+          13px ui-monospace,
+          Menlo,
+          monospace;
+      }
+      ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      li + li {
+        margin-top: 5px;
+      }
+      .flow li + li {
+        margin-top: 0;
+      }
+      @media (max-width: 760px) {
+        .two {
+          grid-template-columns: 1fr;
+        }
+        body {
+          padding: 24px 14px;
+        }
+        h1 {
+          font-size: 26px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Updates reach clients and gateways by themselves</h1>
+        <p class="lead">
+          Eight versions were merged after client-v0.241.2 without a tag, and the gateway was on
+          0.241.2 too, so nothing offered an update. The signed feed and in-app updater are
+          unchanged. This PR removes the manual step in front of them.
+        </p>
+      </header>
+
+      <section class="card">
+        <h2>Client releases</h2>
+        <p class="label was">Before</p>
+        <ul class="flow">
+          <li><b>Merge to master</b>version goes up</li>
+          <li class="stop"><b>Someone remembers</b>pushes client-vX.Y.Z</li>
+          <li><b>client-release</b>build, sign, publish, promote</li>
+        </ul>
+        <p class="label now">Now, daily at 04:23 UTC</p>
+        <ul class="flow">
+          <li>
+            <b>plan</b>read-only job. Is master newer than the signed
+            <code>client-update.txt</code>?
+          </li>
+          <li><b>ci succeeded?</b>newest master commit with that version and a green ci run</li>
+          <li><b>release</b>tags that commit, then dispatches client-release on the tag</li>
+          <li>
+            <b>client-release</b>same build, signature, <code>--verify-tag</code> and promote job
+          </li>
+        </ul>
+        <p class="label">Otherwise</p>
+        <ul class="flow">
+          <li class="stop"><b>Nothing new, ci red or already running</b>stops without a tag</li>
+          <li class="stop"><b>Build failed yesterday</b>retries the same tag, never moves it</li>
+          <li class="stop"><b>Published, not promoted</b>fails and asks to rerun promote</li>
+        </ul>
+      </section>
+
+      <div class="two">
+        <section class="card">
+          <h2>Gateway behind master</h2>
+          <table>
+            <tr>
+              <th>App</th>
+              <th>Gateway</th>
+              <th>Master</th>
+              <th>Before</th>
+              <th>Now</th>
+            </tr>
+            <tr>
+              <td>0.241.2</td>
+              <td>0.241.2</td>
+              <td>0.244.3</td>
+              <td class="was">silent</td>
+              <td class="now">0.241.2 → 0.244.3</td>
+            </tr>
+            <tr>
+              <td>0.244.3</td>
+              <td>0.241.2</td>
+              <td>0.244.3</td>
+              <td>offered</td>
+              <td>offered</td>
+            </tr>
+            <tr>
+              <td>0.244.3</td>
+              <td>0.244.3</td>
+              <td>0.244.3</td>
+              <td>silent</td>
+              <td>silent</td>
+            </tr>
+          </table>
+          <p class="lead">
+            A built gateway fetches master into <code>refs/fauve/master</code> every 15 minutes and
+            reports <code>masterVersion</code> in <code>/health</code>.
+            <code>origin/master</code> and the files stay as they are.
+          </p>
+        </section>
+        <section class="card">
+          <h2>Automatic gateway updates</h2>
+          <ul>
+            <li>Off unless the owner accepts, on macOS with a Git clone.</li>
+            <li>
+              Asked in the installer page and in the terminal, or set with
+              <code>--auto-update</code>.
+            </li>
+            <li>Reinstalling keeps the choice. <code>--no-auto-update</code> turns it off.</li>
+            <li>
+              Written to the launchd agent as <code>FAUVE_GATEWAY_AUTO_UPDATE=launchd</code>, which
+              starts the existing <code>watch()</code>.
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <div class="two">
+        <section class="card">
+          <h2>Main files</h2>
+          <ul>
+            <li><code>.github/workflows/client-schedule.yml</code></li>
+            <li><code>.github/workflows/client-release.yml</code></li>
+            <li><code>scripts/client-schedule.mjs</code></li>
+            <li>
+              <code>scripts/install.mjs</code>, <code>install-lib.mjs</code>,
+              <code>install-ui.mjs</code>
+            </li>
+            <li><code>apps/gateway/src/host-update.ts</code></li>
+            <li><code>apps/desktop/src/app/core/update-check.ts</code></li>
+          </ul>
+        </section>
+        <section class="card">
+          <h2>Know before merging</h2>
+          <ul>
+            <li>
+              Merging this turns on publishing: the next daily run with a green ci releases the
+              client.
+            </li>
+            <li>
+              ci is red on master (js-yaml advisory, fixed in PR 46). No client is released until it
+              passes.
+            </li>
+            <li>
+              A gateway that accepted automatic updates follows every merge, before ci finishes.
+            </li>
+            <li>The gateway needs one more update by hand to get the new check.</li>
+            <li>The scheduled workflow itself can only run once it is on master.</li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>Checks on this Mac</h2>
+        <table>
+          <tr>
+            <th>Check</th>
+            <th>Result</th>
+          </tr>
+          <tr>
+            <td>format, lint, typecheck, build, version:check</td>
+            <td class="now">pass</td>
+          </tr>
+          <tr>
+            <td>Desktop unit tests</td>
+            <td class="now">3420 pass</td>
+          </tr>
+          <tr>
+            <td>server-update.spec.ts, Chromium, one worker</td>
+            <td class="now">3 pass</td>
+          </tr>
+          <tr>
+            <td>Script tests</td>
+            <td>160 pass, 11 stopped by the agent session's git hook before any code ran</td>
+          </tr>
+          <tr>
+            <td>Gateway tests</td>
+            <td>
+              3387 pass, 49 stopped by the same hook, 1 fails in chat-index.test.ts on this Mac's
+              Node (untouched file)
+            </td>
+          </tr>
+          <tr>
+            <td>Installer page and terminal question</td>
+            <td class="now">tried by hand, choice reaches the wizard</td>
+          </tr>
+          <tr>
+            <td>Release decision on live GitHub data</td>
+            <td class="now">correctly waits: ci is red on 0.244.3</td>
+          </tr>
+          <tr>
+            <td>Full browser suite, scheduled workflow, real launchd update</td>
+            <td class="was">not run here</td>
+          </tr>
+        </table>
+      </section>
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve feat/updates-daily-release pr n/a. Status: complete.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">24s</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              24s (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              cursor 0, claude 1, opencode 0, agy 0, codex 0
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+        </table>
+        <p style="margin: 10px 0 0">Tools: Bash 2</p>
+        <p style="margin: 4px 0 0">Skills: none</p>
+        <p style="margin: 4px 0 0">Agents: main 2</p>
+        <p style="margin: 4px 0 0">Failure tools: none. Durations: mean 3s, max 3s, n 2.</p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,54 @@
+{
+  "feature": {
+    "repo": "fmflurry/fauve",
+    "branch": "feat/updates-daily-release",
+    "pr": null
+  },
+  "prs": [],
+  "wall_ms": 24000,
+  "active_ms": 24000,
+  "idle_gap_min": 5,
+  "sessions": {
+    "cursor": 0,
+    "claude": 1,
+    "opencode": 0,
+    "agy": 0,
+    "codex": 0
+  },
+  "tools": [
+    {
+      "name": "Bash",
+      "count": 2
+    }
+  ],
+  "skills": [],
+  "agents": [
+    {
+      "name": "main",
+      "calls": 2
+    }
+  ],
+  "tool_failures": 0,
+  "failure_tools": [],
+  "duration_ms": {
+    "n": 2,
+    "sum": 6186,
+    "mean": 3093,
+    "max": 3379
+  },
+  "guard_blocks": 0,
+  "guards": {},
+  "review_rounds": 0,
+  "fix_rounds": 0,
+  "tokens": null,
+  "tokens_known": 0,
+  "events": 4,
+  "first_ts": "2026-12-31T01:21:10Z",
+  "last_ts": "2026-12-31T01:21:34Z",
+  "partial": false,
+  "coverage": {
+    "collected": true,
+    "reason": null,
+    "warnings": []
+  }
+}
