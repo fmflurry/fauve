@@ -542,6 +542,13 @@ server.listen(listen.port, listen.host, () => {
   });
   stopOpenCode = watchOpenCode();
   const runningSha = readBuildSha();
+  // Only a built gateway: one run from source is on a developer's branch.
+  if (runningSha) {
+    void hostUpdater.checkMaster();
+    const masterTimer = setInterval(() => void hostUpdater.checkMaster(), 15 * 60_000);
+    masterTimer.unref();
+    server.once('close', () => clearInterval(masterTimer));
+  }
   if (updateActivity && runningSha) {
     const controller = new AbortController();
     server.once('close', () => controller.abort());

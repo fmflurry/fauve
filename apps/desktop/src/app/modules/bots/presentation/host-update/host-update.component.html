@@ -9,7 +9,7 @@
             ? tr('Server update needs attention')
             : tr('Server update available')
       "
-      [version]="update.latest() + ' → ' + update.appVersion"
+      [version]="update.latest() + ' → ' + update.serverTarget()"
       [detail]="host.busy() ? host.step() : host.error() || restartWarning()"
       [action]="host.busy() ? tr('Updating…') : host.error() ? tr('Try again') : tr('Update now')"
       [busy]="host.busy()"
@@ -29,7 +29,7 @@
                   ? tr('Review server update')
                   : tr('Server update')
             }}</strong>
-            <small>{{ update.latest() }} → {{ update.appVersion }}</small>
+            <small>{{ update.latest() }} → {{ update.serverTarget() }}</small>
           </span>
         </a>
         <button
@@ -75,6 +75,9 @@
             {{ serverName() }}
             @if (update.latest(); as version) {
               {{ tr('· Fauve {0}', version) }}
+              @if (update.serverBehind()) {
+                → {{ update.serverTarget() }}
+              }
             }
           </p>
           <p role="status">

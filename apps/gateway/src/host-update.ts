@@ -15,6 +15,8 @@ export type HostUpdateStartOutcome =
 
 export type HostUpdater = {
   status(): HostUpdateStatus;
+  /** The Fauve version on origin/master at the last check. */
+  masterVersion(): string | null;
   start(): HostUpdateStartOutcome;
 };
 
@@ -109,7 +111,11 @@ const activeStates: ReadonlySet<HostUpdateStatus['state']> = new Set([
   'restarting',
 ]);
 
+// Not origin/master: a background fetch there would race with an update and surprise the owner.
+const masterRef = 'refs/fauve/master';
+
 export function createHostUpdater(options: HostUpdaterOptions = {}): HostUpdater & {
+  checkMaster(): Promise<void>;
   watch(update: IdleUpdate): Promise<void>;
 } {
   const env = options.env ?? process.env;
@@ -130,6 +136,9 @@ export function createHostUpdater(options: HostUpdaterOptions = {}): HostUpdater
     startedAt: null,
     finishedAt: null,
   };
+
+  let masterVersion: string | null = null;
+  let masterUnreadable = false;
 
   const fail = (failure: UpdateFailure): void => {
     current = {
@@ -349,6 +358,31 @@ export function createHostUpdater(options: HostUpdaterOptions = {}): HostUpdater
   };
 
   return {
+    masterVersion: () => masterVersion,
+    async checkMaster() {
+      if (!isSupported()) return;
+      const git = (...args: string[]) =>
+        run('git', args, {
+          cwd: repoRoot,
+          env: { ...cleanBuildEnv(env), GIT_TERMINAL_PROMPT: '0' },
+          timeoutMs: 60_000,
+        });
+      const fetched = await git(
+        'fetch',
+        '--quiet',
+        '--no-tags',
+        '--no-write-fetch-head',
+        '--refmap=',
+        'origin',
+        `+refs/heads/master:${masterRef}`,
+      );
+      const manifest = fetched.ok ? await git('show', `${masterRef}:package.json`) : fetched;
+      const version = manifest.ok && /"version": "(\d+\.\d+\.\d+)"/.exec(manifest.stdout)?.[1];
+      if (version) masterVersion = version;
+      else if (!masterUnreadable)
+        options.log?.('host update: could not read the version on origin/master; will retry');
+      masterUnreadable = !version;
+    },
     async watch(auto) {
       if (!isSupported()) return;
       options.log?.(`host update: watching origin/master from ${auto.runningSha}`);

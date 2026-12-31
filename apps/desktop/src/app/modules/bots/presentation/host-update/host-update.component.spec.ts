@@ -40,7 +40,7 @@ describe('HostUpdateCard', () => {
             deferred: computed(() => activeId() === deferredServer()),
             later: () => deferredServer.set(activeId()),
             latest: signal('0.142.0'),
-            appVersion: '0.143.0',
+            serverTarget: signal('0.143.0'),
           },
         },
       ],
@@ -65,6 +65,14 @@ describe('HostUpdateCard', () => {
     host.supported.set(false);
     fixture.detectChanges();
     expect(element.querySelector('a')).toBeNull();
+  });
+
+  it('names the running version and the one an update installs', () => {
+    for (const compact of [true, false]) {
+      const { element } = setup(compact);
+      expect(element.textContent?.replace(/\s+/g, ' ')).toMatch(/0\.142\.0 → 0\.143\.0/);
+      TestBed.resetTestingModule();
+    }
   });
 
   it('only offers a supported server update at home and makes a failure retryable', () => {

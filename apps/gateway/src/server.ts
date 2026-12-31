@@ -1460,6 +1460,7 @@ async function handle(
         protocolVersion,
         version: fauveVersion,
         sha: options.buildSha === undefined ? runningBuildSha : options.buildSha,
+        masterVersion: options.hostUpdater?.masterVersion() ?? null,
       },
       options.corsOrigin,
     );

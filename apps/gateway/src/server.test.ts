@@ -1280,6 +1280,7 @@ describe('gateway http', () => {
       protocolVersion,
       version: fauveVersion,
       sha: null,
+      masterVersion: null,
     });
     expect(health.headers.get('access-control-allow-origin')).toBe('http://localhost:4200');
     const preflight = await fetch(`${baseUrl}/v1/bots`, { method: 'OPTIONS' });

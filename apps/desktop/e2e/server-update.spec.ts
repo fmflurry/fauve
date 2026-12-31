@@ -95,7 +95,9 @@ test.describe('companion home', () => {
       );
     }, gatewayUrl);
     let version = '0.158.0';
-    await page.route('**/health', (route) => route.fulfill({ json: { ok: true, version } }));
+    await page.route('**/health', (route) =>
+      route.fulfill({ json: { ok: true, version, masterVersion: '9.9.9' } }),
+    );
     const starts: string[] = [];
     await page.route('**/v1/host/update', (route) => {
       if (route.request().method() === 'POST') starts.push(route.request().url());
@@ -111,7 +113,7 @@ test.describe('companion home', () => {
     const later = prompt.getByRole('button', { name: 'Later' });
     await expect(home.getByRole('textbox', { name: 'Message' })).toBeVisible();
     await expect(prompt).toContainText('Server update available');
-    await expect(prompt).toContainText(version);
+    await expect(prompt).toContainText('0.158.0 → 9.9.9');
     await expect(prompt).toContainText('Restarting Studio briefly disconnects everyone.');
     await expect(update).toBeInViewport({ ratio: 1 });
     await expect(home.locator('fauve-golem-stage :is(.lit, .flat)')).toBeVisible({

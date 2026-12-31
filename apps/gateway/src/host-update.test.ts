@@ -339,7 +339,7 @@ describe('createHostUpdater', () => {
     expect(calls).not.toContain('git checkout --no-overwrite-ignore --detach origin/master');
   });
 
-  function realUpdate(incomingFile?: string) {
+  function realUpdate(incomingFile?: string, incomingText = 'incoming') {
     const root = mkdtempSync(path.join(tmpdir(), 'fauve-host-update-real-'));
     dirs.push(root);
     const bare = path.join(root, 'origin.git');
@@ -361,7 +361,7 @@ describe('createHostUpdater', () => {
 
     gitSync(root, ['clone', bare, committerClone]);
     if (incomingFile) {
-      writeFileSync(path.join(committerClone, incomingFile), 'incoming');
+      writeFileSync(path.join(committerClone, incomingFile), incomingText);
       gitSync(committerClone, ['add', '-f', incomingFile]);
     }
     writeFileSync(path.join(committerClone, 'version.txt'), 'v2\n');
@@ -495,6 +495,36 @@ describe('createHostUpdater', () => {
     },
   );
 
+  it('reads the version on master without touching the checkout or origin/master', async () => {
+    const { mainRepo, firstSha, updater } = realUpdate(
+      'package.json',
+      '{\n  "version": "9.9.9"\n}',
+    );
+    expect(updater.masterVersion()).toBeNull();
+    await updater.checkMaster();
+    expect(updater.masterVersion()).toBe('9.9.9');
+    expect(updater.status().state).toBe('idle');
+    for (const ref of ['HEAD', 'origin/master']) {
+      expect(gitSync(mainRepo, ['rev-parse', ref])).toBe(firstSha);
+    }
+    gitSync(mainRepo, ['remote', 'set-url', 'origin', path.join(mainRepo, 'missing')]);
+    await updater.checkMaster();
+    expect(updater.masterVersion()).toBe('9.9.9');
+  });
+
+  it('reports a master it cannot read once', async () => {
+    const lines: string[] = [];
+    const updater = createHostUpdater({
+      repoRoot: makeRepo(),
+      log: (line) => lines.push(line),
+      run: async () => ({ ok: true, stdout: '{ "version": "$(id)" }', stderr: '' }),
+    });
+    await updater.checkMaster();
+    await updater.checkMaster();
+    expect(updater.masterVersion()).toBeNull();
+    expect(lines).toHaveLength(1);
+  });
+
   it('reports unsupported when not running from a git checkout', () => {
     const empty = mkdtempSync(path.join(tmpdir(), 'fauve-no-repo-'));
     dirs.push(empty);
@@ -510,7 +540,11 @@ describe('GET/POST /v1/host/update', () => {
     const store = openBotStore(':memory:');
     const updater = createHostUpdater({
       repoRoot: repo,
-      run: async () => ({ ok: true, stdout: '', stderr: '' }),
+      run: async (_file, args) => ({
+        ok: true,
+        stdout: args[0] === 'show' ? '{ "version": "9.9.9" }' : '',
+        stderr: '',
+      }),
     });
     const server = createGatewayServer({
       store,
@@ -536,6 +570,11 @@ describe('GET/POST /v1/host/update', () => {
       const getRes = await fetch(`${base}/v1/host/update`);
       expect(getRes.status).toBe(200);
       expect(await getRes.json()).toMatchObject({ supported: true, state: 'idle' });
+      const health = await fetch(`${base}/health`);
+      expect(await health.json()).toMatchObject({ masterVersion: null });
+      await updater.checkMaster();
+      const later = await fetch(`${base}/health`);
+      expect(await later.json()).toMatchObject({ masterVersion: '9.9.9' });
 
       const foreignRes = await fetch(`${base}/v1/host/update`, {
         method: 'POST',

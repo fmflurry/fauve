@@ -30,10 +30,10 @@ describe('UpdateCheck', () => {
   const activeServer = signal('a');
   const ownGateway = (): string => window.location.origin;
 
-  const health = (version: string): void => {
+  const health = (version: string, masterVersion?: string | null): void => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ version }) }),
+      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ version, masterVersion }) }),
     );
   };
 
@@ -70,6 +70,29 @@ describe('UpdateCheck', () => {
     health('9.9.9');
     await update.refresh();
     expect(update.serverBehind()).toBe(false);
+  });
+
+  it('offers the server update when the app is just as old as a gateway behind master', async () => {
+    const update = service();
+    health(fauveVersion, '9.9.9');
+    await update.refresh();
+    expect(update.serverBehind()).toBe(true);
+    expect(update.serverTarget()).toBe('9.9.9');
+    update.later();
+    expect(update.deferred()).toBe(true);
+    health(fauveVersion, '9.9.10');
+    await update.refresh();
+    expect(update.deferred()).toBe(false);
+
+    for (const master of [fauveVersion, '0.1.0', null]) {
+      health(fauveVersion, master);
+      await update.refresh();
+      expect(update.serverBehind()).toBe(false);
+      expect(update.serverTarget()).toBe(fauveVersion);
+    }
+    health('0.1.0', '0.1.1');
+    await update.refresh();
+    expect(update.serverTarget()).toBe(fauveVersion);
   });
 
   it('stays quiet when the versions match or the host has no version', async () => {

@@ -17,7 +17,7 @@ import {
 import { ReloadGuard } from '@/core/reload-guard';
 import { appFreshness, type AppFreshness, type AppSource } from '@/core/rules/app-freshness.rule';
 
-type ServerBuild = { version: string; sha: string | null };
+type ServerBuild = { version: string; sha: string | null; master: string | null };
 
 export const PAGE_RELOAD = new InjectionToken<() => void>('PAGE_RELOAD', {
   providedIn: 'root',
@@ -32,12 +32,13 @@ export class UpdateCheck {
   private readonly reloadPage = inject(PAGE_RELOAD);
   private readonly guard = inject(ReloadGuard);
   private readonly latestState = signal<string | null>(null);
+  private readonly masterState = signal<string | null>(null);
   private readonly freshnessState = signal<AppFreshness>('current');
   private started = false;
   private checks = 0;
 
   private readonly deferredKey = computed(
-    () => `fauve.updateLater.${this.connection.activeId()}.${this.latest()}.${this.appVersion}`,
+    () => `fauve.updateLater.${this.connection.activeId()}.${this.latest()}.${this.serverTarget()}`,
   );
   private readonly dismissed = signal('');
   readonly deferred = computed(() => {
@@ -48,9 +49,14 @@ export class UpdateCheck {
   readonly appVersion = fauveVersion;
   readonly latest = this.latestState.asReadonly();
   readonly freshness = this.freshnessState.asReadonly();
+  /** What a server update installs: master, or at least the version of this app. */
+  readonly serverTarget = computed(() => {
+    const master = this.masterState();
+    return master !== null && compareVersions(master, fauveVersion) > 0 ? master : fauveVersion;
+  });
   readonly serverBehind = computed(() => {
     const server = this.latestState();
-    return server !== null && compareVersions(server, fauveVersion) < 0;
+    return server !== null && compareVersions(server, this.serverTarget()) < 0;
   });
   // Only the gateway serving this page can deliver a new build on reload.
   readonly available = computed(() => this.freshness() === 'reload');
@@ -71,6 +77,7 @@ export class UpdateCheck {
       untracked(() => {
         if (changed && this.started) {
           this.latestState.set(null);
+          this.masterState.set(null);
           this.freshnessState.set('current');
           void this.refresh();
         }
@@ -113,6 +120,7 @@ export class UpdateCheck {
     }
     const { version } = build;
     this.latestState.set(version);
+    this.masterState.set(build.master);
     const freshness = appFreshness({
       appVersion: fauveVersion,
       serverVersion: version,
@@ -153,7 +161,11 @@ export class UpdateCheck {
       }
       const version = (payload as { version: unknown }).version;
       const sha = 'sha' in payload && typeof payload.sha === 'string' ? payload.sha : null;
-      return typeof version === 'string' && version.length > 0 ? { version, sha } : null;
+      const master =
+        'masterVersion' in payload && typeof payload.masterVersion === 'string'
+          ? payload.masterVersion
+          : null;
+      return typeof version === 'string' && version.length > 0 ? { version, sha, master } : null;
     } catch {
       return null;
     }
