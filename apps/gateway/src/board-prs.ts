@@ -5,6 +5,7 @@ import {
   pullRequestLinks,
   type BoardCard,
 } from '@fauve/shared';
+import { ghBoardSource, type BoardSource } from './board-github.js';
 import type { BoardStore } from './board-store.js';
 import { ghPrSource, type PrSnapshot, type PrSource } from './pr-watch.js';
 import { printable } from './printable.js';
@@ -109,10 +110,7 @@ const concurrency = 4;
 
 type MergeResult = 'merged' | 'unavailable' | { unmerged: string };
 
-async function readPull(
-  link: string,
-  sourceFor: (repo: string) => PrSource,
-): Promise<PrSnapshot | null> {
+async function readPull(link: string, sourceFor: BoardSource): Promise<PrSnapshot | null> {
   const [project, id] = link.split('#');
   if (!project || !id) return null;
   const pr = await sourceFor(project)
@@ -123,7 +121,7 @@ async function readPull(
 
 async function readPulls(
   links: readonly string[],
-  sourceFor: (repo: string) => PrSource,
+  sourceFor: BoardSource,
 ): Promise<{ link: string; pr: PrSnapshot | null }[]> {
   const pulls: { link: string; pr: PrSnapshot | null }[] = [];
   for (let i = 0; i < links.length; i += concurrency) {
@@ -137,10 +135,7 @@ async function readPulls(
   return pulls;
 }
 
-async function checkPull(
-  link: string,
-  sourceFor: (repo: string) => PrSource,
-): Promise<MergeResult> {
+async function checkPull(link: string, sourceFor: BoardSource): Promise<MergeResult> {
   const pr = await readPull(link, sourceFor);
   if (!pr) return 'unavailable';
   return pr.state === 'merged' ? 'merged' : { unmerged: link };
@@ -149,8 +144,8 @@ async function checkPull(
 type Watcher = { config: { repo: string }; source?: PrSource } | undefined;
 
 const sourcesOf =
-  (watcher: Watcher, otherSource: (repo: string) => PrSource) =>
-  (project: string): PrSource =>
+  <T extends Pick<PrSource, 'get'>>(watcher: Watcher, otherSource: (repo: string) => T) =>
+  (project: string): PrSource | T =>
     project === watcher?.config.repo.toLowerCase() && watcher.source
       ? watcher.source
       : otherSource(project);
@@ -165,7 +160,7 @@ function unclearPull(links: readonly string[], checkedOut: boolean): { refused: 
 export async function checkCardPulls(
   links: readonly string[],
   watcher: Watcher,
-  otherSource: (repo: string) => PrSource = ghPrSource,
+  otherSource: BoardSource = ghBoardSource,
   checkedOut = false,
 ): Promise<MergeResult | { refused: string }> {
   const sourceFor = sourcesOf(watcher, otherSource);
@@ -271,23 +266,58 @@ export async function mergeCardPulls(
   return mergeInTurn(open, sourceFor);
 }
 
+type OwnPulls = ReturnType<BoardStore['cardsAwaitingMerge']>[number]['own'];
+
+function coversRun(own: OwnPulls, merged: ReadonlyMap<string, string | null>) {
+  // A merge from before the run or a link added later cannot prove the work of that run.
+  return (
+    !own ||
+    own.pulls.some((link) => {
+      const time = merged.get(link);
+      return time && Date.parse(time) >= Date.parse(own.since);
+    })
+  );
+}
+
+export type CardChecks = {
+  readonly repo?: string;
+  readonly sourceFor?: BoardSource;
+  readonly onMerged?: (card: BoardCard) => Promise<void>;
+};
+
+export async function inspectCardPulls(card: BoardCard, checks: CardChecks) {
+  const links = pullRequestLinks(card.pullRequests ?? [], checks.repo, card.checkedOut);
+  const rows = await readPulls(links, checks.sourceFor ?? ghBoardSource);
+  const pulls = rows.map(({ link, pr }) => ({
+    link,
+    state: pr?.state ?? (bare(link) ? 'unknown_repo' : 'unavailable'),
+  }));
+  const merged = new Map(
+    rows.flatMap(({ link, pr }) => (pr?.state === 'merged' ? [[link, pr.mergedAt] as const] : [])),
+  );
+  return {
+    pulls,
+    confirmed: (own: OwnPulls) =>
+      links.length > 0 && links.length === merged.size && coversRun(own, merged),
+  };
+}
+
 export function boardMergeCheck(
   store: BoardStore,
   repo: string,
   clock: () => Date,
   runReady: (boardId: string) => void,
-  otherSource: (repo: string) => PrSource = ghPrSource,
+  otherSource: BoardSource = ghBoardSource,
   onMerged?: (cardId: string) => Promise<void> | undefined,
 ) {
   const merged = new Map<string, string | null>();
   const defaultRepo = repo.toLowerCase();
-  const mergedSince = (link: string, since: string) => {
-    const time = merged.get(link);
-    return !!time && Date.parse(time) >= Date.parse(since);
-  };
   let offset = 0;
 
-  return async (known: ReadonlyMap<number, PrSnapshot>, source: PrSource): Promise<void> => {
+  return async (
+    known: ReadonlyMap<number, PrSnapshot> = new Map(),
+    source?: PrSource,
+  ): Promise<void> => {
     const cards = store.cardsAwaitingMerge().map((waiting) => ({
       ...waiting,
       pulls: pullRequestLinks(
@@ -308,7 +338,7 @@ export function boardMergeCheck(
       if (!snapshot && !merged.has(link)) pending.push(link);
     }
     const sourceFor = (project: string) =>
-      project === defaultRepo ? source : otherSource(project);
+      project === defaultRepo && source ? source : otherSource(project);
     const check = async (link: string) => {
       const pr = await readPull(link, sourceFor);
       if (pr?.state === 'merged') merged.set(link, pr.mergedAt);
@@ -321,9 +351,7 @@ export function boardMergeCheck(
     const boards = new Set<string>();
     for (const { card, own, pulls } of cards) {
       if (pulls.length === 0 || !pulls.every((link) => merged.has(link))) continue;
-      // The report of a run that ships can repeat a pull request merged before the run started,
-      // and another one of the card can merge meanwhile: neither proves the work of the run.
-      if (own && !own.pulls.some((link) => mergedSince(link, own.since))) continue;
+      if (!coversRun(own, merged)) continue;
       const moved = store.moveCard(
         card.boardId,
         card.id,

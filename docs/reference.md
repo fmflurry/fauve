@@ -224,6 +224,16 @@ Agents that support live messages receive the update directly. Vibe can cancel i
 
 Choose **Quick Ask** on a waiting task to ask about it without losing your draft or moving the task. Quick Ask uses the available context without running tools, so it cannot independently verify a live result. Each agent can answer one Quick Ask at a time.
 
+### Checking board pull requests
+
+A golem with the Board capability can call `check_card_prs` with `boardId` and `cardId` from a chat or a scheduled routine. The call leaves the card in place and returns a `pulls` list with each link and its state (`open`, `closed`, `merged`, `unknown_repo` or `unavailable`). For `unknown_repo`, use `link_pr` with the full GitHub URL. For `unavailable`, check the gateway's GitHub access.
+
+On boards requiring merges, `move_card` to `done` checks GitHub again. It leaves the card in Review until every linked PR has merged. A run that ships also needs a PR from its own report merged since that run started. Neither tool merges a PR or accepts a force flag.
+
+The gateway checks Review cards at startup and every minute. Full GitHub links work without `FAUVE_PR_WATCH_REPO`. That setting supplies a default for unambiguous bare numbers on cards without a checkout. Set `FAUVE_PR_WATCH_EVERY_SECONDS` to at least 15 to change the interval. `FAUVE_PR_WATCH=off` disables polling and leaves on-demand checks available.
+
+The gateway uses GitHub CLI. If the active account cannot see the repository, board status checks can try other accounts signed in to github.com on that host. Only the read command receives the alternate token. The active account stays unchanged. Set `GH_TOKEN` or `GITHUB_TOKEN` on the gateway to restrict lookups to one credential.
+
 ### Branch names of board cards
 
 Coder gives each board card its own branch and worktree in `<project>-wt`. By default they are called `fauve/card-<key>` and `fauve-<key>`. To use your team's names, commit `.fauve-branches.json` at the root of the project:

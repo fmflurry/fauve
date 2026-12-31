@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.245.2
+
+- Board agents and scheduled routines can check linked pull requests and move cards to Done after GitHub confirms the merges. Review cards with full PR links are checked automatically even without a default repository.
+
 ## 0.245.1
 
 - Update the WebSocket library to ws 8.23.4 to fix two denial-of-service vulnerabilities. Update your gateway separately to get the server fix.

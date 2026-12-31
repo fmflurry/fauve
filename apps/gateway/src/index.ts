@@ -69,7 +69,8 @@ import { applyPendingRestore } from './restore-backup.js';
 import { readPrivateNetworks } from './private-networks.js';
 import { createGatewayServer, gatewayPrWatcher, gatewayTurnDeps } from './server.js';
 import { createGracefulShutdown, type CloseableServer } from './shutdown.js';
-import { prWatchConfig } from './pr-watch.js';
+import { runReady } from './board-run.js';
+import { boardPollMs, prWatchConfig } from './pr-watch.js';
 import {
   createLocalApi,
   ensureLocalApiToken,
@@ -363,11 +364,22 @@ const server = createGatewayServer({
     calendarBridge,
     invitationMail,
   ),
+  boardPoll: { everyMs: boardPollMs(process.env) },
   boardMcp: createBoardMcp(
     store,
     `http://${agentHost}:${listen.port}`,
     () => crypto.randomUUID(),
     () => new Date(),
+    undefined,
+    {
+      repo: prWatchSettings?.repo,
+      onMerged: async (card) => {
+        await codeSessions.cleanMergedCard(card.id, note);
+        const deps = gatewayTurnDeps(server)?.();
+        if (deps && store.getBoard(card.boardId)?.autoRun)
+          runReady(deps, card.boardId, null, card.id);
+      },
+    },
   ),
   stage,
   companionMcp: createCompanionMcp({
