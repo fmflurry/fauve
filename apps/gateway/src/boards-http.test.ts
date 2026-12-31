@@ -1664,6 +1664,25 @@ function scriptedProvider(replies: string[]): { provider: ModelProvider; prompts
 }
 
 describe('Done after merge', () => {
+  it('watches linked repositories without a global PR watcher or owner click', async () => {
+    let state = 'OPEN';
+    const get = vi.fn(async (number: number) => snapshotFromGh({ number, state }));
+    const sourceFor = vi.fn(() => ({ get }));
+    const { baseUrl, store, server } = await start(undefined, {
+      boardPoll: { everyMs: 10, sourceFor },
+    });
+    expect(gatewayPrWatcher(server)).toBeNull();
+    const board = await newBoard(baseUrl);
+    const card = await newCard(baseUrl, board.id, { title: 'https://github.com/team/web/pull/27' });
+    store.moveCard(board.id, card.id, 'review', 0, createdAt);
+    await vi.waitFor(() => expect(get).toHaveBeenCalled());
+    expect(store.getCard(board.id, card.id)?.column).toBe('review');
+    state = 'MERGED';
+    await vi.waitFor(() => expect(store.getCard(board.id, card.id)?.column).toBe('done'));
+    expect(sourceFor).toHaveBeenCalledWith('team/web');
+    expect(get).toHaveBeenCalledWith(27);
+  });
+
   it('checks a manual Done move immediately and limits a force to the reviewed card version', async () => {
     const config = prWatchConfig({
       FAUVE_PR_WATCH_REPO: 'acme/shop',

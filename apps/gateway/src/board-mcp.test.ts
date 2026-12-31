@@ -1,8 +1,10 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBoardMcp, boardCardsPerCallMax } from './board-mcp.js';
+import { runRoutine } from './routines.js';
+import { snapshotFromGh } from './pr-watch.js';
 import { openBotStore, type BotStore } from './store.js';
 
 const builder = '6f1c1e3a-7b2d-4c8e-9a10-11b2c3d4e5f6';
@@ -25,7 +27,10 @@ function ids(): () => string {
   };
 }
 
-async function start(): Promise<{ store: BotStore; mcp: ReturnType<typeof createBoardMcp> }> {
+type Checks = Parameters<typeof createBoardMcp>[5];
+async function start(
+  checks?: Checks,
+): Promise<{ store: BotStore; mcp: ReturnType<typeof createBoardMcp> }> {
   const dir = await mkdtemp(path.join(tmpdir(), 'fauve-board-mcp-'));
   const store = openBotStore(path.join(dir, 'fauve.sqlite'));
   store.createBot({ id: builder, name: 'Builder', createdAt, capabilities: ['board'] });
@@ -38,7 +43,14 @@ async function start(): Promise<{ store: BotStore; mcp: ReturnType<typeof create
     store.close();
     await rm(dir, { recursive: true, force: true });
   };
-  const mcp = createBoardMcp(store, 'http://127.0.0.1:1', ids(), () => new Date(createdAt));
+  const mcp = createBoardMcp(
+    store,
+    'http://127.0.0.1:1',
+    ids(),
+    () => new Date(createdAt),
+    undefined,
+    checks,
+  );
   return { store, mcp };
 }
 
@@ -67,8 +79,8 @@ async function rpc(
   }
 }
 
-async function withCard(title = 'CIAM 9/18') {
-  const { store, mcp } = await start();
+async function withCard(title = 'CIAM 9/18', checks?: Checks) {
+  const { store, mcp } = await start(checks);
   const call = async (name: string, args: Record<string, unknown> = {}) => {
     const reply = await rpc(mcp, 'tools/call', { name, arguments: { boardId, ...args } });
     return reply.result;
@@ -274,6 +286,124 @@ describe('board card tools', () => {
     },
   );
 
+  it('checks linked PRs without moving, then verifies them again for Done without a default repo', async () => {
+    const onMerged = vi.fn();
+    const get = vi.fn(async (number: number) => snapshotFromGh({ number, state: 'MERGED' }));
+    const sourceFor = vi.fn(() => ({ get }));
+    const { call, cardId, store } = await withCard('Ship', { sourceFor, onMerged });
+    await call('link_pr', { cardId, pr: 'https://github.com/team/api/pull/42' });
+    await call('link_pr', { cardId, pr: 'https://github.com/team/web/pull/42' });
+    const check = await call('check_card_prs', { cardId });
+    expect(JSON.parse(check!.content[0]!.text)).toMatchObject({
+      pulls: [
+        { link: 'team/api#42', state: 'merged' },
+        { link: 'team/web#42', state: 'merged' },
+      ],
+    });
+    expect(store.getCard(boardId, cardId)?.column).toBe('backlog');
+    expect(sourceFor.mock.calls).toEqual([['team/api'], ['team/web']]);
+    get.mockResolvedValueOnce(snapshotFromGh({ number: 42, state: 'CLOSED' }));
+    const move = async () =>
+      JSON.parse(
+        (await call('move_card', { cardId, column: 'done', force: true, verified: true }))!
+          .content[0]!.text,
+      );
+    expect(await move()).toMatchObject({
+      column: 'review',
+      pulls: [{ state: 'closed' }, { state: 'merged' }],
+    });
+    expect(onMerged).not.toHaveBeenCalled();
+    expect(await move()).toMatchObject({ column: 'done' });
+    expect(onMerged).toHaveBeenCalledOnce();
+    expect(get).toHaveBeenCalledTimes(6);
+  });
+
+  it('uses the configured repo for bare numbers and refuses unavailable or stale evidence', async () => {
+    const get = vi.fn(async (number: number) => snapshotFromGh({ number, state: 'MERGED' }));
+    const sourceFor = vi.fn(() => ({ get }));
+    const { call, cardId, store } = await withCard('PR #73', { repo: 'Team/Web', sourceFor });
+    get.mockRejectedValueOnce(new Error('private detail'));
+    const move = async () => (await call('move_card', { cardId, column: 'done' }))!;
+    const held = await move();
+    expect(JSON.parse(held.content[0]!.text)).toMatchObject({
+      column: 'review',
+      pulls: [{ link: 'team/web#73', state: 'unavailable' }],
+    });
+    expect(held.content[0]!.text).not.toContain('private detail');
+    get.mockImplementationOnce(async (number) => {
+      store.updateCard(boardId, cardId, { linkPr: 'team/web#74' }, createdAt);
+      return snapshotFromGh({ number, state: 'MERGED' });
+    });
+    await move();
+    expect(store.getCard(boardId, cardId)?.column).toBe('review');
+  });
+
+  it('keeps shipping evidence tied to the latest run', async () => {
+    const get = vi.fn(async (number: number) =>
+      snapshotFromGh({ number, state: 'MERGED', mergedAt: '2026-10-01T10:00:00Z' }),
+    );
+    const { call, cardId, store } = await withCard('Ship', { sourceFor: () => ({ get }) });
+    store.startCardRun(boardId, cardId, createdAt);
+    store.shipCardRun(cardId);
+    store.finishCardRun(
+      cardId,
+      {
+        column: 'done',
+        result: 'https://github.com/team/api/pull/13',
+        error: null,
+        assistantMessageId: null,
+      },
+      createdAt,
+    );
+    await call('move_card', { cardId, column: 'done' });
+    expect(get).toHaveBeenCalledWith(13);
+    expect(store.getCard(boardId, cardId)?.column).toBe('review');
+  });
+
+  it('lets a scheduled board agent finish a merged card in its own turn', async () => {
+    const { store, mcp, cardId } = await withCard('https://github.com/team/api/pull/42', {
+      sourceFor: () => ({ get: async (number) => snapshotFromGh({ number, state: 'MERGED' }) }),
+    });
+    const routine = store.insertRoutine({
+      id: tester,
+      botId: builder,
+      name: 'Watch',
+      kind: 'cron',
+      schedule: '0 * * * *',
+      prompt: 'Finish merged work',
+      quiet: true,
+      createdAt,
+      nextRunAt: createdAt,
+    });
+    await runRoutine(
+      {
+        store,
+        clock: () => new Date(createdAt),
+        ids: () => crypto.randomUUID(),
+        boardMcp: mcp,
+        provider: {
+          id: 'acp',
+          async *complete(turn) {
+            const route = turn.boardMcp!.url.split('/').at(-1)!;
+            await mcp.answer(
+              builder,
+              {
+                jsonrpc: '2.0',
+                id: 1,
+                method: 'tools/call',
+                params: { name: 'move_card', arguments: { boardId, cardId, column: 'done' } },
+              },
+              route,
+            );
+            yield 'NO_REPLY';
+          },
+        },
+      },
+      routine,
+    );
+    expect(store.getCard(boardId, cardId)?.column).toBe('done');
+  });
+
   it('keeps coding work without evidence in review', async () => {
     const { store, call, cardId } = await withCard('Open a PR');
     await call('move_card', { cardId, column: 'done', verified: true });
@@ -355,6 +485,7 @@ describe('fauve-board', () => {
       'add_cards',
       'list_cards',
       'get_card',
+      'check_card_prs',
       'move_card',
       'tag_card',
       'link_pr',
