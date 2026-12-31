@@ -12,8 +12,9 @@ it('accepts a single authenticated choice and streams the build result', async (
   t.after(() => rmSync(root, { recursive: true, force: true }));
   writeFileSync(join(root, 'index.html'), 'setup');
   writeFileSync(join(root, 'fat-chaton-guide.webp'), 'portrait');
+  const setup = { missing: ['Rust'], autoUpdate: false };
   const opened = Promise.withResolvers();
-  const choice = graphicalChoice(root, () => ['Rust'], opened.resolve);
+  const choice = graphicalChoice(root, () => setup, opened.resolve);
   const { origin, hash } = new URL(await opened.promise);
   const headers = { origin, 'x-fauve-install': hash.slice(1) };
   const submit = (route, overrides = {}) =>
@@ -31,7 +32,7 @@ it('accepts a single authenticated choice and streams the build result', async (
   assert.equal((await submit('/client', { origin: 'https://other.invalid' })).status, 403);
   assert.equal((await submit('/client', { 'x-fauve-install': '' })).status, 403);
   assert.equal((await submit('/arbitrary')).status, 404);
-  assert.deepEqual(await (await submit('/check')).json(), ['Rust']);
+  assert.deepEqual(await (await submit('/check')).json(), setup);
   const response = await submit('/client', { 'x-fauve-auto-update': 'on' });
   const ui = await choice;
   assert.equal(ui.mode, 'client');
