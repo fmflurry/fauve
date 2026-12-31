@@ -1,6 +1,6 @@
 [package]
 name = "fauve-desktop"
-version = "0.245.1"
+version = "0.245.2"
 description = "Fauve desktop shell"
 edition = "2021"
 rust-version = "1.90"
