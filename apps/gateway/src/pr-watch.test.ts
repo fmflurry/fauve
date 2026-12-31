@@ -3,6 +3,7 @@ import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  boardPollMs,
   eventKey,
   ghPrSource,
   prEventPrompt,
@@ -16,6 +17,12 @@ import {
   type PrSnapshot,
   type PrSource,
 } from './pr-watch.js';
+
+it('polls boards without a default repo unless the owner disables watching', () => {
+  expect(boardPollMs({})).toBe(60_000);
+  expect(boardPollMs({ FAUVE_PR_WATCH: 'off' })).toBe(0);
+  expect(boardPollMs({ FAUVE_PR_WATCH_EVERY_SECONDS: '30' })).toBe(30_000);
+});
 
 const dirs: string[] = [];
 afterEach(async () => {

@@ -404,6 +404,36 @@ describe('board card tools', () => {
     expect(store.getCard(boardId, cardId)?.column).toBe('done');
   });
 
+  it('does not guess a repo or accept agent-supplied proof', async () => {
+    const sourceFor = vi.fn();
+    const { call, cardId } = await withCard('PR #12', { sourceFor });
+    const reply = await call('move_card', {
+      cardId,
+      column: 'done',
+      force: true,
+      mergeCheck: { force: true },
+      verified: true,
+    });
+    expect(JSON.parse(reply!.content[0]!.text)).toMatchObject({
+      column: 'review',
+      pulls: [{ link: '#12', state: 'unknown_repo' }],
+    });
+    expect(sourceFor).not.toHaveBeenCalled();
+  });
+
+  it('rechecks the board grant after a lookup', async () => {
+    const { call, cardId, store } = await withCard('https://github.com/team/web/pull/42', {
+      sourceFor: () => ({
+        get: async (number) => {
+          store.updateBot(builder, { capabilities: [] });
+          return snapshotFromGh({ number, state: 'MERGED' });
+        },
+      }),
+    });
+    expect((await call('move_card', { cardId, column: 'done' }))?.isError).toBe(true);
+    expect(store.getCard(boardId, cardId)?.column).toBe('review');
+  });
+
   it('keeps coding work without evidence in review', async () => {
     const { store, call, cardId } = await withCard('Open a PR');
     await call('move_card', { cardId, column: 'done', verified: true });

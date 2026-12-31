@@ -49,3 +49,10 @@ it.each([{ GH_TOKEN: 'set' }, { GITHUB_TOKEN: 'set' }, { GH_HOST: 'enterprise.ex
     expect(gh).toHaveBeenCalledOnce();
   },
 );
+
+it('does not ask for credentials for an invalid repository or a transient error', async () => {
+  const gh = vi.fn().mockRejectedValue(new Error('timeout'));
+  expect(await ghBoardSource('../other', gh, {}).get(1)).toBeNull();
+  await expect(ghBoardSource('team/private', gh, {}).get(1)).rejects.toThrow('timeout');
+  expect(gh).toHaveBeenCalledOnce();
+});
