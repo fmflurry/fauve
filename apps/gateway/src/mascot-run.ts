@@ -81,7 +81,6 @@ export async function collectSteps(
         {
           ...deps,
           unattended: true,
-          autonomous: () => false,
           notify: (note) => {
             if (note.card) deps.notify?.(note);
           },

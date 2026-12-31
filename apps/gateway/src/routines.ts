@@ -67,7 +67,6 @@ export async function runRoutine(
   if (plan) {
     if (plan.draft.kind === 'watch') expireWatches(deps, deps.now?.() ?? deps.clock());
     if (!running(deps, routine)) return 'failed';
-    deps = { ...deps, autonomous: () => false };
   }
   const content = routineContent(routine.prompt, trigger?.text);
   const autonomy = deps.store.autonomy;
