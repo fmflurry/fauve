@@ -235,7 +235,9 @@ describe('board card tools', () => {
   });
 
   it('moves a failed card to the front of review, preserves the report and links exactly once', async () => {
-    const { store, call, cardId } = await withCard();
+    const { store, call, cardId } = await withCard('Review', {
+      sourceFor: () => ({ get: async () => null }),
+    });
     await call('add_cards', { cards: [{ title: 'Other' }] });
     const other = store.getBoard(boardId)!.cards.find((c) => c.id !== cardId)!;
     store.moveCard(boardId, other.id, 'review', 0, createdAt);
@@ -355,7 +357,8 @@ describe('board card tools', () => {
       },
       createdAt,
     );
-    await call('move_card', { cardId, column: 'done' });
+    const held = await call('move_card', { cardId, column: 'done' });
+    expect(JSON.parse(held!.content[0]!.text)).toMatchObject({ waitingFor: 'run_merge' });
     expect(get).toHaveBeenCalledWith(13);
     expect(store.getCard(boardId, cardId)?.column).toBe('review');
   });
