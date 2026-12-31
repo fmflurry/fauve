@@ -11,3 +11,11 @@ Run `pnpm harness:install` from the repository root to prepare a fresh checkout.
 - **Antigravity** loads `.agents/plugins/fmflurry-harness/`. Start with `rules/monolith.md` in that plugin.
 
 Fauve uses pnpm. Run checks for the packages you changed and report any checks you could not run. See the [verification commands](docs/reference.md#checks) and the [version rules for pull requests](docs/reference.md#versions).
+
+## Desktop releases
+
+Unless the user specifies another channel, a release request means publishing **Fauve Client** for Windows x64, universal macOS and Linux x64, including the signed in-app update.
+
+1. Fetch `origin/master` and use its latest commit in a clean checkout. Run `node scripts/version.mjs check` there and push `client-vX.Y.Z` at that commit using the checked version. If the tag exists, inspect its workflow and release before proceeding. Never move a published tag.
+2. Follow [client-release](.github/workflows/client-release.yml) through both `publish` and `promote`. Promotion must update the signed `scripts/client-update.txt` and both `scripts/install.sh` and `scripts/install.ps1` together on `master`. If it fails, follow the [recovery instructions](docs/reference.md#standalone-client-releases). Never hand-edit the signed feed.
+3. Verify the five published assets with `node scripts/client-feed.mjs verify <download-directory>`. Confirm the [live feed read by the app](https://raw.githubusercontent.com/fmflurry/fauve/master/scripts/client-update.txt) matches the signed release file byte for byte and both installers reference the new tag. Run `node --test scripts/client-feed.test.mjs` on updated `master` before reporting success.
