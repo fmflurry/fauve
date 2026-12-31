@@ -8,8 +8,8 @@ import { compareVersions, currentVersion } from './version.mjs';
 
 /**
  * Picks the commit the daily workflow releases, or the reason to release nothing. `commits` are the
- * master commits that carry `version`, newest first: the promotion commit of an earlier release can
- * sit on top without a ci run of its own.
+ * master commits that carry `version`, newest first. Only the latest one with a ci run counts: the
+ * promotion commit of an earlier release has none, and an older green commit may be reverted since.
  */
 export function planRelease({ version, released, commits, tagged, github }) {
   const tag = `client-v${version}`;
@@ -20,9 +20,14 @@ export function planRelease({ version, released, commits, tagged, github }) {
   if (github.published(tag)) {
     throw new Error(`${tag} is published but not promoted. Rerun the promote job of its release.`);
   }
-  // A tag without a release is a failed attempt: try that commit again.
-  const sha = commits.find((commit) => (!tagged || commit === tagged) && github.passed(commit));
-  if (!sha) return { skip: `ci has not succeeded on a master commit that can become ${tag}.` };
+  const sha = commits.find((commit) => github.ci(commit) !== '');
+  if (!sha || github.ci(sha) !== 'success') {
+    return { skip: `ci has not succeeded on the latest master commit for ${tag}.` };
+  }
+  // A tag without a release is a failed attempt: try it again, but never move it.
+  if (tagged && tagged !== sha) {
+    return { skip: `${tag} marks an older commit. Merge a new version to release.` };
+  }
   return { tag, sha, create: !tagged };
 }
 
@@ -56,13 +61,12 @@ function githubState(repository) {
       ).some((status) => status !== 'completed'),
     published: (tag) =>
       lines(get('releases?per_page=100', '.[].tag_name')).some((name) => name === tag),
-    passed: (sha) =>
-      Number(
-        get(
-          `actions/workflows/ci.yml/runs?branch=master&event=push&status=success&head_sha=${sha}`,
-          '.total_count',
-        ),
-      ) > 0,
+    // The conclusion of the last run, its status while it runs, or nothing without a run.
+    ci: (sha) =>
+      get(
+        `actions/workflows/ci.yml/runs?branch=master&event=push&per_page=1&head_sha=${sha}`,
+        '.workflow_runs[0] | .conclusion // .status // ""',
+      ),
   };
 }
 

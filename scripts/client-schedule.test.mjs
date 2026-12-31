@@ -4,14 +4,14 @@ import { describe, it } from 'node:test';
 import { URL } from 'node:url';
 import { planRelease } from './client-schedule.mjs';
 
-const plan = ({ passed = [], releasing = false, published = false, ...rest } = {}) =>
+const plan = ({ ci = {}, releasing = false, published = false, ...rest } = {}) =>
   planRelease({
     version: '0.245.0',
     released: '0.241.2',
     commits: ['promotion', 'merge', 'older'],
     tagged: null,
     github: {
-      passed: (sha) => passed.includes(sha),
+      ci: (sha) => ci[sha] ?? '',
       releasing: () => releasing,
       published: () => published,
     },
@@ -26,34 +26,38 @@ describe('the daily client release', () => {
     }
   });
 
-  it('releases the newest commit of that version on which ci succeeded', () => {
-    assert.deepEqual(plan({ passed: ['promotion', 'merge'] }), {
+  it('releases the latest commit that ci checked, below a promotion commit without a run', () => {
+    assert.deepEqual(plan({ ci: { merge: 'success', older: 'success' } }), {
       tag: 'client-v0.245.0',
-      sha: 'promotion',
+      sha: 'merge',
       create: true,
     });
-    assert.equal(plan({ passed: ['merge', 'older'] }).sha, 'merge');
   });
 
-  it('waits while ci has not succeeded', () => {
-    const waiting = plan();
-    assert.match(waiting.skip, /ci has not succeeded/);
-    assert.equal(waiting.tag, undefined);
+  it('never falls back to an older green commit, which may be reverted since', () => {
+    for (const state of ['failure', 'cancelled', 'in_progress', 'queued']) {
+      const waiting = plan({ ci: { merge: state, older: 'success' } });
+      assert.match(waiting.skip, /ci has not succeeded/, state);
+      assert.equal(waiting.tag, undefined);
+    }
+    assert.match(plan().skip, /ci has not succeeded/);
   });
 
   it('retries a failed release from its own tag and never moves the tag', () => {
-    assert.deepEqual(plan({ tagged: 'merge', passed: ['promotion', 'merge'] }), {
+    const ci = { merge: 'success', older: 'success' };
+    assert.deepEqual(plan({ tagged: 'merge', ci }), {
       tag: 'client-v0.245.0',
       sha: 'merge',
       create: false,
     });
-    assert.match(plan({ tagged: 'merge', passed: ['promotion'] }).skip, /ci has not succeeded/);
-    assert.match(plan({ tagged: 'elsewhere', passed: ['elsewhere'] }).skip, /master commit/);
+    for (const tagged of ['older', 'elsewhere']) {
+      assert.match(plan({ tagged, ci }).skip, /marks an older commit/);
+    }
   });
 
   it('leaves a running release alone and reports one that was never promoted', () => {
-    assert.match(plan({ passed: ['merge'], releasing: true, published: true }).skip, /being/);
-    assert.throws(() => plan({ passed: ['merge'], published: true }), /not promoted/);
+    assert.match(plan({ releasing: true, published: true }).skip, /being/);
+    assert.throws(() => plan({ published: true }), /not promoted/);
   });
 });
 
