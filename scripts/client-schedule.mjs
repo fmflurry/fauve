@@ -26,7 +26,7 @@ export function planRelease({ version, released, commits, tagged, github }) {
   }
   // A tag without a release is a failed attempt: try it again, but never move it.
   if (tagged && tagged !== sha) {
-    return { skip: `${tag} marks an older commit. Merge a new version to release.` };
+    throw new Error(`${tag} marks an older commit and was never published. Merge a new version.`);
   }
   return { tag, sha, create: !tagged };
 }

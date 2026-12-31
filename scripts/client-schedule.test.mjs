@@ -51,7 +51,7 @@ describe('the daily client release', () => {
       create: false,
     });
     for (const tagged of ['older', 'elsewhere']) {
-      assert.match(plan({ tagged, ci }).skip, /marks an older commit/);
+      assert.throws(() => plan({ tagged, ci }), /marks an older commit/);
     }
   });
 
