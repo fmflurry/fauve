@@ -14,10 +14,10 @@
       [action]="host.busy() ? tr('Updating…') : host.error() ? tr('Try again') : tr('Update now')"
       [busy]="host.busy()"
       (now)="host.startUpdate()"
-      (later)="update.later()"
+      (later)="update.laterServer()"
     />
   } @else if (compact()) {
-    @if (!update.deferred()) {
+    @if (!update.serverDeferred()) {
       <div class="banner glow">
         <a routerLink="/settings" [queryParams]="{ section: 'server' }" fragment="gateway-update">
           <ng-container [ngTemplateOutlet]="icon" />
@@ -37,7 +37,7 @@
           class="later"
           [attr.aria-label]="tr('Dismiss server update for this session')"
           [title]="tr('Remind me next session')"
-          (click)="update.later()"
+          (click)="update.laterServer()"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg>
         </button>

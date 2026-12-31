@@ -1,8 +1,6 @@
-@if (!desktop.ready() && !update.deferred()) {
+@if (!desktop.ready()) {
   @if (home()) {
-    @if (update.serverBehind()) {
-      <fauve-host-update [home]="true" />
-    } @else if (update.freshness() !== 'current' && !desktop.clientCurrent()) {
+    @if (appPrompt()) {
       <fauve-update-prompt
         [label]="tr('Update')"
         [heading]="
@@ -25,8 +23,10 @@
         (now)="open()"
         (later)="update.later()"
       />
+    } @else if (update.serverBehind() && !update.serverDeferred()) {
+      <fauve-host-update [home]="true" />
     }
-  } @else if (available() || clientCheck()) {
+  } @else if (!update.deferred() && (available() || clientCheck())) {
     @let label = clientCheck() ? tr('Check for updates') : tr('Fauve {0} is available', latest());
     <button
       type="button"

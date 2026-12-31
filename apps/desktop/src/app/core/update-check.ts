@@ -38,13 +38,15 @@ export class UpdateCheck {
   private checks = 0;
 
   private readonly deferredKey = computed(
-    () => `fauve.updateLater.${this.connection.activeId()}.${this.latest()}.${this.serverTarget()}`,
+    () => `fauve.updateLater.${this.connection.activeId()}.${this.latest()}.${this.appVersion}`,
   );
-  private readonly dismissed = signal('');
-  readonly deferred = computed(() => {
-    const key = this.deferredKey();
-    return this.dismissed() === key || readSession(key) === '1';
-  });
+  private readonly serverDeferredKey = computed(
+    () =>
+      `fauve.serverUpdateLater.${this.connection.activeId()}.${this.latest()}.${this.serverTarget()}`,
+  );
+  private readonly dismissed = signal<readonly string[]>([]);
+  readonly deferred = computed(() => this.isDismissed(this.deferredKey()));
+  readonly serverDeferred = computed(() => this.isDismissed(this.serverDeferredKey()));
 
   readonly appVersion = fauveVersion;
   readonly latest = this.latestState.asReadonly();
@@ -94,8 +96,19 @@ export class UpdateCheck {
   }
 
   later(): void {
-    const key = this.deferredKey();
-    this.dismissed.set(key);
+    this.dismiss(this.deferredKey());
+  }
+
+  laterServer(): void {
+    this.dismiss(this.serverDeferredKey());
+  }
+
+  private isDismissed(key: string): boolean {
+    return this.dismissed().includes(key) || readSession(key) === '1';
+  }
+
+  private dismiss(key: string): void {
+    this.dismissed.update((keys) => [...keys, key]);
     writeSession(key, '1');
   }
 

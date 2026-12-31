@@ -78,11 +78,11 @@ describe('UpdateCheck', () => {
     await update.refresh();
     expect(update.serverBehind()).toBe(true);
     expect(update.serverTarget()).toBe('9.9.9');
-    update.later();
-    expect(update.deferred()).toBe(true);
+    update.laterServer();
+    expect(update.serverDeferred()).toBe(true);
     health(fauveVersion, '9.9.10');
     await update.refresh();
-    expect(update.deferred()).toBe(false);
+    expect(update.serverDeferred()).toBe(false);
 
     for (const master of [fauveVersion, '0.1.0', null]) {
       health(fauveVersion, master);
@@ -93,6 +93,21 @@ describe('UpdateCheck', () => {
     health('0.1.0', '0.1.1');
     await update.refresh();
     expect(update.serverTarget()).toBe(fauveVersion);
+  });
+
+  it('defers the server update without holding back the update of the app', async () => {
+    vi.stubGlobal('__TAURI_INTERNALS__', {});
+    health('9.9.8', '9.9.9');
+    const update = service();
+    await update.refresh();
+    expect(update.freshness()).toBe('update-app');
+    expect(update.serverBehind()).toBe(true);
+    update.laterServer();
+    expect(update.serverDeferred()).toBe(true);
+    expect(update.deferred()).toBe(false);
+    update.later();
+    expect(update.deferred()).toBe(true);
+    expect(update.serverDeferred()).toBe(true);
   });
 
   it('stays quiet when the versions match or the host has no version', async () => {

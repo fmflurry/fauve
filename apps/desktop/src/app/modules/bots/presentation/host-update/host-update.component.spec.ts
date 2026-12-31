@@ -37,8 +37,8 @@ describe('HostUpdateCard', () => {
           provide: UpdateCheck,
           useValue: {
             serverBehind: signal(true),
-            deferred: computed(() => activeId() === deferredServer()),
-            later: () => deferredServer.set(activeId()),
+            serverDeferred: computed(() => activeId() === deferredServer()),
+            laterServer: () => deferredServer.set(activeId()),
             latest: signal('0.142.0'),
             serverTarget: signal('0.143.0'),
           },

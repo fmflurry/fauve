@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { describe, expect, it, vi } from 'vitest';
-import { Router } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { DesktopUpdates } from '@/core/desktop-updates';
+import { HostUpdateService } from '@/core/host-update';
 import { UpdateCheck } from '@/core/update-check';
 import { UpdateBadge } from '@/modules/bots/presentation/update-badge/update-badge.component';
 
@@ -102,6 +103,44 @@ describe('UpdateBadge', () => {
     TestBed.inject(DesktopUpdates).ready.set('9.9.9');
     fixture.detectChanges();
     expect(host.querySelector('button')).toBeNull();
+  });
+
+  it('offers the update of the app first, then the one of the server', () => {
+    const update = {
+      start: vi.fn(),
+      serverBehind: signal(true),
+      serverDeferred: signal(false),
+      available: signal(false),
+      latest: signal('9.9.8'),
+      appVersion: '1.0.0',
+      deferred: signal(false),
+      freshness: signal('update-app'),
+    };
+    const hostUpdate = { load: vi.fn(), supported: signal(false), status: signal(null) };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: UpdateCheck, useValue: update },
+        { provide: HostUpdateService, useValue: hostUpdate },
+      ],
+    });
+    const fixture = TestBed.createComponent(UpdateBadge);
+    fixture.componentRef.setInput('home', true);
+    const shown = () => {
+      fixture.detectChanges();
+      const host: HTMLElement = fixture.nativeElement;
+      return ['fauve-update-prompt', 'fauve-host-update'].filter((tag) => host.querySelector(tag));
+    };
+    expect(shown()).toEqual(['fauve-update-prompt']);
+    update.deferred.set(true);
+    expect(shown()).toEqual(['fauve-host-update']);
+    update.serverDeferred.set(true);
+    expect(shown()).toEqual([]);
+
+    update.deferred.set(false);
+    update.serverDeferred.set(false);
+    update.freshness.set('rebuild-host');
+    expect(shown()).toEqual(['fauve-host-update']);
   });
 
   it('does not present a newer server as an installable desktop package', () => {

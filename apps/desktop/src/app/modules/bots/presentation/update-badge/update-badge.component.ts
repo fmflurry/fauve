@@ -32,6 +32,16 @@ export class UpdateBadge {
       !this.desktop.clientCurrent() &&
       this.update.freshness() === 'update-app',
   );
+  // A page that is still old after its reload needs the server update instead.
+  protected readonly appPrompt = computed(() => {
+    const freshness = this.update.freshness();
+    return (
+      freshness !== 'current' &&
+      !this.update.deferred() &&
+      !this.desktop.clientCurrent() &&
+      !(freshness === 'rebuild-host' && this.update.serverBehind())
+    );
+  });
   private readonly router = inject(Router);
   readonly available = this.update.available;
   readonly latest = this.update.latest;
