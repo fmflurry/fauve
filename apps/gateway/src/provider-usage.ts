@@ -124,6 +124,9 @@ export async function collectProviderUsage(deps: ProviderUsageDeps): Promise<Pro
     ...(resolveOnPath('vibe-acp', searchPath) === null
       ? []
       : [readOne('vibe', 'Mistral Vibe', () => vibeUsage(deps))]),
+    ...(resolveOnPath('grok', searchPath) === null
+      ? []
+      : [readOne('grok', 'Grok', async () => checkLogin)]),
   ]);
 }
 

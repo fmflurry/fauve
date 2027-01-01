@@ -47,7 +47,7 @@ describe('agent catalog', () => {
     expect(resolveOnPath(claude, '')).toBe(claude);
   });
 
-  it('lists Claude Code, OpenCode, Codex, Antigravity, and Mistral Vibe, with installed flags and no command', () => {
+  it('lists packaged agents with installed flags and no command', () => {
     const pathEnv = [bin, other].join(path.delimiter);
     const claude = {
       id: 'claude',
@@ -94,6 +94,14 @@ describe('agent catalog', () => {
         installable: true,
         installMethod: 'uv-tool',
       },
+      {
+        id: 'grok',
+        label: 'Grok',
+        installed: false,
+        installHint: 'npm install -g @xai-official/grok',
+        installable: true,
+        installMethod: 'npm',
+      },
     ]);
     expect(agentCatalog({ PATH: bin }, scratch).list()[0]?.installed).toBe(false);
   });
@@ -126,6 +134,7 @@ describe('agent catalog', () => {
     expect(catalog.resolve('gemini')).toEqual({ kind: 'unknown' });
     expect(catalog.resolve('gemini-api')).toEqual({ kind: 'unknown' });
     expect(catalog.resolve('vibe')).toEqual({ kind: 'missing', label: 'Mistral Vibe' });
+    expect(catalog.resolve('grok')).toEqual({ kind: 'missing', label: 'Grok' });
     expect(catalog.resolve('mistral')).toEqual({ kind: 'unknown' });
     expect(catalog.has('claude')).toBe(true);
     expect(catalog.has('codex')).toBe(true);
@@ -251,6 +260,7 @@ describe('agent catalog', () => {
   it.each([
     ['vibe', 'vibe-acp', 'VIBE_HOME', '_vibe'],
     ['antigravity', 'agy', 'HOME', '_home'],
+    ['grok', 'grok', 'HOME', '_grok'],
   ] as const)(
     'runs %s isolated, with a private %s outside the home and any git work tree',
     async (id, command, homeKey, folder) => {
@@ -276,6 +286,13 @@ describe('agent catalog', () => {
       const info = JSON.parse(text) as { env: Record<string, string> };
       const privateHome = path.join(root, folder);
       expect(info.env[homeKey]).toBe(privateHome);
+      if (id === 'grok') {
+        expect(info.env).toMatchObject({
+          USERPROFILE: privateHome,
+          GROK_HOME: path.join(privateHome, '.grok'),
+          GROK_MEMORY: '0',
+        });
+      }
       expect(info.env['XDG_CONFIG_HOME']).toBe(path.join(root, '_config'));
       expect(privateHome.startsWith(homedir() + path.sep)).toBe(false);
       expect(insideGitWorkTree(privateHome)).toBe(false);
@@ -286,6 +303,26 @@ describe('agent catalog', () => {
       }
     },
   );
+
+  it('targets the private Grok profile during npm install and update', async () => {
+    const dir = mkdtempSync(path.join(scratch, 'npm-grok-'));
+    const root = path.join(dir, 'acp');
+    const log = path.join(dir, 'install-log');
+    writeFileSync(
+      path.join(dir, 'npm'),
+      `#!/bin/sh
+echo "$@ $GROK_HOME" >> '${log}'
+printf '#!/bin/sh\n' > '${dir}/grok'
+/bin/chmod +x '${dir}/grok'
+`,
+      { mode: 0o755 },
+    );
+    const catalog = agentCatalog({ PATH: dir, GROK_HOME: '/personal' }, root);
+    expect(await catalog.install?.('grok')).toEqual({ kind: 'installed' });
+    expect(await catalog.install?.('grok')).toEqual({ kind: 'installed' });
+    const expected = 'install -g @xai-official/grok ' + path.join(root, '_grok', '.grok');
+    expect(readFileSync(log, 'utf8').trim().split('\n')).toEqual([expected, expected]);
+  });
 
   it('installs an agent with npm install -g and lists it as installed after', async () => {
     const npmBin = mkdtempSync(path.join(scratch, 'npm-'));
@@ -332,6 +369,7 @@ describe('agent catalog', () => {
       { id: 'codex', version: null, latest: null },
       { id: 'antigravity', version: null, latest: null },
       { id: 'vibe', version: null, latest: null },
+      { id: 'grok', version: null, latest: null },
     ];
     const lines = (): string[] => readFileSync(log, 'utf8').trim().split('\n').sort();
     expect(await Promise.all([catalog.versions?.(), catalog.versions?.()])).toEqual([

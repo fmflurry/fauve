@@ -87,7 +87,14 @@ const capabilitiesRequestSchema = z
   .max(golemCapabilities.length + 1)
   .transform((values) => normalizeGolemCapabilities(values));
 const notificationGuidanceSchema = z.string().trim().min(1).max(notificationGuidanceMaxLength);
-export const catalogAgentIds = ['claude', 'opencode', 'codex', 'antigravity', 'vibe'] as const;
+export const catalogAgentIds = [
+  'claude',
+  'opencode',
+  'codex',
+  'antigravity',
+  'vibe',
+  'grok',
+] as const;
 export const fallbackAgentIds = catalogAgentIds;
 export const providerFallbacksMax = 6;
 const fallbackEntryShape = {

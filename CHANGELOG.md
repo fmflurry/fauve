@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.246.0
+
+- Connect Grok from Agents with an xAI device code. Update paired clients before choosing Grok as the server default.
+
 ## 0.245.5
 
 - Link several GitHub pull requests to one board card and repair missing repositories without forcing the card to Done. Update both the client and the gateway to use these controls.

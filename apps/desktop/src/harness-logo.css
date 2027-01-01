@@ -28,6 +28,10 @@
   --harness-mask: url('@lobehub/icons-static-svg/icons/opencode.svg');
 }
 
+.harness-logo-grok {
+  --harness-mask: url('@lobehub/icons-static-svg/icons/grok.svg');
+}
+
 .harness-logo-other {
   --harness-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='m12 2 10 5-10 5L2 7ZM2 12l10 5 10-5M2 17l10 5 10-5'/%3E%3C/svg%3E");
 }

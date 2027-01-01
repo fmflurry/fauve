@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Grok dans Fauve · Connexion ACP</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #faf6ee;
+        color: #282d28;
+        font:
+          17px/1.53 system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(1060px, 91%);
+        margin: 38px auto 22px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        border-top: 3px solid #264c40;
+        padding-top: 13px;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: #275549;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Georgia, serif;
+        font-weight: 500;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+      }
+      h1 {
+        font-size: clamp(42px, 6vw, 74px);
+        margin: 34px 0 16px;
+      }
+      h2 {
+        font-size: 32px;
+        margin: 0 0 12px;
+      }
+      h3 {
+        font-size: 27px;
+        margin: 9px 0 12px;
+      }
+      p {
+        margin: 0;
+      }
+      .intro {
+        font-size: 21px;
+        max-width: 760px;
+        margin: 0 0 32px;
+      }
+      ol {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        padding: 0;
+        gap: 18px;
+        list-style: none;
+      }
+      li,
+      .check,
+      aside {
+        border-radius: 16px;
+        border: 1px solid #dcd7ca;
+        padding: 23px;
+        background: #fffcf6;
+      }
+      li {
+        position: relative;
+      }
+      li + li:before {
+        content: '→';
+        position: absolute;
+        top: 43%;
+        left: -24px;
+        border-radius: 50%;
+        font-weight: 600;
+        background: #faf6ee;
+        color: #75421e;
+        width: 30px;
+        text-align: center;
+      }
+      li:last-child {
+        background: #e2eee6;
+        border-color: #bdcfc1;
+      }
+      li b,
+      small {
+        font: 600 13px/1.35 system-ui;
+        color: #775134;
+        letter-spacing: 0.05em;
+      }
+      code {
+        font:
+          0.84em ui-monospace,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      .check {
+        display: grid;
+        grid-template-columns: 1.12fr 1fr;
+        gap: 35px;
+        margin: 18px 0;
+        background: #1f463a;
+        color: #fffaf0;
+        border: 0;
+        padding: 27px;
+      }
+      .check div + div {
+        border-left: 1px solid #6c867a;
+        padding-left: 28px;
+      }
+      .check h2 {
+        color: #e2f2c6;
+      }
+      .check strong {
+        font:
+          34px Georgia,
+          serif;
+        display: block;
+        margin-bottom: 8px;
+        color: #e2f2c6;
+      }
+      aside {
+        background: #f8e9d8;
+        border: 0;
+      }
+      footer {
+        padding: 18px 0;
+        font-size: 15px;
+        color: #55584b;
+      }
+      @media (max-width: 730px) {
+        ol,
+        .check {
+          grid-template-columns: 1fr;
+          gap: 18px;
+        }
+        .check div + div {
+          padding: 15px 0 0;
+          border-left: none;
+          border-top: 1px solid #6c867a;
+        }
+        li + li:before {
+          top: -24px;
+          left: 45%;
+          content: '↓';
+        }
+        header {
+          font-size: 11px;
+        }
+        body {
+          font-size: 16px;
+        }
+        .intro {
+          font-size: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header><span>Fauve / Agents</span><span>ACP · 0.246.0</span></header>
+      <h1>Connecter Grok à Fauve</h1>
+      <p class="intro">
+        Depuis les réglages du serveur, installe Grok et confirme le code chez xAI. Tu peux ensuite
+        choisir son modèle pour un golem ou une session Coder.
+      </p>
+      <ol>
+        <li>
+          <b>01 · CATALOGUE</b>
+          <h3>Installer Grok</h3>
+          <p>
+            La passerelle installe <code>@xai-official/grok</code> et lui réserve un profil distinct
+            de celui du terminal.
+          </p>
+        </li>
+        <li>
+          <b>02 · COMPTE XAI</b>
+          <h3>Confirmer le code</h3>
+          <p>
+            Ouvre la page xAI, valide le code et reviens dans Fauve. Sélectionne
+            «&nbsp;Terminer&nbsp;».
+          </p>
+        </li>
+        <li>
+          <b>03 · SESSION ACP</b>
+          <h3>Vérifier l’accès</h3>
+          <p>
+            Fauve ouvre une session sans envoyer de message. Si elle aboutit, la liste des modèles
+            se met à jour.
+          </p>
+        </li>
+      </ol>
+      <section class="check">
+        <div>
+          <h2>Une vérification décisive</h2>
+          <p>
+            Le vrai CLI peut répondre à <code>initialize</code> sans compte connecté. Si
+            <code>session/new</code> renvoie «&nbsp;Authentication required&nbsp;», Fauve garde le
+            statut déconnecté.
+          </p>
+        </div>
+        <div>
+          <strong>50 tests ciblés réussis</strong>
+          <p>
+            Neuf scénarios supplémentaires passent dans Chromium et WebKit. Avec le CLI officiel et
+            un modèle simulé, le refus d’une écriture a laissé le dossier intact.
+          </p>
+        </div>
+      </section>
+      <p style="margin: 22px 4px">
+        <b>Écriture refusée.</b> Dans le chat direct, Fauve explique l’arrêt. Pour une tâche Coder,
+        une carte ou une routine, l’annulation reste un échec et évite de signaler le travail comme
+        terminé.
+      </p>
+      <aside>
+        <p>
+          <b>Avant d’en faire l’agent par défaut</b>, mets à jour les clients associés. Une ancienne
+          version peut rejeter les réglages du serveur. Le parcours utilise un compte simulé. Fauve
+          n’affiche pas les quotas xAI.
+        </p>
+      </aside>
+      <footer>
+        Catalogue et compte · <code>agent-catalog.ts</code> et <code>agent-login.ts</code> &nbsp; /
+        &nbsp; Autorisations · <code>acp-provider.ts</code> &nbsp; / &nbsp; Réglages ·
+        <code>protocol.ts</code>
+      </footer>
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve feat/acp-grok pr n/a. Status: complete.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">7m24s</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              7m24s (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              cursor 0, claude 0, opencode 0, agy 0, codex 1, vibe 0
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Models
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Reasoning effort
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Token breakdown
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              input N/A, output N/A, cache read N/A, cache write N/A, reasoning N/A
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              User turns
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Model iterations
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Questions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tools
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">Bash 105</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Skills
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">none</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+        </table>
+        <p style="margin: 4px 0 0">Agents: main 105</p>
+        <p style="margin: 4px 0 0">Failure tools: none. Durations: n/a.</p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +12,7 @@ import { samplePng } from './computer.js';
 import { EchoModelProvider } from './echo-provider.js';
 import type { AgentSignIns, SignInOutcome } from './agent-sign-in.js';
 import type { ModelCatalog } from './model-catalog.js';
+import { clearProviderUsageCache, defaultUsageDeps, readProviderUsage } from './provider-usage.js';
 import { createGatewayServer, type GatewayHttpOptions } from './server.js';
 import { openBotStore, type BotStore } from './store.js';
 
@@ -26,7 +27,10 @@ afterEach(async () => {
 async function start(
   env: NodeJS.ProcessEnv,
   extra: Partial<
-    Pick<GatewayHttpOptions, 'signIns' | 'models' | 'macAutomation' | 'appleAppsServer'>
+    Pick<
+      GatewayHttpOptions,
+      'signIns' | 'models' | 'macAutomation' | 'appleAppsServer' | 'providerUsage'
+    >
   > = {},
   warm?: WarmAgents,
   installDeps: InstallDeps = {},
@@ -107,6 +111,7 @@ describe('per-bot agents', () => {
       'codex',
       'antigravity',
       'vibe',
+      'grok',
       'custom',
     ]);
     expect(body.agents.find((agent) => agent.id === 'claude')?.installed).toBe(false);
@@ -226,8 +231,39 @@ describe('per-bot agents', () => {
         { id: 'codex', version: null, latest: null },
         { id: 'antigravity', version: null, latest: null },
         { id: 'vibe', version: null, latest: null },
+        { id: 'grok', version: null, latest: null },
       ],
     });
+  });
+
+  it('shows Grok in Providers immediately after installing it, even with cached usage', async () => {
+    const bin = await mkdtemp(path.join(tmpdir(), 'fauve-install-'));
+    try {
+      const env = { PATH: bin, HOME: bin };
+      await writeFile(path.join(bin, 'npm'), '#!/bin/sh\n', { mode: 0o755 });
+      const { baseUrl } = await start(
+        env,
+        {
+          providerUsage: (fresh) => readProviderUsage(fresh, defaultUsageDeps(env)),
+        },
+        undefined,
+        {
+          run: async () => {
+            await writeFile(path.join(bin, 'grok'), '#!/bin/sh\n', { mode: 0o755 });
+            return { ok: true };
+          },
+        },
+      );
+      const usage = baseUrl + '/v1/providers/usage';
+      expect(await (await fetch(usage + '?refresh=1')).text()).not.toContain('"grok"');
+      expect((await fetch(baseUrl + '/v1/agents/grok/install', { method: 'POST' })).status).toBe(
+        200,
+      );
+      expect(await (await fetch(usage)).text()).toContain('"grok"');
+    } finally {
+      clearProviderUsageCache();
+      await rm(bin, { recursive: true, force: true });
+    }
   });
 
   it('refuses to install an agent with no install method, and names a missing installer', async () => {

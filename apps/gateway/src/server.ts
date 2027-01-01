@@ -251,7 +251,7 @@ import { McpOAuth } from './mcp-oauth.js';
 import { createMcpAuthCards, type McpAuthCards } from './mcp-auth-card.js';
 import { oneLine } from './model-context.js';
 import { printable } from './printable.js';
-import { readProviderUsage } from './provider-usage.js';
+import { clearProviderUsageCache, readProviderUsage } from './provider-usage.js';
 import type { GatewayActivity } from './idle-update.js';
 import { hasRunningChannels } from './channel-run.js';
 import type { HostUpdater } from './host-update.js';
@@ -6923,7 +6923,7 @@ async function loggedLogin(
   if (outcome.kind === 'signed-in') {
     options.store.clearChannelSignIns(agent);
     options.log?.(`agent login finished: ${agent}`);
-    if (agent === 'claude' || agent === 'opencode' || agent === 'antigravity' || agent === 'vibe') {
+    if (isCatalogId(agent)) {
       await options.models?.[agent]?.list(true);
     }
   } else if (outcome.kind === 'failed') {
@@ -6949,7 +6949,7 @@ async function withSignIn(
       state: 'unavailable',
       windows: [],
       message:
-        provider.id === 'vibe' || provider.id === 'antigravity'
+        provider.id === 'vibe' || provider.id === 'antigravity' || provider.id === 'grok'
           ? 'Signed in on the host; no usage is reported'
           : 'Signed in on the host; its usage could not be read',
       canSignIn: true,
@@ -7046,6 +7046,7 @@ async function installAgent(
     return;
   }
   if (isCatalogId(id)) options.models?.[id]?.invalidate?.();
+  clearProviderUsageCache();
   writeJson(res, 200, { agents: options.agents?.list() ?? [] }, options.corsOrigin);
 }
 

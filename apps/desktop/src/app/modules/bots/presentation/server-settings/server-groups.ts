@@ -58,7 +58,7 @@ const groups = [
     get hint() {
       return translate('Install agents and check for updates');
     },
-    keywords: 'claude code codex opencode antigravity gemini mistral vibe',
+    keywords: 'claude code codex opencode antigravity gemini mistral vibe grok xai',
     icon: 'M4 5h16v14H4zM8 9l3 3-3 3m5 0h3',
   },
   {

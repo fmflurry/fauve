@@ -138,7 +138,7 @@ const sections: readonly {
       return translate('Projects and machines');
     },
     keywords:
-      'Coder ACP Claude Codex Vibe OpenCode Antigravity models gateway clients folders projects machines agents harness',
+      'Coder ACP Claude Codex Vibe OpenCode Antigravity Grok xAI models gateway clients folders projects machines agents harness',
     icon: 'M3 4h18v13H3zM8 21h8M12 17v4M9 8l-3 3 3 3m6-6 3 3-3 3',
   },
   {
