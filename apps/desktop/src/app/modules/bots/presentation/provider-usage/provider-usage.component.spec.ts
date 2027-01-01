@@ -254,35 +254,40 @@ describe('provider usage panel', () => {
     expect(facade.cancelSignIn).toHaveBeenCalled();
   });
 
-  it('displays the code to use on Mistral and offers Finish without a code field', () => {
-    const vibe: ProviderUsage = {
-      id: 'vibe',
-      label: 'Mistral Vibe',
+  it.each([
+    ['vibe', 'Mistral Vibe', 'https://console.mistral.ai/vibe/sign-in'],
+    ['grok', 'Grok', 'https://accounts.x.ai/oauth2/device'],
+  ])('displays the %s device code and offers Finish without a code field', (id, label, url) => {
+    const provider: ProviderUsage = {
+      id,
+      label,
       state: 'signed-out',
       windows: [],
       message: 'Not signed in on the host',
       canSignIn: true,
     };
-    const { host, facade, fixture } = render([vibe]);
+    const { host, facade, fixture } = render([provider]);
     facade.signIn.set({
-      agent: 'vibe',
+      agent: id,
       phase: 'waiting',
-      url: 'https://console.mistral.ai/vibe/sign-in',
+      url,
       needsCode: false,
       userCode: 'ABCD-EFGH',
       error: null,
     });
     fixture.detectChanges();
     expect(host.querySelector('.code')).toBeNull();
-    expect(text(host.querySelector('.sign-in'))).toContain('Enter the code ABCD-EFGH');
+    expect(text(host.querySelector('.sign-in'))).toContain(
+      'Enter the code ABCD-EFGH on the sign-in page',
+    );
     expect(text(host.querySelector('.done'))).toBe('Finish');
     expect(text(host.querySelector('.sign-in'))).toContain('Come back here once the page says');
     host.querySelector<HTMLButtonElement>('.done')?.click();
     expect(facade.confirmSignIn).toHaveBeenCalled();
     facade.signIn.set({
-      agent: 'vibe',
+      agent: id,
       phase: 'finishing',
-      url: 'https://console.mistral.ai/vibe/sign-in',
+      url,
       needsCode: false,
       error: null,
     });

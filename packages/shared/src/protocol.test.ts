@@ -1411,7 +1411,20 @@ describe('bot model', () => {
     expect(
       parseUpdateServerSettingsRequest({ providerFallbacks: [{ agent: 'custom' }] }).success,
     ).toBe(false);
-    for (const defaultAgent of ['claude', 'opencode', 'codex', 'antigravity', 'vibe', null]) {
+    expect(
+      parseUpdateServerSettingsRequest({
+        providerFallbacks: [{ agent: 'grok', model: 'grok-4.6', effort: 'high' }],
+      }).success,
+    ).toBe(true);
+    for (const defaultAgent of [
+      'claude',
+      'opencode',
+      'codex',
+      'antigravity',
+      'vibe',
+      'grok',
+      null,
+    ]) {
       expect(parseUpdateServerSettingsRequest({ defaultAgent }).success).toBe(true);
       expect(parseServerSettings({ ...settings, defaultAgent })).toMatchObject({
         success: true,
