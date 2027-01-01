@@ -315,6 +315,38 @@ export function parsePullRequest(reference: string): { repo: string; number: str
   return isPullRequestRepo(repo) ? { repo, number } : null;
 }
 
+export function qualifiedPullRequest(value: string): string | null {
+  const text = value.trim().toLowerCase();
+  const url =
+    /^https?:\/\/github\.com\/([^/]+\/[^/]+)\/pull\/([1-9]\d{0,9})(?:\/(?:files|commits|checks))?\/?(?:[?#]\S*)?$/.exec(
+      text,
+    );
+  const reference = url ? url[1] + '#' + url[2] : text;
+  return parsePullRequest(reference) ? reference : null;
+}
+
+const qualifiedPull = z.string().transform((value, ctx) => {
+  const link = qualifiedPullRequest(value);
+  if (link) return link;
+  ctx.addIssue({ code: 'custom', message: 'Give a GitHub pull request URL or owner/repo#number.' });
+  return z.NEVER;
+});
+
+export const newPullRequests = z
+  .array(qualifiedPull)
+  .min(1)
+  .transform((links) => [...new Set(links)]);
+export const pullResolutions = z
+  .record(z.string().regex(/^#[1-9]\d{0,9}$/), qualifiedPull.nullable())
+  .refine((fixes) =>
+    Object.entries(fixes).every(([number, link]) => link === null || link.endsWith(number)),
+  );
+const pullRepairs = z.strictObject({
+  updatedAt: instant,
+  runCount: nonnegative,
+  resolutions: pullResolutions.refine((fixes) => Object.keys(fixes).length > 0),
+});
+
 /**
  * A pull request is its repository and its number: the same number is another one elsewhere. A number
  * alone is in the watched repository, unless the references name another one or the card has a checkout.
@@ -422,6 +454,7 @@ const createCardRequestSchema = z.strictObject({
   title: line(cardTitleMaxLength),
   description: text(cardDescriptionMaxLength).optional(),
   workItemUrl: workItemUrlSchema.nullish(),
+  addPullRequests: newPullRequests.optional(),
   column: z.enum(newCardColumns).optional(),
   priority: z.enum(cardPriorities).optional(),
   tags: cardTags.optional(),
@@ -435,6 +468,8 @@ const updateCardRequestSchema = z
     description: text(cardDescriptionMaxLength).optional(),
     workItemUrl: workItemUrlSchema.nullish(),
     workItemChoice: workItemChoiceSchema.optional(),
+    addPullRequests: newPullRequests.optional(),
+    repairPullRequests: pullRepairs.optional(),
     priority: z.enum(cardPriorities).optional(),
     tags: cardTags.optional(),
     golemId: id.nullable().optional(),

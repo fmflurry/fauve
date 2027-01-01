@@ -15,6 +15,7 @@ import {
 } from '@fauve/shared';
 import { fenced } from './browser-mcp.js';
 import { cardPrefix, type CardAction } from './model-context.js';
+import { singlePullRequest } from './board-prs.js';
 import type { CardRefusal } from './board-store.js';
 import type { BotStore } from './store.js';
 
@@ -260,9 +261,10 @@ function applyOne(
       return 'A CARD MOVE line needs a column: backlog, blocked, todo, review, done, or failed.';
     }
     const position = board.cards.filter((entry) => entry.column === column).length;
-    const links = Array.isArray(source['pullRequests'])
-      ? source['pullRequests'].filter((link) => typeof link === 'string').join('\n')
-      : '';
+    const supplied = source['pullRequests'];
+    if (supplied !== undefined && !Array.isArray(supplied)) return 'Give pullRequests as a list.';
+    const links = supplied?.map(singlePullRequest) ?? [];
+    if (links.includes(null)) return 'Give a GitHub pull request URL or #number for each PR.';
     const moved = store.moveCard(
       board.id,
       card.id,
@@ -270,7 +272,7 @@ function applyOne(
       position,
       nowIso,
       column === 'review' || column === 'done'
-        ? { report: [links, report].join('\n').trim() }
+        ? { report: [...links.map((link) => 'PR ' + link), report].join('\n').trim() }
         : undefined,
     );
     if (moved === null) {

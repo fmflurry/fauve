@@ -25,6 +25,7 @@ import {
   parseUpdateCardRequest,
   parseBoard,
   parseBoardCard,
+  pullResolutions,
   workItemUrlSchema,
   workItemSyncSchema,
   resolutionDefaults,
@@ -40,8 +41,15 @@ import {
   type CardAttachment,
   type CardActivityKind,
   type CardPriority,
+  type UpdateCardRequest,
 } from '@fauve/shared';
-import { expectsPullRequest, ownPulls, pullRequests, resolveOwnPulls } from './board-prs.js';
+import {
+  expectsPullRequest,
+  ownPulls,
+  pullRequests,
+  resolveOwnPulls,
+  singlePullRequest,
+} from './board-prs.js';
 
 export type NewBoard = {
   readonly id: string;
@@ -69,6 +77,7 @@ export type NewCard = {
   readonly title: string;
   readonly description: string;
   readonly workItemUrl?: string | null | undefined;
+  readonly addPullRequests?: readonly string[] | undefined;
   readonly column: 'backlog' | 'todo';
   readonly priority: CardPriority;
   readonly tags?: readonly string[];
@@ -83,6 +92,8 @@ export type CardPatch = Partial<
   > & {
     readonly repairDependencies: true;
     readonly linkPr: string;
+    readonly addPullRequests: readonly string[];
+    readonly repairPullRequests: NonNullable<UpdateCardRequest['repairPullRequests']>;
     readonly workItemChoice: WorkItemChoice;
   }
 >;
@@ -413,6 +424,9 @@ export function prepareBoardSchema(db: DatabaseSync): void {
   if (!columns.has('run_pulls')) {
     db.exec("ALTER TABLE board_cards ADD COLUMN run_pulls TEXT NOT NULL DEFAULT '[]'");
   }
+  if (!columns.has('pull_review')) {
+    db.exec('ALTER TABLE board_cards ADD COLUMN pull_review TEXT');
+  }
   if (!boardColumnNames.has('azure_project_url')) {
     db.exec('ALTER TABLE boards ADD COLUMN azure_project_url TEXT');
   }
@@ -455,7 +469,7 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
     'id, name, description, context, auto_run, require_pr_merge, coder_defaults, ship_binding, azure_project_url, sync_work_item_states, resolution_defaults, default_golem_id, scope, color, created_at, updated_at';
   const cardFields = `id, board_id, title, description, column_name, priority, tags, golem_id,
     depends_on, position, run_count, run_started_at, run_finished_at, run_result, run_error,
-    run_assistant_id, run_waiting, run_ships, run_pulls, checkout_queued, pull_requests, work_item_url, work_item_review, work_item_sync, archived_at, attachments_json, created_at, updated_at,
+    run_assistant_id, run_waiting, run_ships, run_pulls, checkout_queued, pull_requests, pull_review, work_item_url, work_item_review, work_item_sync, archived_at, attachments_json, created_at, updated_at,
     (SELECT json_group_array(DISTINCT COALESCE(repo, '')) FROM coder_card_worktrees
        WHERE card_id = board_cards.id) AS checkouts`;
   const selectBoards = db.prepare(
@@ -504,7 +518,7 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
   const insertCard = db.prepare(
     `INSERT INTO board_cards (id, board_id, title, description, column_name, priority, golem_id,
        depends_on, position, created_at, updated_at, pull_requests, work_item_url, work_item_review, tags)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const writeCard = db.prepare(
     `UPDATE board_cards SET title = ?, description = ?, priority = ?, golem_id = ?,
@@ -518,6 +532,9 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
   );
   const writePulls = db.prepare('UPDATE board_cards SET pull_requests = ? WHERE id = ?');
   const writeRunPulls = db.prepare('UPDATE board_cards SET run_pulls = ? WHERE id = ?');
+  const writeReviewed = db.prepare(`UPDATE board_cards SET pull_review = ?,
+    work_item_sync = CASE WHEN work_item_sync IN ('retry', 'merge') THEN NULL ELSE work_item_sync END
+    WHERE id = ?`);
   const reviewing = db.prepare(`SELECT ${cardFields} FROM board_cards
     WHERE column_name = 'review' AND archived_at IS NULL
       AND board_id IN (SELECT id FROM boards WHERE require_pr_merge = 1)`);
@@ -642,10 +659,19 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
     return row['run_ships'] === 1;
   }
 
+  function pullContext(row: Row) {
+    const review = maybe(row, 'pull_review');
+    return {
+      text: str(row, 'title') + '\n' + str(row, 'description'),
+      reviewed: review === null ? null : (pullResolutions.safeParse(readJson(review)).data ?? {}),
+    };
+  }
+
   function toCard(row: Row): BoardCard {
     const startedAt = maybe(row, 'run_started_at');
     const sync = maybe(row, 'work_item_sync');
     const checkouts = idsOf(str(row, 'checkouts'));
+    const context = pullContext(row);
     return {
       id: str(row, 'id'),
       boardId: str(row, 'board_id'),
@@ -663,9 +689,9 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
       ...readCardDependencies(readJson(str(row, 'depends_on'))),
       position: num(row, 'position'),
       pullRequests: pullRequests(
-        str(row, 'title') + '\n' + str(row, 'description'),
+        context,
         idsOf(maybe(row, 'pull_requests') ?? '[]'),
-        ships(row) ? [] : undefined,
+        ships(row) && !context.reviewed ? [] : undefined,
         checkouts,
       ),
       ...(checkouts.length > 0 ? { checkedOut: true } : {}),
@@ -869,14 +895,72 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
     return selectBoard.get(boardId)?.['require_pr_merge'] !== 0;
   }
 
+  function editPulls(
+    row: Row,
+    current: BoardCard,
+    patch: CardPatch,
+    taskChanged: boolean,
+  ): string[] | null {
+    const repair = patch.repairPullRequests;
+    const fixes = repair?.resolutions ?? {};
+    const numbers = Object.keys(fixes);
+    if (
+      repair &&
+      (repair.runCount !== current.runCount ||
+        repair.updatedAt !== current.updatedAt ||
+        numbers.some((number) => !current.pullRequests?.includes(number)))
+    )
+      return null;
+
+    const additions = patch.linkPr ? [patch.linkPr] : (patch.addPullRequests ?? []);
+    const context = pullContext(row);
+    const unresolved = current.pullRequests?.some((link) => link.startsWith('#'));
+    if (repair || (patch.addPullRequests && unresolved) || (taskChanged && context.reviewed)) {
+      const reviewed = { ...(taskChanged ? {} : context.reviewed), ...fixes };
+      writeReviewed.run(JSON.stringify(reviewed), current.id);
+    }
+    if (!repair && !additions.length) return [];
+
+    const changes: string[] = [];
+    const checkouts = idsOf(str(row, 'checkouts'));
+    const saved = pullRequests(
+      '',
+      idsOf(maybe(row, 'pull_requests') ?? '[]'),
+      undefined,
+      checkouts,
+    );
+    const corrected = saved.flatMap((link) =>
+      Object.hasOwn(fixes, link) ? (fixes[link] ?? []) : link,
+    );
+    const targets = Object.values(fixes).filter((link) => link !== null);
+    const links = pullRequests('', [...corrected, ...targets, ...additions], undefined, checkouts);
+    if (links.join(',') !== saved.join(',')) {
+      writePulls.run(JSON.stringify(links), current.id);
+      if (additions.length) changes.push(`linked ${additions.join(', ')}`);
+    }
+    if (repair) {
+      const given = pullRequests(context);
+      const own = idsOf(str(row, 'run_pulls')).flatMap((link) => {
+        if (!Object.hasOwn(fixes, link)) return link;
+        const target = fixes[link];
+        return target && !given.includes(target) && !given.includes(link) ? target : [];
+      });
+      writeRunPulls.run(JSON.stringify([...new Set(own)]), current.id);
+      for (const number of numbers)
+        changes.push(fixes[number] ? `linked ${fixes[number]}` : `dismissed ${number}`);
+    }
+    return changes;
+  }
+
   function savePulls(row: Row, report: string, ofRun = false): string[] {
-    const text = str(row, 'title') + '\n' + str(row, 'description');
+    const text = pullContext(row);
     const saved = idsOf(maybe(row, 'pull_requests') ?? '[]');
     const checkouts = idsOf(str(row, 'checkouts'));
     const shipping = ships(row);
-    const links = pullRequests(report, saved, shipping ? pullRequests(text) : undefined, checkouts);
+    const infer = shipping && !text.reviewed;
+    const links = pullRequests(report, saved, infer ? pullRequests(text) : undefined, checkouts);
     writePulls.run(JSON.stringify(links), str(row, 'id'));
-    const all = pullRequests(text, links, shipping ? [] : undefined, checkouts);
+    const all = pullRequests(text, links, infer ? [] : undefined, checkouts);
     if (ofRun && shipping) {
       const own = [...idsOf(str(row, 'run_pulls')), ...ownPulls(report, text, saved, checkouts)];
       // Resolved here, so a link added after the run cannot choose the repository of a bare number.
@@ -1232,6 +1316,7 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
           num(countColumn.get(boardId, card.column) ?? { n: 0 }, 'n'),
           nowIso,
           nowIso,
+          JSON.stringify(card.addPullRequests ?? []),
           url,
           card.workItemUrl === null ? '' : !url ? 'pending' : null,
           JSON.stringify(card.tags ?? []),
@@ -1247,6 +1332,7 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
     },
     updateCard(boardId, cardId, patch, nowIso) {
       const { linkPr, ...fields } = patch;
+      if (linkPr !== undefined && !singlePullRequest(linkPr)) return 'invalid';
       if (linkPr === undefined || Object.keys(fields).length) {
         const parsed = parseUpdateCardRequest(fields);
         if (!parsed.success) return 'invalid';
@@ -1304,18 +1390,15 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
         ) {
           changed.push('waits for');
         }
-        if (patch.linkPr !== undefined) {
-          const saved = idsOf(maybe(row, 'pull_requests') ?? '[]');
-          // Not completed from the card's text: a repository learned later could no longer correct it.
-          const links = (all: string[]) =>
-            JSON.stringify(pullRequests('', all, undefined, idsOf(str(row, 'checkouts'))));
-          const linked = links([...saved, patch.linkPr]);
-          if (linked !== links(saved)) {
-            writePulls.run(linked, cardId);
-            changed.push(`linked ${patch.linkPr}`);
-          }
-        }
-        if (patch.linkPr !== undefined && changed.length === 0) return current;
+        const pulls = editPulls(
+          row,
+          current,
+          patch,
+          title !== current.title || description !== current.description,
+        );
+        if (!pulls) return 'invalid';
+        changed.push(...pulls);
+        if (patch.linkPr && !Object.keys(fields).length && !changed.length) return current;
         writeCard.run(
           title,
           description,
@@ -1360,7 +1443,7 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
         // Not completed from the other links of the card: one added after the run proves nothing about it.
         const pulls = resolveOwnPulls(
           idsOf(str(row, 'run_pulls')),
-          card.title + '\n' + card.description,
+          pullContext(row),
           undefined,
           idsOf(str(row, 'checkouts')),
         );

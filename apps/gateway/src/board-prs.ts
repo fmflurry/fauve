@@ -1,8 +1,11 @@
+import { STATUS_CODES } from 'node:http';
 import {
   boardCardsMax,
   codeCommand,
   isPullRequestRepo,
+  parsePullRequest,
   pullRequestLinks,
+  qualifiedPullRequest,
   type BoardCard,
 } from '@fauve/shared';
 import { ghBoardSource, type BoardSource } from './board-github.js';
@@ -11,22 +14,66 @@ import { ghPrSource, type PrSnapshot, type PrSource } from './pr-watch.js';
 import { printable } from './printable.js';
 
 const githubPull =
-  /\bhttps?:\/\/github\.com\/([a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100})\/pull\/([1-9]\d{0,9})\b/gi;
-const numberedPulls =
-  /\b(?:PRs?|pull requests?)\s*[:-]?\s*(#?[1-9]\d{0,9}\b(?:\s*(?:,\s*(?:and|et)?|&|and|et|→|->|\+)\s*#[1-9]\d{0,9}\b)*)/gi;
-
-const exactPull = new RegExp('^' + githubPull.source + '/?$', 'i');
+  /\bhttps?:\/\/github\.com\/([a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100})\/pull\/([1-9]\d{0,9})\b(?:\/(?:files|commits|checks))?\/?/gi;
+const listedPull = /(?:[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100})?#[1-9]\d{0,9}\b/gi;
+const separator = /\s*(?:,\s*(?:and|et)?|&|and|et|→|->|\+)\s*/i;
+const numberedPulls = new RegExp(
+  String.raw`\b(?:PRs?|pull requests?)(?:\b|(?=\d))\s*(?:[:-]\s*)?(?:(${listedPull.source})|([1-9]\d{0,9}\b(?!\/)))` +
+    String.raw`((?:${separator.source}${listedPull.source})*)`,
+  'gi',
+);
 
 export function singlePullRequest(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const text = value.trim();
   const number = /^(?:PR\s*)?#([1-9]\d{0,9})$/i.exec(text);
   if (number) return '#' + number[1];
-  const url = exactPull.exec(text);
-  return url && isPullRequestRepo(url[1]!) ? url[1]!.toLowerCase() + '#' + url[2] : null;
+  return qualifiedPullRequest(text);
 }
 
 const bare = (link: string) => link.startsWith('#');
+
+type PullText = string | { text: string; reviewed: Record<string, string | null> | null };
+
+function mayInferRepository(card: PullText): boolean {
+  return typeof card === 'string' || card.reviewed === null;
+}
+
+function mentions(input: PullText): string[] {
+  const { text, reviewed } = typeof input === 'string' ? { text: input, reviewed: null } : input;
+  const links = new Set<string>();
+  const numbers = new Set<string>();
+  const normalized = text.replace(githubPull, (url, repo: string, number: string) => {
+    if (!isPullRequestRepo(repo)) return url;
+    const link = repo.toLowerCase() + '#' + number;
+    links.add(link);
+    return link;
+  });
+  for (const match of normalized.matchAll(numberedPulls)) {
+    const [, first, plain, rest] = match;
+    if (plain) {
+      const after = normalized.slice(match.index + match[0].length).trimStart();
+      const status = STATUS_CODES[Number(plain)];
+      if (
+        !rest &&
+        (/^(?:tests?|checks?|files?|commits?)\b/i.test(after) ||
+          (status && after.startsWith(status)))
+      )
+        continue;
+      numbers.add('#' + plain);
+    }
+    for (const [token] of ((first ?? '') + rest).matchAll(listedPull)) {
+      if (bare(token)) numbers.add(token);
+      else if (parsePullRequest(token)) links.add(token.toLowerCase());
+    }
+  }
+  for (const link of links) numbers.delete(link.slice(link.indexOf('#')));
+  for (const number of numbers) {
+    const target = reviewed?.[number];
+    if (target !== null) links.add(target ?? number);
+  }
+  return [...links];
+}
 
 // A pull request is its repository and its number. A number in the same text as a full link with that number is
 // its short form. Any other number is in the repository the card was checked out from. When none is known, the
@@ -34,23 +81,13 @@ const bare = (link: string) => link.startsWith('#');
 // a number one of them has. Otherwise it stays bare: the same number elsewhere is another pull request.
 // `checkouts` holds the repositories of the card's checkouts, with '' when one of them is unknown.
 export function pullRequests(
-  text: string,
+  text: PullText,
   previous: readonly string[] = [],
   shipping?: readonly string[],
   checkouts: readonly string[] = [],
 ): string[] {
-  const links = new Set(previous);
-  const written = new Set<string>();
-  for (const [, repo, number] of text.matchAll(githubPull)) {
-    if (!repo || !number || !isPullRequestRepo(repo)) continue;
-    links.add(`${repo.toLowerCase()}#${number}`);
-    written.add(number);
-  }
-  for (const [reference] of text.matchAll(numberedPulls)) {
-    for (const [number] of reference.matchAll(/\d+/g)) {
-      if (!written.has(number)) links.add('#' + number);
-    }
-  }
+  const links = new Set(previous.map((link) => singlePullRequest(link) ?? link));
+  for (const link of mentions(text)) links.add(link);
   const named = [...links, ...(shipping ?? [])].filter((link) => !bare(link));
   const checkedOut = checkouts.some(Boolean);
   const repos = new Set(checkedOut ? checkouts : named.map((link) => link.split('#')[0]!));
@@ -65,13 +102,13 @@ export function pullRequests(
 // text whose repository is unknown could be any of them.
 export function ownPulls(
   report: string,
-  card: string,
+  card: PullText,
   saved: readonly string[],
   checkouts: readonly string[] = [],
 ): string[] {
-  const known = [...pullRequests(card), ...saved];
+  const known = mayInferRepository(card) ? [...pullRequests(card), ...saved] : undefined;
   const named = pullRequests(report, [], known, checkouts);
-  const given = pullRequests(card, [], [...known, ...named], checkouts);
+  const given = pullRequests(card, [], known && [...known, ...named], checkouts);
   return named.filter(
     (link) => !given.includes(link) && !given.includes(link.replace(/^.*#/, '#')),
   );
@@ -81,12 +118,12 @@ export function ownPulls(
 // link the card's text names is context after all.
 export function resolveOwnPulls(
   own: readonly string[],
-  card: string,
+  card: PullText,
   others: readonly string[] | undefined,
   checkouts: readonly string[],
 ): string[] {
   const given = pullRequests(card);
-  return pullRequests('', own, others, checkouts).filter(
+  return pullRequests('', own, mayInferRepository(card) ? others : undefined, checkouts).filter(
     (link) => own.includes(link) || !given.includes(link),
   );
 }
@@ -111,12 +148,12 @@ const concurrency = 4;
 type MergeResult = 'merged' | 'unavailable' | { unmerged: string };
 
 async function readPull(link: string, sourceFor: BoardSource): Promise<PrSnapshot | null> {
-  const [project, id] = link.split('#');
-  if (!project || !id) return null;
-  const pr = await sourceFor(project)
-    .get(Number(id))
+  const pull = parsePullRequest(link);
+  if (!pull) return null;
+  const pr = await sourceFor(pull.repo)
+    .get(Number(pull.number))
     .catch(() => null);
-  return pr?.number === Number(id) ? pr : null;
+  return pr?.number === Number(pull.number) ? pr : null;
 }
 
 async function readPulls(
