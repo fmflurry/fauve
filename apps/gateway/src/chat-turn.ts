@@ -2093,9 +2093,13 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
       ? deps.companionMcp.attach(bot.id, settingsDevice, route, app?.call)
       : null;
   // Keep the sender a golem. Only the plugin server sees the original device.
-  const pluginSource = pluginDevice ?? (input.askedBy ? input.delegation?.pluginRelay : undefined);
+  const pluginSource = routineStarted(input)
+    ? input.routine && input.routineSource === 'scheduled' && input.usage?.routineId
+      ? { routineId: input.usage.routineId }
+      : undefined
+    : (pluginDevice ?? (input.askedBy ? input.delegation?.pluginRelay : undefined));
   const pluginsAttached =
-    mcpCapable && !sealed && !routineStarted(input) && pluginSource
+    mcpCapable && !sealed && pluginSource
       ? (deps.pluginsMcp?.attach(
           bot.id,
           pluginSource,

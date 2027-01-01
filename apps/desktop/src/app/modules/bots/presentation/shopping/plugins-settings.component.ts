@@ -51,7 +51,7 @@ import { followShopping } from './plugin-connection';
             ><strong>{{ tr('Agent access') }}</strong>
             <small>{{
               tr(
-                'In private chats, MCP agents can read your calendar and connected calendars. They can create, edit or delete events according to the permissions of each calendar. Plugin records keep their own permissions.'
+                'In private chats, MCP agents can read your calendar and connected calendars. They can create, edit or delete events according to the permissions of each calendar. Scheduled routines of private agents can only read events. Plugin records keep their own permissions.'
               )
             }}</small></span
           >
