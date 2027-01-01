@@ -5,8 +5,8 @@
     "pr": null
   },
   "prs": [],
-  "wall_ms": 67000,
-  "active_ms": 67000,
+  "wall_ms": 228000,
+  "active_ms": 228000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": 0,
@@ -18,14 +18,14 @@
   "tools": [
     {
       "name": "Bash",
-      "count": 10
+      "count": 45
     }
   ],
   "skills": [],
   "agents": [
     {
       "name": "main",
-      "calls": 10
+      "calls": 45
     }
   ],
   "tool_failures": 0,
@@ -37,9 +37,9 @@
   "fix_rounds": 0,
   "tokens": null,
   "tokens_known": 0,
-  "events": 19,
+  "events": 90,
   "first_ts": "2027-01-01T23:45:09Z",
-  "last_ts": "2027-01-01T23:46:16Z",
+  "last_ts": "2027-01-01T23:48:57Z",
   "partial": false,
   "coverage": {
     "collected": true,
