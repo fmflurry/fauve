@@ -1948,6 +1948,8 @@ export class AcpModelProvider implements ModelProvider {
         if (
           stopReason === 'cancelled' &&
           permissionDenied &&
+          turn.trigger === 'owner' &&
+          turn.codeDirectory === undefined &&
           !signal?.aborted &&
           limitHit === null
         ) {
