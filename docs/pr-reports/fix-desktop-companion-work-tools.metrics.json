@@ -2,11 +2,11 @@
   "feature": {
     "repo": "fmflurry/fauve",
     "branch": "fix/desktop-companion-work-tools",
-    "pr": null
+    "pr": 58
   },
   "prs": [],
-  "wall_ms": 252000,
-  "active_ms": 252000,
+  "wall_ms": 709000,
+  "active_ms": 709000,
   "idle_gap_min": 5,
   "sessions": {
     "cursor": 0,
@@ -18,14 +18,14 @@
   "tools": [
     {
       "name": "Bash",
-      "count": 44
+      "count": 144
     }
   ],
   "skills": [],
   "agents": [
     {
       "name": "main",
-      "calls": 44
+      "calls": 144
     }
   ],
   "tool_failures": 0,
@@ -37,9 +37,9 @@
   "fix_rounds": 0,
   "tokens": null,
   "tokens_known": 0,
-  "events": 88,
+  "events": 286,
   "first_ts": "2027-01-01T20:29:39Z",
-  "last_ts": "2027-01-01T20:33:51Z",
+  "last_ts": "2027-01-01T20:41:28Z",
   "partial": false,
   "coverage": {
     "collected": true,
