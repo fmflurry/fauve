@@ -38,5 +38,10 @@ export abstract class ComputerShellPort {
   abstract available(): boolean;
   abstract status(): Promise<ComputerShellStatus>;
   abstract requestPermission(kind: ComputerPermission): Promise<boolean>;
-  abstract perform(action: ComputerAction): Promise<Uint8Array>;
+  abstract perform(
+    action: ComputerAction,
+    capture?: ComputerCommand['capture'],
+    expectedScreen?: ComputerCommand['expectedScreen'],
+    sequence?: ComputerCommand['sequence'],
+  ): Promise<Uint8Array>;
 }

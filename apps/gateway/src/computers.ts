@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { computerTiming } from './computer-timing.js';
 import type {
   ComputerAction,
   ComputerCommand,
@@ -41,13 +42,30 @@ export type ComputerHub = {
   registeredBy(senderId: string): ComputerView[];
   find(ref: string): ComputerView | string;
   poll(id: string, waitMs: number, signal?: AbortSignal): Promise<ComputerCommand[]>;
-  run(id: string, action: ComputerAction, by?: string): Promise<ComputerOutcome>;
+  reserve(id: string): ComputerLease | undefined;
+  startLive(id: string): () => void;
+  pending(id: string, commandId: string): boolean;
+  run(
+    id: string,
+    action: ComputerAction,
+    by?: string,
+    options?: {
+      lease?: ComputerLease;
+      lifetime?: AbortSignal;
+      capture?: ComputerCommand['capture'];
+      expectedScreen?: ComputerCommand['expectedScreen'];
+      sequence?: ComputerCommand['sequence'];
+    },
+  ): Promise<ComputerOutcome>;
   cancel(by: string, message: string): number;
   complete(id: string, commandId: string, answer: ComputerAnswer): boolean;
   remove(id: string): boolean;
 };
 
+export type ComputerLease = { valid(): boolean; signal: AbortSignal; release(): void };
+
 type Waiting = {
+  readonly start: number;
   readonly command: ComputerCommand;
   readonly by: string | undefined;
   readonly settle: (outcome: ComputerOutcome) => void;
@@ -55,6 +73,9 @@ type Waiting = {
 };
 
 type Entry = {
+  lease?: ComputerLease;
+  live?: boolean;
+  releasing?: Promise<ComputerOutcome>;
   readonly id: string;
   readonly deviceId: string;
   senderId: string;
@@ -103,6 +124,7 @@ export function createComputerHub(
   };
 
   const failAll = (entry: Entry, message: string): void => {
+    entry.lease?.release();
     entry.queue.splice(0);
     for (const waiting of [...entry.waiting.values()]) {
       waiting.settle({ kind: 'unavailable', message });
@@ -144,6 +166,12 @@ export function createComputerHub(
         });
         return 'ok';
       }
+      const previous = known.registration.screen;
+      if (
+        previous?.width !== registration.screen?.width ||
+        previous?.height !== registration.screen?.height
+      )
+        known.lease?.release();
       known.registration = registration;
       known.senderId = senderId;
       known.lastSeenAt = now();
@@ -207,7 +235,10 @@ export function createComputerHub(
       }
       entry.lastSeenAt = now();
       if (entry.queue.length > 0) {
-        return Promise.resolve(entry.queue.splice(0));
+        const commands = entry.queue.splice(0, 1);
+        const command = commands[0]!;
+        computerTiming(command.action.kind, 'queue', entry.waiting.get(command.id)!.start);
+        return Promise.resolve(commands);
       }
       return new Promise((resolve) => {
         let timer: NodeJS.Timeout | null = null;
@@ -231,7 +262,39 @@ export function createComputerHub(
       });
     },
 
-    run(id, action, by) {
+    startLive(id) {
+      const entry = entries.get(id);
+      if (!entry) return () => undefined;
+      entry.live = true;
+      entry.lease?.release();
+      return () => {
+        entry.live = false;
+      };
+    },
+
+    reserve(id) {
+      const entry = entries.get(id);
+      if (!entry || entry.live || entry.lease || entry.waiting.size || refusal(entry))
+        return undefined;
+      const controller = new AbortController();
+      const lease: ComputerLease = {
+        signal: controller.signal,
+        valid: () => entry.lease === lease && entries.get(id) === entry && !refusal(entry),
+        release: () => {
+          if (entry.lease === lease) delete entry.lease;
+          controller.abort();
+        },
+      };
+      entry.lease = lease;
+      return lease;
+    },
+
+    pending(id, commandId) {
+      return entries.get(id)?.waiting.has(commandId) === true;
+    },
+
+    run(id, action, by, options) {
+      const start = performance.now();
       const entry = entries.get(id);
       if (entry === undefined) {
         return Promise.resolve({ kind: 'unavailable', message: 'That computer is not known.' });
@@ -240,20 +303,36 @@ export function createComputerHub(
       if (refused !== null) {
         return Promise.resolve({ kind: 'unavailable', message: refused });
       }
-      if (entry.waiting.size >= maxQueued) {
+      if (options?.lifetime?.aborted)
+        return Promise.resolve({ kind: 'unavailable', message: 'The turn ended.' });
+      if (action.kind === 'release') {
+        entry.lease?.release();
+        if (entry.releasing) return entry.releasing;
+      } else if (entry.waiting.size >= maxQueued || entry.lease !== options?.lease) {
         return Promise.resolve({
           kind: 'unavailable',
           message: `${entry.registration.name} is busy with other actions; try again in a moment.`,
         });
       }
       const command: ComputerCommand = { id: ids(), action };
-      return new Promise<ComputerOutcome>((resolve) => {
+      if (options?.capture !== undefined) command.capture = options.capture;
+      if (options?.expectedScreen) command.expectedScreen = options.expectedScreen;
+      if (options?.sequence) command.sequence = options.sequence;
+      const outcome = new Promise<ComputerOutcome>((resolve) => {
         const settle = (outcome: ComputerOutcome): void => {
           const waiting = entry.waiting.get(command.id);
           if (waiting === undefined) {
             return;
           }
           clearTimeout(waiting.timer);
+          options?.lifetime?.removeEventListener('abort', expired);
+          options?.lease?.signal.removeEventListener('abort', expired);
+          computerTiming(
+            action.kind,
+            'command',
+            start,
+            outcome.kind === 'done' ? outcome.screenshot?.length : undefined,
+          );
           entry.waiting.delete(command.id);
           const queued = entry.queue.indexOf(command);
           if (queued !== -1) {
@@ -261,6 +340,9 @@ export function createComputerHub(
           }
           resolve(outcome);
         };
+        const expired = () => settle({ kind: 'unavailable', message: 'The turn ended.' });
+        options?.lifetime?.addEventListener('abort', expired, { once: true });
+        options?.lease?.signal.addEventListener('abort', expired, { once: true });
         const timer = setTimeout(
           () =>
             settle({
@@ -269,14 +351,23 @@ export function createComputerHub(
             }),
           answerMs,
         );
-        entry.waiting.set(command.id, { command, by, settle, timer });
+        entry.waiting.set(command.id, { start, command, by, settle, timer });
         const poll = [...entry.polls].at(-1);
         if (poll === undefined) {
-          entry.queue.push(command);
+          if (action.kind === 'release') entry.queue.unshift(command);
+          else entry.queue.push(command);
         } else {
+          computerTiming(action.kind, 'queue', start);
           poll([command]);
         }
       });
+      if (action.kind === 'release') {
+        entry.releasing = outcome;
+        void outcome.then(() => {
+          delete entry.releasing;
+        });
+      }
+      return outcome;
     },
 
     complete(id, commandId, answer) {

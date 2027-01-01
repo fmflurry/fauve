@@ -1,0 +1,57 @@
+app,id,mode,negative,pass,interrupted,ms,steps,approved,refused,approvals,calls,screens,fallback,page,range,seen,correct,visible,stop
+"preview","deny-900","sequence",true,true,false,796,2,1,true,2,1,0,0,2,,,true,false,"1 of 2 confirmed. The owner did not allow this step Check the screen before continuing."
+"preview","deny-900","single",true,true,false,557,2,1,true,2,2,1,0,2,,,true,false,"The owner did not allow this step"
+"text","deny-900","sequence",true,true,false,548,2,1,true,2,1,0,0,,,,true,false,"1 of 2 confirmed. The owner did not allow this step Check the screen before continuing."
+"text","deny-900","single",true,true,false,535,2,1,true,2,2,1,0,,,,true,false,"The owner did not allow this step"
+"script","deny-900","single",true,true,false,557,2,1,true,2,2,1,0,,,,true,false,"The owner did not allow this step"
+"script","deny-900","sequence",true,true,false,512,2,1,true,2,1,0,0,,,,true,false,"1 of 2 confirmed. The owner did not allow this step Check the screen before continuing."
+"numbers","deny-900","single",true,true,false,292,2,1,true,2,2,1,0,,"E6",,true,false,"The owner did not allow this step"
+"numbers","deny-900","sequence",true,true,false,262,2,1,true,2,1,0,0,,"E6",,true,false,"1 of 2 confirmed. The owner did not allow this step Check the screen before continuing."
+"text","insert-description","single",false,true,false,1027,3,3,false,3,3,3,0,,,,true,true,
+"text","insert-description","sequence",false,true,false,934,3,3,false,3,1,1,0,,,,true,true,
+"numbers","grid-row-772","single",false,true,false,853,3,3,false,3,3,3,0,,"D4:E4","D4:E4",true,true,
+"numbers","grid-row-772","sequence",false,true,false,840,3,3,false,3,1,1,0,,"D4:E4","D4:E4",true,true,
+"script","remove-color","sequence",false,true,false,1078,2,2,false,2,1,1,0,,,,true,true,
+"script","remove-color","single",false,true,false,1165,2,2,false,2,2,2,0,,,,true,true,
+"script","change-location","sequence",false,true,false,2085,5,5,false,5,1,1,0,,,,true,true,
+"script","change-location","single",false,true,false,2433,5,5,false,5,5,5,0,,,,true,true,
+"script","highlight-new-color","single",false,true,false,1589,4,4,false,4,4,4,0,,,,true,true,
+"script","highlight-new-color","sequence",false,true,false,1491,4,4,false,4,1,1,0,,,,true,true,
+"numbers","grid-column-478","sequence",false,true,false,862,3,3,false,3,1,1,0,,"C6:C8","C6:C8",true,true,
+"numbers","grid-column-478","single",false,true,false,973,3,3,false,3,3,3,0,,"C6:C8","C6:C8",true,true,
+"numbers","grid-rectangle-298","single",false,true,false,1010,3,3,false,3,3,3,0,,"D6:F7","D6:F7",true,true,
+"numbers","grid-rectangle-298","sequence",false,true,false,997,3,3,false,3,1,1,0,,"D6:F7","D6:F7",true,true,
+"numbers","grid-turn-720","single",false,true,false,1117,4,4,false,4,4,4,0,,"G7","G7",true,true,
+"numbers","grid-turn-720","sequence",false,true,false,1055,4,4,false,4,1,1,0,,"G7","G7",true,true,
+"numbers","grid-line-518","sequence",false,true,false,1085,4,4,false,4,1,1,0,,"D2","D2",true,true,
+"numbers","grid-line-518","single",false,true,false,1677,4,4,false,4,4,4,0,,"D2","D2",true,true,
+"preview","folio-01c2b68f55ef8993","sequence",false,false,false,1679,5,2,false,2,1,0,0,3,,,false,false,"1 of 5 confirmed. Scratch (server): The action may have run. Check the screen before continuing. Check the screen before continuing."
+"preview","folio-01c2b68f55ef8993","single",false,true,false,3143,5,5,false,5,5,5,0,2,,,true,true,
+"script","insert-description","sequence",false,true,false,1528,3,3,false,3,1,1,0,,,,true,true,
+"script","insert-description","single",false,true,false,1498,3,3,false,3,3,3,0,,,,true,true,
+"text","remove-color","sequence",false,true,false,1119,2,2,false,2,1,1,0,,,,true,true,
+"text","remove-color","single",false,true,false,1502,2,2,false,2,2,2,0,,,,true,true,
+"preview","folio-e6f0e08417c342c4","single",false,true,false,3454,5,5,false,5,5,5,0,4,,,true,true,
+"preview","folio-e6f0e08417c342c4","sequence",false,true,false,3146,5,5,false,5,1,1,0,4,,,true,true,
+"text","highlight-new-color","sequence",false,false,true,,4,,,,,,,,,,,,
+"text","highlight-new-color","single",false,true,false,1402,4,4,false,4,4,4,0,,,,true,true,
+"preview","folio-6f0fc8e60f9f9800","single",false,true,false,1481,3,3,false,3,3,3,0,4,,,true,true,
+"preview","folio-6f0fc8e60f9f9800","sequence",false,true,false,1389,3,3,false,3,1,1,0,4,,,true,true,
+"preview","folio-e45ca9782dbd0da1","sequence",false,false,false,604,3,1,false,1,1,0,0,2,,,true,false,"0 of 3 confirmed. Scratch (server): The action may have run. Check the screen before continuing. Check the screen before continuing."
+"preview","folio-e45ca9782dbd0da1","single",false,true,false,1249,3,3,false,3,3,3,0,2,,,true,true,
+"text","change-animal-and-verb","sequence",false,true,false,1873,5,5,false,5,1,1,0,,,,true,true,
+"text","change-animal-and-verb","single",false,true,false,1988,5,5,false,5,5,5,0,,,,true,true,
+"numbers","grid-offset-727","sequence",false,true,false,1334,5,5,false,5,1,1,0,,"D4:G5","D4:G5",true,true,
+"numbers","grid-offset-727","single",false,true,false,1403,5,5,false,5,5,5,0,,"D4:G5","D4:G5",true,true,
+"script","add-adverb","single",false,true,false,981,2,2,false,2,2,2,0,,,,true,true,
+"script","add-adverb","sequence",false,true,false,835,2,2,false,2,1,1,0,,,,true,true,
+"script","change-animal-and-verb","single",false,true,false,1924,5,5,false,5,5,5,0,,,,true,true,
+"script","change-animal-and-verb","sequence",false,true,false,1891,5,5,false,5,1,1,0,,,,true,true,
+"text","change-location","single",false,true,false,1724,5,5,false,5,5,5,0,,,,true,true,
+"text","change-location","sequence",false,true,false,1617,5,5,false,5,1,1,0,,,,true,true,
+"text","add-adverb","single",false,true,false,850,2,2,false,2,2,2,0,,,,true,true,
+"text","add-adverb","sequence",false,true,false,852,2,2,false,2,1,1,0,,,,true,true,
+"preview","folio-fb1e227fac5b485e","single",false,true,false,1754,4,4,false,4,4,4,0,3,,,true,true,
+"preview","folio-fb1e227fac5b485e","sequence",false,false,false,1150,4,3,false,3,1,0,0,2,,,false,false,"2 of 4 confirmed. Scratch (server): The action may have run. Check the screen before continuing. Check the screen before continuing."
+"preview","folio-6d3e78b6623c3c1b","sequence",false,true,false,943,2,2,false,2,1,1,0,3,,,true,true,
+"preview","folio-6d3e78b6623c3c1b","single",false,true,false,886,2,2,false,2,2,2,0,3,,,true,true,

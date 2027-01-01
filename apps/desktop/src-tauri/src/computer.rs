@@ -15,7 +15,7 @@ pub struct ComputerStatus {
 }
 
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-#[derive(Serialize, Clone, Copy, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 pub struct Size {
     width: u32,
     height: u32,
@@ -135,10 +135,11 @@ pub fn screenshot_width(points_width: f64) -> f64 {
 
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn screen_point(x: u32, y: u32, points: (f64, f64)) -> (f64, f64) {
-    let scale = points.0 / screenshot_width(points.0);
+    let width = screenshot_width(points.0);
+    let height = (points.1 * width / points.0).round().max(1.0);
     (
-        (f64::from(x) * scale).clamp(0.0, (points.0 - 1.0).max(0.0)),
-        (f64::from(y) * scale).clamp(0.0, (points.1 - 1.0).max(0.0)),
+        (f64::from(x) * points.0 / width).clamp(0.0, (points.0 - 1.0).max(0.0)),
+        (f64::from(y) * points.1 / height).clamp(0.0, (points.1 - 1.0).max(0.0)),
     )
 }
 
@@ -283,14 +284,101 @@ where
     key_code(key)
 }
 
+#[derive(Deserialize, Debug)]
+#[serde(rename_all = "lowercase")]
+pub enum SkipCapture {
+    None,
+}
+
+#[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct SequenceStep {
+    id: String,
+    index: u8,
+    next: Option<String>,
+}
+
+#[derive(Deserialize, Debug)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum Capture {
+    Skip(SkipCapture),
+    Region {
+        x: u32,
+        y: u32,
+        width: u32,
+        height: u32,
+    },
+}
+
+fn capture_options(action: &Action, capture: Option<Capture>) -> Result<Option<[i32; 4]>, String> {
+    match (action, capture) {
+        (Action::Release {}, _) => Ok(None),
+        (
+            Action::Screenshot,
+            Some(Capture::Region {
+                x,
+                y,
+                width,
+                height,
+            }),
+        ) if x <= 10000
+            && y <= 10000
+            && (1..=640).contains(&width)
+            && (1..=640).contains(&height) =>
+        {
+            Ok(Some([x as i32, y as i32, width as i32, height as i32]))
+        }
+        (_, None) => Ok(Some([0; 4])),
+        (Action::Screenshot, _) | (_, Some(Capture::Region { .. })) => {
+            Err("Invalid screenshot region".into())
+        }
+        (_, Some(Capture::Skip(_))) => Ok(None),
+    }
+}
+
+fn check_sequence(
+    action: &Action,
+    region: Option<[i32; 4]>,
+    expected_screen: Option<Size>,
+    sequence: Option<&SequenceStep>,
+) -> Result<(), String> {
+    if let Some(step) = sequence {
+        if step.id.len() != 36
+            || step.id.as_bytes().contains(&0)
+            || step.index > 4
+            || (step.index == 0 && step.next.is_none())
+            || (step.index == 4 && step.next.is_some())
+            || step.next.is_some() != region.is_none()
+            || expected_screen.is_none()
+            || matches!(action, Action::Release {} | Action::Screenshot)
+            || !matches!(
+                step.next.as_deref(),
+                None | Some("type" | "key" | "scroll" | "move" | "click")
+            )
+        {
+            return Err("Invalid sequence step".into());
+        }
+    } else if (expected_screen.is_some() || region.is_none())
+        && !matches!(action, Action::Release {} | Action::Screenshot)
+    {
+        return Err("Update the gateway to use sequences with focus checks.".into());
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn computer_perform(
     app: tauri::AppHandle,
     action: serde_json::Value,
+    capture: Option<Capture>,
+    expected_screen: Option<Size>,
+    sequence: Option<SequenceStep>,
 ) -> Result<tauri::ipc::Response, String> {
     let action: Action =
         serde_json::from_value(action).map_err(|_| "The action is invalid".to_string())?;
     action.check()?;
+    let region = capture_options(&action, capture)?;
+    check_sequence(&action, region, expected_screen, sequence.as_ref())?;
     let key_rx = match &action {
         Action::Key { key, .. } => {
             let key_owned = key.clone();
@@ -313,7 +401,7 @@ pub async fn computer_perform(
             (Action::Key { key, .. }, None) => key_code(key),
             _ => None,
         };
-        platform::perform(&action, resolved_key)
+        platform::perform(&action, resolved_key, region, expected_screen, sequence)
     })
     .await
     .map_err(|_| "The action stopped".to_string())?
@@ -349,7 +437,13 @@ mod platform {
         key_code(key)
     }
 
-    pub fn perform(_action: &Action, _resolved_key: Option<u16>) -> Result<Vec<u8>, String> {
+    pub fn perform(
+        _action: &Action,
+        _resolved_key: Option<u16>,
+        _region: Option<[i32; 4]>,
+        _expected_screen: Option<super::Size>,
+        _sequence: Option<super::SequenceStep>,
+    ) -> Result<Vec<u8>, String> {
         Err("Computer use needs Fauve on macOS".into())
     }
 }
@@ -636,8 +730,64 @@ mod platform {
         }
     }
 
-    pub fn perform(action: &Action, resolved_key: Option<u16>) -> Result<Vec<u8>, String> {
-        if !screen_recording() {
+    extern "C" {
+        fn FauveCopyTarget(
+            display: u32,
+            width: i32,
+            height: i32,
+            sequence: *const std::ffi::c_char,
+            index: i32,
+            x: i32,
+            y: i32,
+            typing: bool,
+            keyboard: bool,
+            next_type: bool,
+            next_key: bool,
+            tab: i32,
+        ) -> *const c_void;
+        fn FauveTargetReady(target: *const c_void) -> bool;
+        fn FauveContinue(target: *const c_void) -> bool;
+        fn FauveForgetTarget();
+        fn FauveCopyBaseline(
+            display: u32,
+            width: i32,
+            height: i32,
+            target: *const c_void,
+        ) -> *const c_void;
+        fn FauveCopyScreenshot(
+            display: u32,
+            width: i32,
+            height: i32,
+            baseline: *const c_void,
+            target: *const c_void,
+            settle_ms: i32,
+            submit: bool,
+            skip: bool,
+            x: i32,
+            y: i32,
+            w: i32,
+            h: i32,
+        ) -> *const c_void;
+    }
+
+    struct Data(*const c_void);
+
+    impl Drop for Data {
+        fn drop(&mut self) {
+            if !self.0.is_null() {
+                unsafe { CFRelease(self.0) };
+            }
+        }
+    }
+
+    pub fn perform(
+        action: &Action,
+        resolved_key: Option<u16>,
+        region: Option<[i32; 4]>,
+        expected_screen: Option<Size>,
+        sequence: Option<super::SequenceStep>,
+    ) -> Result<Vec<u8>, String> {
+        if !matches!(action, Action::Release {}) && !screen_recording() {
             let _ = ask("screenRecording", false);
             return Err("Fauve asked macOS for Screen Recording on this computer. Allow Fauve in System Settings › Privacy & Security › Screen Recording, reopen Fauve, then try again.".into());
         }
@@ -645,10 +795,88 @@ mod platform {
             let _ = ask("accessibility", false);
             return Err("Fauve asked macOS for Accessibility on this computer. Allow Fauve in System Settings › Privacy & Security › Accessibility, then try again.".into());
         }
+        let display = unsafe { CGMainDisplayID() };
         let points = screen_points();
+        let width = screenshot_width(points.0) as i32;
+        let height = (points.1 * f64::from(width) / points.0).round() as i32;
+        if expected_screen.is_some_and(|s| s.width != width as u32 || s.height != height as u32) {
+            return Err("The display changed. Take a new screenshot.".into());
+        }
+        let settle = match action {
+            Action::Screenshot | Action::Release {} => 0,
+            Action::Type { .. } => 20,
+            Action::Move { .. } => 25,
+            Action::Key { .. } => 40,
+            Action::Click { .. } => 45,
+            _ => 75,
+        };
+        let submit = matches!(action, Action::Key {key,..} if key=="Return")
+            || matches!(action,Action::Type{text} if text.contains('\n'));
+        let token = sequence
+            .as_ref()
+            .map(|s| std::ffi::CString::new(s.id.as_str()))
+            .transpose()
+            .map_err(|_| "Invalid sequence")?;
+        let next = sequence.as_ref().and_then(|s| s.next.as_deref());
+        let (x, y) = match action {
+            Action::Click { x, y, .. } | Action::Scroll { x, y, .. } | Action::Move { x, y } => {
+                (*x as i32, *y as i32)
+            }
+            _ => (-1, -1),
+        };
+        let target = Data(if settle > 0 {
+            unsafe {
+                FauveCopyTarget(
+                    display,
+                    width,
+                    height,
+                    token.as_ref().map_or(std::ptr::null(), |t| t.as_ptr()),
+                    sequence.as_ref().map_or(0, |s| i32::from(s.index)),
+                    x,
+                    y,
+                    matches!(action, Action::Type { .. }),
+                    matches!(action, Action::Type { .. } | Action::Key { .. }),
+                    next == Some("type"),
+                    next == Some("key"),
+                    match action {
+                        Action::Key { key, modifiers } if key == "Tab" => {
+                            match modifiers.as_slice() {
+                                [] => 1,
+                                [Modifier::Shift] => -1,
+                                _ => 0,
+                            }
+                        }
+                        _ => 0,
+                    },
+                )
+            }
+        } else {
+            std::ptr::null()
+        });
+        if sequence.is_some() && target.0.is_null() {
+            return Err("Could not verify the focused window or field. No input was sent.".into());
+        }
+        let unchanged = || unsafe { CGMainDisplayID() == display && screen_points() == points };
+        let skip = region.is_none();
+        let observe = !matches!(action, Action::Release {})
+            && !(skip && matches!(action, Action::Move { .. }));
+        let baseline = Data(if settle > 0 && observe {
+            unsafe { FauveCopyBaseline(display, width, height, target.0) }
+        } else {
+            std::ptr::null()
+        });
+        if skip && observe && baseline.0.is_null() {
+            return Err("Native screen checks unavailable. Use individual actions.".into());
+        }
+        if !target.0.is_null() && !unsafe { FauveTargetReady(target.0) } {
+            return Err("Focus changed. No input was sent.".into());
+        }
+        if settle > 0 && (!unchanged() || !screen_recording() || !accessibility()) {
+            return Err("The display or computer permissions changed.".into());
+        }
         match action {
             Action::Screenshot => {}
-            Action::Move { x, y } => post_mouse(MOUSE_MOVED, screen_point(*x, *y, points), 0, 1),
+            Action::Move { x, y } => post_mouse(MOUSE_MOVED, screen_point(*x, *y, points), 0, 1)?,
             Action::Click {
                 x,
                 y,
@@ -660,32 +888,68 @@ mod platform {
                     Button::Left => (LEFT_DOWN, LEFT_UP, 0),
                     Button::Right => (RIGHT_DOWN, RIGHT_UP, 1),
                 };
-                post_mouse(MOUSE_MOVED, at, 0, 1);
+                post_mouse(MOUSE_MOVED, at, 0, 1)?;
                 let clicks = if *double { 2 } else { 1 };
                 for click in 1..=clicks {
-                    post_mouse(down, at, code, click);
-                    post_mouse(up, at, code, click);
+                    post_mouse(down, at, code, click)?;
+                    post_mouse(up, at, code, click)?;
                 }
             }
-            Action::Type { text } => type_text(text),
+            Action::Type { text } => type_text(text, sequence.as_ref().map(|_| &target))?,
             Action::Key { key, modifiers } => {
                 let code = resolved_key
                     .or_else(|| key_code(key))
                     .ok_or_else(|| "Unknown key".to_string())?;
-                press(code, flags(modifiers));
+                press(code, flags(modifiers))?;
             }
-            Action::Release {} => release(),
+            Action::Release {} => {
+                unsafe { FauveForgetTarget() };
+                release()?;
+            }
             Action::Scroll { x, y, dx, dy } => {
-                post_mouse(MOUSE_MOVED, screen_point(*x, *y, points), 0, 1);
+                post_mouse(MOUSE_MOVED, screen_point(*x, *y, points), 0, 1)?;
                 unsafe {
                     let event =
                         CGEventCreateScrollWheelEvent(std::ptr::null(), SCROLL_LINES, 2, -dy, -dx);
-                    post(event);
+                    post(event)?;
                 }
             }
         }
-        if !matches!(action, Action::Screenshot) {
-            sleep(Duration::from_millis(400));
+        let confirm = || {
+            if sequence.is_some() && !unsafe { FauveContinue(target.0) } {
+                return Err("Could not confirm the intended window or field. Check the screen before continuing.".into());
+            }
+            Ok(Vec::new())
+        };
+        if !observe {
+            return confirm();
+        }
+        let [x, y, w, h] = region.unwrap_or_default();
+        let png = Data(unsafe {
+            FauveCopyScreenshot(
+                display, width, height, baseline.0, target.0, settle, submit, skip, x, y, w, h,
+            )
+        });
+        if !unchanged() || !screen_recording() {
+            return Err("The display or computer permissions changed.".into());
+        }
+        if skip {
+            if png.0.is_null() {
+                return Err("The screen did not settle. Check it before continuing.".into());
+            }
+            return confirm();
+        }
+        if !png.0.is_null() {
+            let bytes = unsafe {
+                std::slice::from_raw_parts(CFDataGetBytePtr(png.0), CFDataGetLength(png.0) as usize)
+            };
+            return Ok(bytes.to_vec());
+        }
+        if w != 0 {
+            return Err(
+                "Could not capture that region. Regional screenshots require macOS 14 or newer."
+                    .into(),
+            );
         }
         screenshot(points.0)
     }
@@ -701,14 +965,16 @@ mod platform {
         })
     }
 
-    unsafe fn post(event: *mut c_void) {
-        if !event.is_null() {
-            CGEventPost(HID_TAP, event);
-            CFRelease(event);
+    unsafe fn post(event: *mut c_void) -> Result<(), String> {
+        if event.is_null() {
+            return Err("Could not complete the input. Check the screen before continuing.".into());
         }
+        CGEventPost(HID_TAP, event);
+        CFRelease(event);
+        Ok(())
     }
 
-    fn post_mouse(kind: u32, at: (f64, f64), button: u32, clicks: i64) {
+    fn post_mouse(kind: u32, at: (f64, f64), button: u32, clicks: i64) -> Result<(), String> {
         unsafe {
             let event = CGEventCreateMouseEvent(
                 std::ptr::null(),
@@ -723,48 +989,64 @@ mod platform {
                     CGEventSetIntegerValueField(event, CLICK_STATE, clicks);
                 }
             }
-            post(event);
+            post(event)?;
         }
         sleep(Duration::from_millis(30));
+        Ok(())
     }
 
-    fn press(code: u16, flags: u64) {
+    fn press(code: u16, flags: u64) -> Result<(), String> {
         for down in [true, false] {
             unsafe {
                 let event = CGEventCreateKeyboardEvent(std::ptr::null(), code, down);
                 if !event.is_null() {
-                    CGEventSetFlags(event, flags);
+                    CGEventSetFlags(event, if down { flags } else { 0 });
                 }
-                post(event);
+                post(event)?;
             }
         }
         sleep(Duration::from_millis(30));
+        Ok(())
     }
 
-    fn release() {
+    fn release() -> Result<(), String> {
+        let mut result = Ok(());
         for code in [55u16, 54, 56, 60, 58, 61, 59, 62] {
             unsafe {
                 let event = CGEventCreateKeyboardEvent(std::ptr::null(), code, false);
                 if !event.is_null() {
                     CGEventSetFlags(event, 0);
                 }
-                post(event);
+                result = result.and(post(event));
             }
         }
         let at = unsafe {
             let current = CGEventCreate(std::ptr::null());
             if current.is_null() {
-                return;
+                return Err("Could not release the mouse buttons.".into());
             }
             let at = CGEventGetLocation(current);
             CFRelease(current);
             at
         };
-        post_mouse(LEFT_UP, (at.x, at.y), 0, 1);
-        post_mouse(RIGHT_UP, (at.x, at.y), 1, 1);
+        result
+            .and(post_mouse(LEFT_UP, (at.x, at.y), 0, 1))
+            .and(post_mouse(RIGHT_UP, (at.x, at.y), 1, 1))
     }
 
-    fn type_text(text: &str) {
+    fn type_text(text: &str, target: Option<&Data>) -> Result<(), String> {
+        let mut started = false;
+        let mut before_chunk = || {
+            if started
+                && target.is_some_and(|t| {
+                    !screen_recording() || !accessibility() || !unsafe { FauveTargetReady(t.0) }
+                })
+            {
+                return Err("Typing interrupted. Check the screen before continuing.".to_string());
+            }
+            started = true;
+            Ok(())
+        };
         for line in text.split_inclusive(['\n', '\t']) {
             let (body, end) = match line.chars().last() {
                 Some('\n') => (&line[..line.len() - 1], Some(36)),
@@ -772,21 +1054,24 @@ mod platform {
                 _ => (line, None),
             };
             for chunk in utf16_chunks(body, 16) {
+                before_chunk()?;
                 for down in [true, false] {
                     unsafe {
                         let event = CGEventCreateKeyboardEvent(std::ptr::null(), 0, down);
                         if !event.is_null() {
                             CGEventKeyboardSetUnicodeString(event, chunk.len(), chunk.as_ptr());
                         }
-                        post(event);
+                        post(event)?;
                     }
                 }
                 sleep(Duration::from_millis(20));
             }
             if let Some(code) = end {
-                press(code, 0);
+                before_chunk()?;
+                press(code, 0)?;
             }
         }
+        Ok(())
     }
 
     fn screenshot(points_width: f64) -> Result<Vec<u8>, String> {
@@ -833,7 +1118,47 @@ mod platform {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn skips_release_and_only_crops_screenshots() {
+        let crop = || serde_json::from_str(r#"{"x":4,"y":7,"width":200,"height":120}"#).unwrap();
+        assert_eq!(capture_options(&Action::Release {}, None), Ok(None));
+        assert_eq!(
+            capture_options(&Action::Screenshot, Some(crop())),
+            Ok(Some([4, 7, 200, 120]))
+        );
+        let moved = Action::Move { x: 4, y: 7 };
+        assert!(capture_options(&moved, Some(crop())).is_err());
+        let skip = serde_json::from_str(r#""none""#).unwrap();
+        assert_eq!(capture_options(&moved, Some(skip)), Ok(None));
+    }
     use serde_json::json;
+
+    #[test]
+    fn guarded_inputs_require_consistent_screen_and_sequence_metadata() {
+        let action = Action::Move { x: 4, y: 7 };
+        let screen = Some(Size {
+            width: 1280,
+            height: 720,
+        });
+        let mut step = SequenceStep {
+            id: "11111111-1111-4111-8111-111111111111".into(),
+            index: 0,
+            next: Some("click".into()),
+        };
+        let full = Some([0; 4]);
+        assert!(check_sequence(&action, None, screen, Some(&step)).is_ok());
+        assert!(check_sequence(&action, None, None, Some(&step)).is_err());
+        assert!(check_sequence(&action, None, screen, None).is_err());
+        assert!(check_sequence(&action, full, screen, Some(&step)).is_err());
+        assert!(check_sequence(&Action::Screenshot, None, screen, Some(&step)).is_err());
+        step.index = 4;
+        assert!(check_sequence(&action, None, screen, Some(&step)).is_err());
+        step.next = None;
+        assert!(check_sequence(&action, full, screen, Some(&step)).is_ok());
+        step.index = 0;
+        assert!(check_sequence(&action, full, screen, Some(&step)).is_err());
+    }
 
     #[test]
     fn reads_each_action_the_gateway_sends() {
@@ -910,6 +1235,8 @@ mod tests {
         assert_eq!(screenshot_width(1024.0), 1024.0);
         let (x, y) = screen_point(640, 400, (2560.0, 1440.0));
         assert_eq!((x, y), (1280.0, 800.0));
+        let (_, y) = screen_point(400, 500, (1512.0, 982.0));
+        assert_eq!(y, 500.0 * 982.0 / 831.0);
         assert_eq!(screen_point(10, 10, (1024.0, 768.0)), (10.0, 10.0));
         assert_eq!(screen_point(5000, 5000, (1024.0, 768.0)), (1023.0, 767.0));
     }

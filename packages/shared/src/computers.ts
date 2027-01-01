@@ -139,7 +139,29 @@ const computerViewSchema = z.object({
 
 const computerListSchema = z.object({ computers: z.array(computerViewSchema) });
 
-const computerCommandSchema = z.object({ id: z.uuid(), action: computerActionSchema });
+const computerRegionSchema = z.strictObject({
+  x: coordinate,
+  y: coordinate,
+  width: z.number().int().min(1).max(640),
+  height: z.number().int().min(1).max(640),
+});
+
+export const parseComputerRegion = (value: unknown) => computerRegionSchema.safeParse(value);
+export type ComputerRegion = z.infer<typeof computerRegionSchema>;
+
+const computerCommandSchema = z.object({
+  id: z.uuid(),
+  action: computerActionSchema,
+  capture: z.union([z.literal('none'), computerRegionSchema]).optional(),
+  expectedScreen: screenSchema.optional(),
+  sequence: z
+    .strictObject({
+      id: z.uuid(),
+      index: z.number().int().min(0).max(4),
+      next: z.enum(['click', 'move', 'type', 'key', 'scroll']).optional(),
+    })
+    .optional(),
+});
 
 const computerPollAnswerSchema = z.object({ commands: z.array(computerCommandSchema) });
 

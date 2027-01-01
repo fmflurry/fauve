@@ -552,6 +552,8 @@ The rule never changes the major. 1.0.0 is a release cut by hand: a pull request
 
 ## Checks
 
+See [Computer use performance](computer-use-performance.md) for a macOS fixture benchmark that exercises the gateway and native helper without controlling the desktop. The [live Mac benchmark](computer-use-live-benchmark.md) compares Chrome and TextEdit completion, latency and safety checks. The [randomized native benchmark](computer-use-native-benchmark.md) covers Preview, Numbers, Script Editor and TextEdit, including screenshot validation and interrupted tasks.
+
 ```bash
 pnpm format:check
 pnpm lint

@@ -162,6 +162,20 @@ describe('ComputerAgent', () => {
     expect(agent.lastAction()).toBe('Typed 2 characters.');
   });
 
+  it('acknowledges intermediate input and release without sending an image', async () => {
+    const { computers } = setup();
+    computers.queued = [
+      { id: 'one', action: { kind: 'type', text: 'hi' }, capture: 'none' },
+      { id: 'two', action: { kind: 'release' } },
+    ];
+    await settle();
+    await settle();
+    expect(computers.answers).toEqual([
+      { commandId: 'one', result: { ok: true, message: 'Typed 2 characters.' } },
+      { commandId: 'two', result: { ok: true, message: 'Released.' } },
+    ]);
+  });
+
   it('answers with the shell sentence when the action failed', async () => {
     const { shell, computers } = setup();
     shell.failure = 'Fauve asked macOS for Accessibility on this computer.';
