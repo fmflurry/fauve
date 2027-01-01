@@ -3,7 +3,7 @@ import { stripHiddenText, type BotTurn } from '@fauve/shared';
 import { workAction, type WorkAction, type WorkSource } from './work-activity';
 import { workingStatusText } from './working-status';
 
-export type WorkProp = 'search' | 'read' | 'write' | 'hourglass';
+export type WorkProp = 'search' | 'read' | 'write' | 'hourglass' | 'laptop';
 
 export type CompanionWorkStep = {
   readonly id: string;
@@ -34,9 +34,9 @@ export function stepLabel(action: CompanionStep['action']): string {
 
 // An intent can stand in for the tool name. Match its opening verb, never a keyword in the subject.
 function gesture(text: string, source?: WorkSource) {
-  if (source === 'reasoning') return 'work';
   const known = workAction(text);
   if (known !== 'work') return known;
+  if (/^(?:en attente|j[’']attends|waiting for)\b/i.test(text)) return 'wait';
   if (
     /^(?:recherche|je (?:cherche|recherche|compare|parcours)|websearch|searching|looking up)\b/i.test(
       text,
@@ -53,6 +53,10 @@ function gesture(text: string, source?: WorkSource) {
   return source === 'tool' ? 'tool' : 'work';
 }
 
+export function pendingStep(text: string): CompanionStep {
+  return { text, action: 'work', prop: null };
+}
+
 export function companionStep(status: string | null, source?: WorkSource): CompanionStep {
   const text = status ? stripHiddenText(workingStatusText(status)).trim() : '';
   if (source === 'delta')
@@ -67,12 +71,13 @@ export function companionStep(status: string | null, source?: WorkSource): Compa
       action: 'request',
       prop: null,
     };
+  if (source === 'reasoning' || /^(?:Réflexion|Working through it)(?:…|\.\.\.)?$/i.test(text))
+    return pendingStep(text);
   const action = gesture(text, source);
-  return {
-    text,
-    action,
-    prop: action === 'search' || action === 'read' || action === 'write' ? action : null,
-  };
+  if (action === 'search' || action === 'read' || action === 'write')
+    return { text, action, prop: action };
+  const processing = action === 'tool' || action === 'work';
+  return { text, action, prop: processing ? 'laptop' : null };
 }
 
 /** Resumed and remote requests have a server turn but no local send subscription. */
@@ -84,11 +89,12 @@ export function serverActivity(turns: readonly BotTurn[], observedAt: number): C
     id: turn?.id ?? 'busy',
     startedAt:
       start !== undefined && Number.isFinite(start) ? Math.min(start, observedAt) : observedAt,
-    step: companionStep(
-      title ||
-        (turns.length > 1
-          ? translate('{0} tasks in progress', turns.length)
-          : translate('Working on your request')),
-    ),
+    step: title
+      ? companionStep(title)
+      : pendingStep(
+          turns.length > 1
+            ? translate('{0} tasks in progress', turns.length)
+            : translate('Working on your request'),
+        ),
   };
 }

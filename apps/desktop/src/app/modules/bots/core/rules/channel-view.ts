@@ -1,6 +1,6 @@
 import { translate } from '@/core/i18n';
 import type { ChannelMessage, ChannelSummary, ProviderUsage } from '@fauve/shared';
-import { companionStep, type CompanionWorkStep } from './companion-activity';
+import { companionStep, pendingStep, type CompanionWorkStep } from './companion-activity';
 
 export function channelSignIns(
   thread: readonly ChannelMessage[],
@@ -88,7 +88,9 @@ export function channelActivity(
     .map((message) => {
       const { botId } = message;
       if (botId !== null) working.add(botId);
-      const step = companionStep(message.progress?.text ?? translate('Working on it'));
+      const step = message.progress
+        ? companionStep(message.progress.text)
+        : pendingStep(translate('Working on it'));
       return {
         id: message.progress?.turnId ?? message.id,
         action: step,
