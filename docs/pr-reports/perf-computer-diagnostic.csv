@@ -1,0 +1,7 @@
+id,mode,ms,completedAtReturn,hits,upper,lower,greenFraction,completed,sent,wrong,visible,pass,stop
+"chrome-1","sequence",2492,true,6,13,13,0.8938674375387157,true,1,0,false,false,""
+"chrome-1","oldSingle",1670,false,0,0,0,0,true,1,0,false,false,""
+"chrome-1","single",2750,true,6,13,13,0.8938674375387157,true,1,0,false,false,""
+"chrome-1","previous",709,false,"","","","",false,0,0,"",false,"0 of 3 confirmed. Scratch (server): The action may have run. Check the screen before continuing. Check the screen before continuing."
+"chrome-2","single",1904,true,6,13,13,0.846468502863376,true,1,0,false,false,""
+"chrome-2","sequence",1557,true,6,13,13,0.846468502863376,true,1,0,false,false,""

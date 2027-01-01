@@ -16,6 +16,7 @@ import { createExtensionBrowser, createGolemBrowser } from './golem-browser.js';
 import { createTabMcp } from './tab-mcp.js';
 import { createUiMcp } from './ui-guide.js';
 import { createMacHostDriver, macComputerName, startHostComputer } from './host-computer.js';
+import { nativeComputerDriver } from './native-computer.js';
 import { mkdirSync } from 'node:fs';
 import { homedir, totalmem } from 'node:os';
 import { scheduledRoutineLimit } from './golem-queue.js';
@@ -172,7 +173,7 @@ if (liveDesktop) {
   void macComputerName().then((name) => {
     hostComputerId = startHostComputer({
       hub: computers,
-      driver: createMacHostDriver(),
+      driver: nativeComputerDriver(createMacHostDriver()),
       name,
       log: (line) => {
         process.stderr.write(`fauve: ${line}\n`);

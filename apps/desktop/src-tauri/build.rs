@@ -1,4 +1,16 @@
 fn main() {
+    #[cfg(target_os = "macos")]
+    {
+        println!("cargo:rerun-if-changed=../../gateway/native/StillCapture.h");
+        println!("cargo:rerun-if-changed=../../gateway/native/StillCapture.m");
+        cc::Build::new()
+            .file("../../gateway/native/StillCapture.m")
+            .flag("-fobjc-arc")
+            .compile("fauve_capture");
+        println!("cargo:rustc-link-lib=framework=CoreImage");
+        println!("cargo:rustc-link-lib=framework=ApplicationServices");
+        println!("cargo:rustc-link-arg=-Wl,-weak_framework,ScreenCaptureKit");
+    }
     if std::env::var_os("CARGO_FEATURE_CLIENT_ONLY").is_some() {
         let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
         for path in [

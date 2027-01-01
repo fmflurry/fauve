@@ -708,8 +708,14 @@ async function browserMcpRoute(
   }
   const messages = Array.isArray(body.value) ? body.value : [body.value];
   const replies: unknown[] = [];
+  const computer = options.computerMcp === browserMcp ? options.computerMcp : undefined;
+  const connection = new AbortController();
+  if (computer) res.once('close', () => connection.abort());
   for (const message of messages) {
-    const reply = await browserMcp.answer(botId, message, turn);
+    if (computer && (connection.signal.aborted || res.destroyed)) return;
+    const reply = computer
+      ? await computer.answer(botId, message, turn, connection.signal)
+      : await browserMcp.answer(botId, message, turn);
     if (reply !== null) {
       replies.push(reply);
     }
@@ -7449,6 +7455,22 @@ async function computerRoutes(
       left.abort();
     }
     const commands = await computers.poll(id, options.computerPollMs ?? 25_000, left.signal);
+    const features = new URL(req.url ?? '/', 'http://localhost').searchParams;
+    for (const command of commands) {
+      if (
+        (features.get('capture') !== '1' &&
+          (command.capture !== undefined || command.expectedScreen)) ||
+        (command.sequence && features.get('focus') !== '1')
+      ) {
+        computers.complete(id, command.id, {
+          ok: false,
+          message: 'Update this client for sequences or regions. Use individual tools.',
+          screenshot: null,
+        });
+        writeJson(res, 200, { commands: [] }, options.corsOrigin);
+        return true;
+      }
+    }
     if (!res.destroyed) {
       writeJson(res, 200, { commands }, options.corsOrigin);
     }
@@ -7467,7 +7489,12 @@ async function computerRoutes(
       return true;
     }
     res.setHeader('cache-control', 'no-store');
-    writeJson(res, 200, { ticket: live.issue(valid) }, options.corsOrigin);
+    writeJson(
+      res,
+      200,
+      { ticket: live.issue(valid, () => computers.startLive(id)) },
+      options.corsOrigin,
+    );
     return true;
   }
   if (route === 'actions' && req.method === 'POST') {

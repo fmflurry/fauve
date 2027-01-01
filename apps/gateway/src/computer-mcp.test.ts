@@ -68,6 +68,123 @@ async function answerNext(computers: ComputerHub, ok = true, message = 'Done.'):
 }
 
 describe('fauve-computer', () => {
+  const sequence = [
+    { kind: 'click', x: 10, y: 11 },
+    { kind: 'type', text: 'Fauve' },
+    { kind: 'key', key: 'Return' },
+  ];
+
+  it('only dispatches each approved step and requests one observation at the end', async () => {
+    const { call, asked, computers } = setup();
+    const pending = call('computer_sequence', { computer: 'MacBook', actions: sequence });
+    let sequenceId: string | undefined;
+    for (const [i, step] of sequence.entries()) {
+      const [cmd] = await computers.poll(macId, 200);
+      expect(cmd?.action).toMatchObject(step);
+      expect(cmd?.expectedScreen).toEqual(mac.screen);
+      sequenceId ??= cmd?.sequence?.id;
+      expect(sequenceId).toBeTruthy();
+      expect(cmd?.sequence).toEqual({ id: sequenceId, index: i, next: sequence[i + 1]?.kind });
+      expect(asked).toHaveLength(i + 1);
+      expect(cmd?.capture).toBe(i === 2 ? undefined : 'none');
+      expect(await computers.run(macId, { kind: 'key', key: 'c', modifiers: [] })).toMatchObject({
+        kind: 'unavailable',
+      });
+      computers.complete(macId, cmd!.id, {
+        ok: true,
+        message: 'OK',
+        screenshot: i === 2 ? samplePng : null,
+      });
+    }
+    const reply = await pending;
+    expect(reply.result.isError).toBe(false);
+    expect(reply.result.content[1]?.data).toBe(samplePng.toString('base64'));
+    const next = call('computer_screenshot', { computer: macId });
+    await answerNext(computers);
+    expect((await next).result.isError).toBe(false);
+  });
+
+  it('does not request typing approval when the intended field could not be confirmed', async () => {
+    const { call, asked, computers } = setup();
+    const pending = call('computer_sequence', { computer: macId, actions: sequence });
+    await answerNext(computers, false, 'Could not confirm the intended window or field.');
+    const reply = await pending;
+    expect(reply.result.isError).toBe(true);
+    expect(reply.result.content[0]?.text).toContain('intended window or field');
+    expect(asked.map((a) => a.action.kind)).toEqual(['click']);
+    expect(await computers.poll(macId, 0)).toEqual([]);
+  });
+
+  it('rejects invalid tails, nested tools, secrets and action overrides before asking', async () => {
+    const { call, asked } = setup();
+    for (const last of [
+      { kind: 'release' },
+      { kind: 'screenshot' },
+      { kind: 'click', x: -1, y: 0 },
+      { kind: 'click', x: 1280, y: 0 },
+      { kind: 'sequence', actions: sequence },
+      { kind: 'type', text: 'enter {{secrets.KEY}}' },
+    ]) {
+      expect(
+        (await call('computer_sequence', { computer: macId, actions: [...sequence, last] })).result
+          .isError,
+      ).toBe(true);
+    }
+    expect(
+      (await call('computer_sequence', { computer: macId, actions: [...sequence, ...sequence] }))
+        .result.isError,
+    ).toBe(true);
+    expect(
+      (await call('computer_screenshot', { computer: macId, kind: 'release' })).result.isError,
+    ).toBe(true);
+    expect(asked).toEqual([]);
+  });
+
+  it('reports partial execution and never submits the next step on failure', async () => {
+    const { call, asked, computers } = setup();
+    const pending = call('computer_sequence', { computer: macId, actions: sequence });
+    await answerNext(computers);
+    await answerNext(computers, false, 'Failed');
+    expect((await pending).result.content[0]?.text).toContain('1 of 3 confirmed');
+    expect(asked).toHaveLength(2);
+    expect(await computers.poll(macId, 0)).toEqual([]);
+  });
+
+  it('checks region bounds, asks for a screenshot and never returns a wrong-sized fallback', async () => {
+    const { call, asked, computers } = setup();
+    const region = { x: 1230, y: 35, width: 50, height: 12 };
+    expect(
+      (await call('computer_region', { computer: macId, ...region, x: 1231 })).result.isError,
+    ).toBe(true);
+    expect(asked).toEqual([]);
+    const pending = call('computer_region', { computer: macId, ...region });
+    const [cmd] = await computers.poll(macId, 200);
+    expect(cmd).toMatchObject({ action: { kind: 'screenshot' }, capture: region });
+    expect(computerStepSummary(asked[0]!)).toContain('1230,35');
+    computers.complete(macId, cmd!.id, { ok: true, message: 'OK', screenshot: samplePng });
+    const reply = await pending;
+    expect(reply.result.isError).toBe(true);
+    expect(reply.result.content.some((part) => part.type === 'image')).toBe(false);
+  });
+
+  it('withdraws queued inputs on a change in display geometry', async () => {
+    const { call, computers } = setup();
+    const pending = call('computer_sequence', { computer: macId, actions: sequence });
+    await answerNext(computers);
+    computers.register(macId, 'device-a', false, { ...mac, screen: { width: 900, height: 720 } });
+    expect((await pending).result.isError).toBe(true);
+    expect(await computers.poll(macId, 0)).toEqual([]);
+  });
+
+  it('withdraws undelivered input when its turn ends', async () => {
+    const { call, turn, computers } = setup();
+    const pending = call('computer_sequence', { computer: macId, actions: sequence });
+    await new Promise((resolve) => setImmediate(resolve));
+    turn.leave();
+    expect((await pending).result.isError).toBe(true);
+    expect(await computers.poll(macId, 0)).toEqual([]);
+  });
+
   it('lists its tools and serves them on the turn route', async () => {
     const { mcp, turn } = setup();
     expect(turn.server).toMatchObject({
@@ -88,6 +205,8 @@ describe('fauve-computer', () => {
       'computer_type',
       'computer_key',
       'computer_scroll',
+      'computer_sequence',
+      'computer_region',
     ]);
     expect(mcp.authorized(botId, turn.server.headers[0]?.value, turn.turn)).toBe(true);
     expect(mcp.authorized(botId, 'Bearer nope', turn.turn)).toBe(false);

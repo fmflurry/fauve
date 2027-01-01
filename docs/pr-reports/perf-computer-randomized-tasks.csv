@@ -1,0 +1,28 @@
+app,id,kind,text,start,dest,delay,top,left,width,height,font,cue,pending,busy,moving,edit,replacement,redirect,configs
+chrome,chrome-1,async,Draft030dd0591550,1,1,1452,72,113,380,77,25,1,false,true,0,false,A,false,new-sequence previous-individual new-individual previous-sequence
+chrome,chrome-2,reverse,Draft41aef6a30adc7c62d3,1,0,218,82,136,438,49,23,0,false,false,0,false,É,false,new-individual new-sequence
+chrome,chrome-3,basic,Delta4f0364c60f7437,0,0,0,38,38,516,50,21,0,false,false,0,false,É,false,previous-sequence previous-individual new-individual new-sequence
+chrome,chrome-4,redirect,Orchida105935d6e5b46c9a911,0,1,0,66,27,367,50,21,1,false,false,0,false,É,true,new-sequence
+chrome,chrome-5,tab,Delta4d25db699504638a595239,0,1,299,94,145,489,75,24,1,false,false,0,false,A,false,previous-individual previous-sequence new-sequence new-individual
+chrome,chrome-6,motion,Deltad6c3745329,0,0,964,88,154,377,46,22,0,false,true,78,false,J,false,new-individual previous-sequence previous-individual new-sequence
+chrome,chrome-7,edit,Météo9744,2,2,58,80,32,424,59,23,0,false,false,56,true,A,false,new-sequence previous-individual new-individual previous-sequence
+firefox,firefox-1,async,Delta4c9e4975ccb92c72,1,1,1232,57,134,528,78,22,1,false,true,0,false,A,false,new-sequence previous-individual new-individual previous-sequence
+firefox,firefox-2,redirect,Orchid4f5a9a747151431cfb,0,1,0,85,96,495,76,21,1,false,true,0,false,É,true,new-sequence
+firefox,firefox-3,motion,Draftd83e1c6def,0,0,611,70,71,356,66,23,0,false,true,36,false,J,false,new-sequence new-individual previous-sequence previous-individual
+firefox,firefox-4,edit,Draft69caeb60cfac71,2,2,0,84,63,474,66,25,0,false,false,34,true,A,false,new-sequence new-individual previous-sequence previous-individual
+firefox,firefox-5,basic,Deltac4464cb2f6,2,2,0,39,156,358,48,24,2,false,false,0,false,A,false,new-individual new-sequence previous-individual previous-sequence
+firefox,firefox-6,reverse,Issue0b2a1172e928dcbb,1,0,343,99,29,487,62,20,0,false,false,0,false,A,false,new-individual new-sequence
+firefox,firefox-7,tab,Draftabf700bcb28ac6ef,0,1,103,68,97,479,64,22,1,true,false,0,false,J,false,previous-individual new-individual previous-sequence new-sequence
+webkit,webkit-1,async,Draft6552ac46c6fc,2,2,1585,59,90,372,67,20,1,false,true,0,false,J,false,new-sequence previous-individual previous-sequence new-individual
+webkit,webkit-2,motion,Météo6ca79e9a30d452,2,2,1630,64,89,421,76,25,2,false,false,40,false,J,false,previous-sequence previous-individual new-sequence new-individual
+webkit,webkit-3,edit,Issue179d,2,2,208,49,58,385,46,19,2,false,true,59,true,J,false,previous-sequence previous-individual new-individual new-sequence
+webkit,webkit-4,basic,Drafte4599007,1,1,329,80,81,378,48,24,1,false,true,0,false,J,false,new-sequence previous-individual new-individual previous-sequence
+webkit,webkit-5,reverse,Météo01d50fb83b,1,0,0,63,130,538,61,19,0,true,true,0,false,J,false,new-sequence new-individual
+webkit,webkit-6,tab,Issue7707549d,0,1,213,100,54,388,77,20,1,true,true,0,false,J,false,previous-individual new-individual new-sequence previous-sequence
+webkit,webkit-7,redirect,Issued931,0,1,113,98,129,481,77,22,0,false,false,0,false,É,true,new-sequence
+text,text-1,write,Orchid60dd7dd05dee79,,,,,,,,,,,,,,,,new-sequence previous-sequence new-individual previous-individual
+text,text-2,write,Draft578d,,,,,,,,,,,,,,,,previous-individual previous-sequence new-individual new-sequence
+text,text-3,write,Météo977e1e02,,,,,,,,,,,,,,,,new-sequence previous-sequence previous-individual new-individual
+text,text-4,write,Draft790aeb65bdccc2ad,,,,,,,,,,,,,,,,previous-individual new-individual new-sequence previous-sequence
+text,text-5,write,Issuee32764568d,,,,,,,,,,,,,,,,previous-sequence previous-individual new-individual new-sequence
+text,text-6,write,Météobab487e7,,,,,,,,,,,,,,,,new-sequence previous-individual new-individual previous-sequence

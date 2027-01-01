@@ -1,0 +1,14 @@
+id,kind,delay,config,pass,completed,visible,ms,steps,approvals,stop
+chrome-1,async,1576,previous-individual,false,true,false,2216,3,3,
+chrome-1,async,1576,previous-sequence,false,false,,702,3,1,0 of 3 confirmed. Scratch (server): The action may have run. Check the screen before continuing. Check the screen before continuing.
+chrome-1,async,1576,new-individual,true,true,true,2788,3,3,
+chrome-1,async,1576,new-sequence,true,true,true,2628,3,3,
+chrome-2,tab,226,new-sequence,true,true,true,1547,4,4,
+chrome-2,tab,226,previous-sequence,false,false,,1100,4,2,1 of 4 confirmed. Scratch (server): The input may have run. Could not confirm the intended window or field. Check the screen before continuing.
+chrome-2,tab,226,new-individual,true,true,true,2002,4,4,
+chrome-2,tab,226,previous-individual,true,true,true,2364,4,4,
+chrome-3,basic,279,new-sequence,true,true,true,1305,3,3,
+chrome-3,basic,279,previous-sequence,true,true,true,1787,3,3,
+chrome-3,basic,279,new-individual,true,true,true,1649,3,3,
+chrome-3,basic,279,previous-individual,true,true,true,1632,3,3,
+chrome-4,reverse,0,previous-individual,,,,,,,Independent guard halted after Shift-Tab with Shift still set

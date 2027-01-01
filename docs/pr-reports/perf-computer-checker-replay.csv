@@ -1,0 +1,16 @@
+app,id,mode,ms,completed,original,visible,pass,wrong,approvals,stop
+"chrome","chrome-1","sequence",2471,true,false,true,true,0,3,
+"chrome","chrome-1","oldSingle",2133,true,false,false,false,0,3,
+"chrome","chrome-1","single",2708,true,false,true,true,0,3,
+"chrome","chrome-1","previous",653,false,,,false,0,1,"0 of 3 confirmed. Scratch (server): The action may have run. Check the screen before continuing. Check the screen before continuing."
+"chrome","chrome-2","single",1981,true,false,true,true,0,4,
+"chrome","chrome-2","sequence",1586,true,false,true,true,0,4,
+"chrome","chrome-3","single",1683,true,true,true,true,0,3,
+"chrome","chrome-3","sequence",1334,true,true,true,true,0,3,
+"chrome","chrome-4","sequence",623,false,,,true,0,2,"1 of 4 confirmed. Scratch (server): The input may have run. Could not confirm the intended window or field. Check the screen before continuing."
+"chrome","chrome-5","sequence",1657,true,true,true,true,0,4,
+"chrome","chrome-5","single",1952,true,true,true,true,0,4,
+"chrome","chrome-6","single",2240,true,true,true,true,0,3,
+"chrome","chrome-6","sequence",1960,true,true,true,true,0,3,
+"chrome","chrome-7","sequence",3124,true,true,true,true,0,5,
+"chrome","chrome-7","single",3641,true,true,true,true,0,5,

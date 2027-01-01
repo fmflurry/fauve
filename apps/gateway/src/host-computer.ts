@@ -17,6 +17,7 @@ import {
 } from '@fauve/shared';
 import { maxScreenshotBytes } from './computer.js';
 import type { ComputerAnswer, ComputerHub } from './computers.js';
+import { computerTiming } from './computer-timing.js';
 import { hostDeviceId } from './store.js';
 
 export type HostStatus = {
@@ -27,7 +28,14 @@ export type HostStatus = {
 
 export type HostComputerDriver = {
   status(): Promise<HostStatus>;
-  perform(action: ComputerAction): Promise<Buffer>;
+  perform(
+    action: ComputerAction,
+    capture?: ComputerCommand['capture'],
+    pending?: () => boolean,
+    expectedScreen?: ComputerCommand['expectedScreen'],
+    sequence?: ComputerCommand['sequence'],
+  ): Promise<Buffer | null>;
+  close?(): void;
 };
 
 export type HostInputStep =
@@ -206,8 +214,6 @@ function readSteps() {
   var data = $.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile;
   return JSON.parse($.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding).js);
 }
-// Each step as its events, in order, with the pause after them in seconds. An event CoreGraphics
-// could not make is skipped, as computer.rs does.
 function made(events) {
   return events.filter(function (event) {
     return Boolean(event);
@@ -235,7 +241,7 @@ function build(step) {
       events: made([true, false].map(function (down) {
         var key = $.CGEventCreateKeyboardEvent($(), step.code, down);
         if (key) {
-          $.CGEventSetFlags(key, step.flags);
+          $.CGEventSetFlags(key, down ? step.flags : 0);
         }
         return key;
       })),
@@ -300,8 +306,13 @@ function run(argv) {
   if (mode !== 'input') {
     throw new Error('Unknown mode');
   }
-  readSteps().forEach(function (step) {
+  readSteps().map(function (step) {
     var built = build(step);
+    if (built.events.length !== (step.e === 'key' || step.e === 'text' ? 2 : 1)) {
+      throw new Error('Could not construct input');
+    }
+    return built;
+  }).forEach(function (built) {
     built.events.forEach(function (event) {
       $.CGEventPost(0, event);
     });
@@ -398,9 +409,18 @@ export function createMacHostDriver(
       };
     },
 
-    async perform(action) {
+    async perform(action, capture, pending = () => true) {
+      if (capture === 'none' && action.kind !== 'release')
+        throw new HostComputerError('Native screen checks unavailable. Use individual actions.');
+      if (typeof capture === 'object')
+        throw new HostComputerError(
+          'Regional capture requires native screenshots on macOS 14 or newer.',
+        );
+      const start = performance.now();
       const status = await readStatus();
-      if (!status.screenRecording) {
+      computerTiming(action.kind, 'status', start);
+      if (!pending()) throw new HostComputerError('Action cancelled.');
+      if (action.kind !== 'release' && !status.screenRecording) {
         const lead = (await ask('screenRecording'))
           ? 'Fauve asked macOS for Screen Recording on the server.'
           : 'The server does not allow Screen Recording yet.';
@@ -419,13 +439,20 @@ export function createMacHostDriver(
       const points = status.points ?? { width: computerScreenshotMaxWidth, height: 800 };
       const steps = planHostInput(action, points);
       if (steps.length > 0) {
+        const posting = performance.now();
         const posted = await script('input', JSON.stringify(steps));
+        computerTiming(action.kind, 'input', posting);
         if (posted.code !== 0) {
           throw new HostComputerError('The action failed on the server.');
         }
+        if (action.kind === 'release') return null;
         await new Promise((resolve) => setTimeout(resolve, settleMs));
       }
-      return screenshot(points.width);
+      if (!pending()) throw new HostComputerError('Action cancelled.');
+      const captureStart = performance.now();
+      const image = await screenshot(points.width);
+      computerTiming(action.kind, 'capture', captureStart, image.length);
+      return image;
     },
   };
 }
@@ -454,10 +481,23 @@ const pngSignature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 async function answer(
   driver: HostComputerDriver,
   command: ComputerCommand,
+  pending: () => boolean,
 ): Promise<ComputerAnswer> {
   try {
-    const png = await driver.perform(command.action);
-    if (png.length > maxScreenshotBytes || pngSignature.some((byte, at) => png[at] !== byte)) {
+    const png = await driver.perform(
+      command.action,
+      command.capture,
+      pending,
+      command.expectedScreen,
+      command.sequence,
+    );
+    if (command.action.kind === 'release' || command.capture === 'none')
+      return { ok: true, message: actionSentence(command.action), screenshot: null };
+    if (
+      !png ||
+      png.length > maxScreenshotBytes ||
+      pngSignature.some((byte, at) => png[at] !== byte)
+    ) {
       return {
         ok: false,
         message: 'The action ran, but its screenshot could not be read.',
@@ -486,17 +526,23 @@ export function startHostComputer(input: {
   const pollMs = input.pollMs ?? 25_000;
 
   const loop = async (): Promise<void> => {
+    let status = unknownStatus;
+    let refreshAt = 0;
     while (!run.signal.aborted) {
-      const status = await input.driver.status().catch(() => unknownStatus);
+      if (performance.now() >= refreshAt) {
+        status = await input.driver.status().catch(() => unknownStatus);
+        refreshAt = performance.now() + 20_000;
+      }
       if (run.signal.aborted) {
         return;
       }
       input.hub.register(id, hostDeviceId, true, hostRegistration(input.name, status));
       const commands = await input.hub.poll(id, pollMs, run.signal);
       for (const command of commands) {
-        const result = run.signal.aborted
-          ? { ok: false, message: 'Computer use was turned off on the server.', screenshot: null }
-          : await answer(input.driver, command);
+        const pending = () => !run.signal.aborted && input.hub.pending(id, command.id);
+        if (!pending()) continue;
+        const result = await answer(input.driver, command, pending);
+        if (!result.ok) refreshAt = 0;
         input.hub.complete(id, command.id, result);
       }
     }
@@ -510,6 +556,7 @@ export function startHostComputer(input: {
     id,
     stop() {
       run.abort();
+      input.driver.close?.();
       input.hub.remove(id);
     },
   };

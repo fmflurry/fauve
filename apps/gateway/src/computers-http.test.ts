@@ -34,6 +34,7 @@ afterEach(async () => {
 async function start(
   hostnames?: readonly string[],
   liveDesktop?: LiveDesktop,
+  computers = createComputerHub(),
 ): Promise<{ baseUrl: string }> {
   const dir = await mkdtemp(path.join(tmpdir(), 'fauve-computers-'));
   const store = openBotStore(path.join(dir, 'fauve.sqlite'));
@@ -47,7 +48,7 @@ async function start(
     rateLimitMax: 1_000,
     rateLimitWindowMs: 10_000,
     bodyLimitBytes: 64 * 1024,
-    computers: createComputerHub(),
+    computers,
     liveDesktop,
     computerPollMs: 200,
     ...(hostnames === undefined ? {} : { hostnames }),
@@ -93,6 +94,58 @@ function post(url: string, body: unknown, token?: string): Promise<Response> {
 }
 
 describe('computer routes', () => {
+  it('keeps new commands off older clients while allowing ordinary inputs', async () => {
+    const hub = createComputerHub();
+    const { baseUrl } = await start(undefined, undefined, hub);
+    const url = baseUrl + '/v1/computers/' + macId + '/poll';
+    await post(url, registration);
+    const region = { x: 3, y: 7, width: 55, height: 40 };
+    const sequence = { id: macId, index: 0, next: 'type' as const };
+    for (const enabled of [false, true]) {
+      const step = hub.run(
+        macId,
+        { kind: 'click', button: 'left', double: false, x: 12, y: 12 },
+        undefined,
+        { capture: 'none', sequence },
+      );
+      const { commands } = (await (
+        await post(url + '?capture=1' + (enabled ? '&focus=1' : ''), registration)
+      ).json()) as ComputerPollAnswer;
+      if (enabled) {
+        expect(commands[0]?.sequence).toEqual(sequence);
+        hub.complete(macId, commands[0]!.id, { ok: true, message: 'Confirmed', screenshot: null });
+      } else expect(commands).toEqual([]);
+      expect(await step).toMatchObject({ ok: enabled, screenshot: null });
+    }
+    for (const capture of [region, 'none'] as const) {
+      const unsupported = hub.run(
+        macId,
+        capture === 'none' ? { kind: 'move', x: 1, y: 1 } : { kind: 'screenshot' },
+        undefined,
+        { capture },
+      );
+      expect(await (await post(url, registration)).json()).toEqual({ commands: [] });
+      expect(await unsupported).toMatchObject({ ok: false, screenshot: null });
+    }
+    for (const [query, capture] of [
+      ['', undefined],
+      ['?capture=1', region],
+      ['?capture=1', 'none'],
+    ] as const) {
+      const action =
+        typeof capture !== 'object'
+          ? { kind: 'move' as const, x: 4, y: 3 }
+          : { kind: 'screenshot' as const };
+      const pending = hub.run(macId, action, undefined, { capture });
+      const { commands } = (await (
+        await post(url + query, registration)
+      ).json()) as ComputerPollAnswer;
+      expect(commands[0]?.capture).toEqual(query ? capture : undefined);
+      hub.complete(macId, commands[0]!.id, { ok: true, message: 'Done', screenshot: samplePng });
+      await pending;
+    }
+  });
+
   it('lists nothing until an app polls, then lists its computer', async () => {
     const { baseUrl } = await start();
     expect(await (await fetch(`${baseUrl}/v1/computers`)).json()).toEqual({ computers: [] });

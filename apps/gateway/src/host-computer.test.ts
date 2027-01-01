@@ -302,6 +302,51 @@ describe('createMacHostDriver', () => {
 
   const allowed = { screenRecording: true, accessibility: true, width: 2560, height: 1440 };
 
+  it('never sends an intermediate input without native screen checks', async () => {
+    const { exec, calls } = fakeExec({ status: allowed });
+    const driver = createMacHostDriver({ exec });
+    await expect(driver.perform({ kind: 'type', text: 'hello' }, 'none')).rejects.toThrow(
+      'individual',
+    );
+    expect(calls).toHaveLength(0);
+  });
+
+  it('releases modifiers without screen recording, a settle wait or a screenshot', async () => {
+    const { exec, calls } = fakeExec({ status: { ...allowed, screenRecording: false } });
+    const driver = createMacHostDriver({ exec, settleMs: 60_000 });
+    expect(await driver.perform({ kind: 'release' })).toBeNull();
+    expect(calls.map((call) => call.args[4])).toEqual(['status', 'input']);
+  });
+
+  it('refreshes idle metadata without probing again before every busy poll', async () => {
+    const hub = createComputerHub();
+    let checks = 0;
+    const host = startHostComputer({
+      hub,
+      name: 'Test',
+      driver: {
+        async status() {
+          checks++;
+          return { ...allowed, screen: null };
+        },
+        async perform() {
+          return samplePng;
+        },
+      },
+    });
+    try {
+      await new Promise((resolve) => setImmediate(resolve));
+      for (let i = 0; i < 4; i++)
+        expect(await hub.run(host.id, { kind: 'screenshot' })).toMatchObject({
+          kind: 'done',
+          ok: true,
+        });
+      expect(checks).toBe(1);
+    } finally {
+      host.stop();
+    }
+  });
+
   it('reads the permissions and the screen in screenshot pixels', async () => {
     const { exec } = fakeExec({ status: allowed });
     expect(await createMacHostDriver({ exec }).status()).toEqual({
@@ -407,7 +452,7 @@ describe.runIf(process.platform === 'darwin')('hostComputerScript on macOS', () 
       [[2, 2, 0, 0, '']],
       [
         [10, 0, 0, 0x12_0000, expect.any(String)],
-        [11, 0, 0, 0x12_0000, expect.any(String)],
+        [11, 0, 0, 0, expect.any(String)],
       ],
       [
         [10, 0, 0, any, 'h\u00e9\u{1F642}'],

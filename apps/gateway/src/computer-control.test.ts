@@ -87,16 +87,89 @@ async function setup(answerCard: (step: ComputerStep) => Promise<boolean>) {
     controls,
   );
   const turn = mcp.attach(botId, answerCard);
-  const call = (name: string, args: Record<string, unknown> = {}) =>
+  const call = (name: string, args: Record<string, unknown> = {}, connection?: AbortSignal) =>
     mcp.answer(
       botId,
       { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } },
       turn.turn,
+      connection,
     ) as Promise<ToolReply>;
   return { store, botId, computers, controls, seen, turn, call };
 }
 
 describe('machine control emergency stop', () => {
+  it('withdraws approval and releases the computer on MCP disconnect', async () => {
+    let request: ComputerStep | undefined;
+    const { call, computers } = await setup(async (step) => {
+      request = step;
+      return new Promise<boolean>(() => {});
+    });
+    const connection = new AbortController();
+    const pending = call(
+      'computer_sequence',
+      {
+        computer: macId,
+        actions: [
+          { kind: 'move', x: 1, y: 2 },
+          { kind: 'key', key: 'Return' },
+        ],
+      },
+      connection.signal,
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(request?.signal?.aborted).toBe(false);
+    connection.abort();
+    expect((await pending).result.content[0]?.text).toContain('interrupted');
+    expect(request?.signal?.aborted).toBe(true);
+    expect(await computers.poll(macId, 0)).toEqual([]);
+    const nextLease = computers.reserve(macId);
+    expect(nextLease?.valid()).toBe(true);
+    nextLease?.release();
+  });
+
+  it('cannot revive a sequence when a new message follows Stop during the second approval', async () => {
+    let cards = 0;
+    let waiting!: () => void;
+    const second = new Promise<void>((resolve) => {
+      waiting = resolve;
+    });
+    const { call, botId, controls, computers } = await setup(async () => {
+      if (++cards === 1) return true;
+      waiting();
+      return new Promise<boolean>(() => {});
+    });
+    const pending = call('computer_sequence', {
+      computer: macId,
+      actions: [
+        { kind: 'move', x: 1, y: 2 },
+        { kind: 'key', key: 'Return' },
+      ],
+    });
+    await next(computers);
+    await second;
+    controls.stop(botId, 'phone');
+    controls.allow(botId);
+    const reply = await pending;
+    expect(reply.result.isError).toBe(true);
+    expect(reply.result.content[0]?.text).toContain('1 of 2 confirmed');
+    expect(await next(computers)).toEqual({ kind: 'release' });
+    expect(await computers.poll(macId, 0)).toEqual([]);
+  });
+
+  it('stops the sequence at the first denial without posting the refused action', async () => {
+    const { call, computers } = await setup(async (step) => step.action.kind === 'move');
+    const pending = call('computer_sequence', {
+      computer: macId,
+      actions: [
+        { kind: 'move', x: 1, y: 2 },
+        { kind: 'key', key: 'Return' },
+      ],
+    });
+    await next(computers);
+    expect((await pending).result.content[0]?.text).toContain('owner did not allow');
+    expect(await computers.poll(macId, 0)).toEqual([]);
+  });
+
   it('takes control on the first computer step, and gives it back when the turn leaves', async () => {
     const { controls, seen, turn, call, computers, botId } = await setup(async () => true);
     expect(controls.view(botId)).toEqual({ computer: null, active: false, stopped: false });

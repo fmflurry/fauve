@@ -9,7 +9,7 @@ import { createRateLimiter } from './rate-limit.js';
 
 const binary = fileURLToPath(new URL('../dist/live-desktop', import.meta.url));
 const launch = (jpeg: boolean) => spawn(binary, jpeg ? ['--jpeg'] : []);
-type Grant = { expires: number; valid: () => boolean };
+type Grant = { expires: number; valid: () => boolean; begin?: () => () => void };
 
 export class LiveDesktop {
   private readonly tickets = new Map<string, Grant>();
@@ -29,13 +29,13 @@ export class LiveDesktop {
     return this.sockets.clients.size > 0;
   }
 
-  issue(valid: () => boolean): string {
+  issue(valid: () => boolean, begin?: () => () => void): string {
     const now = Date.now();
     for (const [id, grant] of this.tickets) {
       if (grant.expires <= now) this.tickets.delete(id);
     }
     const ticket = randomUUID();
-    this.tickets.set(ticket, { expires: now + 10_000, valid });
+    this.tickets.set(ticket, { expires: now + 10_000, valid, begin });
     return ticket;
   }
 
@@ -90,6 +90,7 @@ export class LiveDesktop {
         return;
       }
       this.active = true;
+      const end = grant.begin?.();
       const child = this.start(hello.jpeg);
       const limit = createRateLimiter(180, 1000);
       let alive = true;
@@ -105,6 +106,7 @@ export class LiveDesktop {
       ws.once('close', () => {
         clearInterval(pulse);
         this.active = false;
+        end?.();
         child.stdin.end();
         if (child.exitCode !== null || child.signalCode !== null) return;
         const kill = setTimeout(() => child.kill('SIGKILL'), 1000);

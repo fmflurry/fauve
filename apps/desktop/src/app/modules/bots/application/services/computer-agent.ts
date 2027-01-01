@@ -102,9 +102,15 @@ export class ComputerAgent {
       await this.useCase.unregister(this.id).catch(() => undefined);
       return;
     }
+    let refreshAt = performance.now() + 20_000;
     while (!signal.aborted) {
       try {
-        const status = await this.shell.status();
+        const status =
+          performance.now() >= refreshAt || !this.statusState()
+            ? await this.shell.status()
+            : this.statusState()!;
+        if (performance.now() >= refreshAt) refreshAt = performance.now() + 20_000;
+        if (signal.aborted) return;
         this.statusState.set(status);
         if (!status.supported) {
           this.problemState.set(null);
@@ -151,10 +157,21 @@ export class ComputerAgent {
   private async perform(command: ComputerCommand): Promise<ComputerResult> {
     let result: ComputerResult;
     try {
-      const png = await this.shell.perform(command.action);
+      const png = await this.shell.perform(
+        command.action,
+        command.capture,
+        command.expectedScreen,
+        command.sequence,
+      );
       const sentence = actionSentence(command.action);
       this.lastActionState.set(sentence);
-      result = { ok: true, message: sentence, screenshotPng: toBase64(png) };
+      result = {
+        ok: true,
+        message: sentence,
+        ...(command.action.kind === 'release' || command.capture === 'none'
+          ? {}
+          : { screenshotPng: toBase64(png) }),
+      };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'The action failed';
       result = { ok: false, message: message.slice(0, 300) };

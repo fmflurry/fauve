@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Computer use on Mac · Fauve</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 40px 5%;
+        font:
+          17px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        background: #faf6ee;
+        color: #342f27;
+      }
+      main {
+        max-width: 1090px;
+        margin: auto;
+      }
+      header,
+      footer,
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      header,
+      footer {
+        font-size: 13px;
+        font-weight: 650;
+        letter-spacing: 1.6px;
+        text-transform: uppercase;
+        color: #685d50;
+        padding-bottom: 14px;
+        border-bottom: 1px solid #d5cbbb;
+      }
+      h1,
+      h2,
+      .number {
+        font:
+          normal clamp(36px, 4.7vw, 65px)/1.07 'Iowan Old Style',
+          Georgia,
+          serif;
+        letter-spacing: -0.03em;
+      }
+      h1 {
+        margin: 28px 0 12px;
+      }
+      h2 {
+        font-size: 28px;
+        margin: 0 0 15px;
+      }
+      p {
+        margin: 0;
+      }
+      main > p {
+        max-width: 860px;
+        color: #62584b;
+        font-size: 19px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.23fr 1fr;
+        gap: 18px;
+        margin: 22px 0;
+      }
+      section {
+        padding: 24px 26px;
+        background: #fffdf8;
+        border: 1px solid #dfd6c7;
+        border-radius: 16px;
+      }
+      .row {
+        font-size: 15px;
+        margin-top: 13px;
+      }
+      .row b {
+        font-variant-numeric: tabular-nums;
+      }
+      .track {
+        background: #eee5d9;
+        border-radius: 5px;
+        height: 12px;
+        margin: 6px 0 14px;
+        overflow: hidden;
+      }
+      .track i {
+        display: block;
+        height: 100%;
+        background: #28604c;
+      }
+      .track.warm i {
+        background: #b16436;
+      }
+      small {
+        font-size: 14px;
+        color: #665d50;
+        display: block;
+        line-height: 1.48;
+      }
+      .number {
+        color: #235e48;
+        font-size: 54px;
+      }
+      .desc {
+        margin: 8px 0 13px;
+      }
+      .flow {
+        display: flex;
+        gap: 8px;
+        align-items: stretch;
+        margin: 19px 0;
+      }
+      .flow div {
+        background: #eee8db;
+        padding: 14px;
+        flex: 1;
+        border-radius: 10px;
+        font-size: 15px;
+      }
+      .flow b {
+        display: block;
+        margin-bottom: 3px;
+      }
+      .flow div:last-child {
+        background: #e2ecdf;
+      }
+      em {
+        display: block;
+        font:
+          normal 13px/1.5 ui-monospace,
+          monospace;
+        overflow-wrap: anywhere;
+        color: #715d46;
+        margin-bottom: 8px;
+      }
+      footer {
+        border: 0;
+        border-top: 1px solid #d5cbbb;
+        padding: 15px 0 0;
+        letter-spacing: 0.5px;
+        font-size: 12px;
+      }
+      @media (max-width: 750px) {
+        body {
+          padding: 22px 5%;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .flow,
+        header,
+        footer {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        section {
+          padding: 20px;
+        }
+        .number {
+          font-size: 40px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span>Fauve &nbsp; / &nbsp; Computer use</span><span>macOS &nbsp; · &nbsp; 0.245.4</span>
+      </header>
+      <h1>One screenshot for up to five inputs</h1>
+      <p>
+        Fauve can now group actions while asking for approval at each step. The Mac checks the
+        target before continuing and stops if it cannot confirm the result.
+      </p>
+      <div class="flow">
+        <div><b>01 &nbsp; Observe</b>Capture the display or a bounded region.</div>
+        <div><b>02 &nbsp; Approve</b>Check every input. Keep secret entry separate.</div>
+        <div><b>03 &nbsp; Confirm</b>Check focus and screen changes between inputs.</div>
+        <div><b>04 &nbsp; Return</b>Send the final image or report the interruption.</div>
+      </div>
+      <div class="grid">
+        <section>
+          <h2>24 paired tasks on a Mac</h2>
+          <div class="row"><span>Individual actions</span><b>24 / 24</b></div>
+          <div class="track"><i style="width: 100%"></i></div>
+          <div class="row"><span>Sequences</span><b>20 / 24</b></div>
+          <div class="track warm"><i style="width: 83.3333%"></i></div>
+          <small
+            >Numbers and Script Editor passed all pairs. Three Preview sequences stopped early.
+            TextEdit lost focus once. All four incomplete trials count as failures.</small
+          >
+        </section>
+        <section>
+          <h2>Median time saved per pair</h2>
+          <div class="number">92.5 ms</div>
+          <p class="desc">
+            Sequences won 17 of 20 matched successes. The median relative saving was 6.2%.
+          </p>
+          <small
+            >Local gateway through PNG delivery. Excludes model time, human response, setup and
+            recovery.</small
+          >
+        </section>
+        <section>
+          <h2>Where the change lives</h2>
+          <em>computer-mcp.ts · computers.ts · computer-agent.ts</em>
+          <p>Gateway and client coordinate approval, one active sequence and cancellation.</p>
+          <br />
+          <em>StillCapture.m · LiveDesktop.swift · computer.rs</em>
+          <p>The Mac host and paired client share capture and focus checks.</p>
+        </section>
+        <section>
+          <h2>Evidence and limits</h2>
+          <p>
+            All eight denial checks preserved the first action and stopped the second. The image
+            checker classified 32 positive and 72 negative examples correctly.
+          </p>
+          <br />
+          <small
+            >Use individual actions for PDF navigation while confirmation remains unreliable. After
+            an uncertain input, inspect the screen before taking another action.</small
+          >
+        </section>
+      </div>
+      <footer>
+        <span>Fauve &nbsp; / &nbsp; Apple M5 Pro · macOS 27.2.1</span
+        ><span>docs/computer-use-native-benchmark.md</span>
+      </footer>
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve perf/computer-guarded-sequences pr n/a. Status: complete.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">6m08s</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              6m08s (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              cursor 0, claude 0, opencode 0, agy 0, codex 1
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+        </table>
+        <p style="margin: 10px 0 0">Tools: Bash 68</p>
+        <p style="margin: 4px 0 0">Skills: none</p>
+        <p style="margin: 4px 0 0">Agents: main 68</p>
+        <p style="margin: 4px 0 0">Failure tools: none. Durations: n/a.</p>
+      </section>
+    </main>
+  </body>
+</html>

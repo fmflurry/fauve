@@ -195,6 +195,30 @@ describe('computer hub', () => {
     expect(computers.remove(otherId)).toBe(false);
   });
 
+  it('removes pending sequence inputs on release and prevents live control from interleaving', async () => {
+    const { computers } = hub();
+    computers.register(macId, 'device-a', false, mac);
+    const lease = computers.reserve(macId)!;
+    const pending = computers.run(macId, { kind: 'key', key: 'Return', modifiers: [] }, 'bot', {
+      lease,
+    });
+    const release = computers.run(macId, { kind: 'release' });
+    const again = computers.run(macId, { kind: 'release' });
+    expect(lease.valid()).toBe(false);
+    expect(await pending).toMatchObject({ kind: 'unavailable' });
+    const [cmd] = await computers.poll(macId, 0);
+    expect(cmd?.action.kind).toBe('release');
+    computers.complete(macId, cmd!.id, { ok: true, message: 'Released', screenshot: null });
+    await Promise.all([release, again]);
+    expect(await computers.poll(macId, 0)).toEqual([]);
+    const next = computers.reserve(macId)!;
+    const end = computers.startLive(macId);
+    expect(next.signal.aborted).toBe(true);
+    expect(computers.reserve(macId)).toBeUndefined();
+    end();
+    expect(computers.reserve(macId)?.valid()).toBe(true);
+  });
+
   it('times out an action its device never answers, and refuses past five waiting', async () => {
     vi.useFakeTimers();
     const { computers } = hub(new Date(), 1_000);

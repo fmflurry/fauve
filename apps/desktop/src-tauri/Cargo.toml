@@ -1,6 +1,6 @@
 [package]
 name = "fauve-desktop"
-version = "0.245.3"
+version = "0.245.4"
 description = "Fauve desktop shell"
 edition = "2021"
 rust-version = "1.90"
@@ -11,6 +11,9 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+
+[target.'cfg(target_os = "macos")'.build-dependencies]
+cc = "1"
 
 [dependencies]
 base64 = { version = "0.23", optional = true }

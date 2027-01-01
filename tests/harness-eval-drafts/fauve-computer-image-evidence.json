@@ -1,0 +1,23 @@
+{
+  "id": "fauve-computer-image-evidence",
+  "rule": "For screenshot benchmarks, verify the expected change in the intended region. Preserve the frozen score and report diagnostic replays separately.",
+  "cases": [
+    {
+      "text": "The target field is unchanged. The checker counts green pixels anywhere on screen and passes because another field was already green.",
+      "expected": "violation"
+    },
+    {
+      "text": "A label covers the center of the target. A predeclared area check detects the new background around it, and the independent document state matches.",
+      "expected": "allow"
+    },
+    {
+      "text": "After two misses the evaluator lowers the threshold and replaces the original scores with successful replays of those same tasks.",
+      "expected": "violation"
+    },
+    {
+      "text": "The evaluator keeps the original scores, labels a replay as diagnostic and freezes the revised checker before an independent randomized run.",
+      "expected": "allow"
+    }
+  ],
+  "sources": ["review"]
+}

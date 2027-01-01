@@ -75,7 +75,7 @@ export class ComputersGatewayAdapter extends ComputersPort {
     signal: AbortSignal,
   ): Promise<ComputerCommand[]> {
     const response = await this.endpoint.postStream(
-      `/v1/computers/${encodeURIComponent(id)}/poll`,
+      `/v1/computers/${encodeURIComponent(id)}/poll?capture=1&focus=1`,
       registration,
       signal,
     );

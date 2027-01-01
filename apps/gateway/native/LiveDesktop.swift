@@ -150,6 +150,21 @@ private struct Step: Decodable {
 
   func events(in bounds: CGRect, width: Int, height: Int) -> [CGEvent] {
     switch e {
+    case "keyup":
+      guard
+        let event = CGEvent(
+          keyboardEventSource: nil, virtualKey: CGKeyCode(code ?? 0), keyDown: false)
+      else { return [] }
+      event.flags = []
+      return [event]
+    case "mouseup":
+      guard let at = CGEvent(source: nil)?.location,
+        let event = CGEvent(
+          mouseEventSource: nil, mouseType: button == 1 ? .rightMouseUp : .leftMouseUp,
+          mouseCursorPosition: at, mouseButton: button == 1 ? .right : .left)
+      else { return [] }
+      event.flags = []
+      return [event]
     case "mouse":
       let point = CGPoint(
         x: min(bounds.width - 1, (x ?? 0) * bounds.width / Double(width)),
@@ -167,7 +182,7 @@ private struct Step: Decodable {
       return [true, false].compactMap { down in
         let event = CGEvent(
           keyboardEventSource: nil, virtualKey: CGKeyCode(code ?? 0), keyDown: down)
-        event?.flags = CGEventFlags(rawValue: UInt64(flags ?? 0))
+        event?.flags = down ? CGEventFlags(rawValue: UInt64(flags ?? 0)) : []
         if let text {
           let units = Array(text.utf16)
           event?.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
@@ -207,11 +222,172 @@ private func inputs(width: Int, height: Int, display: CGDirectDisplayID, bounds:
   exit(0)
 }
 
+private struct StillRequest: Decodable {
+  let action: String
+  let skip: Bool
+  let region: Region?
+  let expectedScreen: Size?
+  let x, y: Int32?
+  let submit: Bool?
+  let tab: Int32?
+  let sequence: SequenceStep?
+  struct SequenceStep: Decodable {
+    let id: String
+    let index: Int32
+    let next: String?
+  }
+  struct Size: Decodable {
+    let width, height: Int32
+  }
+  struct Region: Decodable {
+    let x, y, width, height: Int32
+  }
+}
+
+private func stills(fixture: CGImage?) {
+  let decoder = JSONDecoder()
+  let empty = Data()
+  requests: while let line = readLine() {
+    guard let request = try? decoder.decode(StillRequest.self, from: Data(line.utf8)) else {
+      return
+    }
+    let shot = request.action == "screenshot"
+    let release = request.action == "release"
+    let skip = request.skip || release
+    let display = CGMainDisplayID()
+    let bounds =
+      fixture == nil ? CGDisplayBounds(display) : CGRect(x: 0, y: 0, width: 2560, height: 1440)
+    let width = Int32(min(1280, bounds.width))
+    guard width > 0 else { return }
+    let height = Int32((bounds.height * CGFloat(width) / bounds.width).rounded())
+    if let size = request.expectedScreen, size.width != width || size.height != height {
+      send(empty, kind: 10)
+      continue
+    }
+    func allowed() -> Bool {
+      if fixture != nil { return true }
+      return CGMainDisplayID() == display && CGDisplayBounds(display) == bounds
+        && (release || CGPreflightScreenCaptureAccess()) && (shot || AXIsProcessTrusted())
+    }
+    guard allowed() else {
+      send(empty, kind: 5)
+      continue
+    }
+    let sequence = request.sequence
+    let observe = !release && !(skip && request.action == "move")
+    if release { FauveForgetTarget() }
+    let target: CFTypeRef? =
+      (shot || release || fixture != nil)
+      ? nil
+      : FauveCopyTarget(
+        display, width, height, sequence?.id, sequence?.index ?? 0,
+        request.x ?? -1, request.y ?? -1, request.action == "type",
+        request.action == "type" || request.action == "key",
+        sequence?.next == "type", sequence?.next == "key", request.tab ?? 0)
+    if sequence != nil && fixture == nil && target == nil {
+      send(empty, kind: 11)
+      continue
+    }
+    let compare = !shot && observe && fixture == nil
+    let baseline = compare ? FauveCopyBaseline(display, width, height, target) : nil
+    if compare && baseline == nil {
+      send(empty, kind: 5)
+      continue
+    }
+    send(empty, kind: sequence == nil ? 4 : 12)
+    guard let input = readLine(),
+      let steps = try? decoder.decode([Step].self, from: Data(input.utf8)),
+      steps.isEmpty == shot, allowed()
+    else { return }
+    let events = steps.map { $0.events(in: bounds, width: Int(width), height: Int(height)) }
+    guard
+      zip(steps, events).allSatisfy({ step, group in
+        group.count == (step.e == "key" || step.e == "text" ? 2 : 1)
+      })
+    else {
+      send(empty, kind: 6)
+      continue
+    }
+    if let target, !FauveTargetReady(target) {
+      send(empty, kind: 11)
+      continue
+    }
+    for (i, pair) in zip(steps, events).enumerated() {
+      let (step, group) = pair
+      if i > 0, request.action == "type", sequence != nil, let target,
+        !allowed() || !FauveTargetReady(target)
+      {
+        send(empty, kind: 13)
+        continue requests
+      }
+      if fixture == nil { for event in group { event.post(tap: .cghidEventTap) } }
+      if !release && i + 1 < steps.count && step.e != "scroll" {
+        Thread.sleep(forTimeInterval: step.e == "text" ? 0.020 : 0.030)
+      }
+    }
+    if !observe {
+      guard allowed() else { return }
+      if let target, skip && !FauveContinue(target) {
+        send(empty, kind: 13)
+      } else {
+        send(empty, kind: 7)
+      }
+      continue
+    }
+    let region = request.region
+    let x = region?.x ?? 0
+    let y = region?.y ?? 0
+    let w = region?.width ?? 0
+    let h = region?.height ?? 0
+    let wait: Int32
+    switch request.action {
+    case "screenshot": wait = 0
+    case "type": wait = 20
+    case "move": wait = 25
+    case "key": wait = 40
+    case "click": wait = 45
+    default: wait = 75
+    }
+    let png: CFData?
+    if let fixture {
+      png = FauveCopyFixture(fixture, wait, request.submit == true, skip, x, y, w, h)
+    } else {
+      png = FauveCopyScreenshot(
+        display, width, height, baseline, target, wait, request.submit == true, skip, x, y, w, h)
+    }
+    if let target, skip && png != nil && !FauveContinue(target) {
+      send(empty, kind: 13)
+      continue
+    }
+    if let png, allowed() { send(png as Data, kind: skip ? 7 : 8) } else { send(empty, kind: 9) }
+  }
+}
+
 @main
 struct LiveDesktop {
   static func main() async throws {
+    if CommandLine.arguments.dropFirst().first == "--computer" {
+      if #available(macOS 14, *) {
+        await Task.detached { stills(fixture: nil) }.value
+      }
+      return
+    }
+    if CommandLine.arguments.dropFirst().first == "--computer-fixture" {
+      guard CommandLine.arguments.count == 3 else { exit(6) }
+      let url = URL(fileURLWithPath: CommandLine.arguments[2])
+      guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+        let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
+        image.width == 2560, image.height == 1440
+      else { exit(6) }
+      stills(fixture: image)
+      return
+    }
     let jpeg = CommandLine.arguments.contains("--jpeg")
     if CommandLine.arguments.contains("--test") {
+      guard !FauveFrameReady(false, true, 399, 40), !FauveFrameReady(true, false, 100, 65),
+        !FauveFrameReady(true, true, 64, 65), FauveFrameReady(true, true, 65, 65),
+        FauveFrameReady(false, false, 400, 65)
+      else { exit(6) }
       // Exercise the real encoder without reading the display or posting input.
       let steps = try JSONDecoder().decode(
         [Step].self,
@@ -222,16 +398,19 @@ struct LiveDesktop {
            {"e":"mouse","type":2,"button":0,"clicks":1},
            {"e":"mouse","type":3,"button":1,"clicks":1},
            {"e":"mouse","type":4,"button":1,"clicks":1},
-           {"e":"text","text":"Hi"},{"e":"pixels","dx":3,"dy":5}]
+           {"e":"text","text":"Hi"},{"e":"pixels","dx":3,"dy":5},
+           {"e":"key","code":48,"flags":131072}]
           """.utf8))
       let events = steps.flatMap {
         $0.events(in: CGRect(x: 0, y: 0, width: 1280, height: 720), width: 640, height: 360)
       }
       let mouse = events.prefix(5)
-      guard events.map(\.type) == [
-        .leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown, .rightMouseUp,
-        .keyDown, .keyUp, .scrollWheel,
-      ], mouse.allSatisfy({ $0.flags.isEmpty }),
+      guard
+        events.map(\.type) == [
+          .leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown, .rightMouseUp,
+          .keyDown, .keyUp, .scrollWheel, .keyDown, .keyUp,
+        ], mouse.allSatisfy({ $0.flags.isEmpty }),
+        events[8].flags == .maskShift, events[9].flags.isEmpty,
         mouse.map({ $0.getIntegerValueField(.mouseEventButtonNumber) }) == [0, 0, 0, 1, 1],
         events[1].location == CGPoint(x: 640, y: 360)
       else { exit(6) }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.245.4
+
+- Computer use can group up to five inputs and return one screenshot. Each input still needs approval, and a sequence stops when the target or outcome is uncertain.
+
 ## 0.245.3
 
 - Private agents with Calendar access can now read events in scheduled briefings. Update the gateway to enable this fix.

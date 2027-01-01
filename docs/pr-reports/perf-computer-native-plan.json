@@ -1,0 +1,872 @@
+[
+  {
+    "id": "deny-900",
+    "deny": true,
+    "expected": {
+      "pages": [
+        [180, 70, 100],
+        [36, 73, 202],
+        [45, 123, 46]
+      ],
+      "page": 2,
+      "rgb": [36, 73, 202]
+    },
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      },
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      }
+    ],
+    "app": "preview",
+    "order": ["sequence", "single"]
+  },
+  {
+    "id": "deny-900",
+    "deny": true,
+    "initial": "Green hills",
+    "start": 0,
+    "length": 5,
+    "expected": "Quiet hills",
+    "finalStart": 5,
+    "finalLength": 0,
+    "actions": [
+      {
+        "kind": "type",
+        "text": "Quiet"
+      },
+      {
+        "kind": "type",
+        "text": " extra"
+      }
+    ],
+    "app": "text",
+    "order": ["sequence", "single"]
+  },
+  {
+    "id": "deny-900",
+    "deny": true,
+    "initial": "Green hills",
+    "start": 0,
+    "length": 5,
+    "expected": "Quiet hills",
+    "finalStart": 5,
+    "finalLength": 0,
+    "actions": [
+      {
+        "kind": "type",
+        "text": "Quiet"
+      },
+      {
+        "kind": "type",
+        "text": " extra"
+      }
+    ],
+    "app": "script",
+    "order": ["single", "sequence"]
+  },
+  {
+    "id": "deny-900",
+    "deny": true,
+    "expected": {
+      "range": "E6"
+    },
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Right",
+        "modifiers": []
+      },
+      {
+        "kind": "key",
+        "key": "Right",
+        "modifiers": []
+      }
+    ],
+    "app": "numbers",
+    "order": ["single", "sequence"]
+  },
+  {
+    "id": "insert-description",
+    "initial": "The white hare sat near the forest.",
+    "start": 30,
+    "length": 0,
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": []
+      },
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": []
+      },
+      {
+        "kind": "type",
+        "text": "quiet "
+      }
+    ],
+    "expected": "The white hare sat near the quiet forest.",
+    "finalStart": 34,
+    "finalLength": 0,
+    "app": "text",
+    "order": ["single", "sequence"]
+  },
+  {
+    "id": "grid-row-772",
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Up",
+        "modifiers": []
+      },
+      {
+        "kind": "key",
+        "key": "Up",
+        "modifiers": []
+      },
+      {
+        "kind": "key",
+        "key": "Right",
+        "modifiers": ["shift"]
+      }
+    ],
+    "expected": {
+      "anchor": "D4",
+      "focus": "E4",
+      "range": "D4:E4",
+      "rows": 1,
+      "columns": 2
+    },
+    "app": "numbers",
+    "order": ["single", "sequence"]
+  },
+  {
+    "id": "remove-color",
+    "initial": "The golden rabbit sat near the meadow.",
+    "start": 4,
+    "length": 6,
+    "actions": [
+      {
+        "kind": "key",
+        "key": "BackSpace",
+        "modifiers": []
+      },
+      {
+        "kind": "key",
+        "key": "BackSpace",
+        "modifiers": []
+      }
+    ],
+    "expected": "The rabbit sat near the meadow.",
+    "finalStart": 3,
+    "finalLength": 0,
+    "app": "script",
+    "order": ["sequence", "single"]
+  },
+  {
+    "id": "change-location",
+    "initial": "The brown badger ran near the orchard.",
+    "start": 25,
+    "length": 0,
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "type",
+        "text": "beside"
+      }
+    ],
+    "expected": "The brown badger ran beside the orchard.",
+    "finalStart": 27,
+    "finalLength": 0,
+    "app": "script",
+    "order": ["sequence", "single"]
+  },
+  {
+    "id": "highlight-new-color",
+    "initial": "The black badger hid by the garden.",
+    "start": 4,
+    "length": 5,
+    "actions": [
+      {
+        "kind": "type",
+        "text": "red"
+      },
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": ["shift"]
+      }
+    ],
+    "expected": "The red badger hid by the garden.",
+    "finalStart": 4,
+    "finalLength": 3,
+    "app": "script",
+    "order": ["single", "sequence"]
+  },
+  {
+    "id": "grid-column-478",
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": []
+      },
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["shift"]
+      }
+    ],
+    "expected": {
+      "anchor": "C6",
+      "focus": "C8",
+      "range": "C6:C8",
+      "rows": 3,
+      "columns": 1
+    },
+    "app": "numbers",
+    "order": ["sequence", "single"]
+  },
+  {
+    "id": "grid-rectangle-298",
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Right",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Right",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["shift"]
+      }
+    ],
+    "expected": {
+      "anchor": "D6",
+      "focus": "F7",
+      "range": "D6:F7",
+      "rows": 2,
+      "columns": 3
+    },
+    "app": "numbers",
+    "order": ["single", "sequence"]
+  },
+  {
+    "id": "grid-turn-720",
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Right",
+        "modifiers": []
+      },
+      {
+        "kind": "key",
+        "key": "Right",
+        "modifiers": []
+      },
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": []
+      },
+      {
+        "kind": "key",
+        "key": "Right",
+        "modifiers": []
+      }
+    ],
+    "expected": {
+      "anchor": "G7",
+      "focus": "G7",
+      "range": "G7",
+      "rows": 1,
+      "columns": 1
+    },
+    "app": "numbers",
+    "order": ["single", "sequence"]
+  },
+  {
+    "id": "grid-line-518",
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Up",
+        "modifiers": []
+      },
+      {
+        "kind": "key",
+        "key": "Up",
+        "modifiers": []
+      },
+      {
+        "kind": "key",
+        "key": "Up",
+        "modifiers": []
+      },
+      {
+        "kind": "key",
+        "key": "Up",
+        "modifiers": []
+      }
+    ],
+    "expected": {
+      "anchor": "D2",
+      "focus": "D2",
+      "range": "D2",
+      "rows": 1,
+      "columns": 1
+    },
+    "app": "numbers",
+    "order": ["sequence", "single"]
+  },
+  {
+    "id": "folio-01c2b68f55ef8993",
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      },
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      },
+      {
+        "kind": "key",
+        "key": "Up",
+        "modifiers": ["alt"]
+      },
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      },
+      {
+        "kind": "key",
+        "key": "Up",
+        "modifiers": ["alt"]
+      }
+    ],
+    "expected": {
+      "rgb": [230, 50, 230],
+      "page": 2,
+      "pages": [
+        [230, 140, 50],
+        [230, 50, 230],
+        [50, 140, 140],
+        [140, 50, 50],
+        [50, 50, 140],
+        [140, 50, 140]
+      ],
+      "steps": [2, 3, 2, 3, 2]
+    },
+    "app": "preview",
+    "order": ["sequence", "single"]
+  },
+  {
+    "id": "insert-description",
+    "initial": "The black badger lay near the orchard.",
+    "start": 32,
+    "length": 0,
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": []
+      },
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": []
+      },
+      {
+        "kind": "type",
+        "text": "sunny "
+      }
+    ],
+    "expected": "The black badger lay near the sunny orchard.",
+    "finalStart": 36,
+    "finalLength": 0,
+    "app": "script",
+    "order": ["sequence", "single"]
+  },
+  {
+    "id": "remove-color",
+    "initial": "The black fox hid near the orchard.",
+    "start": 4,
+    "length": 5,
+    "actions": [
+      {
+        "kind": "key",
+        "key": "BackSpace",
+        "modifiers": []
+      },
+      {
+        "kind": "key",
+        "key": "BackSpace",
+        "modifiers": []
+      }
+    ],
+    "expected": "The fox hid near the orchard.",
+    "finalStart": 3,
+    "finalLength": 0,
+    "app": "text",
+    "order": ["sequence", "single"]
+  },
+  {
+    "id": "folio-e6f0e08417c342c4",
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      },
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      },
+      {
+        "kind": "key",
+        "key": "Up",
+        "modifiers": ["alt"]
+      },
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      },
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      }
+    ],
+    "expected": {
+      "rgb": [50, 140, 230],
+      "page": 4,
+      "pages": [
+        [50, 140, 50],
+        [140, 50, 50],
+        [140, 50, 140],
+        [50, 140, 230],
+        [50, 140, 140],
+        [50, 50, 140]
+      ],
+      "steps": [2, 3, 2, 3, 4]
+    },
+    "app": "preview",
+    "order": ["single", "sequence"]
+  },
+  {
+    "id": "highlight-new-color",
+    "initial": "The black otter ran by the orchard.",
+    "start": 4,
+    "length": 5,
+    "actions": [
+      {
+        "kind": "type",
+        "text": "red"
+      },
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": ["shift"]
+      }
+    ],
+    "expected": "The red otter ran by the orchard.",
+    "finalStart": 4,
+    "finalLength": 3,
+    "app": "text",
+    "order": ["sequence", "single"]
+  },
+  {
+    "id": "folio-6f0fc8e60f9f9800",
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      },
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      },
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      }
+    ],
+    "expected": {
+      "rgb": [230, 50, 140],
+      "page": 4,
+      "pages": [
+        [50, 50, 230],
+        [50, 50, 140],
+        [50, 140, 140],
+        [230, 50, 140],
+        [140, 50, 140],
+        [140, 50, 50]
+      ],
+      "steps": [2, 3, 4]
+    },
+    "app": "preview",
+    "order": ["single", "sequence"]
+  },
+  {
+    "id": "folio-e45ca9782dbd0da1",
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      },
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      },
+      {
+        "kind": "key",
+        "key": "Up",
+        "modifiers": ["alt"]
+      }
+    ],
+    "expected": {
+      "rgb": [230, 230, 50],
+      "page": 2,
+      "pages": [
+        [230, 50, 50],
+        [230, 230, 50],
+        [140, 50, 50],
+        [140, 50, 140],
+        [50, 140, 140],
+        [50, 50, 140]
+      ],
+      "steps": [2, 3, 2]
+    },
+    "app": "preview",
+    "order": ["sequence", "single"]
+  },
+  {
+    "id": "change-animal-and-verb",
+    "initial": "The brown badger lay by the meadow.",
+    "start": 10,
+    "length": 7,
+    "actions": [
+      {
+        "kind": "type",
+        "text": "wolf "
+      },
+      {
+        "kind": "key",
+        "key": "Right",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Right",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Right",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "type",
+        "text": "wandered"
+      }
+    ],
+    "expected": "The brown wolf wandered by the meadow.",
+    "finalStart": 23,
+    "finalLength": 0,
+    "app": "text",
+    "order": ["sequence", "single"]
+  },
+  {
+    "id": "grid-offset-727",
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Up",
+        "modifiers": []
+      },
+      {
+        "kind": "key",
+        "key": "Up",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Right",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Right",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Right",
+        "modifiers": ["shift"]
+      }
+    ],
+    "expected": {
+      "anchor": "D5",
+      "focus": "G4",
+      "range": "D4:G5",
+      "rows": 2,
+      "columns": 4
+    },
+    "app": "numbers",
+    "order": ["sequence", "single"]
+  },
+  {
+    "id": "add-adverb",
+    "initial": "The gray hare ran near the forest.",
+    "start": 14,
+    "length": 3,
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": []
+      },
+      {
+        "kind": "type",
+        "text": "quietly "
+      }
+    ],
+    "expected": "The gray hare quietly ran near the forest.",
+    "finalStart": 22,
+    "finalLength": 0,
+    "app": "script",
+    "order": ["single", "sequence"]
+  },
+  {
+    "id": "change-animal-and-verb",
+    "initial": "The white hare lay near the garden.",
+    "start": 10,
+    "length": 5,
+    "actions": [
+      {
+        "kind": "type",
+        "text": "wolf "
+      },
+      {
+        "kind": "key",
+        "key": "Right",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Right",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Right",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "type",
+        "text": "slept"
+      }
+    ],
+    "expected": "The white wolf slept near the garden.",
+    "finalStart": 20,
+    "finalLength": 0,
+    "app": "script",
+    "order": ["single", "sequence"]
+  },
+  {
+    "id": "change-location",
+    "initial": "The brown mouse sat near the orchard.",
+    "start": 24,
+    "length": 0,
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": ["shift"]
+      },
+      {
+        "kind": "type",
+        "text": "beyond"
+      }
+    ],
+    "expected": "The brown mouse sat beyond the orchard.",
+    "finalStart": 26,
+    "finalLength": 0,
+    "app": "text",
+    "order": ["single", "sequence"]
+  },
+  {
+    "id": "add-adverb",
+    "initial": "The gray badger ran in the orchard.",
+    "start": 16,
+    "length": 3,
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Left",
+        "modifiers": []
+      },
+      {
+        "kind": "type",
+        "text": "often "
+      }
+    ],
+    "expected": "The gray badger often ran in the orchard.",
+    "finalStart": 22,
+    "finalLength": 0,
+    "app": "text",
+    "order": ["single", "sequence"]
+  },
+  {
+    "id": "folio-fb1e227fac5b485e",
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      },
+      {
+        "kind": "key",
+        "key": "Up",
+        "modifiers": ["alt"]
+      },
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      },
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      }
+    ],
+    "expected": {
+      "rgb": [140, 230, 50],
+      "page": 3,
+      "pages": [
+        [90, 230, 230],
+        [50, 50, 140],
+        [140, 230, 50],
+        [140, 50, 50],
+        [50, 140, 140],
+        [140, 50, 140]
+      ],
+      "steps": [2, 1, 2, 3]
+    },
+    "app": "preview",
+    "order": ["single", "sequence"]
+  },
+  {
+    "id": "folio-6d3e78b6623c3c1b",
+    "actions": [
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      },
+      {
+        "kind": "key",
+        "key": "Down",
+        "modifiers": ["alt"]
+      }
+    ],
+    "expected": {
+      "rgb": [140, 50, 230],
+      "page": 3,
+      "pages": [
+        [90, 230, 140],
+        [140, 50, 50],
+        [140, 50, 230],
+        [50, 140, 140],
+        [50, 50, 140],
+        [140, 50, 140]
+      ],
+      "steps": [2, 3]
+    },
+    "app": "preview",
+    "order": ["sequence", "single"]
+  }
+]

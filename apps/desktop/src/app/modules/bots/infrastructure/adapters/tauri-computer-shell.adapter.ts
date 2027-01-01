@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import type { ComputerAction } from '@fauve/shared';
+import type { ComputerAction, ComputerCommand } from '@fauve/shared';
 import { invoke } from '@tauri-apps/api/core';
 import { isTauriRuntime } from '@/connection/gateway-connection';
 import {
@@ -22,9 +22,21 @@ export class TauriComputerShellAdapter extends ComputerShellPort {
     return invoke<boolean>('computer_request_permission', { kind });
   }
 
-  async perform(action: ComputerAction): Promise<Uint8Array> {
+  async perform(
+    action: ComputerAction,
+    capture?: ComputerCommand['capture'],
+    expectedScreen?: ComputerCommand['expectedScreen'],
+    sequence?: ComputerCommand['sequence'],
+  ): Promise<Uint8Array> {
     try {
-      return new Uint8Array(await invoke<ArrayBuffer>('computer_perform', { action }));
+      return new Uint8Array(
+        await invoke<ArrayBuffer>('computer_perform', {
+          action,
+          capture,
+          expectedScreen,
+          sequence,
+        }),
+      );
     } catch (error) {
       throw new Error(typeof error === 'string' ? error : 'The computer could not run the action', {
         cause: error,

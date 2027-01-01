@@ -88,7 +88,7 @@ describe('ComputersGatewayAdapter', () => {
     ]);
     expect(endpoint.calls[0]).toEqual({
       method: 'POST',
-      path: `/v1/computers/${id}/poll`,
+      path: `/v1/computers/${id}/poll?capture=1&focus=1`,
       body: registration,
     });
   });
