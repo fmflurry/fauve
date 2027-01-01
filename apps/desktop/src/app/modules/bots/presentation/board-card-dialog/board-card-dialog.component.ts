@@ -11,6 +11,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   untracked,
@@ -28,8 +29,11 @@ import {
   cardTitleMaxLength,
   messageMaxLength,
   newCardColumns,
+  newPullRequests,
   openDependencies,
   ownerColumns,
+  pullRequestLinks,
+  qualifiedPullRequest,
   type Board,
   type BoardCard,
   type BoardColumn,
@@ -157,6 +161,37 @@ export class BoardCardDialog {
   protected readonly priorityOptions = priorityOptions;
   protected readonly awaitingMerge = computed(() =>
     awaitingMerge(this.card(), this.board()?.requirePrMerge),
+  );
+  protected readonly missingRepos = computed(() => {
+    const { pullRequests, checkedOut } = this.card();
+    return pullRequestLinks(pullRequests ?? [], this.board()?.pullRequestRepo, checkedOut).filter(
+      (link) => link.startsWith('#'),
+    );
+  });
+  protected readonly pullInput = signal('');
+  protected readonly addedPulls = computed(() => {
+    const text = this.pullInput().trim();
+    return text ? newPullRequests.safeParse(text.split(/[,\s]+/)) : null;
+  });
+  private readonly repairVersion = computed(() => {
+    const { id, updatedAt, runCount } = this.card();
+    return JSON.stringify([id, updatedAt, runCount, this.missingRepos()]);
+  });
+  protected readonly repairs = linkedSignal<Record<string, string | null>>(() => {
+    this.repairVersion();
+    return {};
+  });
+  protected invalidRepair(number: string): boolean {
+    const text = this.repairs()[number];
+    return !!text && !qualifiedPullRequest(text)?.endsWith(number);
+  }
+  protected readonly invalidPulls = computed(
+    () =>
+      this.addedPulls()?.success === false ||
+      this.missingRepos().some((number) => this.invalidRepair(number)),
+  );
+  protected readonly editingPulls = computed(
+    () => !!this.pullInput().trim() || Object.keys(this.repairs()).length > 0,
   );
   protected readonly columnOptions = columnOptions;
   protected readonly newColumnOptions = newColumnOptions;
@@ -339,6 +374,8 @@ export class BoardCardDialog {
         this.childType.set('');
         this.parentId.set('');
         this.enteredLink.set(null);
+        this.pullInput.set('');
+        this.repairs.set({});
         this.title.set(card.title);
         this.description.set(card.originalDescription ?? card.description);
         this.golemId.set(card.golemId);
@@ -355,6 +392,19 @@ export class BoardCardDialog {
 
   protected onWorkItem(event: Event): void {
     this.enteredLink.set(inputValue(event));
+    this.dirty.set(true);
+  }
+
+  protected onPullInput(event: Event): void {
+    this.pullInput.set(inputValue(event));
+    this.dirty.set(true);
+  }
+
+  protected repairPull(number: string, value: string | null): void {
+    const next = { ...this.repairs() };
+    if (value === null || value.trim()) next[number] = value;
+    else delete next[number];
+    this.repairs.set(next);
     this.dirty.set(true);
   }
 
@@ -473,6 +523,7 @@ export class BoardCardDialog {
     if (
       choice?.success === false ||
       this.invalidLink() ||
+      this.invalidPulls() ||
       this.taskTooLong() ||
       this.title().trim().length === 0
     ) {
@@ -488,6 +539,8 @@ export class BoardCardDialog {
         : { workItemUrl: this.validLink() ?? null };
     const changed = this.changedTags();
     const tags = changed === null ? {} : { tags: [...changed] };
+    const added = this.addedPulls()?.data;
+    const pulls = added ? { addPullRequests: added } : {};
     if (changed !== null) {
       this.tagEdit.set({ before: changed, after: changed });
     }
@@ -495,6 +548,7 @@ export class BoardCardDialog {
       this.created.emit({
         request: {
           ...link,
+          ...pulls,
           ...tags,
           title: this.title(),
           description: this.description(),
@@ -508,9 +562,20 @@ export class BoardCardDialog {
       this.resetFiles();
       return;
     }
+    const resolutions = Object.fromEntries(
+      Object.entries(this.repairs()).map(([number, value]) => [
+        number,
+        value === null ? null : qualifiedPullRequest(value),
+      ]),
+    );
+    const { updatedAt, runCount } = this.card();
     this.saved.emit({
       patch: {
         ...(choice?.success ? { workItemChoice: choice.data } : link),
+        ...pulls,
+        ...(Object.keys(resolutions).length
+          ? { repairPullRequests: { updatedAt, runCount, resolutions } }
+          : {}),
         ...tags,
         title: this.title(),
         ...(this.description() === this.card().originalDescription
