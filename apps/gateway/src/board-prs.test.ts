@@ -127,6 +127,20 @@ describe('board pull requests', () => {
     );
   });
 
+  it('keeps a PR number followed by a description of its checks', () => {
+    expect(
+      pullRequests('PR 117 checks are pending. https://github.com/team/shop/pull/42 is merged.'),
+    ).toEqual(['team/shop#42', '#117']);
+  });
+
+  it('continues a mixed PR list after a GitHub query or fragment', () => {
+    for (const suffix of ['/files?diff=split', '#issuecomment-123']) {
+      expect(
+        pullRequests(`PRs https://github.com/team/shop/pull/676${suffix}, team/web#400, #117`),
+      ).toEqual(['team/shop#676', 'team/web#400', '#117']);
+    }
+  });
+
   it('reads a number as the short form of the link in the same text, in any repository', () => {
     for (const text of ['PR #4 and ' + api, `PR #4 (${api})`, `${api}. PR #4 is open`]) {
       expect(pullRequests(text)).toEqual(['team/api#4']);
@@ -493,6 +507,22 @@ describe('board pull requests', () => {
       new Map(),
       mergedAt({ 117: during }),
     );
+    expect(store.getCard('b', 'c')?.column).toBe('done');
+  });
+
+  it('recognizes an already repaired PR in the next shipping report', async () => {
+    setup();
+    worksIn(null);
+    shippingRun('PR #117');
+    const repairPullRequests = {
+      updatedAt: at,
+      runCount: 1,
+      resolutions: { '#117': 'team/api#117' },
+    };
+    store.updateCard('b', 'c', { repairPullRequests }, at);
+    shippingRun('PR #117');
+    expect(store.getCard('b', 'c')?.pullRequests).toEqual(['team/api#117']);
+    await boardMergeCheck(store, 'team/api', now, vi.fn())(new Map(), mergedAt({ 117: during }));
     expect(store.getCard('b', 'c')?.column).toBe('done');
   });
 
