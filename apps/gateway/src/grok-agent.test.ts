@@ -75,13 +75,14 @@ describe('Grok over ACP', () => {
     expect(onSignedIn).not.toHaveBeenCalled();
   });
 
-  it('explains a cancelled turn after the user declines a write', async () => {
+  async function declineWrite(run: 'owner' | 'worker' | 'card' | 'routine') {
     const { catalog } = setup();
     const resolved = catalog.resolve('grok');
     if (resolved.kind !== 'ready') throw new Error('Grok missing');
     writeFileSync(path.join(root, '_grok', '.grok', 'signed-in'), 'ok');
     let reply = '';
     for await (const chunk of resolved.provider.complete({
+      ...(run === 'worker' ? { codeDirectory: root } : { trigger: run }),
       botName: 'Coder',
       botId: 'one',
       messages: [{ role: 'user', content: 'ASK_WRITE' }],
@@ -89,8 +90,19 @@ describe('Grok over ACP', () => {
       if (typeof chunk === 'string') reply += chunk;
       else if (chunk.kind === 'permission') chunk.answer('reject');
     }
-    expect(reply).toContain('Permission declined');
+    return reply;
+  }
+
+  it('explains a cancelled turn after the owner declines a write in chat', async () => {
+    await expect(declineWrite('owner')).resolves.toContain('Permission declined');
   });
+
+  it.each(['worker', 'card', 'routine'] as const)(
+    'does not report a cancelled %s as completed after a denied write',
+    async (run) => {
+      await expect(declineWrite(run)).rejects.toThrow('ACP agent failed');
+    },
+  );
 
   it('never sends a code to stdin and drops cancelled attempts', async () => {
     const { onSignedIn } = setup({ TEST_LOGIN: 'pending' });
