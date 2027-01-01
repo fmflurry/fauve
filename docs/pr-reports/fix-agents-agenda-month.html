@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Calendar access for scheduled briefings · Fauve</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #faf6ee;
+        color: #342f26;
+        font:
+          19px/1.48 Georgia,
+          serif;
+      }
+      main {
+        width: min(1020px, 93%);
+        margin: 0 auto;
+        padding: 52px 10px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      header {
+        border-top: 3px solid #39614e;
+        padding-top: 20px;
+      }
+      small,
+      b,
+      #kpi-metrics {
+        font:
+          600 14px/1.5 system-ui,
+          sans-serif;
+      }
+      small {
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: #38624c;
+      }
+      h1 {
+        font-size: clamp(35px, 5vw, 56px);
+        line-height: 1.13;
+        letter-spacing: -0.03em;
+        margin: 15px 0;
+      }
+      h2 {
+        font-size: 26px;
+        margin: 12px 0;
+      }
+      p {
+        max-width: 73ch;
+      }
+      code {
+        font:
+          0.92em ui-monospace,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      .flow,
+      .checks {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin: 30px 0;
+      }
+      article,
+      figure {
+        padding: 21px;
+        border-radius: 16px;
+        border: 1px solid #dcd1bc;
+        background: #fffdf7;
+        box-shadow: 0 6px 16px #392d1910;
+      }
+      article:last-of-type {
+        background: #e8f0e5;
+        border-color: #c3d6c1;
+      }
+      article p {
+        font-size: 17px;
+      }
+      .checks {
+        grid-template-columns: 1fr 1fr;
+        border-top: 1px solid #d4c9b5;
+        padding-top: 16px;
+        gap: 40px;
+      }
+      .checks p {
+        font-size: 18px;
+        margin: 0 0 12px;
+      }
+      #kpi-metrics {
+        font-weight: 400;
+        overflow-wrap: anywhere;
+      }
+      figure {
+        margin: 28px 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+        align-items: center;
+      }
+      img {
+        max-width: 100%;
+        border-radius: 11px;
+      }
+      figcaption p {
+        margin: 16px 0;
+      }
+      @media (max-width: 720px) {
+        .flow,
+        .checks,
+        figure {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        main {
+          padding: 22px 4px;
+        }
+        article {
+          padding: 15px;
+        }
+        table {
+          table-layout: fixed;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <small>Fauve &nbsp; / &nbsp; Gateway 0.245.3</small>
+        <h1>Calendar reads for scheduled briefings</h1>
+        <p>
+          Even with Calendar access enabled, the gateway left every plugin out of scheduled runs. A
+          private agent can now use <code>agenda_month</code> to prepare a daily or weekly summary.
+        </p>
+      </header>
+      <div class="flow">
+        <article>
+          <small>01 &nbsp; Trigger</small>
+          <h2>Scheduled run</h2>
+          <p>
+            <code>chat-turn.ts</code> passes the saved routine ID when the scheduler starts a
+            briefing. Webhooks and calendar triggers stay excluded.
+          </p>
+        </article>
+        <article>
+          <small>02 &nbsp; Permission</small>
+          <h2>Check every call</h2>
+          <p>
+            <code>plugins-mcp.ts</code> checks the private agent owns the cron routine and that
+            Calendar and Agent access remain on.
+          </p>
+        </article>
+        <article>
+          <small>03 &nbsp; Read only</small>
+          <h2><code>agenda_month</code></h2>
+          <p>
+            The plugin route lists and accepts only this tool. It rejects edits, invitations and
+            calls to other plugins. The route expires with the turn.
+          </p>
+        </article>
+      </div>
+      <div class="checks">
+        <div>
+          <h2>What the gateway returned</h2>
+          <p>
+            A scripted provider read 13 test events over HTTP. January returned 10 events, then 2
+            more. February returned 1.
+          </p>
+          <p>
+            The endpoint returned HTTP 401 after the permission was revoked and again after the
+            routine finished.
+          </p>
+        </div>
+        <div>
+          <h2>Local verification</h2>
+          <p>
+            <code>agenda.test.ts</code> reproduced the missing tool before the fix. All 104 focused
+            tests then passed.
+          </p>
+          <p>
+            Build, type checks, lint and the full test suite passed. The suite ran 7,843 tests
+            successfully and skipped 4. Gateway line coverage reached 90.77%.
+          </p>
+        </div>
+      </div>
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve fix/agents-agenda-month pr n/a. Status: complete.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">7m23s</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              7m23s (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              cursor 0, claude 0, opencode 0, agy 0, codex 1
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+        </table>
+        <p style="margin: 10px 0 0">Tools: Bash 74</p>
+        <p style="margin: 4px 0 0">Skills: none</p>
+        <p style="margin: 4px 0 0">Agents: main 74</p>
+        <p style="margin: 4px 0 0">Failure tools: none. Durations: n/a.</p>
+      </section>
+    </main>
+  </body>
+</html>
