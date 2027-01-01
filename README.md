@@ -49,7 +49,9 @@ Fauve connects to six agents through the **Agent Client Protocol (ACP)**. Open *
 | **Mistral Vibe** | Sign in on the Mistral page or run `vibe --setup` on the gateway.        |
 | **Grok**         | Confirm the device code on the xAI page, then return to Fauve to finish. |
 
-Update paired clients before making Grok the server default. To add another compatible agent, set [`FAUVE_ACP_COMMAND` on the gateway](docs/reference.md#architecture).
+Update paired clients before making Grok the server default.
+
+To add another ACP agent to the catalog, set `FAUVE_ACP_COMMAND` to its executable on the gateway. To use it as the [gateway’s default provider](docs/reference.md#architecture), also set `FAUVE_PROVIDER=acp`.
 
 If Fauve repeats your messages, connect an agent and choose it as the default. Connecting agents is free. Your provider may charge for model usage.
 
