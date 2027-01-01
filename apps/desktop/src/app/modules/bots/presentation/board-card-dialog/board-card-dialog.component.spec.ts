@@ -170,6 +170,39 @@ describe('BoardCardDialog', () => {
     expect(button(fixture, 'Approve').disabled).toBe(false);
   });
 
+  it('lets the owner resolve two missing repositories without forcing Done or replacing the other links', () => {
+    const item = card('CI', {
+      column: 'review',
+      pullRequests: ['org/shop#676', '#117', '#400', 'org/shop#654'],
+    });
+    const fixture = render(item, [item]);
+    const saved: { patch: object }[] = [];
+    fixture.componentInstance.saved.subscribe((change) => saved.push(change));
+    const host = root(fixture);
+    expect(host.textContent).not.toContain('will move to Done automatically');
+    const type = (selector: string, value: string) => {
+      const field = host.querySelector<HTMLInputElement>(selector)!;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    type('.pr-repair input', 'https://github.com/team/api/pull/118');
+    expect(button(fixture, 'Save').disabled).toBe(true);
+    type('.pr-repair input', 'https://github.com/Team/API/pull/117');
+    host.querySelectorAll<HTMLInputElement>('.pr-repair input[type=checkbox]')[1]!.click();
+    fixture.detectChanges();
+    type('.pr-add input', 'team/mobile#1, https://github.com/team/web/pull/2');
+    button(fixture, 'Save').click();
+    expect(saved[0]?.patch).toMatchObject({
+      addPullRequests: ['team/mobile#1', 'team/web#2'],
+      repairPullRequests: {
+        updatedAt: at,
+        runCount: 0,
+        resolutions: { '#117': 'team/api#117', '#400': null },
+      },
+    });
+  });
+
   it('resolves short numbers only with a valid board repository and keeps the references readable', () => {
     const item = card('Cart', { column: 'todo', pullRequests: ['#23', 'bad/../path#1'] });
     const fixture = render(item, [item]);
@@ -179,6 +212,24 @@ describe('BoardCardDialog', () => {
     fixture.componentRef.setInput('board', { ...board([item]), pullRequestRepo: 'team/shop' });
     fixture.detectChanges();
     expect(links().map((a) => a.href)).toEqual(['https://github.com/team/shop/pull/23']);
+  });
+
+  it('discards an unfinished correction when a live refresh resolves that number', () => {
+    const item = card('CI', { column: 'review', pullRequests: ['#117'] });
+    const fixture = render(item, [item]);
+    const field = root(fixture).querySelector<HTMLInputElement>('.pr-repair input')!;
+    field.value = 'incomplete';
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(button(fixture, 'Save').disabled).toBe(true);
+    fixture.componentRef.setInput('card', { ...item, pullRequests: ['team/shop#117'] });
+    fixture.detectChanges();
+    expect(root(fixture).querySelector('.pr-repair')).toBeNull();
+    expect(button(fixture, 'Save').disabled).toBe(false);
+    const saved: { patch: object }[] = [];
+    fixture.componentInstance.saved.subscribe((change) => saved.push(change));
+    button(fixture, 'Save').click();
+    expect(saved[0]?.patch).not.toHaveProperty('repairPullRequests');
   });
 
   it('links a number to no repository when the card has pull requests in another one', () => {

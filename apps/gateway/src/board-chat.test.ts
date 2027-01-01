@@ -245,6 +245,36 @@ describe('card tags in a chat', () => {
     expect(store.getCard('board-1', 'card-1')?.pullRequests).toContain('org/shop#4');
   });
 
+  it('keeps every explicit pull request of a move, including a bare number', async () => {
+    const { store } = await storeWithCard();
+    const move = {
+      project: 'Shop',
+      card: 'Auth API',
+      column: 'done',
+      pullRequests: ['Org/Web#4', 'https://github.com/org/api/pull/4', '#7'],
+    };
+    applyCardActions(store, [{ verb: 'MOVE', json: JSON.stringify(move) }], later, () => 'unused');
+    expect(store.getCard('board-1', 'card-1')).toMatchObject({
+      column: 'review',
+      pullRequests: ['org/web#4', 'org/api#4', '#7'],
+    });
+  });
+
+  it('refuses a move with malformed PRs instead of completing a subset', async () => {
+    const { store } = await storeWithCard();
+    const before = store.getCard('board-1', 'card-1');
+    for (const pullRequests of ['org/shop#1', ['org/shop#1', 'bogus']]) {
+      const move = { project: 'Shop', card: 'Auth API', column: 'done', pullRequests };
+      applyCardActions(
+        store,
+        [{ verb: 'MOVE', json: JSON.stringify(move) }],
+        later,
+        () => 'unused',
+      );
+      expect(store.getCard('board-1', 'card-1')).toEqual(before);
+    }
+  });
+
   it('reports a card it cannot find instead of changing another one', async () => {
     const { store } = await storeWithCard();
     const lines = applyCardActions(

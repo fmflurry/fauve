@@ -1683,6 +1683,39 @@ describe('Done after merge', () => {
     expect(get).toHaveBeenCalledWith(27);
   });
 
+  it('adds PRs to one work item and refuses stale or unrelated repairs atomically', async () => {
+    const { baseUrl, store } = await start();
+    const board = await newBoard(baseUrl);
+    const workItemUrl = 'https://dev.azure.com/org/proj/_workitems/edit/88';
+    const card = await newCard(baseUrl, board.id, {
+      title: 'PR #117',
+      workItemUrl,
+      addPullRequests: ['https://github.com/Team/API/pull/676', 'team/api#654'],
+    });
+    expect(card.pullRequests).toEqual(['team/api#676', 'team/api#654', '#117']);
+    const route = `/v1/boards/${board.id}/cards/${card.id}`;
+    const patch = (number: string, updatedAt = card.updatedAt) =>
+      call(baseUrl, 'PATCH', route, {
+        addPullRequests: ['team/api#676', 'team/web#654'],
+        repairPullRequests: {
+          updatedAt,
+          runCount: 0,
+          resolutions: { [number]: 'team/web' + number },
+        },
+      });
+    expect((await patch('#118')).status).toBe(400);
+    expect((await patch('#117', '2020-01-01T10:00:00Z')).status).toBe(400);
+    expect(store.getCard(board.id, card.id)?.pullRequests).toEqual(card.pullRequests);
+    const repaired = await json<BoardCard>(patch('#117'), 200);
+    expect(repaired.workItemUrl).toBe(workItemUrl);
+    expect(repaired.pullRequests?.sort()).toEqual([
+      'team/api#654',
+      'team/api#676',
+      'team/web#117',
+      'team/web#654',
+    ]);
+  });
+
   it('checks a manual Done move immediately and limits a force to the reviewed card version', async () => {
     const config = prWatchConfig({
       FAUVE_PR_WATCH_REPO: 'acme/shop',

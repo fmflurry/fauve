@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createBoardStore, prepareBoardSchema } from './board-store.js';
 import { workItemStateQueue } from './board-work-item-states.js';
-import { boardMergeCheck } from './board-prs.js';
+import { boardMergeCheck, checkCardPulls } from './board-prs.js';
 import { snapshotFromGh } from './pr-watch.js';
 import type { WorkItemStates } from './azure-work-item-states.js';
 
@@ -122,6 +122,50 @@ it('tracks an actual run, Review and the merge watcher even when the report alre
   });
   await vi.waitFor(() => expect(states[0]).toBe('Resolved'));
   expect(update.mock.calls.map((call) => call[2])).toEqual(['Active', 'Resolved']);
+});
+
+it('waits for all repaired PRs of a single work item before resolving it', async () => {
+  const { store, states, read, update, status } = setup(['Active']);
+  const pending = new Set(['team/api#400']);
+  const source = (repo: string) => ({
+    listOpen: async () => [],
+    get: async (number: number) =>
+      snapshotFromGh({ number, state: pending.has(repo + '#' + number) ? 'OPEN' : 'MERGED' }),
+    merge: async () => undefined,
+  });
+  const watcher = { config: { repo: 'team/web' }, source: source('team/web') };
+  store.moveCard('b', '1', 'done', 0, at, {
+    report:
+      'https://github.com/team/api/pull/676 PRs #117, #400 https://github.com/team/api/pull/654',
+  });
+  read.mockRejectedValueOnce(new Error('offline'));
+  const queue = workItemStateQueue(
+    store,
+    { read, update },
+    async (card) =>
+      (await checkCardPulls(card.pullRequests!, watcher, source, card.checkedOut)) === 'merged',
+  );
+  cleanup.push(queue.close);
+  const poll = boardMergeCheck(store, 'team/web', () => new Date(at), vi.fn(), source);
+  await poll(new Map(), watcher.source);
+  expect(store.getCard('b', '1')?.column).toBe('review');
+  await vi.waitFor(() => expect(status()).toBe('retry'));
+  const resolutions = { '#117': 'team/web#117', '#400': 'team/api#400' };
+  store.updateCard(
+    'b',
+    '1',
+    { repairPullRequests: { updatedAt: at, runCount: 0, resolutions } },
+    at,
+  );
+  await poll(new Map(), watcher.source);
+  await vi.waitFor(() => expect(status()).toBe('checked'));
+  expect(states[0]).toBe('Active');
+  expect(update).not.toHaveBeenCalled();
+  pending.clear();
+  await poll(new Map(), watcher.source);
+  await vi.waitFor(() => expect(states[0]).toBe('Resolved'));
+  expect(store.getCard('b', '1')).toMatchObject({ column: 'done', workItemUrl: url + '1' });
+  expect(update).toHaveBeenCalledOnce();
 });
 
 it('verifies a forced Done with unmerged PRs again before handing over to QA', async () => {

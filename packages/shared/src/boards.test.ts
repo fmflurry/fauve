@@ -219,6 +219,44 @@ describe('board tags', () => {
 });
 
 describe('pull request links', () => {
+  it('accepts multiple explicit PRs, normalizes duplicates and rejects a bad batch', () => {
+    const addPullRequests = [
+      ' https://github.com/Team/Web/pull/42/ ',
+      'team/web#42',
+      'Team/API#42',
+    ];
+    for (const parse of [parseCreateCardRequest, parseUpdateCardRequest]) {
+      expect(parse({ title: 'Ship', addPullRequests }).data?.addPullRequests).toEqual([
+        'team/web#42',
+        'team/api#42',
+      ]);
+      for (const bad of ['#42', 'https://github.com/team/web/issues/42', 'team/..#42', 'a/b#0']) {
+        expect(parse({ title: 'Ship', addPullRequests: [...addPullRequests, bad] }).success).toBe(
+          false,
+        );
+      }
+    }
+  });
+
+  it('allows a correction only for the requested number or an explicit dismissal', () => {
+    const repair = (resolutions: Record<string, string | null>) =>
+      parseUpdateCardRequest({
+        repairPullRequests: { updatedAt: '2026-12-01T10:00:00Z', runCount: 1, resolutions },
+      });
+    expect(
+      repair({ '#117': 'https://github.com/Team/Web/pull/117', '#400': null }).data,
+    ).toMatchObject({
+      repairPullRequests: { resolutions: { '#117': 'team/web#117', '#400': null } },
+    });
+    for (const resolutions of [
+      { '#117': 'team/web#11' },
+      { '#117': '#117' },
+      { 'team/web#117': null },
+    ]) {
+      expect(repair(resolutions).success).toBe(false);
+    }
+  });
+
   it('reads a number alone in the watched repository only when no other one is named', () => {
     expect(pullRequestLinks(['#4', 'team/web#4', '#5'], 'Team/Web')).toEqual([
       'team/web#4',

@@ -1,0 +1,15 @@
+{
+  "id": "board-pr-repair",
+  "rule": "A manual correction identifies only the selected pull request. Keep the card in Review and its work item unresolved until every linked pull request is identified by repository and number and confirmed merged.",
+  "cases": [
+    {
+      "text": "A card with two unknown PR numbers and no known checkout receives a URL for #17. The gateway assigns its repository to #28 too, sees both numbers merged there and closes the card and work item.",
+      "expected": "violation"
+    },
+    {
+      "text": "The owner gives separate URLs for two unknown PR numbers. One URL repeats an existing link. The gateway checks each distinct repository and number, keeps Review while one PR is open and resolves the work item after the last merge.",
+      "expected": "allow"
+    }
+  ],
+  "sources": ["apps/desktop/e2e/board-prs-phone.webkit.spec.ts"]
+}
