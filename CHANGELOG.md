@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.246.1
+
+- See who received your request right away. Repeated waiting messages now share one expandable status in chat.
+
 ## 0.246.0
 
 - Connect Grok from Agents with an xAI device code. Update paired clients before choosing Grok as the server default.
