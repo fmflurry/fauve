@@ -14,7 +14,7 @@ import { ghPrSource, type PrSnapshot, type PrSource } from './pr-watch.js';
 import { printable } from './printable.js';
 
 const githubPull =
-  /\bhttps?:\/\/github\.com\/([a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100})\/pull\/([1-9]\d{0,9})\b(?:\/(?:files|commits|checks))?\/?/gi;
+  /\bhttps?:\/\/github\.com\/([a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100})\/pull\/([1-9]\d{0,9})\b(?:\/(?:files|commits|checks))?\/?(?:[?#][^\s,)\]]*)?/gi;
 const listedPull = /(?:[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100})?#[1-9]\d{0,9}\b/gi;
 const separator = /\s*(?:,\s*(?:and|et)?|&|and|et|→|->|\+)\s*/i;
 const numberedPulls = new RegExp(
@@ -56,7 +56,7 @@ function mentions(input: PullText): string[] {
       const status = STATUS_CODES[Number(plain)];
       if (
         !rest &&
-        (/^(?:tests?|checks?|files?|commits?)\b/i.test(after) ||
+        ((match[0].includes(':') && /^(?:tests?|checks?|files?|commits?)\b/i.test(after)) ||
           (status && after.startsWith(status)))
       )
         continue;
@@ -88,12 +88,21 @@ export function pullRequests(
 ): string[] {
   const links = new Set(previous.map((link) => singlePullRequest(link) ?? link));
   for (const link of mentions(text)) links.add(link);
-  const named = [...links, ...(shipping ?? [])].filter((link) => !bare(link));
+  return resolveNumbers(links, checkouts, shipping, shipping !== undefined);
+}
+
+function resolveNumbers(
+  links: Set<string>,
+  checkouts: readonly string[],
+  context: readonly string[] | undefined,
+  infer: boolean,
+): string[] {
+  const named = new Set([...links, ...(context ?? [])].filter((link) => !bare(link)));
   const checkedOut = checkouts.some(Boolean);
-  const repos = new Set(checkedOut ? checkouts : named.map((link) => link.split('#')[0]!));
+  const repos = new Set(checkedOut ? checkouts : [...named].map((link) => link.split('#')[0]!));
   const repo = repos.size === 1 ? [...repos][0]! : '';
   const resolved = [...links].map((link) =>
-    bare(link) && (checkedOut || shipping || named.includes(repo + link)) ? repo + link : link,
+    bare(link) && (checkedOut || infer || named.has(repo + link)) ? repo + link : link,
   );
   return [...new Set(resolved)];
 }
@@ -123,9 +132,12 @@ export function resolveOwnPulls(
   checkouts: readonly string[],
 ): string[] {
   const given = pullRequests(card);
-  return pullRequests('', own, mayInferRepository(card) ? others : undefined, checkouts).filter(
-    (link) => own.includes(link) || !given.includes(link),
-  );
+  return resolveNumbers(
+    new Set(own),
+    checkouts,
+    others,
+    !!others && mayInferRepository(card),
+  ).filter((link) => own.includes(link) || !given.includes(link));
 }
 
 export function expectsPullRequest(
