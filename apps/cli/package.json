@@ -1,6 +1,6 @@
 {
   "name": "@fauve/cli",
-  "version": "0.245.2",
+  "version": "0.245.3",
   "private": true,
   "type": "module",
   "description": "fauve: start an agent run from a script, a git hook, CI, or a keyboard shortcut",
