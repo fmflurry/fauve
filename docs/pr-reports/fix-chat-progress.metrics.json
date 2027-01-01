@@ -1,0 +1,62 @@
+{
+  "feature": {
+    "repo": "fmflurry/fauve",
+    "branch": "fix/chat-progress",
+    "pr": null
+  },
+  "prs": [],
+  "wall_ms": 10007000,
+  "active_ms": 596000,
+  "idle_gap_min": 5,
+  "sessions": {
+    "cursor": 0,
+    "claude": 0,
+    "opencode": 0,
+    "agy": 0,
+    "codex": 1,
+    "vibe": 0
+  },
+  "tools": [
+    {
+      "name": "Bash",
+      "count": 81
+    }
+  ],
+  "skills": [],
+  "agents": [
+    {
+      "name": "main",
+      "calls": 81
+    }
+  ],
+  "tool_failures": 0,
+  "failure_tools": [],
+  "duration_ms": null,
+  "guard_blocks": 1,
+  "guards": {
+    "git": 1
+  },
+  "review_rounds": 0,
+  "fix_rounds": 0,
+  "tokens": null,
+  "input_tokens": null,
+  "output_tokens": null,
+  "cache_read_tokens": null,
+  "cache_write_tokens": null,
+  "reasoning_tokens": null,
+  "user_turns": null,
+  "iterations": null,
+  "questions": 0,
+  "models": [],
+  "reasoning_efforts": [],
+  "tokens_known": 0,
+  "events": 160,
+  "first_ts": "2027-01-01T17:02:58Z",
+  "last_ts": "2027-01-01T19:49:45Z",
+  "partial": false,
+  "coverage": {
+    "collected": true,
+    "reason": null,
+    "warnings": []
+  }
+}
