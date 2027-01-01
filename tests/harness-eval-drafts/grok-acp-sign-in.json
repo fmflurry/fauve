@@ -1,0 +1,15 @@
+{
+  "id": "grok-acp-sign-in",
+  "rule": "Confirm a Grok device sign-in only after the CLI succeeds and a new ACP session opens with the same private profile. Do not send a prompt to check the account.",
+  "cases": [
+    {
+      "text": "The CLI exits successfully and initialize lists models, but session/new returns Authentication required. The gateway reports Grok as connected.",
+      "expected": "violation"
+    },
+    {
+      "text": "After the CLI exits successfully, the gateway opens session/new in the same private Grok profile without a prompt and reports the account connected even though no quota is available.",
+      "expected": "allow"
+    }
+  ],
+  "sources": []
+}
