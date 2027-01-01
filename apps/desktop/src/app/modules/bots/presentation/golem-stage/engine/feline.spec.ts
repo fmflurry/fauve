@@ -60,6 +60,29 @@ describe('Le Fat Chaton', () => {
     feline.dispose();
   });
 
+  it('puts away the baguette, types with alternating paws and returns to rest', () => {
+    const feline = sculpt(chaton);
+    const bread = feline.group.getObjectByName('baguette');
+    const [left, right] = feline.paws;
+    const resting = left.rotation.x;
+    expect(bread?.visible).toBe(true);
+    const type = (time: number) => {
+      feline.animate(time);
+      feline.useProp('laptop', time, 1);
+      expect(bread?.visible).toBe(false);
+      expect(left.rotation.x).toBeLessThan(resting);
+      return left.rotation.x - right.rotation.x;
+    };
+    expect(type(0.1) * type(0.3)).toBeLessThan(0);
+    feline.animate(0);
+    feline.useProp('read', 0, 1);
+    expect(bread?.visible).toBe(false);
+    feline.useProp(null, 0, 0);
+    expect(bread?.visible).toBe(true);
+    expect(left.rotation.x).toBe(resting);
+    feline.dispose();
+  });
+
   it.each(['idle', 'waving'])('keeps its face and its heart in view when %s', (pose) => {
     const feline = sculpt(chaton);
     feline.animate(1.3, 0, 0, pose === 'waving' ? 0.9 : 0);

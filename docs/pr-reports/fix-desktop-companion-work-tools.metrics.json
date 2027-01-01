@@ -1,0 +1,77 @@
+{
+  "feature": {
+    "repo": "fmflurry/fauve",
+    "branch": "fix/desktop-companion-work-tools",
+    "pr": 58
+  },
+  "prs": [58],
+  "wall_ms": 19472000,
+  "active_ms": 5600000,
+  "idle_gap_min": 5,
+  "sessions": {
+    "cursor": 0,
+    "claude": 0,
+    "opencode": 0,
+    "agy": 0,
+    "codex": 1
+  },
+  "tools": [
+    {
+      "name": "Bash",
+      "count": 372
+    },
+    {
+      "name": "view_image",
+      "count": 33
+    },
+    {
+      "name": "apply_patch",
+      "count": 12
+    },
+    {
+      "name": "collaborationspawn_agent",
+      "count": 4
+    },
+    {
+      "name": "collaborationfollowup_task",
+      "count": 3
+    },
+    {
+      "name": "collaborationlist_agents",
+      "count": 2
+    },
+    {
+      "name": "collaborationsend_message",
+      "count": 1
+    },
+    {
+      "name": "mcp__codex_app__attach_pull_request",
+      "count": 1
+    }
+  ],
+  "skills": [],
+  "agents": [
+    {
+      "name": "main",
+      "calls": 429
+    }
+  ],
+  "tool_failures": 0,
+  "failure_tools": [],
+  "duration_ms": null,
+  "guard_blocks": 0,
+  "guards": {},
+  "review_rounds": 0,
+  "fix_rounds": 1,
+  "tokens": null,
+  "tokens_known": 0,
+  "events": 865,
+  "first_ts": "2027-01-01T16:59:11Z",
+  "last_ts": "2027-01-01T22:23:43Z",
+  "partial": false,
+  "coverage": {
+    "collected": true,
+    "reason": null,
+    "warnings": []
+  }
+}

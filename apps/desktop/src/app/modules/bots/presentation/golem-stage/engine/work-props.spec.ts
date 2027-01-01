@@ -1,5 +1,5 @@
 import { mascotShapes } from '@fauve/shared';
-import { Box3, Color, Material, Mesh, type BufferGeometry } from 'three';
+import { Box3, Color, InstancedMesh, Material, Mesh, type BufferGeometry } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { anatomy } from './anatomy';
 import { carve, cuts, FacetMap } from './stones';
@@ -14,19 +14,34 @@ function setup(shape: (typeof mascotShapes)[number], seed = 41) {
   hand.dispose();
   facets.texture.dispose();
   if (palm === undefined) throw new Error('Missing bounds for hand');
-  return { props, palm };
+  return { props, palm, plan };
 }
 
 describe('work props', () => {
   it.each(mascotShapes)('holds one tool at a time and puts it away on a %s golem', (shape) => {
     const { props } = setup(shape);
-    for (const action of ['search', 'read', 'write', 'hourglass'] as const) {
+    for (const action of ['search', 'read', 'laptop', 'write', 'hourglass'] as const) {
       props.update(action, 0, 1);
       expect(props.group.children.filter((child) => child.visible)).toHaveLength(1);
       expect(props.right.z).toBeGreaterThan(0);
     }
     props.update(null, 0, 1);
     expect(props.group.children.some((child) => child.visible)).toBe(false);
+    props.dispose();
+  });
+
+  it.each(mascotShapes)('types with both hands below the %s visor', (shape) => {
+    const { props, plan } = setup(shape);
+    props.update('laptop', 0, 1);
+    const laptop = props.group.children.find((child) => child.visible);
+    if (!laptop) throw new Error('Missing laptop');
+    const bounds = new Box3().setFromObject(laptop, true);
+    expect(bounds.max.y).toBeLessThan(plan.visor.center.y);
+    expect(bounds.min.y).toBeGreaterThan(-plan.standing);
+    const left = props.left.y;
+    const right = props.right.y;
+    props.update('laptop', 0.1, 1);
+    expect((props.left.y - left) * (props.right.y - right)).toBeLessThan(0);
     props.dispose();
   });
 
@@ -53,8 +68,9 @@ describe('work props', () => {
 
   it('releases all geometries and materials when the look changes', () => {
     const { props } = setup('round', 15);
-    const parts = new Set<BufferGeometry | Material>();
+    const parts = new Set<BufferGeometry | Material | InstancedMesh>();
     props.group.traverse((part) => {
+      if (part instanceof InstancedMesh) parts.add(part);
       if (part instanceof Mesh) {
         parts.add(part.geometry);
         parts.add(part.material);

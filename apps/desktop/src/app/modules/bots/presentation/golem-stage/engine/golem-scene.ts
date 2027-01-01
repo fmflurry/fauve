@@ -624,6 +624,7 @@ export class GolemScene {
         now.lit,
         this.heard,
       );
+      body.feline.useProp(action, time, this.tools?.shown ?? 0);
     }
     body.mask.scale.setScalar(0.06 + 0.94 * smooth(0.3, 0.78, this.build));
     body.ember.visible = this.build < 0.98;
@@ -644,7 +645,6 @@ export class GolemScene {
   private useProp(body: Body, action: WorkProp | null, delta: number, ease: number): void {
     if (!this.tools) {
       this.tools = new WorkProps(body.plan, body.stone.uGlow.value, body.arms.right.geometry);
-      this.tools.group.position.y = -(body.feline?.sink ?? 0);
       body.torso.add(this.tools.group);
     }
     const tools = this.tools;
@@ -654,11 +654,12 @@ export class GolemScene {
     // Rendering a portrait must not restart the action on the next live frame.
     tools.group.visible = this.ringShown !== 0;
     if (!tools.group.visible) return;
+    tools.group.position.y = action === 'laptop' ? 0 : -(body.feline?.sink ?? 0);
     tools.update(action, this.time.value, this.options.calm ? 1 : delta * 6);
     body.ring.align(body.plan.standing - 0.06 - (action ? 0.27 : 0), action === 'hourglass', ease);
     if (!action) return;
     this.placeHand(right, tools.right, tools.shown);
-    if (action === 'read') this.placeHand(left, tools.left, tools.shown);
+    if (action === 'read' || action === 'laptop') this.placeHand(left, tools.left, tools.shown);
   }
 
   private placeHand({ pivot, side }: Limb, target: Vector3, share: number): void {

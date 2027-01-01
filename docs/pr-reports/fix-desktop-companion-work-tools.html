@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fauve · A laptop for the working companion</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        background: #faf6ee;
+        color: #372821;
+        font:
+          17px/1.48 system-ui,
+          sans-serif;
+        max-width: 1120px;
+        padding: 48px 40px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        border-bottom: 1px solid #d6cab7;
+        padding-bottom: 14px;
+      }
+      header,
+      small {
+        font-size: 13px;
+        font-weight: 700;
+        color: #904723;
+        text-transform: uppercase;
+        letter-spacing: 0.13em;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, serif;
+        font-weight: 500;
+        line-height: 1.08;
+        letter-spacing: -0.03em;
+      }
+      h1 {
+        font-size: clamp(34px, 5.6vw, 62px);
+        margin: 30px 0 16px;
+      }
+      h2 {
+        font-size: 30px;
+        margin: 10px 0;
+      }
+      p {
+        margin: 8px 0 0;
+      }
+      .lede {
+        max-width: 860px;
+        font-size: 20px;
+        margin-bottom: 26px;
+      }
+      section.steps {
+        display: grid;
+        grid-template-columns: 1fr 1.24fr 1fr;
+        gap: 14px;
+        margin: 26px 0;
+      }
+      article,
+      figure {
+        padding: 22px;
+        background: #fffcf6;
+        border-radius: 20px;
+        border: 1px solid #e6d9c8;
+        margin: 0;
+      }
+      .now {
+        background: #24283e;
+        color: #fffbf5;
+        border-color: #24283e;
+      }
+      .now small {
+        color: #ffbd83;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin: 24px 0;
+      }
+      code {
+        font:
+          0.91em ui-monospace,
+          monospace;
+        color: #733b21;
+        overflow-wrap: anywhere;
+      }
+      footer {
+        padding-top: 16px;
+        border-top: 1px solid #d6cab7;
+        color: #625146;
+      }
+      strong {
+        color: #275b46;
+      }
+      img {
+        display: block;
+        width: 100%;
+        border-radius: 11px;
+      }
+      figure {
+        padding: 12px;
+      }
+      figcaption {
+        padding: 12px 8px 6px;
+      }
+      @media (max-width: 740px) {
+        body {
+          padding: 24px 16px;
+          font-size: 16px;
+        }
+        .grid,
+        section.steps {
+          grid-template-columns: 1fr;
+        }
+        header {
+          font-size: 11px;
+        }
+        .lede {
+          font-size: 17px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header><span>Fauve / Desktop</span><span>Companion activity</span></header>
+    <h1>A laptop for the working companion</h1>
+    <p class="lede">
+      During photo compression, the caption changed while Le Fat Chaton still held a baguette. Now
+      both paws type for as long as that step lasts.
+    </p>
+    <section class="steps" aria-label="Example activity sequence">
+      <article>
+        <small>01 / Reading</small>
+        <h2>Book</h2>
+        <p>Recognized reading, search and writing steps keep their own accessories.</p>
+      </article>
+      <article class="now">
+        <small>02 / Processing</small>
+        <h2>Laptop</h2>
+        <p>
+          “Compression de la photo sous 5 Mo” keeps its original caption. The paws alternate over
+          the keys.
+        </p>
+      </article>
+      <article>
+        <small>03 / At rest</small>
+        <h2>Baguette</h2>
+        <p>When the activity ends, the laptop disappears and the cat gets its baguette back.</p>
+      </article>
+    </section>
+    <div class="grid">
+      <article>
+        <small>Activity rules</small>
+        <h2>When to type</h2>
+        <p>
+          <code>companion-activity.ts</code> maps processing and tool steps to the laptop.
+          <code>channel-view.ts</code> keeps unnamed tasks pending, including after reconnect.
+        </p>
+      </article>
+      <article>
+        <small>Scene</small>
+        <h2>One prop at a time</h2>
+        <p>
+          <code>work-props.ts</code> builds the keyboard and pose. <code>feline.ts</code> moves the
+          paws. <code>golem-scene.ts</code> keeps the accessory above the caption.
+        </p>
+      </article>
+    </div>
+    <article style="margin-bottom: 24px">
+      <small>Interpretation</small>
+      <p>
+        Typing signals activity. A general task label can trigger it without identifying a
+        particular tool. Reasoning, waiting and delegation keep their existing separate cues.
+        Discreet mode hides work props and reduced motion keeps the pose still.
+      </p>
+    </article>
+    <article style="margin-bottom: 24px">
+      <small>Browser test reliability</small>
+      <p>
+        In <code>map.spec.ts</code> each run gets a unique agent. Before clicking the pin, the test
+        checks that Leaflet has positioned the tiles and that the tooltip identifies Le Verre
+        Vivant. The popup and listing assertions remain in place. The pin test passed 12 consecutive
+        Chromium runs.
+      </p>
+    </article>
+    <footer>
+      <strong>Local checks passed</strong> · 7,759 package tests and 164 script tests passed, with 4
+      skips. All 8 companion scenarios passed across Chromium and mobile WebKit. Build, types, lint,
+      formatting and version checks passed.
+    </footer>
+    <section id="kpi-metrics" style="margin-top: 28px">
+      <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+      <p style="margin: 0 0 10px; color: #57534e">
+        fmflurry/fauve fix/desktop-companion-work-tools pr 58. Status: complete.
+      </p>
+      <table
+        style="width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #d6d3d1"
+      >
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Wall
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">5h24m</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Active
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            1h33m (gaps over 5m excluded)
+          </td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Sessions
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            cursor 0, claude 0, opencode 0, agy 0, codex 1
+          </td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tokens
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tool failures
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Guard blocks
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Review rounds
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Fix rounds
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">1</td>
+        </tr>
+      </table>
+      <p style="margin: 10px 0 0">
+        Tools: Bash 372, view_image 33, apply_patch 12, collaborationspawn_agent 4,
+        collaborationfollowup_task 3, collaborationlist_agents 2, collaborationsend_message 1,
+        mcp__codex_app__attach_pull_request 1
+      </p>
+      <p style="margin: 4px 0 0">Skills: none</p>
+      <p style="margin: 4px 0 0">Agents: main 429</p>
+      <p style="margin: 4px 0 0">Failure tools: none. Durations: n/a.</p>
+    </section>
+  </body>
+</html>

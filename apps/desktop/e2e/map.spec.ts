@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page, type Request } from '@playwright/test';
@@ -180,11 +181,12 @@ const cavistesOnDemand = {
   ],
 };
 
-async function sendMap(page: Page, golem: string, spec: object = cavistes): Promise<void> {
+async function sendMap(page: Page, name: string, spec: object = cavistes): Promise<void> {
+  const golem = name + ' ' + randomUUID().slice(0, 8);
   await page.getByRole('button', { name: 'Add agent' }).click();
   await page.getByLabel('Agent name').fill(golem);
   await page.getByRole('button', { name: 'Create agent' }).click();
-  await page.locator('aside').getByRole('button', { name: golem, exact: true }).last().click();
+  await page.locator('aside').getByRole('button', { name: golem, exact: true }).click();
   await page
     .getByLabel('Message', { exact: true })
     .fill(`Les cavistes\n\`\`\`fauve-ui\n${JSON.stringify(spec)}\n\`\`\``);
@@ -369,9 +371,13 @@ test('opens a pin with its listing link, which leaves for the browser, not the a
   await openWithTauriCsp(page, violations);
   await sendMap(page, 'Cavistes links');
 
-  const map = page.locator('fauve-gen-ui-map').last();
+  const map = page.locator('ol.transcript > li.assistant fauve-gen-ui-map');
   await expect(map.locator('.leaflet-interactive')).toHaveCount(10);
-  await map.locator('.leaflet-interactive').nth(1).click();
+  await expect(map.locator('img.leaflet-tile').first()).toHaveCSS('position', 'absolute');
+  const pin = map.locator('.leaflet-interactive').nth(1);
+  await pin.hover();
+  await expect(map.locator('.leaflet-tooltip')).toHaveText('Le Verre Vivant');
+  await pin.click();
   const popup = map.locator('.fauve-map-popup');
   await expect(popup).toBeVisible();
   const link = popup.getByRole('link', { name: 'Open listing ↗' });

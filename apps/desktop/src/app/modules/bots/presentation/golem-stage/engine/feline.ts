@@ -8,6 +8,7 @@ import {
 } from '@fauve/shared';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { WorkProp } from '@/modules/bots/core/rules/companion-activity';
 import { crown, mossTufts } from './crown';
 import { baguette, bandana, beret } from './frenchie';
 import { boulder, carve, cuts, FacetMap, patch, seededRandom } from './stones';
@@ -946,6 +947,7 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
       const socks = chunky || traits.accent !== preset.paw || [2, 4, 6, 8, 9].includes(preset.seed);
       paw(pivot, socks ? pad : mild, shade);
     }
+    let bread: T.Mesh | undefined;
     if (loaf) {
       const shell = group(torso, ...loafBuild.middle);
       mesh(shell, inlaid(loafShell, loafRings, loafBuild.body), mask);
@@ -963,7 +965,8 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
       );
       mesh(shell, bib, pad);
       mesh(body, bandana(), dressed);
-      const bread = mesh(body, baguette(), dressed, -1.06, 0.98, 0.84);
+      bread = mesh(body, baguette(), dressed, -1.06, 0.98, 0.84);
+      bread.name = 'baguette';
       bread.rotation.set(0, -0.42, -0.58);
     } else if (chunky) {
       // A low, broad belly, a cream bib and tiny tucked paws.
@@ -1022,6 +1025,7 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
       ears,
       flick,
       arms,
+      bread,
       feet,
       leaf,
       magic,
@@ -1121,6 +1125,16 @@ export function createFeline(look: MascotAppearance, species: FelineKind, glowMa
     /** Front left, front right, then the back paws of the loaf. */
     paws: [...arms, ...m.feet],
     animate,
+    useProp(prop: WorkProp | null, time: number, shown: number) {
+      if (m.bread) m.bread.visible = prop === null;
+      if (prop !== 'laptop') return;
+      const tap = 0.15 * sin(time * 13);
+      for (const [j, arm] of arms.entries()) {
+        const side = j === 0 ? -1 : 1;
+        arm.rotation.x = T.MathUtils.lerp(arm.rotation.x, -1.02 + side * tap, shown);
+        arm.rotation.z = T.MathUtils.lerp(arm.rotation.z, side * (chunky ? 0.03 : 0.39), shown);
+      }
+    },
     dispose() {
       const mats = new Set<T.Material>([dark, dressed]);
       g.traverse((p) => {

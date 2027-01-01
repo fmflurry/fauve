@@ -2,7 +2,9 @@ import {
   Color,
   CylinderGeometry,
   Group,
+  InstancedMesh,
   MathUtils,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -28,6 +30,17 @@ export function workPose(prop: WorkProp, time: number): Pose {
     ring: 0.65,
   };
   switch (prop) {
+    case 'laptop':
+      return {
+        ...base,
+        lift: 0.075,
+        lean: 0.045,
+        turn: -0.43 + 0.05 * Math.sin(time * 1.6),
+        tilt: 0.025 * Math.sin(time * 2.3),
+        gazeX: 0.065 * Math.sin(time * 3.2),
+        gazeY: -0.087,
+        pace: 2.7,
+      };
     case 'hourglass':
       return {
         ...base,
@@ -103,7 +116,8 @@ export class WorkProps {
       this.held = action;
       this.since = time;
     }
-    const { search, read, write, hourglass } = this.tools;
+    const { search, read, write, hourglass, laptop } = this.tools;
+    laptop.visible = action === 'laptop';
     hourglass.visible = action === 'hourglass';
     search.visible = action === 'search';
     read.visible = action === 'read';
@@ -114,6 +128,14 @@ export class WorkProps {
     const { shell, visor } = this.plan;
     const depth = shell.size.z;
     switch (action) {
+      case 'laptop': {
+        const y = 0.3 - this.plan.standing;
+        const tap = 0.068 * Math.sin(time * 13);
+        laptop.position.set(0, y, depth + 0.25);
+        this.left.set(-0.67, y + 0.35 + tap, depth + 0.18);
+        this.right.set(0.67, y + 0.35 - tap, depth + 0.18);
+        break;
+      }
       case 'hourglass': {
         const elapsed = time - this.since;
         const x = shell.size.x + 0.2;
@@ -157,6 +179,7 @@ export class WorkProps {
   dispose(): void {
     const resources = new Set<BufferGeometry | Material>();
     this.group.traverse((part) => {
+      if (part instanceof InstancedMesh) part.dispose();
       if (part instanceof Mesh) {
         resources.add(part.geometry);
         resources.add(part.material);
@@ -326,6 +349,36 @@ function makeTools(root: Group, eyes: Color) {
     }
     return { g, pour };
   }
+  function laptop() {
+    const base = group(root);
+    const enamel = mat(0x303d6b, 0.32, 0.36);
+    box(base, dark, 1.68, 0.092, 0.76, 0, 0, 0, 0.045);
+    box(base, brass, 1.67, 0.026, 0.75, 0, 0.026, 0);
+    const keys = new InstancedMesh(new RoundedBoxGeometry(0.115, 0.045, 0.1, 1, 0.012), enamel, 44);
+    const key = new Matrix4();
+    for (let i = 0; i < keys.count; i++) {
+      keys.setMatrixAt(
+        i,
+        key.makeTranslation(((i % 11) - 5) * 0.14, 0.055, Math.floor(i / 11) * 0.13 - 0.14),
+      );
+    }
+    base.add(keys);
+    const lid = group(base, 0, 0.048, 0.34);
+    lid.scale.set(0.86, 0.86, 1);
+    lid.rotation.x = 0.24;
+    box(lid, brass, 1.48, 0.76, 0.09, 0, 0.38, 0, 0.045);
+    box(lid, enamel, 1.45, 0.73, 0.085, 0, 0.38, 0.015, 0.04);
+    box(lid, dark, 1.42, 0.7, 0.03, 0, 0.38, -0.042);
+    box(lid, lit, 1.34, 0.62, 0.012, 0, 0.38, -0.057);
+    const pad = new SphereGeometry(1, 16, 10);
+    mesh(lid, pad, shine, 0, 0.34, 0.057).scale.set(0.116, 0.083, 0.016);
+    for (const side of [-1, 1]) {
+      mesh(lid, pad, lit, side * 0.14, 0.425, 0.057).scale.set(0.042, 0.053, 0.014);
+      mesh(lid, pad, lit, side * 0.054, 0.48, 0.057).scale.set(0.043, 0.061, 0.014);
+      box(base, brass, 0.22, 0.065, 0.064, side * 0.49, 0.056, 0.376);
+    }
+    return base;
+  }
   function pencil() {
     const g = group(root);
     rod(g, mat(0xff993a), 0.086, 0.086, 1.1, 0.0, 8);
@@ -340,5 +393,9 @@ function makeTools(root: Group, eyes: Color) {
 
   const { g: read, leaf } = journal();
   const { g: glass, pour } = hourglass();
-  return { tools: { search: lens(), read, write: pencil(), hourglass: glass }, leaf, pour };
+  return {
+    tools: { search: lens(), read, write: pencil(), hourglass: glass, laptop: laptop() },
+    leaf,
+    pour,
+  };
 }

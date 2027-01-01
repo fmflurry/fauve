@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.246.2
+
+- The companion now types on a laptop while processing files or running commands. Le Fat Chaton puts away the baguette while using a work accessory.
+
 ## 0.246.1
 
 - See who received your request right away. Repeated waiting messages now share one expandable status in chat.
