@@ -38,7 +38,7 @@ describe('the thinking golem', () => {
     expect(back.gazeX).toBeLessThan(0);
     expect(away.tilt).toBeGreaterThan(back.tilt);
     expect(callPoses.thinking?.chin).toBe(0);
-    for (const prop of ['read', 'search', 'write', 'hourglass'] as const) {
+    for (const prop of ['read', 'search', 'write', 'hourglass', 'laptop'] as const) {
       expect(workPose(prop, 1).chin).toBe(0);
     }
   });

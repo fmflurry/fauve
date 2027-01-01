@@ -488,6 +488,34 @@ describe('CompanionHome', () => {
     expect(actor.prop()).toBe('read');
   });
 
+  it('keeps a laptop out for a processing step until the reply or discreet mode', () => {
+    vi.useFakeTimers();
+    open();
+    const actor = fixture.debugElement.query(By.directive(StageStub)).injector.get(StageStub);
+    turnIds.set(new Set([mossId]));
+    sendingTurn.set({ id: 'photo', startedAt: Date.now() });
+    statusSource.set('intent');
+    liveStatus.set('Compression de la photo sous 5 Mo');
+    fixture.detectChanges();
+    expect(actor.prop()).toBe('laptop');
+    vi.advanceTimersByTime(22000);
+    fixture.detectChanges();
+    expect(words()).toContain('Compression de la photo sous 5 Mo');
+    expect(actor.prop()).toBe('laptop');
+    const discreet = TestBed.inject(Preferences).discreetGolems;
+    discreet.set(true);
+    fixture.detectChanges();
+    expect(actor.prop()).toBeNull();
+    discreet.set(false);
+    statusSource.set('delta');
+    fixture.detectChanges();
+    expect(actor.prop()).toBe('write');
+    sendingTurn.set(null);
+    turnIds.set(new Set());
+    fixture.detectChanges();
+    expect(actor.prop()).toBeNull();
+  });
+
   it('shows the hourglass only after three uninterrupted seconds of explicit waiting', () => {
     vi.useFakeTimers();
     open();
@@ -503,7 +531,7 @@ describe('CompanionHome', () => {
       fixture.detectChanges();
       return actor.prop();
     };
-    expect(show('Running a command', 8000)).toBeNull();
+    expect(show('Running a command', 8000)).toBe('laptop');
     expect(show('Waiting for a response', 2999)).toBeNull();
     expect(show('Reading a file', 1000)).toBe('read');
     expect(show('En attente du serveur', 2999)).toBeNull();
@@ -575,6 +603,9 @@ describe('CompanionHome', () => {
     fixture.detectChanges();
     expect(actor.prop()).toBe('read');
     expect(words()).toContain('Recherche');
+    openTurns.set([{ ...turn, status: 'Session: Compression de la photo sous 5 Mo' }]);
+    fixture.detectChanges();
+    expect(actor.prop()).toBe('laptop');
     openTurns.set([]);
     turnIds.set(new Set());
     fixture.detectChanges();
