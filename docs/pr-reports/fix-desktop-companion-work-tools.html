@@ -180,6 +180,15 @@
         Discreet mode hides work props and reduced motion keeps the pose still.
       </p>
     </article>
+    <article style="margin-bottom: 24px">
+      <small>Browser test reliability</small>
+      <p>
+        In <code>map.spec.ts</code> each run gets a unique agent. Before clicking the pin, the test
+        checks that Leaflet has positioned the tiles and that the tooltip identifies Le Verre
+        Vivant. The popup and listing assertions remain in place. The pin test passed 12 consecutive
+        Chromium runs.
+      </p>
+    </article>
     <footer>
       <strong>Local checks passed</strong> · 7,759 package tests and 164 script tests passed, with 4
       skips. All 8 companion scenarios passed across Chromium and mobile WebKit. Build, types, lint,
@@ -197,14 +206,14 @@
           <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
             Wall
           </th>
-          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">11m49s</td>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">5h24m</td>
         </tr>
         <tr>
           <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
             Active
           </th>
           <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-            11m49s (gaps over 5m excluded)
+            1h33m (gaps over 5m excluded)
           </td>
         </tr>
         <tr>
@@ -243,12 +252,16 @@
           <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
             Fix rounds
           </th>
-          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">1</td>
         </tr>
       </table>
-      <p style="margin: 10px 0 0">Tools: Bash 144</p>
+      <p style="margin: 10px 0 0">
+        Tools: Bash 372, view_image 33, apply_patch 12, collaborationspawn_agent 4,
+        collaborationfollowup_task 3, collaborationlist_agents 2, collaborationsend_message 1,
+        mcp__codex_app__attach_pull_request 1
+      </p>
       <p style="margin: 4px 0 0">Skills: none</p>
-      <p style="margin: 4px 0 0">Agents: main 144</p>
+      <p style="margin: 4px 0 0">Agents: main 429</p>
       <p style="margin: 4px 0 0">Failure tools: none. Durations: n/a.</p>
     </section>
   </body>
