@@ -3,7 +3,7 @@
 <p align="center">
   <strong>English</strong> · <a href="README.fr.md" lang="fr">Français</a>
   &nbsp;&nbsp;|&nbsp;&nbsp;
-  <a href="#quick-start">Quick start</a> · <a href="#features">Features</a> · <a href="docs/reference.md">Docs</a> · <a href="CHANGELOG.md">Changelog</a>
+  <a href="#quick-start">Quick start</a> · <a href="#supported-acp-agents">ACP agents</a> · <a href="#features">Features</a> · <a href="docs/reference.md">Docs</a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 **Fauve is a self-hosted workspace for your AI agents.** Coordinate projects, research your next trip and bring work and personal plans together in one calendar.
@@ -36,9 +36,22 @@ The [prebuilt client](docs/reference.md#install) supports Windows x64, macOS on 
 
 New gateways enable **Autonomous** mode by default. Each agent can act without asking for approval and run up to three sessions in parallel. You can change both settings in **Settings → This server → Behaviour & approvals**.
 
-Connecting agents to Fauve is free. Your provider may charge for model usage.
+## Supported ACP agents
 
-If Fauve repeats your messages or you want to add more agents, open **Settings → This server → Agents → Connect your agents**.
+Fauve connects to six agents through the **Agent Client Protocol (ACP)**. Open **Settings → This server → Agents → Connect your agents** on the gateway to install one or more and choose a default.
+
+| Agent            | How to connect                                                           |
+| ---------------- | ------------------------------------------------------------------------ |
+| **Claude Code**  | Sign in with your Claude account.                                        |
+| **OpenCode**     | Enter an OpenCode Go key.                                                |
+| **Codex**        | Sign in with ChatGPT through the Codex CLI.                              |
+| **Antigravity**  | Sign in from Fauve or run `agy acp --login` on the gateway.              |
+| **Mistral Vibe** | Sign in on the Mistral page or run `vibe --setup` on the gateway.        |
+| **Grok**         | Confirm the device code on the xAI page, then return to Fauve to finish. |
+
+Update paired clients before making Grok the server default. To add another compatible agent, set [`FAUVE_ACP_COMMAND` on the gateway](docs/reference.md#architecture).
+
+If Fauve repeats your messages, connect an agent and choose it as the default. Connecting agents is free. Your provider may charge for model usage.
 
 <picture>
   <source media="(max-width: 650px)" srcset="assets/brand/tour/home.en.mobile.jpg">
@@ -50,6 +63,8 @@ _Fauve’s home screen with Le Fat Chaton. All screenshots use sample data._
 ## Features
 
 Spend a Friday with **Le Fat Chaton**, Fauve’s mascot. You have two projects to juggle, a demo at 3 and a train to catch at 5:30.
+
+Watch Le Fat Chaton open a book to read or type on a laptop while processing a photo. When another agent takes over, you see who received the task. Repeated waiting messages share one expandable status.
 
 Your agent can tailor **interactive replies** to your question. In Fauve, you can filter tasks, explore a map and adjust a departure time right in the chat.
 
@@ -73,7 +88,10 @@ Choose **Still to do** to hide finished work. Tap **Show me the launch email** t
 
 - **Organize each project.** Give Atlas and Studio their own boards. Filter by tag, open the project channel or turn a sketch of the checkout flow into a Mermaid diagram.
 - **Delegate a sequence of tasks.** Assign the test to Pixel and make the launch card depend on it. Run the ready cards together and review each agent’s report on its card.
+- **Track a fix across repositories.** Link the app and gateway pull requests to one card. On boards that require merges, the card stays in Review until [GitHub confirms both merges](docs/reference.md#checking-board-pull-requests).
 - **Keep conversations moving.** Ask for a demo outline while Pixel waits to hear which phone to test. Reply to the original question to pick up that thread. You can raise the limit to 12 [parallel sessions](docs/reference.md#parallel-sessions) per agent.
+- **Approve from your phone.** When an agent asks for permission, answer on a paired device. The request clears everywhere when you decide or it expires.
+- **Walk through a demo.** With computer control enabled, an agent can group up to five actions and return one screenshot. Each action needs approval, and the sequence stops if the target or outcome is unclear.
 - **Share decisions.** Keep “The beta is invite-only” in shared memory so the agents writing the FAQ and launch email use the same rule.
 
 #### The Atlas board
@@ -133,8 +151,8 @@ Need ten extra minutes to catch the train? Move the slider to **70 minutes** and
 
 - **See the whole day.** Enable **Fauve Calendar** to put the demo and train side by side. Add local events or, on a Mac host, select work and personal calendars from Apple Calendar.
 - **Turn an event into a workflow.** On the train event, open **Reminder and actions**. Choose one hour before departure, send a notification and run a private agent’s wrap-up routine. You can also trigger a plugin action.
-- **Automate the recurring work.** Schedule a weekday briefing or run a quiet check that only posts when something needs you. Reply to a report in the companion chat to follow up.
-- **Continue on the move.** [Pair your phone](docs/reference.md#open-the-host-from-a-phone-or-any-browser), open the report on the train or call your agent and follow the live transcript.
+- **Automate the recurring work.** Give a private agent calendar access and schedule a weekday briefing that includes your first meeting and the train home. You can also run a quiet check that only posts when something needs you. Reply to a report in the companion chat to follow up.
+- **Continue on the move.** [Pair your phone](docs/reference.md#open-the-host-from-a-phone-or-any-browser), then open the report on the train. Dictate a reply and watch the words appear as you pause. Leave the field empty to start a call and follow the live transcript.
 
 #### Friday in Fauve Calendar
 
