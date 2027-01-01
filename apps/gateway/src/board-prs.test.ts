@@ -103,6 +103,44 @@ describe('board pull requests', () => {
 
   const api = 'https://github.com/team/api/pull/4';
 
+  it('reads qualified PR lists without turning issue references or repository digits into PRs', () => {
+    expect(pullRequests('Fixes team/shop#91. PRs Team/API2#117, team/web#400 and #22.')).toEqual([
+      'team/api2#117',
+      'team/web#400',
+      '#22',
+    ]);
+    expect(singlePullRequest('Team/API#117')).toBe('team/api#117');
+    expect(pullRequests('PR #4 and PR Team/API#4')).toEqual(['team/api#4']);
+    expect(pullRequests('PR: 117 tests passed. PR: 400 Bad Request.')).toEqual([]);
+    expect(pullRequests('PRs: 117, #400')).toEqual(['#117', '#400']);
+    expect(pullRequests('PR: 117 is ready.')).toEqual(['#117']);
+    expect(pullRequests('PRs https://github.com/team/shop/pull/676, team/web#400, #117')).toEqual([
+      'team/shop#676',
+      'team/web#400',
+      '#117',
+    ]);
+    expect(pullRequests('PRs team/web#400, https://github.com/team/shop/pull/676, #117')).toContain(
+      '#117',
+    );
+    expect(singlePullRequest('https://github.com/team/shop/pull/676/files?diff=split')).toBe(
+      'team/shop#676',
+    );
+  });
+
+  it('keeps a PR number followed by a description of its checks', () => {
+    expect(
+      pullRequests('PR 117 checks are pending. https://github.com/team/shop/pull/42 is merged.'),
+    ).toEqual(['team/shop#42', '#117']);
+  });
+
+  it('continues a mixed PR list after a GitHub query or fragment', () => {
+    for (const suffix of ['/files?diff=split', '#issuecomment-123']) {
+      expect(
+        pullRequests(`PRs https://github.com/team/shop/pull/676${suffix}, team/web#400, #117`),
+      ).toEqual(['team/shop#676', 'team/web#400', '#117']);
+    }
+  });
+
   it('reads a number as the short form of the link in the same text, in any repository', () => {
     for (const text of ['PR #4 and ' + api, `PR #4 (${api})`, `${api}. PR #4 is open`]) {
       expect(pullRequests(text)).toEqual(['team/api#4']);
@@ -410,6 +448,172 @@ describe('board pull requests', () => {
   const followUp = 'Follow-up of https://github.com/team/api/pull/1';
   const during = '2026-12-18T10:20:00Z';
   const before = '2026-12-18T09:59:59Z';
+
+  it('repairs legacy links, including a false positive in the task, without hiding new reports', () => {
+    const file = setup('Compare PR #400');
+    worksIn('team/web');
+    worksIn('team/api', '/other');
+    finish('PR #117');
+    store.close();
+    const db = new DatabaseSync(file);
+    db.prepare('UPDATE board_cards SET pull_requests = ?').run(
+      JSON.stringify([
+        ' Team/API#676 ',
+        '#117',
+        'https://github.com/team/api/pull/676',
+        'team/api#654',
+      ]),
+    );
+    db.close();
+    store = openBotStore(file);
+    const card = () => store.getCard('b', 'c')!;
+    expect(card().pullRequests).toEqual(['team/api#676', '#117', 'team/api#654', '#400']);
+    const resolutions = { '#117': 'team/web#117', '#400': null };
+    const repairPullRequests = { updatedAt: at, runCount: 1, resolutions };
+    store.updateCard('b', 'c', { repairPullRequests }, at);
+    const repaired = ['team/api#676', 'team/web#117', 'team/api#654'];
+    expect(card().pullRequests).toEqual(repaired);
+    store.close();
+    store = openBotStore(file);
+    expect(card()).toMatchObject({
+      column: 'review',
+      pullRequests: repaired,
+      lastRun: { result: 'PR #117' },
+    });
+    expect(finish('PR #400')?.pullRequests).toEqual([...repaired, '#400']);
+    expect(store.updateCard('b', 'c', { repairPullRequests }, at)).toBe('invalid');
+    expect(card().pullRequests).toEqual([...repaired, '#400']);
+  });
+
+  it('corrects the shipping run evidence only for a PR actually named by the run', async () => {
+    setup();
+    worksIn('team/web');
+    worksIn('team/api', '/other');
+    shippingRun('PR #117');
+    const repairPullRequests = {
+      updatedAt: at,
+      runCount: 1,
+      resolutions: { '#117': 'team/web#117' },
+    };
+    store.updateCard('b', 'c', { repairPullRequests, addPullRequests: ['team/api#117'] }, at);
+    const times = { 117: before };
+    const poll = boardMergeCheck(store, 'team/web', now, vi.fn(), () => mergedAt({ 117: during }));
+    await poll(new Map(), mergedAt(times));
+    expect(store.getCard('b', 'c')).toMatchObject({
+      column: 'review',
+      pullRequests: ['team/web#117', 'team/api#117'],
+    });
+    await boardMergeCheck(store, 'team/web', now, vi.fn(), () => mergedAt({ 117: before }))(
+      new Map(),
+      mergedAt({ 117: during }),
+    );
+    expect(store.getCard('b', 'c')?.column).toBe('done');
+  });
+
+  it('recognizes an already repaired PR in the next shipping report', async () => {
+    setup();
+    worksIn(null);
+    shippingRun('PR #117');
+    const repairPullRequests = {
+      updatedAt: at,
+      runCount: 1,
+      resolutions: { '#117': 'team/api#117' },
+    };
+    store.updateCard('b', 'c', { repairPullRequests }, at);
+    shippingRun('PR #117');
+    expect(store.getCard('b', 'c')?.pullRequests).toEqual(['team/api#117']);
+    await boardMergeCheck(store, 'team/api', now, vi.fn())(new Map(), mergedAt({ 117: during }));
+    expect(store.getCard('b', 'c')?.column).toBe('done');
+  });
+
+  it('keeps the other number unresolved after a partial repair of a shipping report', async () => {
+    setup();
+    worksIn(null);
+    shippingRun('PRs #117, #400');
+    const repairPullRequests = {
+      updatedAt: at,
+      runCount: 1,
+      resolutions: { '#117': 'team/api#117' },
+    };
+    store.updateCard('b', 'c', { repairPullRequests }, at);
+    const github = mergedAt({ 117: during, 400: during });
+    await boardMergeCheck(store, 'team/api', now, vi.fn())(new Map(), github);
+    expect(store.getCard('b', 'c')).toMatchObject({
+      column: 'review',
+      pullRequests: ['team/api#117', '#400'],
+    });
+  });
+
+  it('uses the owner’s correction for a later run instead of a previous repair’s repository', async () => {
+    setup();
+    worksIn(null);
+    const fix = (runCount: number, resolutions: Record<string, string>) =>
+      store.updateCard(
+        'b',
+        'c',
+        { repairPullRequests: { updatedAt: at, runCount, resolutions } },
+        at,
+      );
+    shippingRun('PR #117');
+    fix(1, { '#117': 'team/api#117' });
+    shippingRun('PR #400');
+    expect(store.getCard('b', 'c')?.pullRequests).toEqual(['team/api#117', '#400']);
+    fix(2, { '#400': 'team/web#400' });
+    const poll = boardMergeCheck(store, 'team/api', now, vi.fn(), () => mergedAt({ 400: during }));
+    await poll(new Map(), mergedAt({ 117: before }));
+    expect(store.getCard('b', 'c')?.column).toBe('done');
+  });
+
+  it('limits a dismissal to the original task and lets a later run ship the same number', async () => {
+    setup('Compare PR #400');
+    const repairPullRequests = { updatedAt: at, runCount: 0, resolutions: { '#400': null } };
+    store.updateCard('b', 'c', { repairPullRequests }, at);
+    expect(store.getCard('b', 'c')?.pullRequests).toEqual([]);
+    shippingRun('Opened https://github.com/team/api/pull/400');
+    await boardMergeCheck(store, 'team/api', now, vi.fn())(new Map(), mergedAt({ 400: during }));
+    expect(store.getCard('b', 'c')?.column).toBe('done');
+    worksIn('team/web');
+    store.updateCard('b', 'c', { description: 'Merge PR #400' }, at);
+    expect(store.getCard('b', 'c')).toMatchObject({
+      column: 'review',
+      pullRequests: ['team/api#400', 'team/web#400'],
+    });
+  });
+
+  it('still saves the work item choice when added PRs are duplicates', () => {
+    setup();
+    const addPullRequests = ['team/shop#4'];
+    const workItemChoice = { type: 'Task' as const, parent: 7 };
+    store.updateCard('b', 'c', { addPullRequests }, at);
+    store.updateCard('b', 'c', { addPullRequests, workItemChoice }, at);
+    expect(store.getCard('b', 'c')?.workItemReview).toBe(
+      'choice:' + JSON.stringify(workItemChoice),
+    );
+  });
+
+  it('keeps the repository known at shipping time when a duplicate is added', () => {
+    setup('PR #7');
+    shippingRun('https://github.com/team/api/pull/2');
+    const links = ['team/api#2', 'team/api#7'];
+    expect(store.getCard('b', 'c')?.pullRequests).toEqual(links);
+    store.updateCard('b', 'c', { addPullRequests: ['team/api#2'] }, at);
+    expect(store.getCard('b', 'c')?.pullRequests).toEqual(links);
+  });
+
+  it('never counts a corrected reference to the task as evidence of a shipping run', async () => {
+    setup(followUp);
+    worksIn('team/web');
+    worksIn('team/api', '/other');
+    shippingRun('PR #1 was the base. Push failed.');
+    const repairPullRequests = { updatedAt: at, runCount: 1, resolutions: { '#1': 'team/api#1' } };
+    store.updateCard('b', 'c', { repairPullRequests }, at);
+    const github = mergedAt({ 1: during });
+    await boardMergeCheck(store, 'team/api', now, vi.fn())(new Map(), github);
+    expect(store.getCard('b', 'c')).toMatchObject({
+      column: 'review',
+      pullRequests: ['team/api#1'],
+    });
+  });
   it.each([
     ['its own is merged', followUp, 'https://github.com/team/api/pull/5', before, 'done'],
     ['it names the merged one by number', followUp, 'PR #5 is merged', before, 'done'],

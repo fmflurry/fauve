@@ -121,7 +121,13 @@
               }
             }
             @case ('review') {
-              @if (awaitingMerge()) {
+              @if (awaitingMerge() && missingRepos().length) {
+                <p role="status">
+                  {{
+                    tr('Add the missing GitHub links below and save the card to check all merges.')
+                  }}
+                </p>
+              } @else if (awaitingMerge()) {
                 <p role="status">
                   {{
                     tr(
@@ -137,7 +143,12 @@
                 </p>
               }
               <div class="actions">
-                <button type="button" class="primary" (click)="approved.emit()">
+                <button
+                  type="button"
+                  class="primary"
+                  [disabled]="editingPulls()"
+                  (click)="approved.emit()"
+                >
                   {{ awaitingMerge() ? tr('Move to Done') : tr('Approve') }}
                 </button>
                 @if (card().golemId; as golem) {
@@ -173,6 +184,41 @@
                 [repository]="board()?.pullRequestRepo"
                 [checkedOut]="card().checkedOut"
               />
+              @if (card().column !== 'running') {
+                @for (number of missingRepos(); track number) {
+                  <div class="pr-repair">
+                    <label>
+                      {{ tr('GitHub link for PR {0}', number) }}
+                      <input
+                        #pull
+                        [value]="repairs()[number] ?? ''"
+                        [placeholder]="'https://github.com/owner/repo/pull/' + number.slice(1)"
+                        [disabled]="repairs()[number] === null"
+                        [attr.aria-invalid]="invalidRepairs().has(number)"
+                        [attr.form]="id + '-edit'"
+                        (input)="repairPull(number, pull.value)"
+                        autocomplete="off"
+                      />
+                    </label>
+                    @if (invalidRepairs().has(number)) {
+                      <span class="problem" role="alert">{{
+                        tr(
+                          'Enter a GitHub pull request URL or owner/repo#number. Check that each number matches.'
+                        )
+                      }}</span>
+                    }
+                    <label class="dismiss">
+                      <input
+                        #dismiss
+                        type="checkbox"
+                        [checked]="repairs()[number] === null"
+                        (change)="repairPull(number, dismiss.checked ? null : '')"
+                      />
+                      {{ tr('{0} is not a pull request', number) }}
+                    </label>
+                  </div>
+                }
+              }
             }
           }
           @if (card().lastRun?.result; as result) {
@@ -337,6 +383,25 @@
             }}</span>
           }
         </div>
+        @if (card().column !== 'running') {
+          <label class="pr-add">
+            {{ tr('Add pull requests (comma-separated)') }}
+            <input
+              [value]="pullInput()"
+              [attr.aria-invalid]="addedPulls()?.success === false"
+              (input)="onPullInput($event)"
+              placeholder="owner/repo#42, https://github.com/owner/repo/pull/43"
+              autocomplete="off"
+            />
+          </label>
+          @if (addedPulls()?.success === false) {
+            <span class="problem" role="alert">{{
+              tr(
+                'Enter a GitHub pull request URL or owner/repo#number. Check that each number matches.'
+              )
+            }}</span>
+          }
+        }
         <div class="task-field">
           <div class="task-head">
             <span class="task-label" [id]="id + '-task'">{{ tr('Task') }}</span>
@@ -453,7 +518,11 @@
               [value]="targetColumn() ?? card().column"
               (picked)="onColumn($event)"
             />
-            <button type="button" [disabled]="targetColumn() === null" (click)="moveToColumn()">
+            <button
+              type="button"
+              [disabled]="targetColumn() === null || editingPulls()"
+              (click)="moveToColumn()"
+            >
               {{ tr('Move') }}
             </button>
           </div>
@@ -612,6 +681,7 @@
         choice()?.success === false ||
         card().workItemReview === 'creating' ||
         invalidLink() ||
+        invalidPulls() ||
         taskTooLong() ||
         title().trim().length === 0
       "

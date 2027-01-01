@@ -491,6 +491,7 @@ async function createCard(http: BoardsHttp, boardId: string): Promise<void> {
       title: parsed.data.title,
       description: parsed.data.description ?? '',
       workItemUrl: parsed.data.workItemUrl,
+      addPullRequests: parsed.data.addPullRequests,
       column: parsed.data.column ?? 'backlog',
       priority: parsed.data.priority ?? 'normal',
       tags: parsed.data.tags ?? [],

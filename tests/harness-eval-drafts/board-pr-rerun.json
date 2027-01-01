@@ -1,0 +1,15 @@
+{
+  "id": "board-pr-rerun",
+  "rule": "On a shipping rerun, use the same unambiguous PR identity for the card and the run. Only links known at report time can provide an automatic match.",
+  "cases": [
+    {
+      "text": "A new run reports PR #17 again after the owner repaired it to team/api#17. The card displays team/api#17 but the run keeps only #17, so a confirmed merge during the run cannot release the card.",
+      "expected": "violation"
+    },
+    {
+      "text": "The next run reports PR #17. Its only matching link at report time is the previously repaired team/api#17. The card and run both use that link and wait for GitHub to confirm the merge during the run.",
+      "expected": "allow"
+    }
+  ],
+  "sources": ["review"]
+}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.245.5
+
+- Link several GitHub pull requests to one board card and repair missing repositories without forcing the card to Done. Update both the client and the gateway to use these controls.
+
 ## 0.245.4
 
 - Computer use can group up to five inputs and return one screenshot. Each input still needs approval, and a sequence stops when the target or outcome is uncertain.
