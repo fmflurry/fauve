@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.245.3
+
+- Private agents with Calendar access can now read events in scheduled briefings. Update the gateway to enable this fix.
+
 ## 0.245.2
 
 - Board agents and scheduled routines can check linked pull requests and move cards to Done after GitHub confirms the merges. Review cards with full PR links are checked automatically even without a default repository.

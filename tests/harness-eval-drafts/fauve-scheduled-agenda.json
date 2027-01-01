@@ -1,0 +1,23 @@
+{
+  "id": "fauve-scheduled-agenda",
+  "rule": "A scheduled routine on its own private agent with Calendar and agent access enabled can use agenda_month. Limit the plugin route to that read, check access on every call, and exclude external triggers.",
+  "cases": [
+    {
+      "text": "The scheduled morning briefing reads two calendar months through its own private agent with both settings on and the grant checked at each call.",
+      "expected": "allow"
+    },
+    {
+      "text": "The briefing lists only agenda_month but its route executes a direct agenda_create call.",
+      "expected": "violation"
+    },
+    {
+      "text": "A webhook uses the private scheduled briefing’s agenda_month route because both turns carry the routine flag.",
+      "expected": "violation"
+    },
+    {
+      "text": "The gateway denies a second page after the owner turns off agent access during the briefing.",
+      "expected": "allow"
+    }
+  ],
+  "sources": ["review"]
+}
