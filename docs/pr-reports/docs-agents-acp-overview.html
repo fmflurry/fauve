@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fauve · Connect your agents</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        max-width: 1090px;
+        margin: auto;
+        padding: 45px 36px;
+        background: #faf6ee;
+        color: #342920;
+        font:
+          17px/1.48 system-ui,
+          sans-serif;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        padding-bottom: 15px;
+        border-bottom: 1px solid #d5c6b3;
+      }
+      header,
+      small {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: #934925;
+      }
+      h1,
+      h2 {
+        font:
+          normal 56px/1.09 Georgia,
+          serif;
+        letter-spacing: -0.03em;
+        margin: 28px 0 16px;
+      }
+      h2 {
+        font-size: 27px;
+        margin: 6px 0 4px;
+      }
+      p {
+        margin: 6px 0 0;
+      }
+      .lead {
+        font-size: 20px;
+        max-width: 900px;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin: 24px 0;
+      }
+      .pair {
+        grid-template-columns: 1fr 1fr;
+      }
+      .card {
+        padding: 21px;
+        border-radius: 17px;
+        background: #fffdf9;
+        border: 1px solid #e6d9c8;
+      }
+      .flow {
+        padding: 18px 22px;
+        border-radius: 14px;
+        background: #263f39;
+        color: #fffdf4;
+        font-weight: 600;
+        word-spacing: 0.06em;
+        margin: 22px 0;
+      }
+      b {
+        color: #215344;
+      }
+      footer {
+        margin-top: 20px;
+        border-top: 1px solid #d5c6b3;
+        padding-top: 16px;
+      }
+      code {
+        font:
+          0.92em ui-monospace,
+          monospace;
+        color: #743416;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 680px) {
+        body {
+          padding: 24px 15px;
+        }
+        .cards {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        h1 {
+          font-size: 38px;
+        }
+        header {
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header><span>Fauve / Documentation</span><span>English · Français</span></header>
+    <h1>Choose an agent before setup</h1>
+    <p class="lead">
+      The quick start previously asked readers to connect an agent without naming the options. Both
+      READMEs now list the six built-in ACP integrations and explain how to sign in.
+    </p>
+    <div class="flow">Settings → This server → Agents → Connect your agents</div>
+    <div class="cards">
+      <article class="card">
+        <small>01 / ACP</small>
+        <h2>Claude Code</h2>
+        <p>Sign in with Claude.</p>
+      </article>
+      <article class="card">
+        <small>02 / ACP</small>
+        <h2>OpenCode</h2>
+        <p>Enter an OpenCode Go key.</p>
+      </article>
+      <article class="card">
+        <small>03 / ACP</small>
+        <h2>Codex</h2>
+        <p>Sign in with ChatGPT through the Codex CLI.</p>
+      </article>
+      <article class="card">
+        <small>04 / ACP</small>
+        <h2>Antigravity</h2>
+        <p>Use Fauve or run <code>agy acp --login</code> on the gateway.</p>
+      </article>
+      <article class="card">
+        <small>05 / ACP</small>
+        <h2>Mistral Vibe</h2>
+        <p>Use the Mistral page or run <code>vibe --setup</code>.</p>
+      </article>
+      <article class="card">
+        <small>06 / ACP</small>
+        <h2>Grok</h2>
+        <p>Verify the device code on the xAI page and return to Fauve.</p>
+      </article>
+    </div>
+    <div class="cards pair">
+      <article class="card">
+        <small>Tour</small>
+        <h2>Follow a task</h2>
+        <p>
+          Readers can trace a handoff, check pull requests on a board and schedule a calendar
+          briefing. The tour also covers mobile approvals, dictation and computer control.
+        </p>
+      </article>
+      <article class="card">
+        <small>Compatibility</small>
+        <h2>Update paired clients first</h2>
+        <p>
+          Before setting Grok as the server default, upgrade paired clients. The custom ACP command
+          is documented separately from the six built-in entries.
+        </p>
+      </article>
+    </div>
+    <p>
+      <code>README.md</code> and <code>README.fr.md</code> were checked against
+      <code>agent-catalog.ts</code> and <code>CHANGELOG.md</code>. The project version stays
+      unchanged.
+    </p>
+    <footer>
+      <b>Verified locally</b> · Both guides match all six catalog entries. Each has 44 valid local
+      links and media references. All 34 catalog and Grok tests and 29 version tests passed.
+    </footer>
+    <section id="kpi-metrics" style="margin-top: 28px">
+      <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+      <p style="margin: 0 0 10px; color: #57534e">
+        fmflurry/fauve docs/agents-acp-overview pr n/a. Status: complete.
+      </p>
+      <table
+        style="width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #d6d3d1"
+      >
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Wall
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">1m07s</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Active
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            1m07s (gaps over 5m excluded)
+          </td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Sessions
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            cursor 0, claude 0, opencode 0, agy 0, codex 1
+          </td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tokens
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tool failures
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Guard blocks
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Review rounds
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Fix rounds
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+      </table>
+      <p style="margin: 10px 0 0">Tools: Bash 10</p>
+      <p style="margin: 4px 0 0">Skills: none</p>
+      <p style="margin: 4px 0 0">Agents: main 10</p>
+      <p style="margin: 4px 0 0">Failure tools: none. Durations: n/a.</p>
+    </section>
+  </body>
+</html>
