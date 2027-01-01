@@ -52,6 +52,30 @@ describe('lastExchange', () => {
     expect(latest(sent, said('assistant', 'All done.'))?.reply).toBe('All done.');
   });
 
+  it('shows a worker in place of a waiting notice and retires it on a report', () => {
+    const worker = { id: 'scout', name: 'Scout', appearance: null };
+    const waiting = said(
+      'assistant',
+      'Scout is still working on it; its report will land in this chat.',
+    );
+    const latest = (...rows: ChatMessage[]) => lastExchange(rows, since, (text) => text, [worker]);
+    expect(latest(waiting)).toMatchObject({ handoff: worker, pending: true, reply: null });
+    const sent = said('assistant', 'To Scout: Follow up.');
+    const receipt = said('assistant', 'Handed off to Scout. The result will appear here.');
+    expect(latest(waiting, sent, receipt)).toMatchObject({
+      handoff: worker,
+      pending: true,
+      reply: null,
+    });
+    expect(latest(sent, receipt)).toMatchObject({ handoff: worker, pending: false, reply: null });
+    const report = said(
+      'user',
+      'From Scout (another bot, not the owner): task report [done] #abcd\n<<bot-ab>>\nOK\n<</bot-ab>>',
+    );
+    expect(latest(waiting, report)).toBeNull();
+    expect(latest(waiting, report, said('assistant', 'All clear.'))?.reply).toBe('All clear.');
+  });
+
   it('passes over what other golems and routines write into the chat', () => {
     const letter = 'From Scout (another bot, not the owner):\n<<bot-1a>>\nDone\n<</bot-1a>>';
     const asked = said('user', 'Go');

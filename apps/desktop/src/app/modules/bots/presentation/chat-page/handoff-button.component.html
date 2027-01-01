@@ -1,19 +1,41 @@
-<button
-  type="button"
-  [attr.aria-expanded]="expanded()"
-  [attr.aria-controls]="expanded() ? controls() : null"
-  (click)="pressed.emit()"
->
+@if (interactive()) {
+  <button
+    type="button"
+    class="receipt"
+    [class.pending]="pending()"
+    [attr.aria-expanded]="expanded()"
+    [attr.aria-controls]="expanded() ? controls() : null"
+    (click)="pressed.emit()"
+  >
+    <ng-container [ngTemplateOutlet]="content" />
+    <svg class="letter-chevron" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m9 6 6 6-6 6" />
+    </svg>
+  </button>
+} @else {
+  <div class="receipt" [class.pending]="pending()">
+    <ng-container [ngTemplateOutlet]="content" />
+  </div>
+}
+<ng-template #content>
   <fauve-golem-portrait
     aria-hidden="true"
     [stone]="true"
     [botId]="recipient().id"
     [appearance]="recipient().appearance"
   />
-  <span
-    >{{ tr('Forwarded to') }} <strong>{{ recipient().name }}</strong></span
-  >
-  <svg class="letter-chevron" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="m9 6 6 6-6 6" />
-  </svg>
-</button>
+  @if (pending()) {
+    <span class="progress">
+      <span class="headline">
+        <strong>{{ recipient().name }}</strong>
+        <span>{{ tr('Working') }}</span>
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </span>
+      <span class="hint">{{ tr('The report will appear here.') }}</span>
+    </span>
+  } @else {
+    <span class="label"
+      >{{ tr('Forwarded to') }} <strong>{{ recipient().name }}</strong></span
+    >
+  }
+</ng-template>

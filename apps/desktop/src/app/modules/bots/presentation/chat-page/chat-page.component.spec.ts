@@ -2081,6 +2081,66 @@ describe('ChatPage connection feedback', () => {
     expect(row?.textContent?.trim()).toBe('Forwarded to Docteur Golem');
   });
 
+  const waiting = 'Docteur Golem is still working on it; its report will land in this chat.';
+
+  it('folds a burst of handoffs and notices into one live status with all requests', async () => {
+    const { fixture, host } = await openChat(
+      [
+        'To Docteur Golem: **Inspect** mail.',
+        'To Docteur Golem: Check logs.',
+        waiting,
+        waiting,
+      ].map((text) => said('assistant', text, crypto.randomUUID())),
+    );
+    const rows = host.querySelectorAll('ol.transcript > li.assistant');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].querySelector('[role="status"]')?.textContent).toContain('Docteur Golem');
+    expect(rows[0].textContent).toContain('Working');
+    expect(rows[0].textContent).toContain('The report will appear here.');
+    expect(host.textContent).not.toContain(waiting);
+    expect(host.textContent).not.toContain('Check logs.');
+    const button = rows[0].querySelector('button')!;
+    button.click();
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(rows[0].querySelector('.rich strong')?.textContent).toBe('Inspect');
+    expect(rows[0].textContent).toContain('Check logs.');
+  });
+
+  it('retires old notices when a report arrives and leaves ordinary text and later requests alone', async () => {
+    const { host } = await openChat([
+      said('assistant', 'To Docteur Golem: Scan', crypto.randomUUID()),
+      said('assistant', waiting, crypto.randomUUID()),
+      doctorLetter,
+      said('user', waiting, crypto.randomUUID()),
+      said('assistant', waiting + ' More details.', crypto.randomUUID()),
+      said('assistant', waiting, crypto.randomUUID()),
+      said('assistant', waiting, crypto.randomUUID()),
+    ]);
+    expect(drawn(host)).toEqual([waiting, waiting + ' More details.']);
+    expect(host.querySelectorAll('li.letter')).toHaveLength(1);
+    expect(host.querySelectorAll('li.assistant [role="status"]')).toHaveLength(1);
+    expect(host.textContent).toContain('Forwarded to Docteur Golem');
+  });
+
+  it('folds a French receipt into the waiting status and keeps a separate session independent', async () => {
+    const { host } = await openChat([
+      said('assistant', 'To Docteur Golem: Scan', crypto.randomUUID()),
+      said('assistant', waiting, crypto.randomUUID()),
+      said(
+        'assistant',
+        'Demande transmise à Docteur Golem. Le résultat arrivera ici.',
+        crypto.randomUUID(),
+      ),
+      {
+        ...said('assistant', 'Another answer', crypto.randomUUID()),
+        sessionId: crypto.randomUUID(),
+      },
+    ]);
+    expect(drawn(host)).toEqual(['Another answer']);
+    expect(host.querySelectorAll('li.assistant [role="status"]')).toHaveLength(1);
+  });
+
   it('keeps owner messages and ordinary answers that start with To visible', async () => {
     const owner = 'To Docteur Golem: my own text';
     const answer = 'To do: check the mail.';

@@ -5,80 +5,99 @@ const gatewayUrl = process.env['FAUVE_E2E_GATEWAY_URL'] ?? 'http://127.0.0.1:493
 
 test.use({ storageState: { cookies: [], origins: [] }, reducedMotion: 'reduce' });
 
-test('a handoff shows the recipient in the companion chat and opens on demand', async ({
-  page,
-  request,
-  isMobile,
-}, testInfo) => {
-  const created = await request.post(gatewayUrl + '/v1/bots', { data: { name: 'Jeff' } });
-  expect(created.ok()).toBe(true);
-  const jeff = await created.json();
-  const botId = jeff.id;
-  const eyes = '#b6a0ff';
-  const appearance = {
-    shape: 'round',
-    color: '#9c8f86',
-    moss: '#658267',
-    sprout: 'crystal',
-    eyes: '#5ee0c8',
-  };
-  const inbox = {
-    ...jeff,
-    id: crypto.randomUUID(),
-    name: 'Inbox Watch',
-    appearance: { ...appearance, color: '#7266ae', eyes },
-  };
-  const createdAt = new Date().toISOString();
-  const bots = [{ ...jeff, appearance, unread: true, lastMessageAt: createdAt }, inbox];
-  await page.route('**/v1/bots', (route) => route.fulfill({ json: { bots } }));
-  await page.addInitScript(() => localStorage.setItem('fauve.theme', 'catppuccin-macchiato'));
-  await page.route('**/v1/settings', async (route) => {
-    const settings = await (await route.fetch()).json();
-    await route.fulfill({ json: { ...settings, companionId: botId } });
-  });
-  const row = { botId, sourceDeviceId: null, screenshotId: null, createdAt };
-  const messages = [
-    {
-      ...row,
-      role: 'user',
+for (const pending of [false, true]) {
+  test(`a handoff shows the recipient in the companion chat and opens on demand (pending ${pending})`, async ({
+    page,
+    request,
+    isMobile,
+  }, testInfo) => {
+    const created = await request.post(gatewayUrl + '/v1/bots', { data: { name: 'Jeff' } });
+    expect(created.ok()).toBe(true);
+    const jeff = await created.json();
+    const botId = jeff.id;
+    const eyes = '#b6a0ff';
+    const appearance = {
+      shape: 'round',
+      color: '#9c8f86',
+      moss: '#658267',
+      sprout: 'crystal',
+      eyes: '#5ee0c8',
+    };
+    const inbox = {
+      ...jeff,
       id: crypto.randomUUID(),
-      content: 'Fais le tri dans les notifications GitHub.',
-    },
-    {
-      ...row,
-      role: 'assistant',
-      id: crypto.randomUUID(),
-      content: 'To Inbox Watch: **New task**\n\n' + 'Check the notifications. '.repeat(60),
-    },
-  ];
-  await page.route('**/v1/bots/' + botId + '/messages', (route) =>
-    route.fulfill({ json: { messages } }),
-  );
-  await page.goto('/');
-  await page.getByLabel('Gateway URL').fill(gatewayUrl);
-  await page.getByRole('button', { name: 'Connect', exact: true }).click();
-  const name = 'Forwarded to Inbox Watch';
-  const home = page.getByRole('region', { name: 'What your agent says' });
-  await home.getByRole('button', { name }).click();
-  const chat = page.locator('fauve-chat-page .transcript');
-  const button = chat.getByRole('button', { name });
-  await expect(button).toBeInViewport({ ratio: 1 });
-  await expect(button).toHaveAttribute('aria-expanded', 'false');
-  await expect(chat).not.toContainText('New task');
-  await expect(button).toHaveCSS('--light', eyes);
-  await expect(button.locator('fauve-golem-portrait :is(img, fauve-bot-avatar)')).toBeVisible({
-    timeout: 15_000,
+      name: 'Inbox Watch',
+      appearance: { ...appearance, color: '#7266ae', eyes },
+    };
+    const createdAt = new Date().toISOString();
+    const bots = [{ ...jeff, appearance, unread: true, lastMessageAt: createdAt }, inbox];
+    await page.route('**/v1/bots', (route) => route.fulfill({ json: { bots } }));
+    await page.addInitScript(() => localStorage.setItem('fauve.theme', 'catppuccin-macchiato'));
+    await page.route('**/v1/settings', async (route) => {
+      const settings = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...settings, companionId: botId } });
+    });
+    const row = { botId, sourceDeviceId: null, screenshotId: null, createdAt };
+    const messages = [
+      {
+        ...row,
+        role: 'user',
+        id: crypto.randomUUID(),
+        content: 'Fais le tri dans les notifications GitHub.',
+      },
+      {
+        ...row,
+        role: 'assistant',
+        id: crypto.randomUUID(),
+        content: 'To Inbox Watch: **New task**\n\n' + 'Check the notifications. '.repeat(60),
+      },
+    ];
+    if (pending) {
+      for (const content of [
+        'To Inbox Watch: Check the release notes.',
+        'Inbox Watch is still working on it; its report will land in this chat.',
+        'Inbox Watch is still working on it; its report will land in this chat.',
+      ])
+        messages.push({ ...row, role: 'assistant', id: crypto.randomUUID(), content });
+    }
+    await page.route('**/v1/bots/' + botId + '/messages', (route) =>
+      route.fulfill({ json: { messages } }),
+    );
+    await page.goto('/');
+    await page.getByLabel('Gateway URL').fill(gatewayUrl);
+    await page.getByRole('button', { name: 'Connect', exact: true }).click();
+    const name = pending ? /Inbox Watch.*Working/ : 'Forwarded to Inbox Watch';
+    const home = page.getByRole('region', { name: 'What your agent says' });
+    await home.getByRole('button', { name }).click();
+    const chat = page.locator('fauve-chat-page .transcript');
+    const button = chat.getByRole('button', { name });
+    await expect(button).toBeInViewport({ ratio: 1 });
+    if (pending) {
+      await expect(chat.locator('fauve-handoff-button')).toHaveCount(1);
+      await expect(chat).not.toContainText('still working on it');
+      await expect(chat.getByRole('status').filter({ hasText: 'Inbox Watch' })).toContainText(
+        'The report will appear here.',
+      );
+    }
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(chat).not.toContainText('New task');
+    await expect(button).toHaveCSS('--light', eyes);
+    await expect(button.locator('fauve-golem-portrait :is(img, fauve-bot-avatar)')).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.screenshot({ path: testInfo.outputPath('handoff.png'), scale: 'css' });
+    if (pending) await button.screenshot({ path: testInfo.outputPath('progress.png') });
+    if (isMobile) await button.tap();
+    else await button.press('Enter');
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(chat.locator('.rich strong')).toHaveText('New task');
+    if (pending) await expect(chat).toContainText('Check the release notes.');
+    await expect(button).toBeInViewport();
+    if (isMobile) await button.tap();
+    else await button.press('Space');
+    await expect(chat).not.toContainText('New task');
   });
-  await page.screenshot({ path: testInfo.outputPath('handoff.png'), scale: 'css' });
-  if (isMobile) await button.tap();
-  else await button.press('Enter');
-  await expect(button).toHaveAttribute('aria-expanded', 'true');
-  await expect(chat.locator('.rich strong')).toHaveText('New task');
-  await expect(button).toBeInViewport();
-  if (isMobile) await button.tap();
-  else await button.press('Space');
-  await expect(chat).not.toContainText('New task');
-});
+}
 
 test('the companion follows the real steps of a held chat stream', async ({
   page,

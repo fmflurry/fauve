@@ -109,6 +109,8 @@ import {
   secretRefs,
   sharedMcpScope,
   shortReportId,
+  handoffReceipt,
+  waitingNotice,
   tabPilotId,
 } from '@fauve/shared';
 import { isCronExpression, nextCron } from './cron.js';
@@ -2139,7 +2141,8 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
   const talk: BotTalk = {
     asks: 0,
     pluginRelay,
-    pending: [],
+    announced: new Set(),
+    pending: new Map(),
     // Only a private owner turn can start an allowance. A report, child task
     // or routine cannot mint another one by delegating again.
     owner: privateOwnerRequest
@@ -2402,7 +2405,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
                 redirected ||
                 browserDenied ||
                 input.signal?.aborted ||
-                talk.pending.length ||
+                talk.pending.size ||
                 app?.pending.length ||
                 pendingParts.length ||
                 deps.store.golemShared(bot.id)
@@ -2767,7 +2770,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
       !assistant &&
       !lastTool &&
       !codeReports.length &&
-      !talk.pending.length &&
+      !talk.pending.size &&
       !input.signal?.aborted;
     usageOutcome = statusOnly ? 'failed' : 'completed';
   } catch (error) {
@@ -2995,7 +2998,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
       : tailSaid.text;
   // Voice streams can already have delivered a reply before the handoff.
   const needsReceipt = finalOnly || (directRequest && input.voiceCall && lastMessage === null);
-  const pending = needsReceipt && !spoken && !tailAttachments.length && talk.pending.length > 0;
+  const pending = needsReceipt && !spoken && !tailAttachments.length && talk.pending.size > 0;
   const canAssist =
     interactive &&
     !sealedTurn &&
@@ -3014,7 +3017,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
     !pluginsAttached?.receipt.shoppingListId;
   const help = canAssist ? loginHelp(login ?? null, silent ? '' : spoken) : null;
   const signIn = help ? loginReply(help, silent ? '' : spoken, language) : null;
-  const recipients = talk.pending.filter(Boolean).join(', ');
+  const recipients = [...talk.pending.values()].filter(Boolean).join(', ');
   // A queued handoff needs a durable receipt. Reuse its speech ID so playback
   // and retries recognize the acknowledgement the caller already heard.
   if (pending && introduction) lastMessage = deps.store.appendMessage(introduction);
@@ -3051,9 +3054,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
           ? 'Je m’en occupe. Le résultat arrivera ici.'
           : 'I’m working on it. The result will appear here.'
         : pending
-          ? language === 'fr'
-            ? `Demande transmise à ${recipients}. Le résultat arrivera ici.`
-            : `Handed off to ${recipients}. The result will appear here.`
+          ? handoffReceipt(recipients, language)
           : input.quiet !== true &&
               !signIn &&
               !canRecover &&
@@ -3715,6 +3716,15 @@ async function* awaitHandOff(
   return run.ended();
 }
 
+function askingStatus(input: ChatTurnInput, name: string): ServerEvent {
+  return {
+    type: 'chat.status',
+    requestId: input.requestId,
+    status: localizedStatus(`Asking ${name}`, statusLanguage(input.content)),
+    kind: 'tool',
+  };
+}
+
 async function* handOff(
   deps: ChatTurnDeps,
   input: ChatTurnInput,
@@ -3724,14 +3734,8 @@ async function* handOff(
 ): AsyncGenerator<ServerEvent, string | null> {
   const { name } = admitted;
   const run = startHandOff(deps, input, asker, admitted, message);
-  const asking: ServerEvent = {
-    type: 'chat.status',
-    requestId: input.requestId,
-    status: localizedStatus(`Asking ${name}`, statusLanguage(input.content)),
-    kind: 'tool',
-  };
-  if (!(yield* awaitHandOff(deps, input, run, asking))) {
-    return `${name} is still working on it; its report will land in this chat.`;
+  if (!(yield* awaitHandOff(deps, input, run, askingStatus(input, name)))) {
+    return waitingNotice(name);
   }
   deliverReport(deps, run.delegation, run.answer(), undefined);
   return null;
@@ -5525,27 +5529,28 @@ async function* askBot(
   const internal = backgroundWorker(asker, admitted.target);
   const cardCoder = input.checkout && admitted.target.templateId === 'coder';
   const leads = leadsOwnerChat(deps.store, input, asker);
-  if (!cardCoder && ask.wait !== true && deps.queue !== undefined) {
-    const queued = queueAsk(deps, deps.queue, input, asker, admitted, ask.message, leads);
-    if (queued.ok) talk.pending.push(internal ? null : name);
-    return queued;
+  const workerId = admitted.target.id;
+  const queued =
+    !cardCoder && ask.wait !== true && deps.queue !== undefined
+      ? queueAsk(deps, deps.queue, input, asker, admitted, ask.message, leads)
+      : null;
+  if (queued && !queued.ok) return queued;
+  if (queued) talk.pending.set(workerId, internal ? null : name);
+  if (!internal && !talk.announced.has(workerId)) {
+    talk.announced.add(workerId);
+    yield askingStatus(input, name);
   }
-  if (!internal)
-    yield {
-      type: 'chat.status',
-      requestId: input.requestId,
-      status: localizedStatus(`Asking ${name}`, statusLanguage(input.content)),
-      kind: 'tool',
-    };
+  if (queued) return queued;
   if (!internal) appendRow(deps, asker.id, 'assistant', `To ${name}: ${ask.message}`, [], input);
   const run = startHandOff(deps, input, asker, admitted, ask.message, {
     kind: 'ask',
     label: `${asker.name}: ${turnLabel(ask.message)}`,
   });
   if (!(yield* awaitHandOff(deps, input, run, undefined, agentDone))) {
-    talk.pending.push(internal ? null : name);
-    const line = `${name} is still working on it; its report will land in this chat.`;
-    if (!internal) appendRow(deps, asker.id, 'assistant', line, [], input);
+    const line = waitingNotice(name);
+    if (!internal && !talk.pending.has(workerId))
+      appendRow(deps, asker.id, 'assistant', line, [], input);
+    talk.pending.set(workerId, internal ? null : name);
     return {
       ok: true,
       text: `${line} It will start a new turn of yours with ${name}'s completion report: close the loop then. Do not ask ${name} again or wait for it in this turn.`,
@@ -5648,7 +5653,8 @@ function queueAsk(
 type BotTalk = {
   asks: number;
   readonly pluginRelay?: PluginRelay;
-  readonly pending: (string | null)[];
+  readonly announced: Set<string>;
+  readonly pending: Map<string, string | null>;
   readonly owner?: { request: string; workers: Map<string, DelegationFollowUps> };
 };
 
