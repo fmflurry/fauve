@@ -6,6 +6,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { agentVersionPattern, type AgentSummary, type AgentVersion } from '@fauve/shared';
 import { claudeRuntimeEnv, claudeRuntimePackage } from './claude-runtime.js';
+import { preparePrivateDir } from './claude-provider.js';
 import { AcpModelProvider, allowlistedEnv, prepareGatewayFolder } from './acp-provider.js';
 import { agentTurnLimits } from './turn-limits.js';
 import { AgentReaper } from './agent-reaper.js';
@@ -42,7 +43,7 @@ export type AgentEntry = {
   readonly sessionMeta?: Readonly<Record<string, unknown>>;
   readonly uiSkill?: boolean;
   readonly isolated?: boolean;
-  readonly isolatedHome?: 'vibe' | 'agy';
+  readonly isolatedHome?: 'vibe' | 'agy' | 'grok';
   readonly install: InstallMethod | null;
   readonly signIns?: readonly SignInTarget[];
   readonly login?: AgentLoginCommand;
@@ -60,8 +61,10 @@ export type AgentAcpLogin = {
 export type AgentLoginCommand = {
   readonly args: readonly string[];
   readonly urlHosts: readonly string[];
-  readonly statusArgs: readonly string[];
-};
+} & (
+  | { readonly deviceCode: true }
+  | { readonly deviceCode?: false; readonly statusArgs: readonly string[] }
+);
 
 export type SignInTarget = {
   readonly id: string;
@@ -95,7 +98,14 @@ export function privateConfigEnv(root: string): Record<string, string> {
   return { XDG_CONFIG_HOME: prepareGatewayFolder(root, '_config') };
 }
 
-export function privateHomeEnv(root: string, home: 'vibe' | 'agy'): Record<string, string> {
+export function privateHomeEnv(
+  root: string,
+  home: NonNullable<AgentEntry['isolatedHome']>,
+): Record<string, string> {
+  if (home === 'grok') {
+    const dir = prepareGatewayFolder(root, '_grok');
+    return { HOME: dir, USERPROFILE: dir, GROK_HOME: preparePrivateDir(path.join(dir, '.grok')) };
+  }
   return home === 'vibe'
     ? { VIBE_HOME: prepareGatewayFolder(root, '_vibe') }
     : { HOME: prepareGatewayFolder(root, '_home') };
@@ -210,6 +220,23 @@ export const knownAgents: readonly AgentEntry[] = [
     hostSignIn: 'Sign it in from Providers, or run vibe --setup on the host.',
     acpLogin: { methodId: 'browser-auth-delegated', urlHosts: ['mistral.ai'] },
   },
+  {
+    id: 'grok',
+    label: 'Grok',
+    command: 'grok',
+    args: ['agent', 'stdio'],
+    env: { GROK_MEMORY: '0' },
+    isolated: true,
+    isolatedHome: 'grok',
+    sessionMeta: { yoloMode: false, autoMode: false },
+    install: { kind: 'npm', package: '@xai-official/grok' },
+    hostSignIn: 'Sign in to Grok from Providers on this gateway.',
+    login: {
+      args: ['login', '--device-auth'],
+      urlHosts: ['accounts.x.ai', 'auth.x.ai'],
+      deviceCode: true,
+    },
+  },
 ];
 
 export type AgentResolution =
@@ -287,7 +314,14 @@ export function agentCatalog(
       if (running !== undefined) {
         return running;
       }
-      const job = installer
+      const target =
+        entry.isolatedHome === 'grok'
+          ? hostInstaller(
+              { ...env, GROK_HOME: privateHomeEnv(root, 'grok').GROK_HOME },
+              installDeps,
+            )
+          : installer;
+      const job = target
         .install(method, entry.command, entry.label)
         .then((result) => {
           if (result.kind === 'installed') {

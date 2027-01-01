@@ -115,7 +115,7 @@ export function requestedChoices(
         throw new CodeChoiceError('Choose a configured Coder machine for this session.');
     }
     for (const m of source.matchAll(
-      /\b(?:dans|avec|via|using|with|use|utilise|session)\s+(claude code|mistral vibe|codex|opencode|antigravity)\b/gi,
+      /\b(?:dans|avec|via|using|with|use|utilise|session)\s+(claude code|mistral vibe|codex|opencode|antigravity|grok)\b/gi,
     ))
       add('agent', agentId(m[1]!));
     for (const m of source.matchAll(

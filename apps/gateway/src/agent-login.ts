@@ -1,6 +1,8 @@
 import { spawn, type ChildProcess, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { AcpConnection, AcpRequestError } from './acp-connection.js';
 import { allowlistedEnv, prepareGatewayFolder } from './acp-provider.js';
-import type { AgentEntry } from './agent-catalog.js';
+import { isolatedAgentEnv, type AgentEntry } from './agent-catalog.js';
+import { isRecord } from './claude-provider.js';
 import { LoginStatusCache } from './login-status-cache.js';
 import { spawnTarget } from './path-lookup.js';
 import { printable } from './printable.js';
@@ -44,6 +46,7 @@ export type AgentLoginOptions = {
 type Running = {
   readonly child: ChildProcessWithoutNullStreams;
   readonly exited: Promise<number | null>;
+  deviceResult?: Promise<AgentLoginOutcome>;
   output: string;
   finishing: boolean;
   readonly expiry: NodeJS.Timeout;
@@ -63,6 +66,7 @@ export function agentLogins(options: AgentLoginOptions): AgentLogins {
   const cliEnv = (entry: AgentEntry, cwd: string): Record<string, string> => ({
     ...allowlistedEnv(),
     ...entry.env,
+    ...isolatedAgentEnv(options.root, entry),
     PWD: cwd,
     BROWSER: process.platform === 'win32' ? 'none' : '/usr/bin/true',
   });
@@ -108,6 +112,9 @@ export function agentLogins(options: AgentLoginOptions): AgentLogins {
       const url = new URL(found);
       const host = url.hostname.toLowerCase();
       return url.protocol === 'https:' &&
+        !url.username &&
+        !url.password &&
+        !url.port &&
         hosts.some((allowed) => host === allowed || host.endsWith(`.${allowed}`))
         ? url.toString()
         : null;
@@ -170,6 +177,26 @@ export function agentLogins(options: AgentLoginOptions): AgentLogins {
         resolve(null);
       });
     });
+    if (login.deviceCode) {
+      const code = url && new URL(url).searchParams.get('user_code');
+      if (!url || !code || !/^[A-Za-z0-9-]{1,100}$/.test(code)) {
+        end(agentId, entryState);
+        return { kind: 'failed', message: `${entry.label} returned no valid device sign-in page` };
+      }
+      entryState.deviceResult = exited.then(async (status): Promise<AgentLoginOutcome> => {
+        if (running.get(agentId) !== entryState) return { kind: 'none' };
+        if (status !== 0 || (await freshStatus(agentId)) !== true) {
+          return {
+            kind: 'failed',
+            message: `Could not confirm sign-in to ${entry.label}. Start sign-in again.`,
+          };
+        }
+        if (running.get(agentId) !== entryState) return { kind: 'none' };
+        options.onSignedIn?.(agentId);
+        return { kind: 'signed-in' };
+      });
+      return { kind: 'started', url, userCode: code, needsCode: false };
+    }
     if (url === null) {
       const message = lastLine(entryState.output) ?? `${entry.command} printed no sign-in page`;
       end(agentId, entryState);
@@ -187,20 +214,54 @@ export function agentLogins(options: AgentLoginOptions): AgentLogins {
     return { kind: 'started', url };
   };
 
+  const sessionStatus = async (
+    entry: AgentEntry,
+    command: string,
+    timeoutMs: number,
+  ): Promise<boolean | null> => {
+    const cwd = prepareGatewayFolder(options.root, '_models');
+    const rpc = new AcpConnection(
+      spawnImpl,
+      command,
+      entry.args,
+      { cwd, env: cliEnv(entry, cwd) },
+      2_000,
+    );
+    checking.add(rpc.child);
+    const timer = setTimeout(() => rpc.stop(), timeoutMs);
+    try {
+      await rpc.request('initialize', {
+        protocolVersion: 1,
+        clientCapabilities: {},
+        clientInfo: { name: 'fauve', version: '0.1.0' },
+      });
+      const session = await rpc.request('session/new', { cwd, mcpServers: [] });
+      return isRecord(session) && typeof session['sessionId'] === 'string' ? true : null;
+    } catch (error) {
+      return error instanceof AcpRequestError && error.authRequired ? false : null;
+    } finally {
+      clearTimeout(timer);
+      checking.delete(rpc.child);
+      rpc.stop();
+    }
+  };
+
   const readStatus = (
     agentId: string,
     timeoutMs = options.statusTimeoutMs ?? 15_000,
   ): Promise<boolean | null> => {
     const found = locate(agentId);
-    const statusArgs = found?.entry.login?.statusArgs;
-    if (found === null || statusArgs === undefined) {
+    const login = found?.entry.login;
+    if (found === null || login === undefined) {
       return Promise.resolve(null);
     }
+    if (login.deviceCode)
+      return sessionStatus(found.entry, found.command, timeoutMs).catch(() => null);
     return new Promise((resolve) => {
       let output = '';
       try {
         const cwd = prepareGatewayFolder(options.root, '_models');
-        const target = spawnTarget(found.command, statusArgs);
+        const target = spawnTarget(found.command, login.statusArgs);
         const child = spawnImpl(target.command, [...target.args], {
           cwd,
           env: cliEnv(found.entry, cwd),
@@ -265,7 +326,7 @@ export function agentLogins(options: AgentLoginOptions): AgentLogins {
       return { kind: 'unknown' };
     }
     const login = running.get(agentId);
-    if (login === undefined || login.finishing) {
+    if (login === undefined || login.finishing || found.entry.login?.deviceCode) {
       return { kind: 'none' };
     }
     login.finishing = true;
@@ -298,6 +359,19 @@ export function agentLogins(options: AgentLoginOptions): AgentLogins {
     supports: (agentId) => locate(agentId) !== null,
     start,
     finish,
+    async wait(agentId) {
+      const login = running.get(agentId);
+      if (!login?.deviceResult) return { kind: 'none' };
+      const held = new Promise<'held'>((resolve) => {
+        setTimeout(() => resolve('held'), options.codeTimeoutMs ?? 60_000).unref();
+      });
+      const result = await Promise.race([login.deviceResult, held]);
+      if (result === 'held') {
+        return { kind: 'failed', message: 'Finish signing in on the page, then try again.' };
+      }
+      end(agentId, login);
+      return result;
+    },
     cancel: stop,
     status,
     renew,

@@ -170,7 +170,7 @@ export function prepareAgentFolder(root: string, botId: string | undefined): str
 
 export function prepareGatewayFolder(
   root: string,
-  name: '_voice' | '_models' | '_config' | '_vibe' | '_home',
+  name: '_voice' | '_models' | '_config' | '_vibe' | '_home' | '_grok',
 ): string {
   return preparedFolder(root, name);
 }
@@ -1944,6 +1944,18 @@ export class AcpModelProvider implements ModelProvider {
           promptImages = [];
           turnCost = null;
           continue;
+        }
+        if (
+          stopReason === 'cancelled' &&
+          permissionDenied &&
+          !signal?.aborted &&
+          limitHit === null
+        ) {
+          push({
+            kind: 'text',
+            text: (said ? '\n\n' : '') + 'Permission declined. The agent stopped.',
+          });
+          break;
         }
         if (typeof stopReason !== 'string' || !finishedTurn.includes(stopReason)) {
           throw new Error(`ACP agent stopped: ${String(stopReason)}`);

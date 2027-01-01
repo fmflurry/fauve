@@ -9,7 +9,9 @@ import {
   usesSetModel,
 } from './acp-provider.js';
 import { AcpRequestError } from './acp-connection.js';
+import { privateHomeEnv, type AgentEntry } from './agent-catalog.js';
 import { AcpLineReader, maxAcpLineBytes } from './acp-line.js';
+import { spawnTarget } from './path-lookup.js';
 import { entryArgs, type HelpArgsPicker } from './cli-flags.js';
 import {
   ClaudeCodeModelProvider,
@@ -75,8 +77,11 @@ export function readAcpModels(
 ): Promise<CliModels> {
   const cwd = prepareGatewayFolder(options.root, listFolder);
   const args = options.argsFor?.(command) ?? options.args ?? [];
-  const child = (options.spawnImpl ?? spawn)(command, [...args], {
+  const target = spawnTarget(command, args);
+  const child = (options.spawnImpl ?? spawn)(target.command, [...target.args], {
     cwd,
+    ...(target.windowsHide === true ? { windowsHide: true } : {}),
+    ...(target.windowsVerbatimArguments === true ? { windowsVerbatimArguments: true } : {}),
     env: {
       ...(options.envAllowlist === true ? allowlistedEnv() : childEnv()),
       ...options.env?.(),
@@ -365,7 +370,7 @@ export function agentModelCatalogs(
     readonly args: readonly string[];
     readonly env: Readonly<Record<string, string>>;
     readonly isolated?: boolean;
-    readonly isolatedHome?: 'vibe' | 'agy';
+    readonly isolatedHome?: AgentEntry['isolatedHome'];
     readonly label?: string;
     readonly helpArgs?: HelpArgsPicker;
     readonly hostSignIn?: string;
@@ -401,11 +406,7 @@ export function agentModelCatalogs(
           ? {
               ...entry.env,
               ...privateEnv(root),
-              ...(entry.isolatedHome === 'vibe'
-                ? { VIBE_HOME: prepareGatewayFolder(root, '_vibe') }
-                : entry.isolatedHome === 'agy'
-                  ? { HOME: prepareGatewayFolder(root, '_home') }
-                  : {}),
+              ...(entry.isolatedHome === undefined ? {} : privateHomeEnv(root, entry.isolatedHome)),
             }
           : entry.env,
       ...(entry.isolated === true ? { envAllowlist: true } : {}),
