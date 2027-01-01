@@ -724,6 +724,62 @@ describe('ask_bot handoff (ADR 0223)', () => {
     expect(pushes.some((note) => note.body === 'Told the owner: #323 is merged.')).toBe(true);
   });
 
+  it('streams one acknowledgement for repeated queued asks before the coordinator answers', async () => {
+    const finish = Promise.withResolvers<string>();
+    const { deps, turns, queue } = await setup({
+      [dev.id]: async (turn, ask) => {
+        if (lastPrompt(turn).startsWith('From ')) return 'Received.';
+        await ask(shipper.id, 'Check the build');
+        await ask(shipper.id, 'Check the tests');
+        return 'Both checks requested.';
+      },
+      [shipper.id]: () => finish.promise,
+    });
+    const leave = turns.join(shipper.id, new AbortController(), { kind: 'chat', label: 'busy' });
+    try {
+      const events = await Array.fromAsync(
+        runChatTurn(deps, { botId: dev.id, requestId: 'queue', content: 'Check the branch' }),
+      );
+      const updates = events.filter((event) => event.type === 'chat.status');
+      expect(updates).toEqual([
+        { type: 'chat.status', kind: 'tool', requestId: 'queue', status: 'Asking Fauve Shipper' },
+      ]);
+      expect(events.indexOf(updates[0]!)).toBeLessThan(
+        events.findIndex((event) => event.type === 'chat.delta'),
+      );
+      expect(queue.pending(shipper.id)).toHaveLength(2);
+    } finally {
+      leave();
+      finish.resolve('Done.');
+      await queue.idle();
+    }
+  });
+
+  it('keeps both slow requests and reports but sends one waiting notice per worker in a turn', async () => {
+    const finish = Promise.withResolvers<string>();
+    const { store, deps, queue } = await setup({
+      [dev.id]: async (turn, ask) => {
+        if (lastPrompt(turn).startsWith('From ')) return 'Received.';
+        await ask(shipper.id, 'Check the build', true);
+        await ask(shipper.id, 'Check the tests', true);
+        return 'Both checks requested.';
+      },
+      [shipper.id]: () => finish.promise,
+    });
+    const lines = () => store.listMessages(dev.id).map((row) => row.content);
+    try {
+      await drain({ ...deps, askTimeoutMs: 20 }, dev.id, 'Check the branch');
+      expect(lines().filter((text) => text.startsWith('To Fauve Shipper:'))).toHaveLength(2);
+      expect(lines().filter((text) => text.includes('is still working on it'))).toHaveLength(1);
+    } finally {
+      finish.resolve('Done.');
+      await vi.waitFor(() =>
+        expect(lines().filter((text) => text.startsWith('From Fauve Shipper'))).toHaveLength(2),
+      );
+      await queue.idle();
+    }
+  });
+
   it('queues the handoff behind a busy target and says so; nothing running is stopped', async () => {
     let ack = '';
     const { store, deps, turns, queue } = await setup({
