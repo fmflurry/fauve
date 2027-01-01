@@ -755,30 +755,48 @@ describe('ask_bot handoff (ADR 0223)', () => {
     }
   });
 
-  it('keeps both slow requests and reports but sends one waiting notice per worker in a turn', async () => {
-    const finish = Promise.withResolvers<string>();
-    const { store, deps, queue } = await setup({
-      [dev.id]: async (turn, ask) => {
-        if (lastPrompt(turn).startsWith('From ')) return 'Received.';
-        await ask(shipper.id, 'Check the build', true);
-        await ask(shipper.id, 'Check the tests', true);
-        return 'Both checks requested.';
-      },
-      [shipper.id]: () => finish.promise,
-    });
-    const lines = () => store.listMessages(dev.id).map((row) => row.content);
-    try {
-      await drain({ ...deps, askTimeoutMs: 20 }, dev.id, 'Check the branch');
-      expect(lines().filter((text) => text.startsWith('To Fauve Shipper:'))).toHaveLength(2);
-      expect(lines().filter((text) => text.includes('is still working on it'))).toHaveLength(1);
-    } finally {
-      finish.resolve('Done.');
-      await vi.waitFor(() =>
-        expect(lines().filter((text) => text.startsWith('From Fauve Shipper'))).toHaveLength(2),
-      );
-      await queue.idle();
-    }
-  });
+  it.each(['parallel', 'sequential'])(
+    'keeps both %s requests and reports but sends one waiting notice per worker in a turn',
+    async (mode) => {
+      const finish = Promise.withResolvers<string>();
+      const { store, deps, queue } = await setup({
+        [dev.id]: async (turn, ask) => {
+          if (lastPrompt(turn).startsWith('From ')) return 'Received.';
+          const first = ask(shipper.id, 'Check the build', true);
+          if (mode === 'sequential') await first;
+          await Promise.all([first, ask(shipper.id, 'Check the tests', true)]);
+          return 'Both checks requested.';
+        },
+        [shipper.id]: () => finish.promise,
+      });
+      const lines = () => store.listMessages(dev.id).map((row) => row.content);
+      try {
+        const events = await Array.fromAsync(
+          runChatTurn(
+            { ...deps, askTimeoutMs: 20 },
+            {
+              requestId: 'wait',
+              botId: dev.id,
+              content: 'Check the branch',
+            },
+          ),
+        );
+        expect(lines().filter((text) => text.startsWith('To Fauve Shipper:'))).toHaveLength(2);
+        expect(lines().filter((text) => text.includes('is still working on it'))).toHaveLength(1);
+        expect(
+          events.filter(
+            (event) => event.type === 'chat.status' && event.status === 'Asking Fauve Shipper',
+          ),
+        ).toHaveLength(1);
+      } finally {
+        finish.resolve('Done.');
+        await vi.waitFor(() =>
+          expect(lines().filter((text) => text.startsWith('From Fauve Shipper'))).toHaveLength(2),
+        );
+        await queue.idle();
+      }
+    },
+  );
 
   it('queues the handoff behind a busy target and says so; nothing running is stopped', async () => {
     let ack = '';

@@ -2123,6 +2123,24 @@ describe('ChatPage connection feedback', () => {
     expect(host.textContent).toContain('Forwarded to Docteur Golem');
   });
 
+  it('folds a French receipt into the waiting status and keeps a separate session independent', async () => {
+    const { host } = await openChat([
+      said('assistant', 'To Docteur Golem: Scan', crypto.randomUUID()),
+      said('assistant', waiting, crypto.randomUUID()),
+      said(
+        'assistant',
+        'Demande transmise à Docteur Golem. Le résultat arrivera ici.',
+        crypto.randomUUID(),
+      ),
+      {
+        ...said('assistant', 'Another answer', crypto.randomUUID()),
+        sessionId: crypto.randomUUID(),
+      },
+    ]);
+    expect(drawn(host)).toEqual(['Another answer']);
+    expect(host.querySelectorAll('li.assistant [role="status"]')).toHaveLength(1);
+  });
+
   it('keeps owner messages and ordinary answers that start with To visible', async () => {
     const owner = 'To Docteur Golem: my own text';
     const answer = 'To do: check the mail.';

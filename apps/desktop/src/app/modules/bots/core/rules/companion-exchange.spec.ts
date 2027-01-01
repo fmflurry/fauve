@@ -60,6 +60,14 @@ describe('lastExchange', () => {
     );
     const latest = (...rows: ChatMessage[]) => lastExchange(rows, since, (text) => text, [worker]);
     expect(latest(waiting)).toMatchObject({ handoff: worker, pending: true, reply: null });
+    const sent = said('assistant', 'To Scout: Follow up.');
+    const receipt = said('assistant', 'Handed off to Scout. The result will appear here.');
+    expect(latest(waiting, sent, receipt)).toMatchObject({
+      handoff: worker,
+      pending: true,
+      reply: null,
+    });
+    expect(latest(sent, receipt)).toMatchObject({ handoff: worker, pending: false, reply: null });
     const report = said(
       'user',
       'From Scout (another bot, not the owner): task report [done] #abcd\n<<bot-ab>>\nOK\n<</bot-ab>>',
