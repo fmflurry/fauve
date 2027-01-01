@@ -1,6 +1,6 @@
 import { splitInterfaces } from '@fauve/shared';
 import type { ChatMessage } from '@/modules/bots/core/models/bot.model';
-import { chatHandoff } from './chat-handoff';
+import { chatHandoff, handoffRows } from './chat-handoff';
 import type { ChipBot } from './chip-bots';
 
 /** The last thing said between the owner and their companion, short enough to be spoken. */
@@ -39,8 +39,9 @@ export function lastExchange(
   const asked = before?.role === 'user' ? plain(before.content) : null;
   const handoff = chatHandoff(last, bots);
   if (handoff) {
-    const pending = handoff.text === null;
-    if (pending && last !== messages.at(-1)) return null;
+    if (last !== messages.at(-1)) return null;
+    const { rows, foldedInto } = handoffRows(messages, bots);
+    const pending = rows.get(foldedInto.get(last.id) ?? last.id)?.pending;
     return {
       asked,
       reply: null,

@@ -1,4 +1,4 @@
-import { waitingReporter } from '@fauve/shared';
+import { handoffReceipt, waitingReporter } from '@fauve/shared';
 import type { ChatMessage } from '../models/bot.model';
 import type { ChipBot } from './chip-bots';
 
@@ -9,15 +9,28 @@ function oneLine(bot: ChipBot): string {
 export function chatHandoff(message: ChatMessage, bots: readonly ChipBot[]) {
   const { content } = message;
   if (message.role !== 'assistant') return null;
-  const name = waitingReporter(content);
-  if (name && !message.attachments?.length && !message.screenshotId && !message.replyToId) {
-    const recipient = bots.find((bot) => bot.id !== message.botId && oneLine(bot) === name);
-    if (recipient) return { recipient, text: null };
+  const waiting = waitingReporter(content);
+  if (
+    (waiting ||
+      content.startsWith('Handed off to ') ||
+      content.startsWith('Demande transmise à ')) &&
+    !message.attachments?.length &&
+    !message.screenshotId &&
+    !message.replyToId
+  ) {
+    const recipient = bots.find((bot) => {
+      if (bot.id === message.botId) return false;
+      const name = oneLine(bot);
+      return waiting
+        ? name === waiting
+        : content === handoffReceipt(name, 'en') || content === handoffReceipt(name, 'fr');
+    });
+    if (recipient) return { recipient, text: null, waiting: !!waiting };
   }
   if (!content.startsWith('To ')) return null;
 
   const handoff = namedPeer(content.slice(3), message.botId, bots);
-  return handoff ? { recipient: handoff.peer, text: handoff.text } : null;
+  return handoff ? { recipient: handoff.peer, text: handoff.text, waiting: false } : null;
 }
 
 type HandoffRow = {
@@ -26,15 +39,23 @@ type HandoffRow = {
   readonly pending: boolean;
 };
 
+function scope(message: ChatMessage) {
+  return JSON.stringify([message.botId, message.sessionId, message.boardId, message.origin]);
+}
+
 export function handoffRows(messages: readonly ChatMessage[], bots: readonly ChipBot[]) {
   const rows = new Map<string, HandoffRow>();
   const foldedInto = new Map<string, string>();
   const handoffs = messages.map((message) => chatHandoff(message, bots));
-  const lastReply = handoffs.lastIndexOf(null);
+  const lastReply = new Map<string, number>();
+  handoffs.forEach((handoff, index) => {
+    if (!handoff) lastReply.set(scope(messages[index]), index);
+  });
   for (let start = 0; start < messages.length; start++) {
     const first = handoffs[start];
     if (!first) continue;
     const anchor = messages[start];
+    const place = scope(anchor);
     const requests: string[] = [];
     let waiting = false;
     let end = start;
@@ -44,10 +65,7 @@ export function handoffRows(messages: readonly ChatMessage[], bots: readonly Chi
       if (
         !current ||
         current.recipient.id !== first.recipient.id ||
-        message.botId !== anchor.botId ||
-        message.sessionId !== anchor.sessionId ||
-        message.boardId !== anchor.boardId ||
-        message.origin !== anchor.origin ||
+        scope(message) !== place ||
         (end > start &&
           (message.attachments?.length ||
             message.screenshotId ||
@@ -55,12 +73,16 @@ export function handoffRows(messages: readonly ChatMessage[], bots: readonly Chi
             message.reactions?.length))
       )
         break;
-      if (current.text === null) waiting = true;
-      else requests.push(current.text);
+      if (current.waiting) waiting = true;
+      if (current.text !== null) requests.push(current.text);
       end++;
     }
-    if (waiting) {
-      rows.set(anchor.id, { recipient: first.recipient, requests, pending: start > lastReply });
+    if (requests.length < end - start) {
+      rows.set(anchor.id, {
+        recipient: first.recipient,
+        requests,
+        pending: waiting && start > (lastReply.get(place) ?? -1),
+      });
       for (let i = start + 1; i < end; i++) foldedInto.set(messages[i].id, anchor.id);
     } else {
       requests.forEach((text, index) => {

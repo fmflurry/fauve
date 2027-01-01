@@ -109,6 +109,7 @@ import {
   secretRefs,
   sharedMcpScope,
   shortReportId,
+  handoffReceipt,
   waitingNotice,
   tabPilotId,
 } from '@fauve/shared';
@@ -2140,7 +2141,8 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
   const talk: BotTalk = {
     asks: 0,
     pluginRelay,
-    pending: new Set(),
+    announced: new Set(),
+    pending: new Map(),
     // Only a private owner turn can start an allowance. A report, child task
     // or routine cannot mint another one by delegating again.
     owner: privateOwnerRequest
@@ -3015,7 +3017,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
     !pluginsAttached?.receipt.shoppingListId;
   const help = canAssist ? loginHelp(login ?? null, silent ? '' : spoken) : null;
   const signIn = help ? loginReply(help, silent ? '' : spoken, language) : null;
-  const recipients = [...talk.pending].filter(Boolean).join(', ');
+  const recipients = [...talk.pending.values()].filter(Boolean).join(', ');
   // A queued handoff needs a durable receipt. Reuse its speech ID so playback
   // and retries recognize the acknowledgement the caller already heard.
   if (pending && introduction) lastMessage = deps.store.appendMessage(introduction);
@@ -3052,9 +3054,7 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
           ? 'Je m’en occupe. Le résultat arrivera ici.'
           : 'I’m working on it. The result will appear here.'
         : pending
-          ? language === 'fr'
-            ? `Demande transmise à ${recipients}. Le résultat arrivera ici.`
-            : `Handed off to ${recipients}. The result will appear here.`
+          ? handoffReceipt(recipients, language)
           : input.quiet !== true &&
               !signIn &&
               !canRecover &&
@@ -5529,25 +5529,28 @@ async function* askBot(
   const internal = backgroundWorker(asker, admitted.target);
   const cardCoder = input.checkout && admitted.target.templateId === 'coder';
   const leads = leadsOwnerChat(deps.store, input, asker);
-  const announce = !internal && !talk.pending.has(name);
-  if (!cardCoder && ask.wait !== true && deps.queue !== undefined) {
-    const queued = queueAsk(deps, deps.queue, input, asker, admitted, ask.message, leads);
-    if (queued.ok) {
-      talk.pending.add(internal ? null : name);
-      if (announce) yield askingStatus(input, name);
-    }
-    return queued;
+  const workerId = admitted.target.id;
+  const queued =
+    !cardCoder && ask.wait !== true && deps.queue !== undefined
+      ? queueAsk(deps, deps.queue, input, asker, admitted, ask.message, leads)
+      : null;
+  if (queued && !queued.ok) return queued;
+  if (queued) talk.pending.set(workerId, internal ? null : name);
+  if (!internal && !talk.announced.has(workerId)) {
+    talk.announced.add(workerId);
+    yield askingStatus(input, name);
   }
-  if (announce) yield askingStatus(input, name);
+  if (queued) return queued;
   if (!internal) appendRow(deps, asker.id, 'assistant', `To ${name}: ${ask.message}`, [], input);
   const run = startHandOff(deps, input, asker, admitted, ask.message, {
     kind: 'ask',
     label: `${asker.name}: ${turnLabel(ask.message)}`,
   });
   if (!(yield* awaitHandOff(deps, input, run, undefined, agentDone))) {
-    talk.pending.add(internal ? null : name);
     const line = waitingNotice(name);
-    if (announce) appendRow(deps, asker.id, 'assistant', line, [], input);
+    if (!internal && !talk.pending.has(workerId))
+      appendRow(deps, asker.id, 'assistant', line, [], input);
+    talk.pending.set(workerId, internal ? null : name);
     return {
       ok: true,
       text: `${line} It will start a new turn of yours with ${name}'s completion report: close the loop then. Do not ask ${name} again or wait for it in this turn.`,
@@ -5650,7 +5653,8 @@ function queueAsk(
 type BotTalk = {
   asks: number;
   readonly pluginRelay?: PluginRelay;
-  readonly pending: Set<string | null>;
+  readonly announced: Set<string>;
+  readonly pending: Map<string, string | null>;
   readonly owner?: { request: string; workers: Map<string, DelegationFollowUps> };
 };
 
