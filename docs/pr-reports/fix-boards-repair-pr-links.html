@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Fauve · Réparer les liens GitHub d’une carte</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #faf6ee;
+        color: #342f25;
+        font: 17px/1.48 system-ui;
+        margin: 0;
+      }
+      main {
+        max-width: 1060px;
+        margin: auto;
+        padding: 44px 26px;
+      }
+      header {
+        border-top: 3px solid #347261;
+        padding-top: 18px;
+      }
+      strong,
+      small {
+        color: #246250;
+      }
+      small {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 1.6px;
+        text-transform: uppercase;
+      }
+      h1,
+      h2 {
+        font-family: 'Iowan Old Style', Georgia, serif;
+        line-height: 1.12;
+      }
+      h1 {
+        font-size: clamp(34px, 5vw, 53px);
+        letter-spacing: -0.03em;
+        margin: 12px 0;
+      }
+      h2 {
+        font-size: 26px;
+        margin: 12px 0;
+      }
+      p {
+        margin: 8px 0;
+      }
+      .lead {
+        font-size: 20px;
+        max-width: 830px;
+      }
+      section {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin: 28px 0;
+      }
+      article {
+        background: #fffcf6;
+        border: 1px solid #e3daca;
+        padding: 22px;
+        border-radius: 17px;
+        box-shadow: 0 4px 14px #48341309;
+        min-width: 0;
+      }
+      article:last-child {
+        background: #e5f1e8;
+        border-color: #c3dacb;
+      }
+      article:first-child small {
+        color: #8a491a;
+      }
+      code {
+        font:
+          0.92em ui-monospace,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      aside {
+        border-top: 1px solid #cfc5b0;
+        margin-top: 24px;
+        padding-top: 12px;
+      }
+      aside p {
+        margin: 12px 0;
+      }
+      img {
+        width: 100%;
+        max-width: 285px;
+        border-radius: 16px;
+      }
+      figure {
+        margin: 0;
+        text-align: center;
+      }
+      figcaption {
+        font-size: 15px;
+        margin-bottom: 12px;
+      }
+      .phones {
+        grid-template-columns: 1fr 1fr;
+        max-width: 720px;
+        margin: auto;
+      }
+      @media (max-width: 750px) {
+        section,
+        .phones {
+          grid-template-columns: 1fr;
+        }
+        main {
+          padding: 24px 16px;
+        }
+        article {
+          padding: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <small>Fauve · Tableaux · 0.245.5</small>
+        <h1>Quatre PR pour une seule carte</h1>
+        <p class="lead">
+          Deux numéros sans dépôt empêchaient GitHub de confirmer toutes les fusions. On peut
+          désormais compléter chaque lien depuis la carte.
+        </p>
+      </header>
+      <section>
+        <article>
+          <small>01 · En attente</small>
+          <h2>Deux dépôts à préciser</h2>
+          <p>
+            La carte affiche déjà <code>team/api#676</code> et <code>team/api#654</code>. Les
+            numéros <code>#117</code> et <code>#400</code> restent à identifier.
+          </p>
+        </article>
+        <article>
+          <small>02 · Correction</small>
+          <h2>Un lien par numéro</h2>
+          <p>
+            On saisit <code>team/web#117</code> et <code>team/api#400</code>. Fauve vérifie les
+            numéros et élimine les doublons. Les quatre liens restent visibles après rechargement.
+          </p>
+        </article>
+        <article>
+          <small>03 · Vérification</small>
+          <h2>Dernière fusion</h2>
+          <p>
+            La carte reste en Review tant qu’une PR est ouverte. Quand GitHub confirme les quatre
+            fusions, la carte passe à Done et Fauve demande la résolution du Work Item.
+          </p>
+        </article>
+      </section>
+      <aside>
+        <p>
+          <strong>Cas à surveiller.</strong> Une référence peut désigner autre chose qu’une PR. On
+          peut l’écarter explicitement. Les liens connus restent en place et un nouveau rapport peut
+          signaler à nouveau le numéro.
+        </p>
+        <p>
+          <strong>Code.</strong> Le dialogue <code>board-card-dialog</code> utilise les règles de
+          <code>boards.ts</code>. La passerelle interprète les références dans
+          <code>board-prs.ts</code> et conserve les corrections dans <code>board-store.ts</code>.
+        </p>
+        <p>
+          <strong>Vérification locale.</strong> 7 888 tests réussis, 4 ignorés. Scénario mobile
+          WebKit réussi. Compilation, types, lint, format et version validés. Les tests simulent les
+          réponses de GitHub et d’Azure DevOps.
+        </p>
+      </aside>
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve fix/boards-repair-pr-links pr n/a. Status: complete.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">4m10s</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              4m10s (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              cursor 0, claude 0, opencode 0, agy 0, codex 1
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+        </table>
+        <p style="margin: 10px 0 0">Tools: Bash 56</p>
+        <p style="margin: 4px 0 0">Skills: none</p>
+        <p style="margin: 4px 0 0">Agents: main 56</p>
+        <p style="margin: 4px 0 0">Failure tools: none. Durations: n/a.</p>
+      </section>
+    </main>
+  </body>
+</html>

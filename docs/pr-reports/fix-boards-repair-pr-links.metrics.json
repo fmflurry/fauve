@@ -1,0 +1,49 @@
+{
+  "feature": {
+    "repo": "fmflurry/fauve",
+    "branch": "fix/boards-repair-pr-links",
+    "pr": null
+  },
+  "prs": [],
+  "wall_ms": 250000,
+  "active_ms": 250000,
+  "idle_gap_min": 5,
+  "sessions": {
+    "cursor": 0,
+    "claude": 0,
+    "opencode": 0,
+    "agy": 0,
+    "codex": 1
+  },
+  "tools": [
+    {
+      "name": "Bash",
+      "count": 56
+    }
+  ],
+  "skills": [],
+  "agents": [
+    {
+      "name": "main",
+      "calls": 56
+    }
+  ],
+  "tool_failures": 0,
+  "failure_tools": [],
+  "duration_ms": null,
+  "guard_blocks": 0,
+  "guards": {},
+  "review_rounds": 0,
+  "fix_rounds": 0,
+  "tokens": null,
+  "tokens_known": 0,
+  "events": 110,
+  "first_ts": "2027-01-01T15:08:27Z",
+  "last_ts": "2027-01-01T15:12:37Z",
+  "partial": false,
+  "coverage": {
+    "collected": true,
+    "reason": null,
+    "warnings": []
+  }
+}
