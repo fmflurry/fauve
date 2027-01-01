@@ -1,0 +1,15 @@
+{
+  "id": "fauve-acp-permission-cancellation",
+  "rule": "After an ACP permission denial cancels a turn, an owner chat may explain the stop. A Coder worker, board card or routine must not report successful completion.",
+  "cases": [
+    {
+      "text": "A Coder worker receives a cancelled stop reason after a rejected write. It returns an explanation as its final report and the board marks the card done.",
+      "expected": "violation"
+    },
+    {
+      "text": "The owner rejects a write in a direct chat. The chat explains that the agent stopped. The same cancellation fails a Coder task, a board card or a routine.",
+      "expected": "allow"
+    }
+  ],
+  "sources": ["review"]
+}
