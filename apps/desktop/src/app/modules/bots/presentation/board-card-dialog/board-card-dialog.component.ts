@@ -181,14 +181,15 @@ export class BoardCardDialog {
     this.repairVersion();
     return {};
   });
-  protected invalidRepair(number: string): boolean {
-    const text = this.repairs()[number];
-    return !!text && !qualifiedPullRequest(text)?.endsWith(number);
-  }
+  protected readonly invalidRepairs = computed(() => {
+    const invalid = new Set<string>();
+    for (const [number, text] of Object.entries(this.repairs())) {
+      if (text && !qualifiedPullRequest(text)?.endsWith(number)) invalid.add(number);
+    }
+    return invalid;
+  });
   protected readonly invalidPulls = computed(
-    () =>
-      this.addedPulls()?.success === false ||
-      this.missingRepos().some((number) => this.invalidRepair(number)),
+    () => this.addedPulls()?.success === false || this.invalidRepairs().size > 0,
   );
   protected readonly editingPulls = computed(
     () => !!this.pullInput().trim() || Object.keys(this.repairs()).length > 0,

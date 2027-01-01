@@ -194,13 +194,13 @@
                         [value]="repairs()[number] ?? ''"
                         [placeholder]="'https://github.com/owner/repo/pull/' + number.slice(1)"
                         [disabled]="repairs()[number] === null"
-                        [attr.aria-invalid]="invalidRepair(number)"
+                        [attr.aria-invalid]="invalidRepairs().has(number)"
                         [attr.form]="id + '-edit'"
                         (input)="repairPull(number, pull.value)"
                         autocomplete="off"
                       />
                     </label>
-                    @if (invalidRepair(number)) {
+                    @if (invalidRepairs().has(number)) {
                       <span class="problem" role="alert">{{
                         tr(
                           'Enter a GitHub pull request URL or owner/repo#number. Check that each number matches.'
