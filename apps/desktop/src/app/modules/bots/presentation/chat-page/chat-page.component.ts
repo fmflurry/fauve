@@ -50,7 +50,7 @@ import {
   watchReaderScroll,
 } from '@fauve/shared';
 import { SOLO_CHAT } from '@/modules/bots/presentation/chat-page/solo-chat';
-import { chatHandoff } from '@/modules/bots/core/rules/chat-handoff';
+import { handoffRows } from '@/modules/bots/core/rules/chat-handoff';
 import { HandoffButton } from './handoff-button.component';
 import { botBubble } from '@/modules/bots/presentation/chat-page/bot-tint';
 import {
@@ -491,15 +491,7 @@ export class ChatPage implements AttachmentView {
   });
   readonly botBubble = (color: string): string =>
     botBubble(color, this.preferences.theme().colors.bubble);
-  readonly handoffs = computed(() => {
-    const bots = this.chipBots();
-    return new Map(
-      this.shownMessages().flatMap((message) => {
-        const handoff = chatHandoff(message, bots);
-        return handoff ? [[message.id, handoff] as const] : [];
-      }),
-    );
-  });
+  readonly handoffs = computed(() => handoffRows(this.shownMessages(), this.chipBots()));
   readonly letters = computed(() => {
     const letters = new Map<
       string,
@@ -1095,7 +1087,7 @@ export class ChatPage implements AttachmentView {
       () => {
         this.showingEarlier = false;
         const list = this.transcript()?.nativeElement;
-        if (list !== undefined && showMessage(list, id)) {
+        if (list !== undefined && showMessage(list, this.handoffs().foldedInto.get(id) ?? id)) {
           this.stick.jumped(list);
           this.measureEdges(list);
         }

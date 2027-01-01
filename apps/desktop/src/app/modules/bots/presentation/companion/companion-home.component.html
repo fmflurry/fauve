@@ -309,7 +309,11 @@
             </p>
             <ng-container [ngTemplateOutlet]="settle" />
           } @else if (exchange()?.handoff; as recipient) {
-            <fauve-handoff-button [recipient]="recipient" (pressed)="unfold()" />
+            <fauve-handoff-button
+              [recipient]="recipient"
+              [pending]="!!exchange()?.pending"
+              (pressed)="unfold()"
+            />
           } @else if (rolled() && spoken(); as words) {
             <button #roller type="button" class="rolled" (click)="roll(false)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>

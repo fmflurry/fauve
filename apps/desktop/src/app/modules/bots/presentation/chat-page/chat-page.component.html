@@ -498,9 +498,9 @@
               </button>
             </li>
           }
-          @for (message of shownMessages(); track message.id) {
+          @for (message of handoffs().visible; track message.id) {
             @let letter = letters().get(message.id);
-            @let handoff = handoffs().get(message.id);
+            @let handoff = handoffs().rows.get(message.id);
             @let folded = handoff && !openLetters().has(message.id);
             @if (message.role === 'user' && message.origin === 'routine') {
               @let promptOpen = openLetters().has(message.id);
@@ -566,21 +566,25 @@
                 @if (handoff) {
                   <fauve-handoff-button
                     [recipient]="handoff.recipient"
+                    [pending]="handoff.pending"
+                    [interactive]="handoff.requests.length > 0"
                     [expanded]="!folded"
                     [controls]="'handoff-' + message.id"
                     (pressed)="toggleLetter(message.id)"
                   />
                   @if (!folded) {
-                    <div
-                      class="rich"
-                      [id]="'handoff-' + message.id"
-                      [fauveMentionChips]="chipBots()"
-                      [innerHTML]="
-                        handoff.text | markdown: botNames() : false : sketchTitles() : boardTitles()
-                      "
-                      (click)="openLink($event)"
-                      (keydown.enter)="openLink($event)"
-                    ></div>
+                    <div class="rich" [id]="'handoff-' + message.id">
+                      @for (request of handoff.requests; track $index) {
+                        <div
+                          [fauveMentionChips]="chipBots()"
+                          [innerHTML]="
+                            request | markdown: botNames() : false : sketchTitles() : boardTitles()
+                          "
+                          (click)="openLink($event)"
+                          (keydown.enter)="openLink($event)"
+                        ></div>
+                      }
+                    </div>
                   }
                 } @else if (letter) {
                   @let letterOpen = openLetters().has(message.id);

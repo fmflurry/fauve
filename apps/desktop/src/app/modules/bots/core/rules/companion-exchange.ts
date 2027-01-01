@@ -8,6 +8,7 @@ export type Exchange = {
   readonly asked: string | null;
   readonly reply: string | null;
   readonly handoff?: ChipBot;
+  readonly pending?: boolean;
   /** The reply needs the page of the conversation: it is long, or it shows more than words. */
   readonly rich: boolean;
   readonly replyId: string | null;
@@ -38,7 +39,16 @@ export function lastExchange(
   const asked = before?.role === 'user' ? plain(before.content) : null;
   const handoff = chatHandoff(last, bots);
   if (handoff) {
-    return { asked, reply: null, handoff: handoff.recipient, rich: false, replyId: last.id };
+    const pending = handoff.text === null;
+    if (pending && last !== messages.at(-1)) return null;
+    return {
+      asked,
+      reply: null,
+      handoff: handoff.recipient,
+      pending,
+      rich: false,
+      replyId: last.id,
+    };
   }
   const parts = splitInterfaces(last.content);
   const words = parts.map((part) => (part.kind === 'markdown' ? part.text : '')).join('\n');
