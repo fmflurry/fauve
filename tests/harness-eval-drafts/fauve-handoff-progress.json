@@ -1,0 +1,20 @@
+{
+  "id": "fauve-handoff-progress",
+  "rule": "Acknowledge delegated work promptly and show one progress update for repeated notices from the same worker while preserving the original requests and their final reports.",
+  "cases": [
+    {
+      "text": "After two slow requests to one worker, the transcript repeats the same waiting message after each request and still shows both as active after the reports arrive.",
+      "expected": "violation"
+    },
+    {
+      "text": "A queued task names its recipient immediately. Two slow requests to that worker share one expandable status, both requests can be opened, and the final reports replace the active status.",
+      "expected": "allow"
+    }
+  ],
+  "sources": [
+    "apps/desktop/e2e/companion-activity.spec.ts",
+    "apps/desktop/src/app/modules/bots/core/rules/chat-handoff.ts",
+    "apps/desktop/src/app/modules/bots/core/rules/companion-exchange.spec.ts",
+    "apps/desktop/src/app/modules/bots/core/rules/companion-exchange.ts"
+  ]
+}

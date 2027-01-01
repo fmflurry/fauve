@@ -75,7 +75,9 @@ for (const pending of [false, true]) {
     if (pending) {
       await expect(chat.locator('fauve-handoff-button')).toHaveCount(1);
       await expect(chat).not.toContainText('still working on it');
-      await expect(button.getByRole('status')).toContainText('The report will appear here.');
+      await expect(chat.getByRole('status').filter({ hasText: 'Inbox Watch' })).toContainText(
+        'The report will appear here.',
+      );
     }
     await expect(button).toHaveAttribute('aria-expanded', 'false');
     await expect(chat).not.toContainText('New task');
