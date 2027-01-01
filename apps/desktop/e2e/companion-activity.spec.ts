@@ -86,6 +86,7 @@ for (const pending of [false, true]) {
       timeout: 15_000,
     });
     await page.screenshot({ path: testInfo.outputPath('handoff.png'), scale: 'css' });
+    if (pending) await button.screenshot({ path: testInfo.outputPath('progress.png') });
     if (isMobile) await button.tap();
     else await button.press('Enter');
     await expect(button).toHaveAttribute('aria-expanded', 'true');
