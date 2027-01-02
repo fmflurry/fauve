@@ -738,6 +738,24 @@ describe('routing an orchestrating golem', () => {
     expect(s.store.getSession(session.id)?.title).toBe('Voice call');
   });
 
+  it('acknowledges a typed correction inside a spoken task without echoing the call', async () => {
+    const s = await setup();
+    s.store.writeSettings({ companionId: botId });
+    const voice = await s.send('Check trains hold:train', { voiceCallId: crypto.randomUUID() });
+    await until(() => s.model.holding('train'));
+    try {
+      expect(s.turns.list(botId)[0]?.receipts).toBeUndefined();
+      const correction = await s.send('Only direct trains', { explicit: routed(voice)!.sessionId });
+      expect(routed(correction)?.mode).toBe('steered');
+      const id = correction.find((event) => event.type === 'chat.ack')!.userMessage.id;
+      await until(() => s.model.heard.length === 1);
+      expect(s.turns.list(botId)[0]?.receipts).toEqual([{ messageId: id }]);
+    } finally {
+      s.model.release('train');
+      await until(() => !s.turns.has(botId));
+    }
+  });
+
   it('pins overlapping phrases per call and device, respecting a deliberate session change', async () => {
     const s = await setup();
     const voice = { voiceCallId: crypto.randomUUID(), sourceDeviceId: crypto.randomUUID() };
