@@ -26,6 +26,7 @@ import { openBotStore } from './store.js';
 import { createBotsMcp } from './bots-mcp.js';
 import { ownerStoppedReason, runChatTurn, type ChatTurnDeps } from './chat-turn.js';
 import { runCard, stopCard } from './board-run.js';
+import { runRoutine } from './routines.js';
 import { CodeSessions } from './coder.js';
 import { namesFile } from './coder-names.js';
 import {
@@ -627,6 +628,128 @@ it('lists targets without launching and honors a pinned choice without asking a 
   expect(workers[0]?.codeDirectory).toBe(targets[1]!.directory);
   expect((await chat(coder.id, '/code [missing] test')).at(-1)?.type).toBe('chat.error');
   expect(workers).toHaveLength(1);
+});
+
+describe('Coder command approvals', () => {
+  const command = 'az repos pr show --id 123';
+
+  function commands(autonomous: boolean, lookup = command) {
+    const state = setup(autonomous);
+    const answer = vi.fn();
+    state.deps.provider.complete = async function* (turn) {
+      state.turns.push(turn);
+      yield { kind: 'permission', toolKind: 'execute', summary: lookup, answer };
+      yield 'Checked';
+    };
+    const { coder, createdAt, store, deps } = state;
+    const routine = store.insertRoutine({
+      id: randomUUID(),
+      botId: coder.id,
+      name: 'Check pull requests',
+      kind: 'cron',
+      schedule: '0 * * * *',
+      prompt: lookup,
+      quiet: true,
+      createdAt,
+      nextRunAt: createdAt,
+    });
+    return { ...state, answer, run: () => runRoutine(deps, routine) };
+  }
+
+  it.each(['gh pr view 123', command])(
+    'audits %s in owner chat and a quiet scheduled routine',
+    async (lookup) => {
+      const { chat, coder, store, deps, answer, turns, run } = commands(true, lookup);
+      const wait = vi.fn(async () => 'deny' as const);
+      deps.gate!.wait = wait;
+      await chat(coder.id, lookup);
+      await run();
+
+      expect(answer.mock.calls).toEqual([['allow_once'], ['allow_once']]);
+      expect(wait).not.toHaveBeenCalled();
+      expect(turns.map((turn) => turn.autonomous)).toEqual([true, true]);
+      for (const turn of turns) expect(turn.context).toContain('individual CLI commands');
+      const approvals = store.listApprovals({ botId: coder.id });
+      expect(approvals.map((a) => a.action)).toEqual([
+        'agent_tool_coder_execute',
+        'agent_tool_coder_execute',
+      ]);
+      expect(approvals.flatMap((a) => store.listAudit(a.id).map((e) => e.kind))).toEqual([
+        'allowed_autonomous',
+        'allowed_autonomous',
+      ]);
+    },
+  );
+
+  it('asks each time in manual mode and respects denial and expiry', async () => {
+    const { chat, coder, deps, answer, store, run } = commands(false);
+    for (const decision of ['always_allow', 'deny', 'expired'] as const) {
+      deps.gate!.wait = async () => decision;
+      const events = await chat(coder.id, command);
+      expect(events.find((e) => e.type === 'approval.required')?.approval).toMatchObject({
+        action: 'agent_tool_coder_execute',
+        argsSummary: command,
+      });
+      await run();
+    }
+    expect(answer.mock.calls.flat()).toEqual([
+      'allow_once',
+      'allow_once',
+      'reject',
+      'reject',
+      'reject',
+      'reject',
+    ]);
+    expect(store.findAllowRule(coder.id, 'agent_tool_coder_execute')).toBeNull();
+  });
+
+  it('keeps command execution out of coding launches, webhooks and delegated turns', async () => {
+    const { chat, coder, chief, deps, answer, store } = commands(true);
+    await chat(coder.id, '/ship fix the build');
+    for (const source of [
+      { routine: true, routineSource: 'webhook' },
+      { routine: true, askedBy: chief.id },
+      { routine: true, cardRun: true },
+    ] as const) {
+      await Array.fromAsync(
+        runChatTurn(deps, {
+          ...source,
+          botId: coder.id,
+          requestId: randomUUID(),
+          content: command,
+        }),
+      );
+    }
+    expect(answer.mock.calls).toEqual(Array(4).fill(['reject']));
+    expect(store.listApprovals({ botId: coder.id })).toEqual([]);
+  });
+
+  it('still rejects direct file changes in owner chat', async () => {
+    const { chat, coder, deps } = setup(true);
+    const answer = vi.fn();
+    deps.provider.complete = async function* () {
+      for (const toolKind of ['edit', 'move', 'delete'] as const) {
+        yield { kind: 'permission', toolKind, summary: 'notes.md', answer };
+      }
+      yield 'Done';
+    };
+    await chat(coder.id, command);
+    expect(answer.mock.calls).toEqual(Array(3).fill(['reject']));
+  });
+
+  it('refuses the command if Coder becomes shared during approval or is already shared', async () => {
+    const { chat, coder, createdAt, deps, answer, store } = commands(false);
+    const member = store.createMember({ id: randomUUID(), name: 'Member', createdAt });
+    deps.gate!.wait = async () => {
+      store.updateMember(member.id, { golemIds: [coder.id] });
+      return 'approve_once';
+    };
+    await chat(coder.id, command);
+    expect(store.golemShared(coder.id)).toBe(true);
+    const shared = await chat(coder.id, command);
+    expect(shared.some((event) => event.type === 'approval.required')).toBe(false);
+    expect(answer.mock.calls).toEqual([['reject'], ['reject']]);
+  });
 });
 
 it('audits autonomous launches and worker permissions without asking, including /ship', async () => {
