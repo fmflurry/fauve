@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.246.3
+
+- Coder can run commands in private chats and scheduled routines using the gateway’s approval settings. Update the gateway to apply the fix to existing routines.
+
 ## 0.246.2
 
 - The companion now types on a laptop while processing files or running commands. Le Fat Chaton puts away the baguette while using a work accessory.

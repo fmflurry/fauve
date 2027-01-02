@@ -1,6 +1,6 @@
 {
   "name": "@fauve/shared",
-  "version": "0.246.2",
+  "version": "0.246.3",
   "private": true,
   "files": [
     "dist"
