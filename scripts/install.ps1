@@ -7,7 +7,7 @@
         if ($arch -ne 'AMD64') {
             throw "No prebuilt client for Windows $arch. Use --source --client-only to build locally."
         }
-        $release = 'https://github.com/fmflurry/fauve/releases/download/client-v0.245.1'
+        $release = 'https://github.com/fmflurry/fauve/releases/download/client-v0.246.2'
         $file = 'Fauve-Client-windows-x64.exe'
         $folder = Join-Path $env:LOCALAPPDATA 'Fauve Client'
         $app = Join-Path $folder 'Fauve Client.exe'
