@@ -1,7 +1,7 @@
 {
   "name": "fauve",
   "private": true,
-  "version": "0.248.0",
+  "version": "0.249.0",
   "type": "module",
   "packageManager": "pnpm@10.33.4",
   "engines": {
@@ -19,6 +19,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "harness:install": "bash scripts/install-harness.sh",
+    "harness:eval": "bash .codex/harness-manifesto/plugin/bin/agent-harness eval --suite tests/harness-evals",
     "typecheck": "node scripts/run-with-shared.mjs pnpm -r --if-present typecheck",
     "test": "node --test \"scripts/*.test.mjs\" && node scripts/run-with-shared.mjs pnpm -r --if-present test",
     "version:check": "node scripts/version.mjs check",

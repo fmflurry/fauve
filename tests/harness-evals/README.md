@@ -1,16 +1,23 @@
-# Fauve settings evaluations
+# Fauve evaluations
 
-These seven reviews cover 28 decisions about managing coding destinations and server settings. The examples use fictional project and machine names. Each task gives the reviewer a rule and four proposals. The runner keeps the answer key out of the reviewer's worktree.
+These nine reviews cover 32 decisions about coding destinations, server settings, companion messages and local CI. Each task gives the reviewer a rule and a set of proposals. The runner keeps the answer key out of the reviewer's worktree.
 
 ## Run the offline checker
 
-From the repository root, use the `agent-harness` executable bundled with the Harness Manifesto plugin. Set `HARNESS_ROOT` to the plugin's installation directory.
+Run `pnpm harness:install` once in a fresh checkout. From the repository root, check the entire suite or select an exercise.
 
 ```sh
-"$HARNESS_ROOT/bin/agent-harness" eval --suite tests/harness-evals
+pnpm harness:eval
+pnpm harness:eval --task fauve-companion-receipt
+pnpm harness:eval --task fauve-local-ci
 ```
 
-Add `--task fauve-coder-setup` to check one exercise. A passing checker run verifies the fixtures and grading in both Harness variants. It makes no model calls.
+The local CI script runs the full checker. A passing run verifies the fixtures and grading in both Harness variants. It makes no model calls.
+
+## Verify the companion and local CI behavior
+
+- For `fauve-companion-receipt`, inspect the overlapping requests in `apps/gateway/src/session-dispatch.test.ts` and the held stream in `apps/desktop/e2e/companion-activity.spec.ts`. Check that each accepted message keeps its own confirmation until its task finishes and history contains only real messages.
+- For `fauve-local-ci`, compare the commit reported by `agent-harness local-ci status` with the PR head. A pass on an earlier commit cannot verify a later edit.
 
 ## Verify the tool calls and resulting state
 

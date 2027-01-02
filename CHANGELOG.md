@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.249.0
+
+- Run the Fauve review exercises with pnpm harness:eval. Local CI now checks them, including companion acknowledgments and verification of the exact PR commit.
+
 ## 0.248.0
 
 - Your companion acknowledges each message while you wait, even when several tasks are running.

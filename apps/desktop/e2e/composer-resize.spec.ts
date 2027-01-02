@@ -69,11 +69,12 @@ test('dragging the top edge keeps focus and the chosen height until reset or sen
   const grip = page.getByRole('button', { name: 'Resize message field' });
   const height = () => field.evaluate((e) => e.clientHeight);
   await field.fill('Draft');
+  await grip.hover();
+  await expect(field).toBeFocused();
   const initial = await height();
   const bounds = await grip.boundingBox();
   if (!bounds) throw new Error('The resize handle is missing');
   const { x, y, width, height: size } = bounds;
-  await page.mouse.move(x + width / 2, y + size / 2);
   await page.mouse.down();
   await page.mouse.move(x + width / 2, y + size / 2 - 500, { steps: 5 });
   await page.mouse.up();
