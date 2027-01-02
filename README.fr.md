@@ -3,7 +3,7 @@
 <p align="center">
   <a href="README.md" lang="en">English</a> · <strong>Français</strong>
   &nbsp;&nbsp;|&nbsp;&nbsp;
-  <a href="#démarrage-rapide">Démarrage rapide</a> · <a href="#fonctionnalités">Fonctionnalités</a> · <a href="docs/reference.md">Documentation</a> · <a href="CHANGELOG.md">Historique des versions</a>
+  <a href="#démarrage-rapide">Démarrage rapide</a> · <a href="#agents-acp-compatibles">Agents ACP</a> · <a href="#fonctionnalités">Fonctionnalités</a> · <a href="docs/reference.md">Documentation</a> · <a href="CHANGELOG.md">Historique des versions</a>
 </p>
 
 **Fauve réunit tes agents IA dans un espace de travail que tu héberges chez toi.** Pilote tes projets, prépare tes prochaines escapades et retrouve tes rendez-vous pro et perso dans le même agenda.
@@ -36,9 +36,24 @@ Le [client précompilé](docs/reference.md#install) fonctionne sous Windows x64,
 
 Sur une nouvelle gateway, le mode **Autonome** est activé. Les agents peuvent agir sans te demander d’approbation et mener jusqu’à trois sessions en parallèle chacun. Tu peux modifier ces réglages dans **Paramètres → Ce serveur → Comportement et approbations**.
 
-Lier tes agents à Fauve est gratuit. Ton fournisseur peut facturer l’utilisation de ses modèles.
+## Agents ACP compatibles
 
-Si Fauve répète tes messages ou si tu veux ajouter d’autres agents, ouvre **Paramètres → Ce serveur → Agents → Connecte tes agents**.
+Fauve prend en charge six agents via l’**Agent Client Protocol (ACP)**. Sur la gateway, ouvre **Paramètres → Ce serveur → Agents → Connecte tes agents** pour en installer un ou plusieurs et choisir celui à utiliser par défaut.
+
+| Agent            | Comment le connecter                                                        |
+| ---------------- | --------------------------------------------------------------------------- |
+| **Claude Code**  | Connecte-toi avec ton compte Claude.                                        |
+| **OpenCode**     | Saisis une clé OpenCode Go.                                                 |
+| **Codex**        | Connecte-toi avec ChatGPT via l’outil en ligne de commande de Codex.        |
+| **Antigravity**  | Connecte-toi depuis Fauve ou lance `agy acp --login` sur la gateway.        |
+| **Mistral Vibe** | Connecte-toi sur la page de Mistral ou lance `vibe --setup` sur la gateway. |
+| **Grok**         | Confirme le code sur la page de xAI, puis reviens dans Fauve pour terminer. |
+
+Mets à jour les clients appairés avant de choisir Grok par défaut sur le serveur.
+
+Pour ajouter un autre agent ACP au catalogue, indique le chemin de son exécutable dans `FAUVE_ACP_COMMAND` sur la gateway. Pour en faire le [fournisseur par défaut de la gateway](docs/reference.md#architecture), définis aussi `FAUVE_PROVIDER=acp`.
+
+Si Fauve répète tes messages, connecte un agent et choisis-le par défaut. Lier tes agents à Fauve est gratuit. Ton fournisseur peut facturer l’utilisation de ses modèles.
 
 <picture>
   <source media="(max-width: 650px)" srcset="assets/brand/tour/home.fr.mobile.jpg">
@@ -50,6 +65,8 @@ _L’accueil de Fauve avec Le Fat Chaton. Les captures d’écran utilisent des 
 ## Fonctionnalités
 
 Passe un vendredi avec **Le Fat Chaton**, la mascotte de Fauve. Au programme, deux projets à suivre, une démo à 15 h et un train à prendre à 17 h 30.
+
+Le Fat Chaton ouvre un livre pour lire et tape sur son ordinateur quand il traite une photo. Si un autre agent prend le relais, son nom apparaît aussitôt. Les messages d’attente répétés se regroupent dans une seule ligne que tu peux déplier.
 
 Ton agent peut adapter ses **réponses interactives** à ta question. Dans Fauve, tu peux filtrer les tâches, explorer une carte et ajuster ton heure de départ directement dans la conversation.
 
@@ -73,7 +90,10 @@ Choisis **À faire** pour masquer les tâches terminées. Pour relire le brouill
 
 - **Organise tes projets.** Crée un tableau pour Atlas et un autre pour Studio. Filtre les cartes par étiquette, ouvre le canal du projet ou transforme ton croquis du parcours d’achat en schéma Mermaid.
 - **Répartis le travail.** Confie le test à Pixel et fais dépendre la carte « Lancement » de son résultat. Lance les cartes prêtes en parallèle et retrouve le compte rendu de chaque agent sur sa carte.
+- **Suis un correctif sur plusieurs dépôts.** Lie les pull requests de l’application et de la gateway à une même carte. Si ton tableau exige leur fusion, la carte reste en revue jusqu’à ce que [GitHub confirme les deux fusions](docs/reference.md#checking-board-pull-requests).
 - **Avance sur plusieurs sujets.** Demande un plan de démo pendant que Pixel attend de savoir quel téléphone tester. Réponds au message d’origine pour reprendre le bon fil. Tu peux relever la limite à 12 [sessions parallèles](docs/reference.md#parallel-sessions) par agent.
+- **Approuve depuis ton téléphone.** Quand un agent te demande une autorisation, réponds depuis l’un de tes appareils appairés. La demande disparaît partout dès que tu réponds ou qu’elle expire.
+- **Répète ta démo.** Si tu actives le contrôle de l’ordinateur, un agent peut enchaîner jusqu’à cinq actions et renvoyer une seule capture d’écran. Chaque action nécessite ton accord. L’agent s’arrête en cas de doute sur la cible ou le résultat.
 - **Partage les décisions.** Enregistre « La bêta est sur invitation » dans la mémoire partagée. Les agents qui rédigent la FAQ et le mail de lancement suivent la même règle.
 
 #### Le tableau Atlas
@@ -133,8 +153,8 @@ Tu veux dix minutes de marge en plus ? Déplace le curseur jusqu’à **70 minut
 
 - **Réunis tes calendriers.** Active **Agenda Fauve** pour voir la démo et le train côte à côte. Crée des événements locaux ou, si tu héberges Fauve sur un Mac, sélectionne tes calendriers pro et perso dans Calendrier Apple.
 - **Automatise ton départ.** Sur la fiche du train, ouvre **Rappel et actions**. Une heure avant le départ, reçois une notification et lance la routine de bilan d’un agent privé. Tu peux aussi déclencher une action sur une fiche de plugin.
-- **Programme des routines.** Programme un point chaque matin de semaine ou une veille discrète qui t’écrit seulement si tu dois intervenir. Réponds au bilan dans la conversation du compagnon pour creuser un sujet.
-- **Garde le fil en déplacement.** [Associe ton téléphone](docs/reference.md#open-the-host-from-a-phone-or-any-browser) pour retrouver le bilan dans le train. Tu peux aussi appeler ton agent et suivre la transcription en direct.
+- **Programme des routines.** Donne accès à ton agenda à un agent privé et programme un point chaque matin de semaine avec ta première réunion et ton train du retour. Tu peux aussi lancer une veille discrète qui t’écrit seulement si tu dois intervenir. Réponds au bilan dans la conversation du compagnon pour creuser un sujet.
+- **Garde le fil en déplacement.** [Associe ton téléphone](docs/reference.md#open-the-host-from-a-phone-or-any-browser) pour retrouver le bilan dans le train. Quand tu dictes ta réponse, le texte apparaît à chaque pause. Laisse le champ vide pour appeler ton agent et suivre la transcription en direct.
 
 #### Le vendredi dans Agenda Fauve
 
