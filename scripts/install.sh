@@ -14,7 +14,7 @@ fail() {
 
 # This path runs before any source checkout, developer tools or Node checks.
 install_client() (
-  release=https://github.com/fmflurry/fauve/releases/download/client-v0.246.2
+  release=https://github.com/fmflurry/fauve/releases/download/client-v0.248.0
   platform="$(uname -s)"
   case "$platform-$(uname -m)" in
     Darwin-arm64 | Darwin-x86_64)
