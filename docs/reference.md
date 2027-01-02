@@ -31,6 +31,8 @@ If you still have control of the agent’s browser, tell it “Take back control
 
 The desktop can create a cron routine or a local webhook. The gateway runs due cron rows every 15 seconds while Settings has Run scheduled routines on. `FAUVE_SCHEDULER=off` only turns it off by default. A webhook is `POST /v1/hooks/<routine id>` on this gateway. A quiet routine asks the model to reply `NO_REPLY` and then drops that turn.
 
+In a private chat or a scheduled routine, Coder can run commands such as `az repos pr show` on the gateway. The CLI must be installed and signed in there. **Autonomous** approves each command and records it in the audit log. With Autonomous off, each command needs a fresh approval, including in quiet routines. Commands run with the gateway account’s access and can change files. Use `/code` or `/ship` for engineering work in a configured project. Webhooks, delegated requests and board cards cannot run commands directly through Coder.
+
 A user message records the device that sent it. `in local ` queues the rest on that device. A risky `/do` inside that prefix follows the same approval settings, and the node writes to its own sandbox.
 
 ## Companion model and usage

@@ -46,7 +46,7 @@ import type { ModelPermission, ModelProvider, TurnUsage } from './echo-provider.
 export const setupCoder =
   'Ask a private golem with HTTP MCP to add a destination, or use Settings → Projects and machines. Send /code to list the choices.';
 export const coderRole = [
-  'Coordinate all coding sessions from the owner, boards and other agents. Do not start a shell, tmux, a second scheduler or a coding agent yourself.',
+  'Coordinate all coding sessions from the owner, boards and other agents. Do not start an interactive shell, tmux, a second scheduler or a coding agent yourself.',
   'Use start_code_session only for a request to do engineering work. Answer questions about available choices without launching anything.',
   'Identify the project from the task or board context. Ask one focused question for ambiguity. Pass explicit worker settings as start_code_session fields, never just in the brief. Honor explicit ACP agent, model, reasoning effort, machine and local/cloud choices. Never substitute another destination without consent.',
   'Choose one available target per independent task. Match the brief to bestFor, project and model. Prefer a local project on the gateway when no machine is specified. Explain the selection. Only send work to a client or cloud when requested.',
