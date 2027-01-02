@@ -721,6 +721,20 @@ describe('Coder command approvals', () => {
     await chat(coder.id, command);
     expect(answer.mock.calls).toEqual(Array(3).fill(['reject']));
   });
+
+  it('refuses the command if Coder becomes shared during approval or is already shared', async () => {
+    const { chat, coder, createdAt, deps, answer, store } = commands(false);
+    const member = store.createMember({ id: randomUUID(), name: 'Member', createdAt });
+    deps.gate!.wait = async () => {
+      store.updateMember(member.id, { golemIds: [coder.id] });
+      return 'approve_once';
+    };
+    await chat(coder.id, command);
+    expect(store.golemShared(coder.id)).toBe(true);
+    const shared = await chat(coder.id, command);
+    expect(shared.some((event) => event.type === 'approval.required')).toBe(false);
+    expect(answer.mock.calls).toEqual([['reject'], ['reject']]);
+  });
 });
 
 it('audits autonomous launches and worker permissions without asking, including /ship', async () => {
