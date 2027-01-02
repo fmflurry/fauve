@@ -34,6 +34,7 @@ import {
   type CallExcerpts,
   type BotLayout,
   type BotTurn,
+  type RequestReceipt,
   type SessionReply,
   type DeviceDescriptor,
   type ChatMessage,
@@ -207,6 +208,7 @@ export class BotsFacade {
       {
         id: string;
         startedAt: number;
+        receipts?: readonly RequestReceipt[];
         callId?: string;
         boardId?: string;
         viewing?: Place;
@@ -1708,6 +1710,16 @@ export class BotsFacade {
       )
       .pipe(
         tap((snapshot) => {
+          const sending = this.sendingIds().get(botId);
+          if (
+            sending?.id === entry.id &&
+            snapshot.receipts &&
+            sending.receipts !== snapshot.receipts
+          ) {
+            this.sendingIds.update((all) =>
+              new Map(all).set(botId, { ...sending, receipts: snapshot.receipts }),
+            );
+          }
           if (entry.viewing && snapshot.requestMessageIds && current()) {
             this.rememberPlace(entry.viewing, snapshot.requestMessageIds);
           }

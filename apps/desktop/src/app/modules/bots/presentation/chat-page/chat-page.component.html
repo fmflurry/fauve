@@ -900,6 +900,11 @@
                   }
                 }
               </li>
+              @if (!letter && receipts()?.get(message.id); as receipt) {
+                <li class="companion-receipt">
+                  <p role="status" aria-atomic="true">{{ receipt }}</p>
+                </li>
+              }
             }
           }
           @for (entry of awaiting(); track entry.id) {

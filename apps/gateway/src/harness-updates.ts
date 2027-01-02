@@ -9,6 +9,7 @@ function configuredSource() {
 }
 const commitPattern = /^[a-f0-9]{40}$/;
 const versionPattern = /^\d{1,8}\.\d{1,8}\.\d{1,8}$/;
+const harnessName = (name: unknown) => name === 'fmflurry-harness' || name === 'fauve-harness';
 type Release = Omit<typeof bundledHarness, 'commit'> & { commit: string };
 type Status = NonNullable<CoderSnapshot['harnessUpdate']>;
 type Edition = Omit<Release, 'commit'> & {
@@ -70,7 +71,7 @@ async function latestRelease(repository: string): Promise<Release> {
   ]);
   const { name, version } = JSON.parse(config);
   const release = { version, commit, review, verification };
-  if (name !== 'fauve-harness' || !validRelease(release)) throw Error('Invalid Harness Manifesto');
+  if (!harnessName(name) || !validRelease(release)) throw Error('Invalid Harness Manifesto');
   return release;
 }
 
@@ -129,7 +130,7 @@ export class HarnessUpdates {
       const review = text('library/codex-comments.md');
       const verification = text('library/skills/verification-gate/SKILL.md');
       if (
-        name === 'fauve-harness' &&
+        harnessName(name) &&
         typeof version === 'string' &&
         versionPattern.test(version) &&
         guidance &&

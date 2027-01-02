@@ -5,6 +5,8 @@ import { CompanionPreferences } from './companion-preferences';
 import { Injectable, InjectionToken, Injector, inject } from '@angular/core';
 import {
   consumeSseBuffer,
+  nextReceipts,
+  type RequestReceipt,
   stripHiddenText,
   messageReactions,
   visibleChatHistory,
@@ -1052,6 +1054,7 @@ export class BotsGatewayAdapter
       let status: string | null = null;
       let source: ChatTurnSnapshot['source'];
       let intent: string | null = null;
+      let receipts: RequestReceipt[] = [];
       let draftId = crypto.randomUUID();
       let draftAt = new Date().toISOString();
       let draft = '';
@@ -1099,6 +1102,7 @@ export class BotsGatewayAdapter
           pendingApprovals: [...streamApprovals.values()],
           ...(settledIds.size > 0 ? { settledApprovalIds: [...settledIds] } : {}),
           status,
+          ...(receipts.length ? { receipts } : {}),
           ...(source ? { source } : {}),
           ...requestRows(writing ? draftId : undefined),
           draftId: writing ? draftId : null,
@@ -1135,6 +1139,7 @@ export class BotsGatewayAdapter
             continue;
           }
           speech?.(event);
+          if (!speech) receipts = nextReceipts(receipts, event);
           if (event.type === 'chat.ack') {
             user = speech ? { ...event.userMessage, spoken: true } : event.userMessage;
             baseDirty = true;

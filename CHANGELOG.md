@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.248.0
+
+- Your companion acknowledges each message while you wait, even when several tasks are running.
+
 ## 0.247.0
 
 - Explain a board card’s status in Markdown and review its history, including earlier reasons, even after archiving.

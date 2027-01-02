@@ -67,6 +67,7 @@ import { SidePanelGrid, SidePanelResize } from '../side-panel/side-panel';
 import { SidebarState } from '@/modules/bots/core/rules/sidebar-state';
 import { Preferences } from '@/core/preferences';
 import { companionStep, serverActivity } from '../../core/rules/companion-activity';
+import { companionReceipts } from '../../core/rules/companion-receipt';
 import { CompanionActivity } from './companion-activity.component';
 import { workingStatusText } from '@/modules/bots/core/rules/working-status';
 import { ApprovalCard } from '@/modules/bots/presentation/approval-card/approval-card.component';
@@ -420,6 +421,12 @@ export class CompanionHome {
     const since = this.observedAt();
     if (since === null || (this.spoken() && this.side() !== 'talk')) return null;
     return serverActivity(this.turns(), since);
+  });
+  protected readonly receipt = computed(() => {
+    if (this.call() || this.side() === 'talk' || this.spoken() || !this.activity()) return null;
+    const last = this.messages().at(-1);
+    if (!last || last.role !== 'user') return null;
+    return companionReceipts([last], this.turns(), this.sending()?.receipts).get(last.id);
   });
   private readonly visibleWork = computed(() => {
     const activity = this.activity();

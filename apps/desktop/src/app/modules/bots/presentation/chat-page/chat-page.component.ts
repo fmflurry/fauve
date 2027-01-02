@@ -1,4 +1,5 @@
 import { belongsHere, forPlace } from '../../core/rules/places';
+import { companionReceipts } from '../../core/rules/companion-receipt';
 import { HarnessLogo } from '../harness-logo.directive';
 import { BookmarksFacade } from '../../application/facades/bookmarks.facade';
 import { translate } from '@/core/i18n';
@@ -576,6 +577,16 @@ export class ChatPage implements AttachmentView {
   readonly busyIds = this.facade.busyIds;
   private readonly visibleTurns = computed(() =>
     forPlace(this.facade.openTurns(), this.scope(), this.sessions.filter()),
+  );
+  protected readonly receipts = computed(() =>
+    this.solo
+      ? companionReceipts(
+          this.shownMessages(),
+          this.visibleTurns(),
+          this.facade.sendingTurn()?.receipts,
+          this.sessions.queued(),
+        )
+      : null,
   );
   readonly working = computed(() => {
     if (this.contextual()) return this.visibleTurns().length > 0 && !this.chatApprovals().length;
