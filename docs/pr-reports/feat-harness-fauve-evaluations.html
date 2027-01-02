@@ -36,7 +36,7 @@
       p {
         margin: 14px 0 24px;
       }
-      main {
+      .cases {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
         gap: 20px;
@@ -53,7 +53,7 @@
       b {
         color: #7a4125;
       }
-      section {
+      section:not(#kpi-metrics) {
         display: flex;
         align-items: center;
         gap: 26px;
@@ -92,16 +92,29 @@
         h1 {
           font-size: 39px;
         }
-        main {
+        .cases {
           grid-template-columns: 1fr;
         }
-        section {
+        section:not(#kpi-metrics) {
           display: block;
         }
         strong {
           display: block;
           margin-bottom: 12px;
         }
+      }
+      #kpi-metrics {
+        font-size: 15px;
+        overflow-wrap: anywhere;
+      }
+      #kpi-metrics table {
+        width: 100%;
+      }
+      #kpi-metrics th {
+        width: 39%;
+      }
+      #kpi-metrics h2 {
+        font-size: 26px;
       }
     </style>
   </head>
@@ -112,7 +125,7 @@
       Les deux propositions approuvées sont passées des brouillons aux exercices du projet. Les
       autres projets qui utilisent Harness Manifesto gardent leurs propres règles.
     </p>
-    <main>
+    <div class="cases">
       <article>
         <b>01 &nbsp; · &nbsp; Conversation</b>
         <h2>Une confirmation par demande</h2>
@@ -131,126 +144,7 @@
         </p>
         <small><code>fauve-local-ci</code></small>
       </article>
-      <section id="kpi-metrics" style="margin-top: 28px">
-        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
-        <p style="margin: 0 0 10px; color: #57534e">
-          fmflurry/fauve feat/harness-fauve-evaluations pr n/a. Status: complete.
-        </p>
-        <table
-          style="
-            width: 100%;
-            border-collapse: collapse;
-            background: #fff;
-            border: 1px solid #d6d3d1;
-          "
-        >
-          <tr>
-            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              Wall
-            </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">2m01s</td>
-          </tr>
-          <tr>
-            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              Active
-            </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              2m01s (gaps over 5m excluded)
-            </td>
-          </tr>
-          <tr>
-            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              Sessions
-            </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              cursor 0, claude 0, opencode 0, agy 0, codex 1, vibe 0
-            </td>
-          </tr>
-          <tr>
-            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              Tokens
-            </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
-          </tr>
-          <tr>
-            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              Models
-            </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
-          </tr>
-          <tr>
-            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              Reasoning effort
-            </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
-          </tr>
-          <tr>
-            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              Token breakdown
-            </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              input N/A, output N/A, cache read N/A, cache write N/A, reasoning N/A
-            </td>
-          </tr>
-          <tr>
-            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              User turns
-            </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
-          </tr>
-          <tr>
-            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              Model iterations
-            </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
-          </tr>
-          <tr>
-            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              Questions
-            </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
-          </tr>
-          <tr>
-            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              Tools
-            </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">Bash 25</td>
-          </tr>
-          <tr>
-            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              Skills
-            </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">none</td>
-          </tr>
-          <tr>
-            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              Tool failures
-            </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
-          </tr>
-          <tr>
-            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              Guard blocks
-            </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
-          </tr>
-          <tr>
-            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              Review rounds
-            </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
-          </tr>
-          <tr>
-            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
-              Fix rounds
-            </th>
-            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
-          </tr>
-        </table>
-        <p style="margin: 4px 0 0">Agents: main 25</p>
-        <p style="margin: 4px 0 0">Failure tools: none. Durations: n/a.</p>
-      </section>
-    </main>
+    </div>
     <section>
       <strong>18 / 18</strong>
       <div>
@@ -268,5 +162,119 @@
       contrôle hors ligne valide la notation. Les tests de conversation et le contrôle du commit
       restent nécessaires pour vérifier le comportement réel.
     </footer>
+    <section id="kpi-metrics" style="margin-top: 28px">
+      <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+      <p style="margin: 0 0 10px; color: #57534e">
+        fmflurry/fauve feat/harness-fauve-evaluations pr n/a. Status: complete.
+      </p>
+      <table
+        style="width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #d6d3d1"
+      >
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Wall
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">4m22s</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Active
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            4m22s (gaps over 5m excluded)
+          </td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Sessions
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            cursor 0, claude 0, opencode 0, agy 0, codex 1, vibe 0
+          </td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tokens
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Models
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Reasoning effort
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Token breakdown
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            input N/A, output N/A, cache read N/A, cache write N/A, reasoning N/A
+          </td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            User turns
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Model iterations
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Questions
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tools
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">Bash 59</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Skills
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">none</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tool failures
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Guard blocks
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Review rounds
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Fix rounds
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+      </table>
+      <p style="margin: 4px 0 0">Agents: main 59</p>
+      <p style="margin: 4px 0 0">Failure tools: none. Durations: n/a.</p>
+    </section>
   </body>
 </html>
