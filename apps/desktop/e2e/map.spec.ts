@@ -374,6 +374,8 @@ test('opens a pin with its listing link, which leaves for the browser, not the a
   const map = page.locator('ol.transcript > li.assistant fauve-gen-ui-map');
   await expect(map.locator('.leaflet-interactive')).toHaveCount(10);
   await expect(map.locator('img.leaflet-tile').first()).toHaveCSS('position', 'absolute');
+  await expect(map.locator('img.leaflet-tile-loaded').first()).toHaveCSS('opacity', '1');
+  await map.scrollIntoViewIfNeeded();
   const pin = map.locator('.leaflet-interactive').nth(1);
   await pin.hover();
   await expect(map.locator('.leaflet-tooltip')).toHaveText('Le Verre Vivant');
