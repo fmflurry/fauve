@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coder command approvals · Fauve 0.246.3</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #faf6ee;
+        color: #2d3027;
+        font:
+          18px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1020px;
+        padding: 48px 32px 28px;
+        margin: auto;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        font:
+          normal 48px/1.1 Georgia,
+          serif;
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        font-size: 29px;
+        margin: 32px 0 15px;
+      }
+      h3 {
+        font-size: 25px;
+        margin-bottom: 10px;
+      }
+      header {
+        border-bottom: 1px solid #d6cdb9;
+        padding-bottom: 24px;
+      }
+      header p {
+        max-width: 800px;
+        margin-top: 16px;
+      }
+      small {
+        display: block;
+        font: bold 13px/1.6 system-ui;
+        letter-spacing: 2px;
+        color: #765330;
+        text-transform: uppercase;
+        margin-bottom: 19px;
+      }
+      code {
+        font-size: 0.92em;
+        overflow-wrap: anywhere;
+      }
+      .route {
+        background: #293f36;
+        color: #fffaf0;
+        padding: 19px 24px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        justify-content: space-between;
+      }
+      .route b {
+        font-size: 21px;
+        color: #f5ca94;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+        margin-top: 14px;
+      }
+      article {
+        background: #fffdf7;
+        border: 1px solid #e1d9c9;
+        border-radius: 12px;
+        padding: 24px;
+      }
+      article:first-child {
+        background: #e8f0df;
+        border-color: #cddabf;
+      }
+      p,
+      dd {
+        max-width: 76ch;
+      }
+      dl {
+        margin: 0;
+        display: grid;
+        grid-template-columns: 190px 1fr;
+        gap: 10px 24px;
+      }
+      dt {
+        font-weight: 650;
+      }
+      dd {
+        margin: 0;
+      }
+      footer {
+        margin-top: 24px;
+        border-left: 4px solid #a35431;
+        padding-left: 18px;
+        color: #663c27;
+      }
+      @media (max-width: 680px) {
+        main {
+          padding: 30px 18px;
+        }
+        h1 {
+          font-size: 37px;
+        }
+        .pair,
+        dl {
+          grid-template-columns: 1fr;
+        }
+        .route {
+          flex-direction: column;
+          align-items: start;
+          gap: 4px;
+        }
+        .route b {
+          transform: rotate(90deg);
+        }
+        dd {
+          margin-bottom: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <small>Fauve / Gateway &nbsp; · &nbsp; 0.246.3</small>
+        <h1>Coder checks command permissions</h1>
+        <p>
+          Coder used to refuse every command before the gateway could check its settings. Even a
+          pull request lookup failed silently in Autonomous mode.
+        </p>
+      </header>
+      <h2>One decision per command</h2>
+      <div class="route">
+        <span>Private chat or scheduled routine</span><b>→</b> <code>az repos pr show</code><b>→</b
+        ><span>Gateway approval</span>
+      </div>
+      <div class="pair">
+        <article>
+          <h3>Autonomous on</h3>
+          <p>The gateway approves the command once and records the decision in the audit log.</p>
+        </article>
+        <article>
+          <h3>Autonomous off</h3>
+          <p>
+            Each command needs approval. Denying the request or letting it expire stops execution.
+          </p>
+        </article>
+      </div>
+      <h2>What changed</h2>
+      <dl>
+        <dt><code>chat-turn.ts</code></dt>
+        <dd>
+          Checks who started the turn and whether Coder is still private when the decision arrives.
+          Webhooks, delegated turns and board cards stay restricted.
+        </dd>
+        <dt><code>coder.ts</code> and <code>doctor-golem.ts</code></dt>
+        <dd>
+          Update the built-in instructions for existing agents and preserve custom skills.
+          Engineering work still goes through coding sessions.
+        </dd>
+      </dl>
+      <h2>Execution check</h2>
+      <p>
+        A local ACP test agent ran <code>node --version</code> in chat and in a quiet scheduled
+        routine. Both returned <code>v24.22.3</code> with Autonomous on and with manual approval.
+        The test did not contact Azure DevOps.
+      </p>
+      <footer>
+        Commands run as the gateway account and can change files. Update the gateway to apply this
+        fix to existing routines.
+      </footer>
+
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve fix/gateway-command-approvals pr n/a. Status: partial. Coverage: no session
+          events for branch.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">9m54s</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              9m54s (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Models
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Reasoning effort
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Token breakdown
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              input N/A, output N/A, cache read N/A, cache write N/A, reasoning N/A
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              User turns
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Model iterations
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Questions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tools
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Skills
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+        </table>
+        <p style="margin: 4px 0 0">Agents: N/A</p>
+        <p style="margin: 4px 0 0">Failure tools: N/A. Durations: n/a.</p>
+      </section>
+    </main>
+  </body>
+</html>
