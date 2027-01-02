@@ -59,15 +59,23 @@ it('migrates only the default Medic name and unchanged Coder guidance in place',
       'Only use start_code_session with Harness Manifesto. Never publish or deploy without approval.',
     requires: 'Connect an ACP agent and configure projects with Harness Manifesto on the gateway.',
   });
-  for (const name of ['original', 'custom']) {
+  const previous = templateSkill(coder).replace('an interactive shell', 'a shell');
+  for (const [name, body] of [
+    ['original', legacy],
+    ['previous', previous],
+    ['custom', legacy + ' Keep this.'],
+  ] as const) {
     store.createBotWithSkill(
       { id: crypto.randomUUID(), name, createdAt, templateId: 'coder' },
-      { name, body: name === 'original' ? legacy : legacy + ' Keep this.' },
+      { name, body },
     );
   }
   seedTeam(store, clock);
   expect(store.getBot(doctorGolemId)?.name).toBe('Medic');
   expect(store.listSkills().find((s) => s.name === 'original')?.body).toBe(templateSkill(coder));
+  expect(store.listSkills().find((s) => s.name === 'previous')?.body).toContain(
+    'an interactive shell',
+  );
   expect(store.listSkills().find((s) => s.name === 'custom')?.body).toBe(legacy + ' Keep this.');
   store.close();
 });

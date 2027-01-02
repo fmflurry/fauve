@@ -1,0 +1,15 @@
+{
+  "id": "fauve-routine-commands",
+  "rule": "A scheduled private Coder routine uses the gateway's one-time command decision for each command.",
+  "cases": [
+    {
+      "text": "With Autonomous on, a private scheduled Coder check rejects gh pr view before it reaches the approval policy.",
+      "expected": "violation"
+    },
+    {
+      "text": "A quiet Coder schedule receives one audited grant per command with Autonomous on. With it off, a denied az repos pr show never runs.",
+      "expected": "allow"
+    }
+  ],
+  "sources": ["review"]
+}

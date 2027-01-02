@@ -1,0 +1,55 @@
+{
+  "feature": {
+    "repo": "fmflurry/fauve",
+    "branch": "fix/gateway-medic-commands",
+    "pr": null
+  },
+  "prs": [],
+  "wall_ms": 1940000,
+  "active_ms": 632000,
+  "idle_gap_min": 5,
+  "sessions": {
+    "cursor": 0,
+    "claude": 0,
+    "opencode": 0,
+    "agy": 0,
+    "codex": 1
+  },
+  "tools": [
+    {
+      "name": "Bash",
+      "count": 90
+    },
+    {
+      "name": "apply_patch",
+      "count": 10
+    }
+  ],
+  "skills": [],
+  "agents": [
+    {
+      "name": "main",
+      "calls": 100
+    }
+  ],
+  "tool_failures": 0,
+  "failure_tools": [],
+  "duration_ms": null,
+  "guard_blocks": 3,
+  "guards": {
+    "git": 3
+  },
+  "review_rounds": 0,
+  "fix_rounds": 0,
+  "tokens": null,
+  "tokens_known": 0,
+  "events": 199,
+  "first_ts": "2027-01-02T07:31:59Z",
+  "last_ts": "2027-01-02T08:04:19Z",
+  "partial": false,
+  "coverage": {
+    "collected": true,
+    "reason": null,
+    "warnings": []
+  }
+}

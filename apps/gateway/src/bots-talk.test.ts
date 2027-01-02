@@ -503,6 +503,22 @@ describe('a bot changing another bot', () => {
     expect(patches).toEqual([{ botId: bob.id, patch: { model: 'sonnet', effort: 'high' } }]);
   });
 
+  it('lets Medic update its own profile after a one-time owner decision', async () => {
+    const description = 'Checks the gateway every morning';
+    const { store, deps } = await setup(
+      {
+        [doctorGolemId]: update({ bot: 'Medic', description }),
+      },
+      'always_allow',
+    );
+    ensureDoctorGolem(store, () => new Date(createdAt));
+    const events = await send(deps, doctorGolemId, 'Update your description');
+    expect(cards(events)).toMatchObject([{ botId: doctorGolemId, action: 'bot_update' }]);
+    expect(store.getBot(doctorGolemId)?.description).toBe(description);
+    expect(store.findAllowRule(doctorGolemId, 'bot_update')).toBeNull();
+    expect(reply(events)).toContain("Changed Medic's description");
+  });
+
   it('refuses a change to itself, an unknown bot, and bad lines without a card', async () => {
     const { deps, gate } = await setup({
       [alice.id]: () =>
