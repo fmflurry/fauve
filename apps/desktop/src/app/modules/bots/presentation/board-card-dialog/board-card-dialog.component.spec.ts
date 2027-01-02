@@ -117,6 +117,41 @@ function pick(fixture: ComponentFixture<BoardCardDialog>, name: string, label: s
 afterEach(() => vi.restoreAllMocks());
 
 describe('BoardCardDialog', () => {
+  it('previews a reason, preserves the draft on refresh and sends it with a move', () => {
+    const item = card('Invoice', { reason: 'Ready' });
+    const fixture = render(item, [item]);
+    const moves: CardMove[] = [];
+    fixture.componentInstance.moved.subscribe((move) => moves.push(move));
+    pick(fixture, 'Column', 'Blocked');
+    const area = root(fixture).querySelector<HTMLTextAreaElement>('.reason textarea')!;
+    expect(area.value).toBe('');
+    area.value = 'Need **approval**';
+    area.dispatchEvent(new Event('input'));
+    fixture.componentRef.setInput('card', { ...item });
+    fixture.detectChanges();
+    button(fixture, 'Preview').click();
+    fixture.detectChanges();
+    expect(root(fixture).querySelector('.reason strong')?.textContent).toBe('approval');
+    button(fixture, 'Move').click();
+    expect(moves).toEqual([{ column: 'blocked', position: 0, reason: 'Need **approval**' }]);
+  });
+
+  it('can clear a saved reason without changing the task', () => {
+    const item = card('Invoice', { reason: '**Waiting**' });
+    const fixture = render(item, [item]);
+    const saved: { patch: object }[] = [];
+    fixture.componentInstance.saved.subscribe((change) => saved.push(change));
+    expect(root(fixture).querySelector('.reason strong')?.textContent).toBe('Waiting');
+    button(fixture, 'Edit').click();
+    fixture.detectChanges();
+    const area = root(fixture).querySelector<HTMLTextAreaElement>('.reason textarea')!;
+    area.value = '';
+    area.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    button(fixture, 'Save').click();
+    expect(saved[0]?.patch).toMatchObject({ reason: '', description: '' });
+  });
+
   it('only replaces unreadable dependencies after review', () => {
     const item = card('Blocked', { dependenciesInvalid: true });
     const fixture = render(item, [item]);

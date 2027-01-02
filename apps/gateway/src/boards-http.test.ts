@@ -10,6 +10,7 @@ import {
   messageMaxLength,
   type Board,
   type BoardCard,
+  type CardHistory,
   type ChatMessage,
   type Member,
 } from '@fauve/shared';
@@ -245,6 +246,106 @@ async function newCard(
 function readBoard(baseUrl: string, boardId: string): Promise<Board> {
   return json<Board>(call(baseUrl, 'GET', `/v1/boards/${boardId}`), 200);
 }
+
+describe('card history', () => {
+  it('keeps full reasons on their events across edits, reorders, runs and archive', async () => {
+    const { baseUrl, store } = await start();
+    const board = await newBoard(baseUrl);
+    const reason = '**Waiting**\n\n' + 'Long note. '.repeat(60).trim();
+    const card = await newCard(baseUrl, board.id, { title: 'Release', reason });
+    expect(card.reason).toBe(reason);
+    const path = '/v1/boards/' + board.id + '/cards/' + card.id;
+    const move = (column: string, reason?: string) =>
+      json<BoardCard>(call(baseUrl, 'POST', path + '/move', { column, reason, position: 0 }), 200);
+    const patch = (body: object) => json<BoardCard>(call(baseUrl, 'PATCH', path, body), 200);
+    expect((await patch({ priority: 'high' })).reason).toBe(reason);
+    expect((await move('blocked', 'Needs **QA**')).reason).toBe('Needs **QA**');
+    expect((await move('blocked')).reason).toBe('Needs **QA**');
+    expect((await patch({ reason: ' **QA** booked ' })).reason).toBe('**QA** booked');
+    await patch({ reason: '**QA** booked' });
+    expect((await patch({ reason: '' })).reason).toBeFalsy();
+    await patch({ reason: 'Still waiting' });
+    expect((await move('todo')).reason).toBeFalsy();
+    await patch({ reason: 'Ready' });
+    store.startCardRun(board.id, card.id, createdAt);
+    expect(store.getCard(board.id, card.id)?.reason).toBeFalsy();
+    store.finishCardRun(
+      card.id,
+      {
+        column: 'review',
+        result: 'Finished',
+        error: null,
+        assistantMessageId: null,
+      },
+      createdAt,
+    );
+    await json(call(baseUrl, 'POST', path + '/archive', {}), 200);
+    const history = () => json<CardHistory>(call(baseUrl, 'GET', path + '/history'), 200);
+    const { events } = await history();
+    expect(events.map((e) => e.kind)).toEqual([
+      'archived',
+      'run_finished',
+      'run_started',
+      'updated',
+      'moved',
+      'updated',
+      'updated',
+      'updated',
+      'moved',
+      'moved',
+      'updated',
+      'created',
+    ]);
+    expect(events.filter((e) => e.reason).map((e) => e.reason)).toEqual([
+      'Ready',
+      'Still waiting',
+      '**QA** booked',
+      'Needs **QA**',
+      reason,
+    ]);
+    expect(events[6]?.detail).toContain('cleared');
+    expect(events[7]?.detail).toContain('blocked');
+    expect(events[9]?.detail).toBe('backlog → blocked');
+    await json(call(baseUrl, 'POST', path + '/restore', {}), 200);
+    expect((await history()).events[0]?.kind).toBe('restored');
+  });
+
+  it('scopes pages to one card and rejects invalid input without recording a change', async () => {
+    const { baseUrl, store } = await start();
+    const board = await newBoard(baseUrl);
+    const other = await newBoard(baseUrl);
+    const card = await newCard(baseUrl, board.id, { title: 'First' });
+    await newCard(baseUrl, board.id, { title: 'Second', reason: 'Private' });
+    const path = '/v1/boards/' + board.id + '/cards/' + card.id;
+    const history = path + '/history';
+    expect((await call(baseUrl, 'GET', history.replace(board.id, other.id))).status).toBe(404);
+    expect(
+      (await call(baseUrl, 'GET', history, undefined, await memberToken(baseUrl))).status,
+    ).toBe(403);
+    expect((await call(baseUrl, 'PATCH', path, { reason: 'x'.repeat(4001) })).status).toBe(400);
+    expect(
+      (await call(baseUrl, 'POST', path + '/move', { column: 'todo', reason: 15, position: 0 }))
+        .status,
+    ).toBe(400);
+    for (let i = 0; i < 55; i++) {
+      store.updateCard(board.id, card.id, { reason: String(i) }, createdAt);
+    }
+    const first = await json<CardHistory>(call(baseUrl, 'GET', history), 200);
+    expect(first.before).toBeTruthy();
+    store.updateCard(board.id, card.id, { reason: 'Later' }, createdAt);
+    const rest = await json<CardHistory>(
+      call(baseUrl, 'GET', history + '?before=' + first.before),
+      200,
+    );
+    expect(rest.before).toBeNull();
+    const events = [...first.events, ...rest.events];
+    expect(events.map((e) => e.reason)).toEqual([
+      ...Array.from({ length: 55 }, (_, i) => String(54 - i)),
+      undefined,
+    ]);
+    expect(events.every((e) => e.cardId === card.id)).toBe(true);
+  });
+});
 
 describe('board routes', () => {
   it('synchronizes a manual move after opt-in without invoking an agent', async () => {
@@ -1753,6 +1854,7 @@ describe('Done after merge', () => {
         {
           column: 'done',
           position: 0,
+          reason: 'Approved',
           mergeCheck: { column, updatedAt, runCount, pullRequests, force },
         },
         token,
@@ -1776,7 +1878,10 @@ describe('Done after merge', () => {
     expect(await errorCode(move(offlineCard), 503)).toBe('pr_unavailable');
     expect((await json<BoardCard>(move(offlineCard, true), 200)).column).toBe('done');
     last = 'MERGED';
-    expect((await json<BoardCard>(move(first), 200)).column).toBe('done');
+    expect(await json<BoardCard>(move(first), 200)).toMatchObject({
+      column: 'done',
+      reason: 'Approved',
+    });
     last = 'OPEN';
     const second = await add();
     expect(await errorCode(move(second), 409)).toBe('pr_unmerged');
