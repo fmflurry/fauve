@@ -6,6 +6,7 @@ export type ApprovalOutcome =
 
 const oneShotActions = new Set([
   'agent_tool_execute',
+  'agent_tool_coder_execute',
   'agent_tool_delete',
   'agent_tool_other',
   'memory_note',

@@ -1377,7 +1377,6 @@ async function* runTurn(
   const peers = bots.some((other) => other.id !== bot.id);
   const doctor = bots.find((other) => other.id === doctorGolemId) ?? null;
   const mcpCapable = provider.id === 'acp';
-  const autonomous = bot.templateId !== 'coder' && deps.autonomous?.() === true;
   const askBotTool =
     mcpCapable &&
     !sealed &&
@@ -1421,6 +1420,13 @@ async function* runTurn(
     !input.news &&
     !input.cardRun &&
     !routineStarted(input);
+  const coderCommands =
+    coder &&
+    code === undefined &&
+    !input.checkout &&
+    !deps.unattended &&
+    (privateOwnerRequest || (routineTurn && input.routineSource === 'scheduled'));
+  const autonomous = (bot.templateId !== 'coder' || coderCommands) && deps.autonomous?.() === true;
   const companionDrafts = leads && privateOwnerRequest && !shopping && !deps.unattended;
   const boardAdmin =
     directRequest &&
@@ -1675,8 +1681,11 @@ async function* runTurn(
               )
                 ? ''
                 : coderRole,
+              coderCommands
+                ? 'For requested lookups such as pull request status, you may run individual CLI commands on the gateway through normal approvals. Keep engineering work in start_code_session.'
+                : 'Leave commands to the coding session.',
               launch?.describe(deps.agents, !!input.checkout) ??
-                'No coding launcher is available. Use an ACP coordinator with HTTP MCP to launch sessions. Do not execute code or claim a session started.',
+                'No coding launcher is available. Use an ACP coordinator with HTTP MCP to launch sessions. Do not perform engineering work directly or claim a session started.',
             ].join('\n')
           : codeRouting(bots),
     },
@@ -2696,18 +2705,13 @@ Use the channel directory, including archived channels. Ask if ambiguous. This s
             yield* gateComputerStep(deps, input, bot.id, delta);
           } else if (delta.kind === 'bot_ask') {
             parallelAsks.launch(answerBotAsk(deps, input, bot, delta, talk, agentDone.signal));
-          } else if (
-            coder &&
-            delta.ownTool !== true &&
-            ['execute', 'edit', 'move', 'delete'].includes(delta.toolKind)
-          ) {
-            delta.answer('reject');
           } else {
             yield* gateAgentPermission(
               deps,
               input,
-              bot.id,
+              bot,
               delta,
+              coderCommands,
               (attached !== null ||
                 botsAttached !== null ||
                 computerAttached !== null ||
@@ -5092,8 +5096,9 @@ async function waitOrAbort(
 async function* gateAgentPermission(
   deps: ChatTurnDeps,
   input: ChatTurnInput,
-  botId: string,
+  bot: Bot,
   permission: ModelPermission,
+  coderCommands: boolean,
   ownToolsLive: boolean,
 ): AsyncGenerator<ServerEvent> {
   if (deps.gate === undefined || input.signal?.aborted === true) {
@@ -5104,18 +5109,39 @@ async function* gateAgentPermission(
     permission.answer('allow_once');
     return;
   }
+  const coder = bot.templateId === 'coder' && !permission.ownTool;
+  const command = coder && permission.toolKind === 'execute';
+  const canExecute = () =>
+    coderCommands &&
+    !input.signal?.aborted &&
+    deps.store.getBot(bot.id)?.templateId === 'coder' &&
+    !deps.store.golemShared(bot.id);
+  if (
+    (command && !canExecute()) ||
+    (coder && ['edit', 'move', 'delete'].includes(permission.toolKind))
+  ) {
+    deps.log?.(
+      `Coder: refused direct ${permission.toolKind} bot=${bot.id} trigger=${usageTrigger(input)}`,
+    );
+    permission.answer('reject');
+    return;
+  }
   const outcome = yield* askApproval(
     deps,
     deps.gate,
     input.requestId,
-    botId,
+    bot.id,
     {
-      kind: `agent_tool_${permission.toolKind}`,
+      kind: command ? 'agent_tool_coder_execute' : `agent_tool_${permission.toolKind}`,
       riskLevel: 'high',
       argsSummary: permission.summary,
     },
     input.signal,
   );
+  if (command && !canExecute()) {
+    permission.answer('reject');
+    return;
+  }
   permission.answer(
     outcome === 'always' ? 'allow_always' : outcome === 'approved' ? 'allow_once' : 'reject',
   );

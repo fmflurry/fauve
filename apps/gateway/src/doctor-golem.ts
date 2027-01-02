@@ -366,7 +366,7 @@ function upgradeTemplateSkills(store: BotStore): void {
       'Only use start_code_session with Harness Manifesto. Never publish or deploy without approval.',
     requires: 'Connect an ACP agent and configure projects with Harness Manifesto on the gateway.',
   };
-  const previousRole = coderRole.replaceAll('other agents', 'other golems');
+  const previousRole = coderRole.replace('an interactive shell', 'a shell');
   for (const bot of store.listBots()) {
     if (bot.templateId !== 'coder' && bot.templateId !== 'bughunter') continue;
     const template = golemTemplates.find((entry) => entry.id === bot.templateId);
@@ -378,8 +378,13 @@ function upgradeTemplateSkills(store: BotStore): void {
       if (template.id === 'coder') {
         const original = templateSkill(legacy, role);
         replacements.set(original, current);
-        replacements.set(original.replace(coderRole, previousRole), current);
-        replacements.set(current.replace(coderRole, previousRole), current);
+        for (const prior of [
+          previousRole,
+          previousRole.replaceAll('other agents', 'other golems'),
+        ]) {
+          replacements.set(original.replace(coderRole, prior), current);
+          replacements.set(current.replace(coderRole, prior), current);
+        }
       } else {
         const avoid = template.avoid.replace('coding agent.', 'coding golem.');
         replacements.set(templateSkill({ ...template, avoid }, role), current);
