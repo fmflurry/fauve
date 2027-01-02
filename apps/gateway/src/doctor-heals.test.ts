@@ -7,7 +7,7 @@ import type { BrowserDriver } from './browser-driver.js';
 import { CodeSessions } from './coder.js';
 import { runChatTurn, type ChatTurnDeps, type ChatTurnInput } from './chat-turn.js';
 import type { ApprovalWaitResult, DecisionGate } from './decision-gate.js';
-import { doctorGolemId, ensureDoctorGolem } from './doctor-golem.js';
+import { doctorGolemId, doctorGolemSkill, ensureDoctorGolem } from './doctor-golem.js';
 import { botsInstruction, healthInstruction } from './model-context.js';
 import type { ModelProvider, ModelTurn } from './echo-provider.js';
 import { openBotStore, type BotStore } from './store.js';
@@ -139,6 +139,88 @@ async function setup(
 
 const update = (fields: Record<string, unknown>): string =>
   `On it.\nUPDATE BOT: ${JSON.stringify({ bot: 'Mail Watch', ...fields })}`;
+
+describe('Medic self-edits', () => {
+  const instructions = 'Report scheduler failures first.';
+  const edit = update({ bot: doctorGolemId, instructions });
+
+  it('updates its own instructions in a private chat, preserving the built-in skill', async () => {
+    const { store, gate, say } = await setup('approve_once', { autonomous: () => true });
+    const before = store.listEnabledSkills(doctorGolemId);
+    const { content, turn } = await say(doctorGolemId, edit, { content: instructions });
+    expect(turn?.context).toContain('edit yourself');
+    expect(turn?.context).not.toContain('You cannot change yourself');
+    expect(gate.cards).toHaveLength(1);
+    expect(gate.cards[0]).toContain(instructions);
+    expect(content).toContain("Changed Medic's instructions");
+    expect(store.listEnabledSkills(doctorGolemId)).toEqual(
+      expect.arrayContaining([...before, { name: 'medic', body: instructions }]),
+    );
+    expect(store.listMessages(doctorGolemId).filter((m) => m.role === 'assistant')).toHaveLength(1);
+  });
+
+  it('can schedule and remove its own routine even as the only agent, after a rename', async () => {
+    const { store, say } = await setup();
+    store.deleteBot(mail.id);
+    store.deleteBot(chief.id);
+    store.updateBot(doctorGolemId, { name: 'Doc' });
+    const addRoutine = { schedule: '0 8 * * *', prompt: 'Check gateway health' };
+    const added = await say(doctorGolemId, update({ bot: 'Doc', addRoutine }));
+    expect(added.turn?.context).toContain('UPDATE BOT:');
+    expect(added.turn?.context).not.toContain('never on yourself');
+    expect(added.content).toContain('Added a routine');
+    const [routine] = store.listRoutines(doctorGolemId) ?? [];
+    expect(routine).toMatchObject(addRoutine);
+    const removed = await say(
+      doctorGolemId,
+      update({ bot: doctorGolemId, removeRoutines: [routine!.id] }),
+    );
+    expect(removed.turn?.context).toContain(routine!.id);
+    expect(removed.content).toContain('Removed routine');
+    expect(store.listRoutines(doctorGolemId)).toEqual([]);
+  });
+
+  it.each(['deny', 'expired'] as const)('leaves instructions alone on %s', async (decision) => {
+    const { store, gate, say } = await setup(decision, { autonomous: () => true });
+    const before = store.listEnabledSkills(doctorGolemId);
+    await say(doctorGolemId, edit);
+    expect(gate.cards).toHaveLength(1);
+    expect(store.listEnabledSkills(doctorGolemId)).toEqual(before);
+  });
+
+  it('refuses indirect changes and disabling its built-in skill', async () => {
+    const { store, gate, say } = await setup();
+    const before = store.listEnabledSkills(doctorGolemId);
+    for (const input of [
+      { askedBy: chief.name },
+      { channel: {} },
+      { cardRun: true },
+      { routine: true },
+      { fromRoutine: true },
+      { reaction: true },
+      { wake: true },
+    ] as const) {
+      const { turn } = await say(doctorGolemId, edit, input);
+      expect(turn?.context ?? '').not.toContain('edit yourself');
+    }
+    const refused = await say(
+      doctorGolemId,
+      update({ bot: 'Medic', disableSkills: [doctorGolemSkill] }),
+    );
+    expect(refused.content).toContain("Medic's own skill stays on");
+    expect(gate.cards).toEqual([]);
+    expect(store.listEnabledSkills(doctorGolemId)).toEqual(before);
+  });
+
+  it('rejects a stale self-edit if the owner changes the instructions while deciding', async () => {
+    const { store, say } = await setup();
+    const ownerSkill = { name: 'medic', body: 'Keep my changes.' };
+    await say(doctorGolemId, edit, {}, () => {
+      store.saveAndEnableSkill(doctorGolemId, { ...ownerSkill, createdAt });
+    });
+    expect(store.listEnabledSkills(doctorGolemId)).toContainEqual(ownerSkill);
+  });
+});
 
 describe('Medic administration safeguards', () => {
   const change = 'Checking.\nADMIN: {"action":"gateway.update","data":{"scheduler":false}}';
