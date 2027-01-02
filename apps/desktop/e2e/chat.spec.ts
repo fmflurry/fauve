@@ -1539,13 +1539,16 @@ test('drags a bot into an empty Pinned list', async ({ page }) => {
     .locator('li .row')
     .evaluateAll((rows) => rows.map((row) => row.getAttribute('aria-label') ?? ''));
   for (const name of names) {
+    const unpinSaved = layoutSaved(page);
     await page.getByRole('button', { name: `Unpin ${name}`, exact: true }).click();
     await expect(pinned.getByRole('button', { name, exact: true })).toHaveCount(0);
+    await unpinSaved;
   }
   await expect(pinned.locator('li.cdk-drag')).toHaveCount(0);
   await page.reload();
   await expect(page.locator('.dot.live')).toHaveAttribute('aria-label', 'Connected');
   await expect(page.getByRole('button', { name: bot, exact: true })).toBeVisible();
+  await expect(pinned.locator('li.cdk-drag')).toHaveCount(0);
 
   const sidebarHeight = await page.locator('aside').evaluate((sidebar) => sidebar.scrollHeight);
   await page.setViewportSize({ width: 1200, height: sidebarHeight + 200 });
