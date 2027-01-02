@@ -3,6 +3,7 @@ import {
   parseArchivedCards,
   parseBoard,
   parseBoardActivityList,
+  parseCardHistory,
   parseBoardCard,
   parseBoardList,
   parseChannel,
@@ -12,6 +13,7 @@ import {
   type BoardCard,
   type BoardSummary,
   type CardActivity,
+  type CardHistory,
   type Channel,
   type ChatMessage,
   type CreateBoardRequest,
@@ -97,6 +99,17 @@ export class BoardsGatewayAdapter extends BoardsPort {
           throw new GatewayRequestError('invalid', 'The archive is invalid');
         }
         return parsed.data.cards;
+      }),
+    );
+  }
+
+  cardHistory(boardId: string, cardId: string, before: string | null): Observable<CardHistory> {
+    const query = before ? `?before=${encodeURIComponent(before)}` : '';
+    return request(() => this.endpoint.get(`${cardPath(boardId, cardId)}/history${query}`)).pipe(
+      map((payload) => {
+        const parsed = parseCardHistory(payload);
+        if (!parsed.success) throw new GatewayRequestError('invalid', 'Invalid card history');
+        return parsed.data;
       }),
     );
   }

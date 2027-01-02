@@ -232,6 +232,12 @@ Agents that support live messages receive the update directly. Vibe can cancel i
 
 Choose **Quick Ask** on a waiting task to ask about it without losing your draft or moving the task. Quick Ask uses the available context without running tools, so it cannot independently verify a live result. Each agent can answer one Quick Ask at a time.
 
+### Card reasons and history
+
+Open a card and use **Reason** to explain its current column in up to 4,000 characters of Markdown. Choose **Preview** to check the formatting and **Save** to keep the note. To explain a move, select the destination column, write the reason and choose **Move**. Agents can also pass a `reason` to `move_card`.
+
+Reordering keeps the current reason. A change of column starts with an empty reason unless you supply a new one. Expand **History** on an active or archived card to read earlier reasons alongside the recorded edits, moves and runs. The newest events appear first. Choose **Older events** to go further back.
+
 ### Checking board pull requests
 
 A golem with the Board capability can call `check_card_prs` with `boardId` and `cardId` from a chat or a scheduled routine. The call leaves the card in place and returns a `pulls` list with each link and its state (`open`, `closed`, `merged`, `unknown_repo` or `unavailable`). For `unknown_repo`, use `link_pr` with the full GitHub URL. For `unavailable`, check the gateway's GitHub access.

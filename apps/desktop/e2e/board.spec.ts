@@ -16,18 +16,42 @@ test('archives a card, restores it, and shows the day in the journal', async ({ 
   await page.getByRole('button', { name: 'Add a card', exact: true }).click();
   const newCard = page.getByRole('dialog', { name: 'New card' });
   await newCard.getByLabel('Title').fill('Old task');
+  await newCard.getByLabel('Reason', { exact: true }).fill('Waiting on **design**');
   await newCard.getByRole('button', { name: 'Add card', exact: true }).click();
   await expect(newCard).toHaveCount(0);
   const card = page.getByRole('button', { name: /Old task/ });
   await card.click();
 
   const dialog = page.getByRole('dialog', { name: 'Old task' });
+  await expect(dialog.locator('.reason strong')).toHaveText('design');
+  await dialog.getByRole('combobox', { name: 'Column' }).click();
+  await dialog.getByRole('option', { name: 'Blocked' }).click();
+  await dialog.getByRole('textbox', { name: 'Reason', exact: true }).fill('Needs **approval**');
+  await dialog.getByRole('button', { name: 'Move', exact: true }).click();
+  await expect(dialog.locator('.reason strong')).toHaveText('approval');
+  await dialog.getByText('History', { exact: true }).click();
+  const history = dialog.getByRole('list', { name: 'History' });
+  await expect(history.locator('strong')).toHaveText(['approval', 'design']);
+  await expect(history.getByText('backlog → blocked')).toBeVisible();
+  await dialog.locator('.reason').getByRole('button', { name: 'Edit' }).click();
+  await dialog
+    .getByRole('textbox', { name: 'Reason', exact: true })
+    .fill('Ask **Sam**\n\n- Review');
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(history.locator('strong')).toHaveText(['Sam', 'approval', 'design']);
+  await expect(history.getByRole('listitem').first()).toContainText('Review');
   await dialog.getByRole('button', { name: 'Archive', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(card).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Archive', exact: true }).click();
   await expect(page.getByText('Old task', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Open Old task, read only' }).click();
+  await dialog.getByText('History', { exact: true }).click();
+  await expect(history.getByText('Archived', { exact: true })).toBeVisible();
+  await expect(history.locator('strong')).toHaveText(['Sam', 'approval', 'design']);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
 
   await page.getByRole('button', { name: 'Board', exact: true }).click();

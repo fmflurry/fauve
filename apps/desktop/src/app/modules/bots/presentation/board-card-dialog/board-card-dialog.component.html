@@ -458,6 +458,14 @@
         (removeSaved)="onRemoveSaved($event)"
         (removePending)="onRemovePending($event)"
       />
+      @if (!creating()) {
+        <details #timeline (toggle)="historyOpen.set(timeline.open)">
+          <summary>{{ tr('History') }}</summary>
+          @if (historyOpen()) {
+            <fauve-card-history [card]="card()" />
+          }
+        </details>
+      }
       @if (fileProblem(); as problem) {
         <p class="problem" role="alert">{{ problem }}</p>
       }
@@ -541,6 +549,48 @@
             </button>
           </div>
         </section>
+      }
+      @if (card().column !== 'running') {
+        <div class="task-field reason">
+          <div class="task-head">
+            <span class="field-label" [id]="id + '-reason'">{{ tr('Reason') }}</span>
+            @if (reason().trim()) {
+              <button
+                type="button"
+                class="task-toggle"
+                (click)="editingReason.set(!editingReason())"
+              >
+                {{ editingReason() ? tr('Preview') : tr('Edit') }}
+              </button>
+            }
+          </div>
+          <span class="task-label" [id]="id + '-reason-hint'">{{
+            tr('Why is this card in {0}?', reasonColumn())
+          }}</span>
+          @if (!editingReason() && reason().trim()) {
+            <div
+              class="rich task-preview"
+              role="region"
+              [attr.aria-labelledby]="id + '-reason'"
+              [innerHTML]="reason() | markdown: [] : false"
+              (click)="onReportClick($event)"
+              (keydown.enter)="onReportClick($event)"
+            ></div>
+          } @else {
+            <textarea
+              rows="3"
+              [attr.aria-labelledby]="id + '-reason'"
+              [attr.aria-describedby]="id + '-reason-hint'"
+              [value]="reason()"
+              (input)="onReason($event)"
+              [maxLength]="reasonMaxLength"
+              [placeholder]="tr('Optional · Markdown')"
+            ></textarea>
+          }
+          @if (movingReason()) {
+            <span class="task-label">{{ tr('Use Move to save this reason.') }}</span>
+          }
+        </div>
       }
       <section class="waits" [attr.aria-label]="tr('Waits for')">
         <span class="field-label" aria-hidden="true">{{ tr('Waits for') }}</span>
@@ -670,7 +720,7 @@
       </button>
     }
     <span class="unsaved" role="status">{{
-      dirty() ? tr('Unsaved changes') : hasEdits() ? tr('Tags save on close') : ''
+      unsaved() ? tr('Unsaved changes') : hasEdits() ? tr('Tags save on close') : ''
     }}</span>
     <button
       type="submit"
@@ -678,6 +728,7 @@
       [attr.form]="id + '-edit'"
       [disabled]="
         card().column === 'running' ||
+        movingReason() ||
         choice()?.success === false ||
         card().workItemReview === 'creating' ||
         invalidLink() ||

@@ -10,6 +10,7 @@ import {
   boardScopes,
   boardsMax,
   cardActivityDetailMaxLength,
+  cardHistoryPageSize,
   cardAttachmentsMax,
   cardPriorities,
   cardResultMaxLength,
@@ -38,6 +39,7 @@ import {
   type BoardScope,
   type BoardSummary,
   type CardActivity,
+  type CardHistory,
   type CardAttachment,
   type CardActivityKind,
   type CardPriority,
@@ -79,6 +81,7 @@ export type NewCard = {
   readonly workItemUrl?: string | null | undefined;
   readonly addPullRequests?: readonly string[] | undefined;
   readonly column: 'backlog' | 'todo';
+  readonly reason?: string | undefined;
   readonly priority: CardPriority;
   readonly tags?: readonly string[];
   readonly golemId?: string | null;
@@ -88,7 +91,14 @@ export type NewCard = {
 export type CardPatch = Partial<
   Pick<
     NewCard,
-    'title' | 'description' | 'workItemUrl' | 'priority' | 'tags' | 'golemId' | 'dependsOn'
+    | 'title'
+    | 'description'
+    | 'reason'
+    | 'workItemUrl'
+    | 'priority'
+    | 'tags'
+    | 'golemId'
+    | 'dependsOn'
   > & {
     readonly repairDependencies: true;
     readonly linkPr: string;
@@ -167,7 +177,12 @@ export type BoardStore = {
     column: BoardColumn,
     position: number,
     nowIso: string,
-    evidence?: { report?: string; verified?: BoardCard; ownerDone?: BoardCard },
+    evidence?: {
+      report?: string;
+      verified?: BoardCard;
+      ownerDone?: BoardCard;
+      reason?: string | undefined;
+    },
   ): BoardCard | 'running' | null;
   deleteCard(boardId: string, cardId: string, nowIso: string): 'deleted' | 'running' | null;
   archiveCard(boardId: string, cardId: string, nowIso: string): BoardCard | 'running' | null;
@@ -186,6 +201,7 @@ export type BoardStore = {
     nowIso: string,
   ): { readonly card: BoardCard; readonly removed: CardAttachment } | 'running' | null;
   cardActivity(fromIso: string, toIso: string, boardId?: string): CardActivity[];
+  cardHistory(boardId: string, cardId: string, before: string | null): CardHistory | null;
   startCardRun(boardId: string, cardId: string, nowIso: string): BoardCard | 'running' | null;
   finishCardRun(cardId: string, outcome: CardOutcome, nowIso: string): BoardCard | null;
   queueCheckout(cardId: string, queued: boolean, nowIso: string): void;
@@ -333,6 +349,7 @@ export function prepareBoardSchema(db: DatabaseSync): void {
     );
     CREATE INDEX IF NOT EXISTS board_card_events_time ON board_card_events(created_at, id);
     CREATE INDEX IF NOT EXISTS board_card_events_board ON board_card_events(board_id, created_at);
+    CREATE INDEX IF NOT EXISTS board_card_events_card ON board_card_events(board_id, card_id);
   `);
   const boardColumnNames = new Set(
     db
@@ -370,6 +387,17 @@ export function prepareBoardSchema(db: DatabaseSync): void {
       .all()
       .map((row) => row['name']),
   );
+  if (!columns.has('reason')) {
+    db.exec('ALTER TABLE board_cards ADD COLUMN reason TEXT');
+  }
+  if (
+    !db
+      .prepare('PRAGMA table_info(board_card_events)')
+      .all()
+      .some((row) => row['name'] === 'reason')
+  ) {
+    db.exec('ALTER TABLE board_card_events ADD COLUMN reason TEXT');
+  }
   if (!columns.has('archived_at')) {
     db.exec('ALTER TABLE board_cards ADD COLUMN archived_at TEXT');
   }
@@ -467,7 +495,7 @@ function edited(patch: string | undefined, shown: string | undefined, original: 
 export function createBoardStore(db: DatabaseSync): BoardStore {
   const boardFields =
     'id, name, description, context, auto_run, require_pr_merge, coder_defaults, ship_binding, azure_project_url, sync_work_item_states, resolution_defaults, default_golem_id, scope, color, created_at, updated_at';
-  const cardFields = `id, board_id, title, description, column_name, priority, tags, golem_id,
+  const cardFields = `id, board_id, title, description, column_name, reason, priority, tags, golem_id,
     depends_on, position, run_count, run_started_at, run_finished_at, run_result, run_error,
     run_assistant_id, run_waiting, run_ships, run_pulls, checkout_queued, pull_requests, pull_review, work_item_url, work_item_review, work_item_sync, archived_at, attachments_json, created_at, updated_at,
     (SELECT json_group_array(DISTINCT COALESCE(repo, '')) FROM coder_card_worktrees
@@ -517,18 +545,18 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
   );
   const insertCard = db.prepare(
     `INSERT INTO board_cards (id, board_id, title, description, column_name, priority, golem_id,
-       depends_on, position, created_at, updated_at, pull_requests, work_item_url, work_item_review, tags)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       depends_on, position, created_at, updated_at, pull_requests, work_item_url, work_item_review, tags, reason)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const writeCard = db.prepare(
     `UPDATE board_cards SET title = ?, description = ?, priority = ?, golem_id = ?,
        depends_on = ?, work_item_sync = CASE WHEN work_item_url IS ? THEN work_item_sync END,
-       work_item_url = ?, work_item_review = ?, tags = ?, updated_at = ?
+       work_item_url = ?, work_item_review = ?, tags = ?, reason = ?, updated_at = ?
      WHERE id = ?`,
   );
   const placeCard = db.prepare(
     `UPDATE board_cards SET work_item_sync = CASE WHEN column_name = ? THEN work_item_sync END,
-       column_name = ?, position = ?, updated_at = ? WHERE id = ?`,
+       column_name = ?, reason = ?, position = ?, updated_at = ? WHERE id = ?`,
   );
   const writePulls = db.prepare('UPDATE board_cards SET pull_requests = ? WHERE id = ?');
   const writeRunPulls = db.prepare('UPDATE board_cards SET run_pulls = ? WHERE id = ?');
@@ -545,8 +573,17 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
   );
   const insertEvent = db.prepare(
     `INSERT INTO board_card_events (id, board_id, board_name, card_id, card_title, kind, detail,
-       created_at)
-     VALUES (lower(hex(randomblob(16))), ?, ?, ?, ?, ?, ?, ?)`,
+       created_at, reason)
+     VALUES (lower(hex(randomblob(16))), ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const selectHistory = db.prepare(
+    `SELECT id, board_id, board_name, card_id, card_title, kind, detail, created_at, reason
+       FROM board_card_events
+      WHERE board_id = ? AND card_id = ?
+        AND (? IS NULL OR rowid < (
+          SELECT rowid FROM board_card_events WHERE id = ? AND board_id = ? AND card_id = ?
+        ))
+      ORDER BY rowid DESC LIMIT ?`,
   );
   const selectEvents = db.prepare(
     `SELECT id, board_id, board_name, card_id, card_title, kind, detail, created_at
@@ -565,7 +602,7 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
     'UPDATE board_cards SET attachments_json = ?, updated_at = ? WHERE id = ?',
   );
   const beginRun = db.prepare(
-    `UPDATE board_cards SET column_name = 'running', work_item_sync = NULL, run_count = run_count + 1,
+    `UPDATE board_cards SET column_name = 'running', reason = NULL, work_item_sync = NULL, run_count = run_count + 1,
        run_started_at = ?, run_finished_at = NULL, run_result = NULL, run_error = NULL,
        run_assistant_id = NULL, run_waiting = NULL, run_ships = 0, run_pulls = '[]',
        checkout_queued = 0, updated_at = ?
@@ -683,6 +720,7 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
         ? workItemSyncSchema.safeParse(sync.startsWith('{') ? readJson(sync) : sync).data
         : null,
       column: columnOf(str(row, 'column_name')),
+      reason: maybe(row, 'reason') ?? undefined,
       priority: priorityOf(str(row, 'priority')),
       tags: tagsOf(str(row, 'tags')),
       golemId: maybe(row, 'golem_id'),
@@ -792,6 +830,7 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
     kind: CardActivityKind,
     detail: string | null,
     nowIso: string,
+    reason?: string,
   ): void {
     insertEvent.run(
       boardId,
@@ -801,7 +840,21 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
       kind,
       detail === null ? null : detail.slice(0, cardActivityDetailMaxLength),
       nowIso,
+      reason || null,
     );
+  }
+
+  function toActivity(row: Row): CardActivity {
+    return {
+      id: str(row, 'id'),
+      boardId: str(row, 'board_id'),
+      boardName: str(row, 'board_name'),
+      cardId: str(row, 'card_id'),
+      cardTitle: str(row, 'card_title'),
+      kind: str(row, 'kind') as CardActivityKind,
+      detail: maybe(row, 'detail'),
+      createdAt: str(row, 'created_at'),
+    };
   }
 
   function getBoard(id: string): Board | null {
@@ -969,10 +1022,17 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
     return all;
   }
 
-  function place(current: BoardCard, column: BoardColumn, position: number, nowIso: string): void {
+  function place(
+    current: BoardCard,
+    column: BoardColumn,
+    position: number,
+    nowIso: string,
+    reason?: string,
+  ): void {
     const { boardId, id: cardId } = current;
     const at = renumber(boardId, column, cardId, position);
-    placeCard.run(column, column, at, nowIso, cardId);
+    const nextReason = reason ?? (current.column === column ? current.reason : undefined);
+    placeCard.run(column, column, nextReason || null, at, nowIso, cardId);
     if (current.column !== column) {
       renumber(boardId, current.column, cardId, null);
     }
@@ -983,6 +1043,7 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
       'moved',
       current.column === column ? `${column} position ${at + 1}` : `${current.column} → ${column}`,
       nowIso,
+      reason,
     );
   }
 
@@ -1320,9 +1381,10 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
           url,
           card.workItemUrl === null ? '' : !url ? 'pending' : null,
           JSON.stringify(card.tags ?? []),
+          card.reason || null,
         );
         touchBoard.run(nowIso, boardId);
-        record(boardId, card, 'created', `${card.column} · ${card.priority}`, nowIso);
+        record(boardId, card, 'created', `${card.column} · ${card.priority}`, nowIso, card.reason);
         return getCard(boardId, card.id);
       });
       if (typeof created === 'object' && created !== null) {
@@ -1366,6 +1428,10 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
         const title = edited(patch.title, shown?.title, current.title);
         const description = edited(patch.description, shown?.description, current.description);
         const changed: string[] = [];
+        const reason = patch.reason ?? current.reason ?? '';
+        const reasonChanged = reason !== (current.reason ?? '');
+        if (reasonChanged)
+          changed.push(`${current.column} reason ${reason ? 'edited' : 'cleared'}`);
         if (title !== current.title) {
           changed.push('title');
         }
@@ -1415,12 +1481,20 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
                 ? ''
                 : null,
           patch.tags === undefined ? str(row, 'tags') : JSON.stringify(patch.tags),
+          reason || null,
           nowIso,
           cardId,
         );
         touchBoard.run(nowIso, boardId);
         if (changed.length > 0) {
-          record(boardId, current, 'updated', changed.join(', '), nowIso);
+          record(
+            boardId,
+            current,
+            'updated',
+            changed.join(', '),
+            nowIso,
+            reasonChanged ? reason : undefined,
+          );
           if (current.column === 'done') {
             const edited = getCard(boardId, cardId);
             if (edited?.pullRequests?.some((link) => !current.pullRequests?.includes(link)))
@@ -1461,6 +1535,7 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
         if (current.column === 'running' || column === 'running') {
           return 'running';
         }
+        const requestedColumn = column;
         const verified = evidence?.verified ?? evidence?.ownerDone;
         if (verified) {
           if (
@@ -1493,7 +1568,13 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
             column = 'review';
           }
         }
-        place(current, column, position, nowIso);
+        place(
+          current,
+          column,
+          position,
+          nowIso,
+          column === requestedColumn ? evidence?.reason : undefined,
+        );
         return getCard(boardId, cardId);
       });
       if (typeof moved === 'object' && moved !== null) {
@@ -1652,16 +1733,24 @@ export function createBoardStore(db: DatabaseSync): BoardStore {
         boardId === undefined
           ? selectEvents.all(fromIso, toIso, boardActivityMax)
           : selectBoardEvents.all(boardId, fromIso, toIso, boardActivityMax);
-      return rows.map((row) => ({
-        id: str(row, 'id'),
-        boardId: str(row, 'board_id'),
-        boardName: str(row, 'board_name'),
-        cardId: str(row, 'card_id'),
-        cardTitle: str(row, 'card_title'),
-        kind: str(row, 'kind') as CardActivityKind,
-        detail: maybe(row, 'detail'),
-        createdAt: str(row, 'created_at'),
+      return rows.map(toActivity);
+    },
+    cardHistory(boardId, cardId, before) {
+      if (!selectCard.get(boardId, cardId)) return null;
+      const rows = selectHistory.all(
+        boardId,
+        cardId,
+        before,
+        before,
+        boardId,
+        cardId,
+        cardHistoryPageSize + 1,
+      );
+      const events = rows.slice(0, cardHistoryPageSize).map((row) => ({
+        ...toActivity(row),
+        reason: maybe(row, 'reason') ?? undefined,
       }));
+      return { events, before: rows.length > cardHistoryPageSize ? events.at(-1)!.id : null };
     },
     finishCardRun,
     shipCardRun(cardId) {

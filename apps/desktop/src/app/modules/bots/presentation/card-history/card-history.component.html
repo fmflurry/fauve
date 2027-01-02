@@ -1,0 +1,33 @@
+<ol [attr.aria-label]="tr('History')">
+  @for (event of events(); track event.id) {
+    <li>
+      <div class="entry">
+        <b>{{ labels[event.kind] }}</b>
+        <time [attr.datetime]="event.createdAt">{{ time(event.createdAt) }}</time>
+      </div>
+      @if (event.detail) {
+        <span>{{ event.detail }}</span>
+      }
+      @if (event.reason) {
+        <div
+          class="rich"
+          [innerHTML]="event.reason | markdown: [] : false"
+          (click)="onLink($event)"
+          (keydown.enter)="onLink($event)"
+        ></div>
+      }
+    </li>
+  } @empty {
+    @if (state() === 'ready') {
+      <li>{{ tr('No history yet.') }}</li>
+    }
+  }
+</ol>
+@if (state() === 'loading') {
+  <span role="status">{{ tr('Loading…') }}</span>
+} @else if (state() === 'error') {
+  <span role="alert">{{ tr('Could not load card history.') }}</span>
+  <button type="button" (click)="load()">{{ tr('Retry') }}</button>
+} @else if (before()) {
+  <button type="button" (click)="load()">{{ tr('Older events') }}</button>
+}

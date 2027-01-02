@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fauve · Card history</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 1100px;
+        padding: 48px 40px;
+        background: #faf6ee;
+        color: #342f29;
+        font:
+          19px/1.53 Georgia,
+          serif;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #d5c6ae;
+        padding-bottom: 15px;
+      }
+      header,
+      small,
+      figcaption {
+        font:
+          600 13px/1.5 system-ui,
+          sans-serif;
+        letter-spacing: 0.07em;
+        color: #635949;
+      }
+      h1 {
+        font-size: clamp(34px, 5vw, 56px);
+        font-weight: normal;
+        line-height: 1.04;
+        letter-spacing: -0.045em;
+        margin: 36px 0 16px;
+      }
+      h2 {
+        font:
+          600 21px system-ui,
+          sans-serif;
+        margin: 0 0 10px;
+      }
+      p {
+        margin: 0 0 16px;
+        max-width: 48em;
+      }
+      section,
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+        margin: 26px 0;
+      }
+      #kpi-metrics {
+        display: block;
+        font:
+          14px/1.35 system-ui,
+          sans-serif;
+      }
+      #kpi-metrics p {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+      }
+      .flow {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      article {
+        background: #fffdf8;
+        padding: 22px;
+        border: 1px solid #e4d8c6;
+        border-radius: 16px;
+        box-shadow: 0 7px 18px #3a342c0a;
+      }
+      article p:last-child {
+        margin: 0;
+      }
+      .flow article {
+        border-top: 5px solid #a69272;
+      }
+      .flow article:nth-child(2) {
+        border-top-color: #bd6d49;
+      }
+      .flow article:last-child {
+        border-top-color: #54806c;
+      }
+      .flow h2 {
+        margin-top: 8px;
+        font:
+          normal 30px Georgia,
+          serif;
+      }
+      blockquote {
+        margin: 16px 0 0;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        color: #4b4134;
+      }
+      code {
+        font:
+          15px ui-monospace,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      figure {
+        margin: 22px 0;
+      }
+      img {
+        width: 100%;
+        display: block;
+        border-radius: 12px;
+      }
+      figcaption {
+        margin: 8px 0;
+        letter-spacing: 0;
+      }
+      .check {
+        color: #355e4d;
+      }
+      .note {
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        color: #635949;
+      }
+      @media (max-width: 720px) {
+        body {
+          padding: 24px 16px;
+          font-size: 17px;
+        }
+        section,
+        .flow {
+          grid-template-columns: 1fr;
+        }
+        header {
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>FAUVE &nbsp; / &nbsp; BOARDS <span>0.247.0</span></header>
+    <h1>Why is this card blocked?</h1>
+    <p>
+      Write the answer in <b>Reason</b>. Preview the Markdown, then save the card or choose
+      <b>Move</b> to record it with the destination. Open <b>History</b> to see what happened
+      before.
+    </p>
+    <div class="flow">
+      <article>
+        <small>01 &nbsp; CREATED</small>
+        <h2>Backlog</h2>
+        <blockquote>Waiting on <strong>design</strong></blockquote>
+      </article>
+      <article>
+        <small>02 &nbsp; MOVED</small>
+        <h2>Blocked</h2>
+        <blockquote>Needs <strong>approval</strong></blockquote>
+      </article>
+      <article>
+        <small>03 &nbsp; ARCHIVED</small>
+        <h2>History</h2>
+        <blockquote>Both notes stay with the events that recorded them.</blockquote>
+      </article>
+    </div>
+    <section>
+      <article>
+        <h2>One reason per status</h2>
+        <p>
+          Reordering a card keeps its reason. Changing columns clears it unless someone supplies a
+          new note. Editing or clearing a reason leaves earlier notes in History.
+        </p>
+        <p class="note">
+          <code>boards.ts</code> validates up to 4,000 characters. The card dialog uses the task’s
+          Markdown renderer.
+        </p>
+      </article>
+      <article>
+        <h2>One history per card</h2>
+        <p>
+          The timeline shows the newest 30 events first. Older entries load on demand, even on
+          archived cards. A saved edit refreshes the open timeline.
+        </p>
+        <p class="note">
+          <code>board-store.ts</code> records notes with events. <code>boards-http.ts</code> scopes
+          each page to the board and card.
+        </p>
+      </article>
+    </section>
+    <h2 class="check">Verified locally</h2>
+    <p>
+      16 board browser tests passed across Chromium and mobile WebKit. Gateway tests cover long
+      notes, identical timestamps, page boundaries, member access and merge checks. Formatting,
+      lint, type checks and the production build passed.
+    </p>
+    <p class="note">
+      Upgrade the gateway with the client. Existing journal entries stay readable, but earlier
+      events have no reason to recover. Four unrelated audio playback tests stalled locally on both
+      this branch and the original master commit.
+    </p>
+
+    <section id="kpi-metrics" style="margin-top: 28px">
+      <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+      <p style="margin: 0 0 10px; color: #57534e">
+        fmflurry/fauve feat/board-status-history pr n/a. Status: complete.
+      </p>
+      <table
+        style="width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #d6d3d1"
+      >
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Wall
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">33m34s</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Active
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            12m20s (gaps over 5m excluded)
+          </td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Sessions
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            cursor 0, claude 0, opencode 0, agy 0, codex 1
+          </td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tokens
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tool failures
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Guard blocks
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Review rounds
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Fix rounds
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+      </table>
+      <p style="margin: 10px 0 0">Tools: Bash 105</p>
+      <p style="margin: 4px 0 0">Skills: none</p>
+      <p style="margin: 4px 0 0">Agents: main 105</p>
+      <p style="margin: 4px 0 0">Failure tools: none. Durations: n/a.</p>
+    </section>
+  </body>
+</html>

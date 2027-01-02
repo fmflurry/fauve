@@ -9,6 +9,7 @@ import {
   parseArchivedCards,
   parseBoard,
   parseBoardActivityList,
+  parseCardHistory,
   parseBoardCard,
   parseBoardList,
   parseCreateBoardRequest,
@@ -158,6 +159,21 @@ export async function boardRoutes(http: BoardsHttp): Promise<boolean> {
   const runAll = path.match(/^\/v1\/boards\/([^/]+)\/run$/);
   if (runAll !== null && method === 'POST') {
     runWave(http, decode(runAll[1]));
+    return true;
+  }
+  const history = path.match(/^\/v1\/boards\/([^/]+)\/cards\/([^/]+)\/history$/);
+  if (history && method === 'GET') {
+    const page = http.store.cardHistory(
+      decode(history[1]),
+      decode(history[2]),
+      http.query.get('before'),
+    );
+    if (!page) {
+      http.write(404, cardNotFound);
+    } else {
+      const result = parseCardHistory(page);
+      http.write(result.success ? 200 : 500, result.data ?? invalidCard);
+    }
     return true;
   }
   const cards = path.match(/^\/v1\/boards\/([^/]+)\/cards$/);
@@ -493,6 +509,7 @@ async function createCard(http: BoardsHttp, boardId: string): Promise<void> {
       workItemUrl: parsed.data.workItemUrl,
       addPullRequests: parsed.data.addPullRequests,
       column: parsed.data.column ?? 'backlog',
+      reason: parsed.data.reason,
       priority: parsed.data.priority ?? 'normal',
       tags: parsed.data.tags ?? [],
       ...(parsed.data.golemId === undefined ? {} : { golemId: parsed.data.golemId }),
@@ -519,7 +536,14 @@ async function moveCard(http: BoardsHttp, boardId: string, cardId: string): Prom
     return;
   }
   if (parsed.data.mergeCheck) {
-    await completeLinkedCard(http, boardId, cardId, parsed.data.position, parsed.data.mergeCheck);
+    await completeLinkedCard(
+      http,
+      boardId,
+      cardId,
+      parsed.data.position,
+      parsed.data.mergeCheck,
+      parsed.data.reason,
+    );
     return;
   }
   const before = http.store.getCard(boardId, cardId)?.column;
@@ -529,6 +553,7 @@ async function moveCard(http: BoardsHttp, boardId: string, cardId: string): Prom
     parsed.data.column,
     parsed.data.position,
     http.now().toISOString(),
+    { reason: parsed.data.reason },
   );
   writeCard(http, moved, 200);
   if (before !== 'done' && typeof moved === 'object' && moved?.column === 'done')
@@ -547,6 +572,7 @@ async function completeLinkedCard(
   cardId: string,
   position: number,
   check: NonNullable<MoveCardRequest['mergeCheck']>,
+  reason?: string,
 ): Promise<void> {
   let merges = '';
   const changed = () =>
@@ -599,6 +625,7 @@ async function completeLinkedCard(
   }
   const moved = http.store.moveCard(boardId, cardId, 'done', position, http.now().toISOString(), {
     ownerDone: card,
+    reason,
   });
   if (!moved || moved === 'running') {
     changed();

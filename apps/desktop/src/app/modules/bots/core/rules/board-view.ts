@@ -164,7 +164,8 @@ export function movedBoard(
     .filter((card) => card.column === column && card.id !== cardId)
     .sort((left, right) => left.position - right.position);
   const at = Math.min(Math.max(position, 0), target.length);
-  const ordered = [...target.slice(0, at), { ...moving, column }, ...target.slice(at)];
+  const placedCard = moving.column === column ? moving : { ...moving, column, reason: undefined };
+  const ordered = [...target.slice(0, at), placedCard, ...target.slice(at)];
   const placed = new Map(ordered.map((card, index) => [card.id, { ...card, position: index }]));
   const source = board.cards
     .filter((card) => card.column === moving.column && card.id !== cardId)

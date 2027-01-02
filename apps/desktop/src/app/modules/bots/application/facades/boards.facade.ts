@@ -7,6 +7,7 @@ import type {
   BoardColumn,
   BoardSummary,
   CardActivity,
+  CardHistory,
   ChatMessage,
   CreateBoardRequest,
   CreateCardRequest,
@@ -312,6 +313,7 @@ export class BoardsFacade {
     column: BoardColumn,
     position: number,
     landed: () => void = () => undefined,
+    reason?: string,
   ): void {
     const board = this.savedBoard();
     if (board === null || column === 'running' || this.mergeStatus() || this.mergePrompt()) {
@@ -326,13 +328,14 @@ export class BoardsFacade {
         position,
         { column: from, updatedAt, runCount, pullRequests },
         landed,
+        reason,
       );
       return;
     }
-    this.setBoard(movedBoard(board, cardId, column, position));
+    if (reason === undefined) this.setBoard(movedBoard(board, cardId, column, position));
     const moved = this.store.get('BOARD')();
     this.run(
-      this.useCase.moveCard(board.id, cardId, { column, position }),
+      this.useCase.moveCard(board.id, cardId, { column, position, reason }),
       () => {
         landed();
         this.refresh();
@@ -393,6 +396,7 @@ export class BoardsFacade {
     position: number,
     mergeCheck: NonNullable<MoveCardRequest['mergeCheck']>,
     landed: () => void,
+    statusReason?: string,
   ): void {
     const ticket = this.ticket;
     this.errorState.set(null);
@@ -406,7 +410,12 @@ export class BoardsFacade {
           : translate('Checking pull requests…'),
     );
     this.useCase
-      .moveCard(card.boardId, card.id, { column: 'done', position, mergeCheck })
+      .moveCard(card.boardId, card.id, {
+        column: 'done',
+        position,
+        mergeCheck,
+        reason: statusReason,
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
@@ -425,7 +434,13 @@ export class BoardsFacade {
               error.code === 'pr_merge_refused')
           ) {
             const submit = (force: boolean, merge?: true) =>
-              this.completeLinkedCard(card, position, { ...mergeCheck, force, merge }, landed);
+              this.completeLinkedCard(
+                card,
+                position,
+                { ...mergeCheck, force, merge },
+                landed,
+                statusReason,
+              );
             const unavailable = error.code === 'pr_unavailable';
             const reason = unavailable
               ? translate('We couldn’t verify the merge status with GitHub.')
@@ -568,6 +583,10 @@ export class BoardsFacade {
   @Untracked()
   stopCard(cardId: string): void {
     this.withBoard((boardId) => this.run(this.useCase.stopCard(boardId, cardId), () => undefined));
+  }
+
+  cardHistory(card: BoardCard, before: string | null): Observable<CardHistory> {
+    return this.useCase.cardHistory(card.boardId, card.id, before);
   }
 
   messageCard(cardId: string, content: string): Observable<ChatMessage> {

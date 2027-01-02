@@ -63,6 +63,8 @@ export const boardDescriptionMaxLength = 400;
 export const boardContextMaxLength = 4000;
 export const cardTitleMaxLength = 120;
 export const cardDescriptionMaxLength = 4000;
+export const cardReasonMaxLength = 4000;
+export const cardHistoryPageSize = 30;
 export const cardFeedbackMaxLength = 2000;
 export const cardResultMaxLength = 6000;
 export const cardWaitingMaxLength = 300;
@@ -221,6 +223,7 @@ const cardSchema = z
     workItemReview: savedText(800).nullish(),
     workItemSync: workItemSyncSchema.nullish().catch(null),
     column: z.enum(boardColumns).catch('backlog'),
+    reason: text(cardReasonMaxLength).optional().catch(undefined),
     priority: z.enum(cardPriorities).catch('normal'),
     tags: entries(cardTag)
       .catch([])
@@ -422,6 +425,14 @@ const cardActivitySchema = z.object({
   createdAt: instant,
 });
 
+const cardHistorySchema = z.object({
+  events: entries(
+    cardActivitySchema.extend({ reason: text(cardReasonMaxLength).optional().catch(undefined) }),
+    cardHistoryPageSize,
+  ),
+  before: id.nullable(),
+});
+
 const boardActivityListSchema = z.object({
   events: entries(cardActivitySchema, boardActivityMax),
 });
@@ -456,6 +467,7 @@ const createCardRequestSchema = z.strictObject({
   workItemUrl: workItemUrlSchema.nullish(),
   addPullRequests: newPullRequests.optional(),
   column: z.enum(newCardColumns).optional(),
+  reason: text(cardReasonMaxLength).optional(),
   priority: z.enum(cardPriorities).optional(),
   tags: cardTags.optional(),
   golemId: id.nullable().optional(),
@@ -466,6 +478,7 @@ const updateCardRequestSchema = z
   .strictObject({
     title: line(cardTitleMaxLength).optional(),
     description: text(cardDescriptionMaxLength).optional(),
+    reason: text(cardReasonMaxLength).optional(),
     workItemUrl: workItemUrlSchema.nullish(),
     workItemChoice: workItemChoiceSchema.optional(),
     addPullRequests: newPullRequests.optional(),
@@ -500,6 +513,7 @@ const moveCardRequestSchema = z
       .refine((check) => !(check.force && check.merge), 'force or merge, not both')
       .optional(),
     column: z.enum(ownerColumns),
+    reason: text(cardReasonMaxLength).optional(),
     position: z.number().int().min(0).max(boardCardsMax),
   })
   .refine((move) => !move.mergeCheck || move.column === 'done');
@@ -517,6 +531,7 @@ export type BoardSummary = z.infer<typeof boardSummarySchema>;
 export type Board = z.infer<typeof boardSchema>;
 export type ArchivedCards = z.infer<typeof archivedCardsSchema>;
 export type CardActivity = z.infer<typeof cardActivitySchema>;
+export type CardHistory = z.infer<typeof cardHistorySchema>;
 export type BoardActivityList = z.infer<typeof boardActivityListSchema>;
 export type CreateBoardRequest = z.infer<typeof createBoardRequestSchema>;
 export type UpdateBoardRequest = z.infer<typeof updateBoardRequestSchema>;
@@ -533,6 +548,7 @@ export const parseCardAttachment = (value: unknown) => cardAttachmentSchema.safe
 export const parseBoardCard = (value: unknown) => cardSchema.safeParse(value);
 export const parseArchivedCards = (value: unknown) => archivedCardsSchema.safeParse(value);
 export const parseBoardActivityList = (value: unknown) => boardActivityListSchema.safeParse(value);
+export const parseCardHistory = (value: unknown) => cardHistorySchema.safeParse(value);
 export const parseCreateBoardRequest = (value: unknown) =>
   createBoardRequestSchema.safeParse(value);
 export const parseUpdateBoardRequest = (value: unknown) =>

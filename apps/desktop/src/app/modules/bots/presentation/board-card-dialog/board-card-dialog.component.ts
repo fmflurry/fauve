@@ -19,6 +19,7 @@ import {
 } from '@angular/core';
 import {
   cardDescriptionMaxLength,
+  cardReasonMaxLength,
   inferWorkItemUrl,
   checkingWorkItem,
   workItemChoiceSchema,
@@ -61,6 +62,7 @@ import {
   type PendingCardFile,
 } from '@/modules/bots/presentation/card-files/card-file-prep';
 import { CardFiles } from '@/modules/bots/presentation/card-files/card-files.component';
+import { CardHistoryList } from '@/modules/bots/presentation/card-history/card-history.component';
 import { TagSigil } from '@/modules/bots/presentation/card-tags/tag-sigil.component';
 import { TagTray } from '@/modules/bots/presentation/card-tags/tag-tray.component';
 import { MarkdownPipe } from '@/modules/bots/presentation/chat-page/markdown.pipe';
@@ -74,7 +76,11 @@ import { inputValue } from '@/modules/bots/presentation/input-value';
 import { handleRichClick } from '@/modules/bots/presentation/rich-click';
 import { WaitsForPicker } from '@/modules/bots/presentation/waits-for-picker/waits-for-picker.component';
 
-export type CardMove = { readonly column: BoardColumn; readonly position: number };
+export type CardMove = {
+  readonly column: BoardColumn;
+  readonly position: number;
+  readonly reason?: string;
+};
 
 export type CardSave = {
   readonly patch: UpdateCardRequest;
@@ -117,6 +123,7 @@ let nextId = 0;
     BoardPullRequests,
     Combobox,
     CardFiles,
+    CardHistoryList,
     TagSigil,
     TagTray,
     WaitsForPicker,
@@ -202,7 +209,38 @@ export class BoardCardDialog {
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private returnFocus: HTMLElement | null = null;
-  protected readonly targetColumn = signal<BoardColumn | null>(null);
+  protected readonly historyOpen = signal(false);
+  private readonly statusKey = computed(() => JSON.stringify([this.card().id, this.card().column]));
+  protected readonly targetColumn = linkedSignal<BoardColumn | null>(() => {
+    this.statusKey();
+    return null;
+  });
+  protected readonly reasonMaxLength = cardReasonMaxLength;
+  private readonly reasonKey = computed(() =>
+    JSON.stringify([this.statusKey(), this.card().reason]),
+  );
+  private readonly reasonDraft = linkedSignal<string | null>(() => {
+    this.reasonKey();
+    return null;
+  });
+  protected readonly reason = computed(
+    () => this.reasonDraft() ?? (this.targetColumn() ? '' : (this.card().reason ?? '')),
+  );
+  protected readonly editingReason = linkedSignal(() => {
+    this.reasonKey();
+    return !untracked(this.card).reason;
+  });
+  protected readonly reasonColumn = computed(() => {
+    const target = this.targetColumn();
+    return target ? columnLabels[target] : this.columnLabel();
+  });
+  protected readonly movingReason = computed(() => !!this.targetColumn() && !!this.reason().trim());
+  protected readonly unsaved = computed(
+    () =>
+      this.dirty() ||
+      this.movingReason() ||
+      (!this.targetColumn() && this.reason() !== (this.card().reason ?? '')),
+  );
   protected readonly newColumn = signal<NewCardColumn>('backlog');
   protected readonly creating = computed(() => this.mode() === 'create');
   protected readonly titleMaxLength = cardTitleMaxLength;
@@ -301,7 +339,7 @@ export class BoardCardDialog {
     () => !this.creating() && this.hasTask() && this.card().column !== 'running',
   );
   protected readonly dirty = signal(false);
-  protected readonly hasEdits = computed(() => this.dirty() || this.changedTags() !== null);
+  protected readonly hasEdits = computed(() => this.unsaved() || this.changedTags() !== null);
   protected readonly columnLabel = computed(() =>
     this.creating() ? columnLabels[this.newColumn()] : columnLabels[this.card().column],
   );
@@ -342,7 +380,7 @@ export class BoardCardDialog {
   constructor() {
     afterNextRender(() => this.heading()?.nativeElement.focus());
     closeOnBack(() => {
-      if (this.dirty()) {
+      if (this.unsaved()) {
         return false;
       }
       this.close();
@@ -412,6 +450,11 @@ export class BoardCardDialog {
   protected onTitle(event: Event): void {
     this.title.set(inputValue(event));
     this.dirty.set(true);
+  }
+
+  protected onReason(event: Event): void {
+    this.reasonDraft.set(inputValue(event));
+    this.editingReason.set(true);
   }
 
   protected onDescription(event: Event): void {
@@ -522,6 +565,7 @@ export class BoardCardDialog {
     event.preventDefault();
     const choice = this.choice();
     if (
+      this.movingReason() ||
       choice?.success === false ||
       this.invalidLink() ||
       this.invalidPulls() ||
@@ -554,6 +598,7 @@ export class BoardCardDialog {
           title: this.title(),
           description: this.description(),
           column: this.newColumn(),
+          ...(this.reason().trim() ? { reason: this.reason() } : {}),
           priority: this.priority(),
           golemId: this.golemId(),
           dependsOn: [...this.dependsOn()],
@@ -573,6 +618,9 @@ export class BoardCardDialog {
     this.saved.emit({
       patch: {
         ...(choice?.success ? { workItemChoice: choice.data } : link),
+        ...(!this.targetColumn() && this.reason() !== (this.card().reason ?? '')
+          ? { reason: this.reason() }
+          : {}),
         ...pulls,
         ...(Object.keys(resolutions).length
           ? { repairPullRequests: { updatedAt, runCount, resolutions } }
@@ -667,8 +715,8 @@ export class BoardCardDialog {
       return;
     }
     const size = (this.board()?.cards ?? []).filter((entry) => entry.column === column).length;
-    this.targetColumn.set(null);
-    this.moved.emit({ column, position: size });
+    const reason = this.reason().trim();
+    this.moved.emit({ column, position: size, ...(reason ? { reason } : {}) });
   }
 
   protected onEscape(event: Event): void {
@@ -677,13 +725,13 @@ export class BoardCardDialog {
       target instanceof HTMLInputElement ||
       target instanceof HTMLTextAreaElement ||
       (target instanceof HTMLElement && target.getAttribute('role') === 'combobox');
-    if (!inField && !this.dirty()) {
+    if (!inField && !this.unsaved()) {
       this.close();
     }
   }
 
   protected onBackdrop(): void {
-    if (!this.dirty()) {
+    if (!this.unsaved()) {
       this.close();
     }
   }

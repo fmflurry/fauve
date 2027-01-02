@@ -174,9 +174,11 @@ describe('board card tools', () => {
 
   it('lets a golem lift a block that no longer applies, and tells it so', async () => {
     const { call, cardId, mcp, store } = await withCard();
-    await call('move_card', { cardId, column: 'blocked' });
+    await call('move_card', { cardId, column: 'blocked', reason: 'Needs **access**' });
+    expect(store.getCard(boardId, cardId)?.reason).toBe('Needs **access**');
     expect((await call('move_card', { cardId, column: 'todo' }))?.isError).toBe(false);
     expect(store.getCard(boardId, cardId)?.column).toBe('todo');
+    expect(store.getCard(boardId, cardId)?.reason).toBeFalsy();
 
     const tools = (await rpc(mcp, 'tools/list')).result?.tools ?? [];
     const move = tools.find((tool) => tool.name === 'move_card')?.description ?? '';

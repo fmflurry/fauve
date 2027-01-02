@@ -9,12 +9,14 @@ import {
   inject,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import type { BoardCard, Bot } from '@fauve/shared';
 import { closeOnBack } from '@/core/screen-history';
 import { columnLabels } from '@/modules/bots/core/rules/board-view';
 import { TagSigil } from '@/modules/bots/presentation/card-tags/tag-sigil.component';
+import { CardHistoryList } from '@/modules/bots/presentation/card-history/card-history.component';
 import { MarkdownPipe } from '@/modules/bots/presentation/chat-page/markdown.pipe';
 import { handleRichClick } from '@/modules/bots/presentation/rich-click';
 
@@ -23,7 +25,7 @@ let nextId = 0;
 
 @Component({
   selector: 'fauve-archived-card-dialog',
-  imports: [MarkdownPipe, TagSigil],
+  imports: [MarkdownPipe, TagSigil, CardHistoryList],
   templateUrl: './archived-card-dialog.component.html',
   styleUrls: [
     '../board-card-dialog/board-card-dialog.component.css',
@@ -39,6 +41,7 @@ export class ArchivedCardDialog {
   readonly card = input.required<BoardCard>();
   readonly golems = input.required<readonly Bot[]>();
   readonly closed = output();
+  protected readonly historyOpen = signal(false);
 
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
