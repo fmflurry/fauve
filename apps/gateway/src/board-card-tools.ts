@@ -1,6 +1,7 @@
 import {
   boardCardsMax,
   boardColumns,
+  cardReasonMaxLength,
   cardTagKey,
   cardTagMaxLength,
   cardTagShape,
@@ -79,6 +80,11 @@ export const cardTools = [
       properties: {
         ...target,
         column: { type: 'string', enum: ownerColumns },
+        reason: {
+          type: 'string',
+          maxLength: cardReasonMaxLength,
+          description: 'Explain the new status in Markdown, especially when blocked.',
+        },
         position: {
           type: 'integer',
           minimum: 0,
@@ -224,12 +230,19 @@ export async function callCardTool(
   if (name === 'move_card') {
     const move = parseMoveCardRequest({
       column: args['column'],
+      reason: args['reason'],
       position: args['position'] === undefined ? 0 : args['position'],
     });
     if (!move.success)
-      return result('Invalid column or position. Running is reserved for the gateway.', true);
+      return result(
+        'Invalid column, position or reason. Running is reserved for the gateway.',
+        true,
+      );
     const { column, position } = move.data;
-    const card = store.moveCard(board, id, column, position, now().toISOString(), { report: '' });
+    const card = store.moveCard(board, id, column, position, now().toISOString(), {
+      report: '',
+      reason: move.data.reason,
+    });
     if (column !== 'done' || !card || typeof card === 'string' || card.column !== 'review')
       return changedCard(card);
     const waiting = store.cardsAwaitingMerge().find((entry) => entry.card.id === id);
@@ -243,6 +256,7 @@ export async function callCardTool(
     }
     const moved = store.moveCard(board, id, 'done', position, now().toISOString(), {
       verified: card,
+      reason: move.data.reason,
     });
     if (!moved || typeof moved === 'string')
       return result('Card changed during verification. Read it again.', true);

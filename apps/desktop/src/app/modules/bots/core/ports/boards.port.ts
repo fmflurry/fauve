@@ -3,6 +3,7 @@ import type {
   BoardCard,
   BoardSummary,
   CardActivity,
+  CardHistory,
   Channel,
   ChatMessage,
   CreateBoardRequest,
@@ -30,6 +31,11 @@ export abstract class BoardsPort {
   abstract archiveCard(boardId: string, cardId: string): Observable<BoardCard>;
   abstract restoreCard(boardId: string, cardId: string): Observable<BoardCard>;
   abstract archive(boardId: string): Observable<BoardCard[]>;
+  abstract cardHistory(
+    boardId: string,
+    cardId: string,
+    before: string | null,
+  ): Observable<CardHistory>;
   abstract activity(from: string, to: string): Observable<CardActivity[]>;
   abstract runCard(boardId: string, cardId: string, feedback: string | null): Observable<BoardCard>;
   abstract stopCard(boardId: string, cardId: string): Observable<void>;

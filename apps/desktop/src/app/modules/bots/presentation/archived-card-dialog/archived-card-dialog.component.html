@@ -59,6 +59,23 @@
           <p class="quiet">{{ tr('No task written.') }}</p>
         }
       </section>
+      @if (card().reason; as reason) {
+        <section class="read" [attr.aria-labelledby]="id + '-reason'">
+          <h3 class="field-label" [id]="id + '-reason'">{{ tr('Reason') }}</h3>
+          <div
+            class="rich report"
+            [innerHTML]="reason | markdown: [] : false"
+            (click)="onReportClick($event)"
+            (keydown.enter)="onReportClick($event)"
+          ></div>
+        </section>
+      }
+      <details #timeline (toggle)="historyOpen.set(timeline.open)">
+        <summary>{{ tr('History') }}</summary>
+        @if (historyOpen()) {
+          <fauve-card-history [card]="card()" />
+        }
+      </details>
       @if (card().lastRun?.error; as problem) {
         <p class="problem">{{ problem }}</p>
       }

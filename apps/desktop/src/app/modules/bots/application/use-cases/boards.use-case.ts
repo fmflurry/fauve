@@ -4,6 +4,7 @@ import type {
   BoardCard,
   BoardSummary,
   CardActivity,
+  CardHistory,
   Channel,
   ChatMessage,
   CreateBoardRequest,
@@ -65,6 +66,10 @@ export class BoardsUseCase {
 
   archive(boardId: string): Observable<BoardCard[]> {
     return this.port.archive(boardId);
+  }
+
+  cardHistory(boardId: string, cardId: string, before: string | null): Observable<CardHistory> {
+    return this.port.cardHistory(boardId, cardId, before);
   }
 
   activity(from: string, to: string): Observable<CardActivity[]> {

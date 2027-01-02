@@ -707,15 +707,20 @@ export class BoardsPage {
   }
 
   protected move(card: BoardCard, move: CardMove): void {
-    this.facade.moveCard(card.id, move.column, move.position, () =>
-      this.announcement.set(
-        translate(
-          '{0} moved to {1}, position {2}',
-          card.title,
-          columnLabels[move.column],
-          move.position + 1,
+    this.facade.moveCard(
+      card.id,
+      move.column,
+      move.position,
+      () =>
+        this.announcement.set(
+          translate(
+            '{0} moved to {1}, position {2}',
+            card.title,
+            columnLabels[move.column],
+            move.position + 1,
+          ),
         ),
-      ),
+      move.reason,
     );
   }
 
