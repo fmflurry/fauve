@@ -2279,7 +2279,7 @@ it('shows the cause a paired desktop reports, without private values', async () 
     expect(await fail(event)).toContain('Client disconnected or declined the session.');
 });
 
-function harnessRepository(version: string) {
+function harnessRepository(version: string, name = 'fauve-harness') {
   vi.stubEnv('FAUVE_HARNESS_REPO', 'example/harness-manifesto');
   cleanup.push(() => vi.unstubAllEnvs());
   const commit = 'a'.repeat(40);
@@ -2287,8 +2287,7 @@ function harnessRepository(version: string) {
     if (url === 'https://api.github.com/repos/example/harness-manifesto/git/ref/heads/master')
       return Response.json({ object: { sha: commit } });
     const base = 'https://raw.githubusercontent.com/example/harness-manifesto/' + commit + '/';
-    if (url === base + 'scripts/cursor-plugin/config.json')
-      return Response.json({ name: 'fauve-harness', version });
+    if (url === base + 'scripts/cursor-plugin/config.json') return Response.json({ name, version });
     if (url === base + 'scripts/codex/interfectio-commentarum.md')
       return new Response('Updated interfectio-commentarum');
     if (url === base + 'skills/verification-gate/SKILL.md')
@@ -2299,6 +2298,20 @@ function harnessRepository(version: string) {
   cleanup.push(() => vi.unstubAllGlobals());
   return { github, commit };
 }
+
+it('recognizes the published Harness Manifesto plugin locally and on update', async () => {
+  const { dir, targets, harness, store } = setup();
+  writeFileSync(
+    path.join(harness, 'plugin.json'),
+    JSON.stringify({ name: 'fmflurry-harness', version: '0.10.1' }),
+  );
+  const sessions = new CodeSessions(targets, harness, dir, store);
+  expect(sessions.harness.status().version).toBe('0.10.1');
+  const { commit } = harnessRepository('0.11.0', 'fmflurry-harness');
+  sessions.harness.enable(true);
+  await sessions.harness.checkAutomatically();
+  expect(sessions.harness.status()).toMatchObject({ source: 'github', version: '0.11.0', commit });
+});
 
 it('keeps auto-update separate from consent and installs only the checked commit on request', async () => {
   const { dir, targets, harness, store, agents, coder, controls, workers } = setup();
