@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.247.0
+
+- Explain a board card’s status in Markdown and review its history, including earlier reasons, even after archiving.
+
 ## 0.246.3
 
 - Update the gateway to run commands in private Coder chats and scheduled routines under your approval settings. You can also ask Medic to edit its own settings, instructions and routines with your approval.
