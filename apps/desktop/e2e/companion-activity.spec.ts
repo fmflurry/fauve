@@ -152,9 +152,10 @@ test('the companion follows the real steps of a held chat stream', async ({
   const receipt = page.locator('.companion-receipt:visible');
   await expect(receipt).toContainText('I’ll get back to you here.');
   const trail = activity.getByRole('button', { name: /Show activity steps/ });
-  const search = 'Je cherche les trains directs';
+  const search = 'Je cherche un train direct et je te redis ça ici.';
   await push({ type: 'chat.status', status: search, kind: 'intent' });
   await expect(receipt).toContainText(search);
+  await expect(page.getByText(search, { exact: true }).filter({ visible: true })).toHaveCount(1);
   await expect(activity.getByRole('status')).toHaveText(search);
   await expect(trail).toContainText(/\d+ s/);
   await expect(trail).toBeInViewport({ ratio: 1 });

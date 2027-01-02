@@ -954,6 +954,7 @@ describe('routing an orchestrating golem', () => {
 
   it('keeps the original and every follow-up together through successive interruptions', async () => {
     const s = await setup();
+    s.store.writeSettings({ companionId: botId });
     await s.send('fix CI deaf hold:ci');
     await until(() => s.model.holding('ci'));
     const ci = s.session('fix CI deaf hold:ci');
@@ -961,6 +962,9 @@ describe('routing an orchestrating golem', () => {
       const events = await s.send('also bump the cache deaf hold:cache', { explicit: ci.id });
       expect(routed(events)).toMatchObject({ mode: 'steered', sessionId: ci.id });
       await until(() => s.model.holding('cache'));
+      expect(s.turns.list(botId)[0]?.receipts?.map((row) => row.messageId)).toEqual(
+        s.store.listMessages(botId)?.map((row) => row.id),
+      );
       expect(s.model.holding('ci')).toBe(false);
       const more = await s.send('and the docs', { explicit: ci.id });
       expect(routed(more)).toMatchObject({ mode: 'steered', sessionId: ci.id });
