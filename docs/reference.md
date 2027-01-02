@@ -568,6 +568,8 @@ The rule never changes the major. 1.0.0 is a release cut by hand: a pull request
 
 Run `pnpm ci:local` from the repository root with the Node version in `.nvmrc`, pnpm, Bash and stable Rust with Clippy. On Linux, install the Playwright system dependencies for Chromium and WebKit first. The [script](../scripts/ci-local.sh) installs locked packages and browser binaries, checks versions, formatting, lint and production advisories, runs type checks, builds and tests the workspace, exercises the desktop and browser extension, then checks and tests the Rust supervisor. It stops at the first failure.
 
+The script runs the [Fauve evaluation suite](../tests/harness-evals/README.md) offline before installing browsers. If the project Harness CLI is missing, it first runs `pnpm harness:install` with the [agent tooling prerequisites](#agent-tooling). Use `pnpm harness:eval` to check the suite on its own after installation.
+
 Harness Manifesto 0.11.0 runs this script before opening a PR. Use `agent-harness local-ci run` on a clean commit to record a result and `agent-harness local-ci status` to check it. GitHub’s `ci` workflow is manual. Version checks, installer checks and releases have separate triggers.
 
 See [Computer use performance](computer-use-performance.md) for a macOS fixture benchmark that exercises the gateway and native helper without controlling the desktop. The [live Mac benchmark](computer-use-live-benchmark.md) compares Chrome and TextEdit completion, latency and safety checks. The [randomized native benchmark](computer-use-native-benchmark.md) covers Preview, Numbers, Script Editor and TextEdit, including screenshot validation and interrupted tasks.

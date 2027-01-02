@@ -12,6 +12,10 @@ fi
 export CI=true
 export VITEST_MAX_WORKERS="${VITEST_MAX_WORKERS:-3}"
 pnpm install --frozen-lockfile
+if [[ ! -x .codex/harness-manifesto/plugin/bin/agent-harness ]]; then
+  pnpm harness:install
+fi
+pnpm harness:eval
 pnpm --filter @fauve/gateway exec patchright install chromium
 pnpm --filter @fauve/desktop exec playwright install chromium webkit
 

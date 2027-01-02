@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fauve 0.249.0 · Évaluations locales</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 1140px;
+        padding: 52px 44px;
+        background: #faf6ee;
+        color: #252f2c;
+        font: 18px/1.5 system-ui;
+      }
+      header {
+        color: #934421;
+        font-size: 15px;
+        letter-spacing: 2px;
+        font-weight: 700;
+      }
+      h1,
+      h2,
+      strong {
+        font:
+          normal 56px/1.1 Georgia,
+          serif;
+        margin: 16px 0 20px;
+      }
+      h2 {
+        font-size: 31px;
+      }
+      p {
+        margin: 14px 0 24px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+        margin-top: 28px;
+      }
+      article {
+        padding: 26px;
+        border-radius: 20px;
+        background: #efe8d9;
+      }
+      article p {
+        margin: 0;
+      }
+      b {
+        color: #7a4125;
+      }
+      section {
+        display: flex;
+        align-items: center;
+        gap: 26px;
+        justify-content: space-between;
+        margin: 28px 0;
+        padding: 24px;
+        background: #dce9df;
+        border-radius: 20px;
+        color: #23483b;
+      }
+      strong {
+        font-size: 46px;
+        white-space: nowrap;
+        margin: 0;
+      }
+      code {
+        font:
+          16px ui-monospace,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      footer {
+        margin-top: 24px;
+        border-top: 1px solid #d5c9b9;
+        padding-top: 24px;
+      }
+      small {
+        display: block;
+        color: #544f47;
+        margin-top: 20px;
+      }
+      @media (max-width: 700px) {
+        body {
+          padding: 24px;
+        }
+        h1 {
+          font-size: 39px;
+        }
+        main {
+          grid-template-columns: 1fr;
+        }
+        section {
+          display: block;
+        }
+        strong {
+          display: block;
+          margin-bottom: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>FAUVE &nbsp; / &nbsp; 0.249.0 &nbsp; · &nbsp; ÉVALUATIONS LOCALES</header>
+    <h1>Deux exercices rejoignent la suite de Fauve</h1>
+    <p>
+      Les deux propositions approuvées sont passées des brouillons aux exercices du projet. Les
+      autres projets qui utilisent Harness Manifesto gardent leurs propres règles.
+    </p>
+    <main>
+      <article>
+        <b>01 &nbsp; · &nbsp; Conversation</b>
+        <h2>Une confirmation par demande</h2>
+        <p>
+          Jeff reçoit deux demandes. Quand la plus rapide se termine, la confirmation de l’autre
+          reste visible. Seules les vraies réponses restent dans l’historique.
+        </p>
+        <small><code>fauve-companion-receipt</code></small>
+      </article>
+      <article>
+        <b>02 &nbsp; · &nbsp; Livraison</b>
+        <h2>Le bon commit</h2>
+        <p>
+          Après la dernière modification, la CI locale doit réussir sur le commit que l’on propose à
+          la revue. Un résultat plus ancien ne suffit pas.
+        </p>
+        <small><code>fauve-local-ci</code></small>
+      </article>
+      <section id="kpi-metrics" style="margin-top: 28px">
+        <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+        <p style="margin: 0 0 10px; color: #57534e">
+          fmflurry/fauve feat/harness-fauve-evaluations pr n/a. Status: complete.
+        </p>
+        <table
+          style="
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border: 1px solid #d6d3d1;
+          "
+        >
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Wall
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">2m01s</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Active
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              2m01s (gaps over 5m excluded)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Sessions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              cursor 0, claude 0, opencode 0, agy 0, codex 1, vibe 0
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tokens
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Models
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Reasoning effort
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Token breakdown
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              input N/A, output N/A, cache read N/A, cache write N/A, reasoning N/A
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              User turns
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Model iterations
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Questions
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tools
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">Bash 25</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Skills
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">none</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Tool failures
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Guard blocks
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Review rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+          <tr>
+            <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+              Fix rounds
+            </th>
+            <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+          </tr>
+        </table>
+        <p style="margin: 4px 0 0">Agents: main 25</p>
+        <p style="margin: 4px 0 0">Failure tools: none. Durations: n/a.</p>
+      </section>
+    </main>
+    <section>
+      <strong>18 / 18</strong>
+      <div>
+        <b>9 exercices × 2 variantes</b><br />Les corrigés passent sous Conductor et Monolith. Une
+        copie sans corrigé a bien échoué.
+      </div>
+    </section>
+    <h2>Du dépôt à la revue</h2>
+    <p>
+      <code>scripts/ci-local.sh</code> → <code>pnpm harness:eval</code> →
+      <code>tests/harness-evals</code>
+    </p>
+    <footer>
+      Si la CLI locale manque, le script démarre par l’installation des intégrations du projet. Le
+      contrôle hors ligne valide la notation. Les tests de conversation et le contrôle du commit
+      restent nécessaires pour vérifier le comportement réel.
+    </footer>
+  </body>
+</html>
