@@ -12,6 +12,8 @@ Run `pnpm harness:install` from the repository root to prepare a fresh checkout.
 
 Fauve uses pnpm. Run checks for the packages you changed and report any checks you could not run. See the [verification commands](docs/reference.md#checks) and the [version rules for pull requests](docs/reference.md#versions).
 
+Before opening a pull request, run `agent-harness local-ci run` on the clean final commit. This runs `pnpm ci:local` and records the result for that commit. Check it with `agent-harness local-ci status`. The GitHub `ci` workflow is available by manual dispatch.
+
 ## Desktop releases
 
 Unless the user specifies another channel, a release request means publishing **Fauve Client** for Windows x64, universal macOS and Linux x64, including the signed in-app update.

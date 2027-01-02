@@ -149,15 +149,20 @@ test('the companion follows the real steps of a held chat stream', async ({
     userMessage: { ...message, role: 'user', id: crypto.randomUUID(), content: question },
   });
   const activity = page.locator('fauve-companion-activity');
+  const receipt = page.locator('.companion-receipt:visible');
+  await expect(receipt).toContainText('I’ll get back to you here.');
   const trail = activity.getByRole('button', { name: /Show activity steps/ });
-  const search = 'Je cherche les trains directs';
+  const search = 'Je cherche un train direct et je te redis ça ici.';
   await push({ type: 'chat.status', status: search, kind: 'intent' });
+  await expect(receipt).toContainText(search);
+  await expect(page.getByText(search, { exact: true }).filter({ visible: true })).toHaveCount(1);
   await expect(activity.getByRole('status')).toHaveText(search);
   await expect(trail).toContainText(/\d+ s/);
   await expect(trail).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: testInfo.outputPath('search.png'), scale: 'css' });
   const read = 'Je vérifie les horaires';
   await push({ type: 'chat.status', status: read, kind: 'intent' });
+  await expect(receipt).toContainText(search);
   await expect(trail).toHaveAccessibleName('Reading · Show activity steps');
   await expect(trail).toContainText('Reading');
   await expect(trail).toContainText('Search');
@@ -177,6 +182,7 @@ test('the companion follows the real steps of a held chat stream', async ({
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.getByRole('button', { name: 'Open the conversation', exact: true }).first().click();
     await expect(page.locator('fauve-companion-home.talking')).toBeVisible();
+    await expect(page.locator('.transcript .companion-receipt')).toContainText(search);
     await trail.click();
     await expect(details).toBeVisible();
     const historyBox = await details.boundingBox();
@@ -207,6 +213,7 @@ test('the companion follows the real steps of a held chat stream', async ({
   });
   await page.evaluate(() => window.fauveStream?.close());
   await expect(activity).toHaveCount(0);
+  await expect(receipt).toHaveCount(0);
   await expect(field).toBeInViewport({ ratio: 1 });
 });
 

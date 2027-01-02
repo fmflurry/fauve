@@ -275,10 +275,13 @@
             (call() || side() === 'talk' || statusSource() !== 'delta' || !spoken()) && activity();
             as turn
           ) {
-            @if (!call() && side() !== 'talk' && !spoken() && exchange()?.asked; as asked) {
+            @if (receipt() !== turn.step.text && receipt(); as received) {
+              <p class="said companion-receipt" role="status" aria-atomic="true">{{ received }}</p>
+            } @else if (!call() && side() !== 'talk' && !spoken() && exchange()?.asked; as asked) {
               <p class="asked">{{ asked }}</p>
             }
             <fauve-companion-activity
+              [class.companion-receipt]="receipt() === turn.step.text"
               [turn]="turn"
               [scope]="scopeKey()"
               [step]="turn.step"
@@ -308,6 +311,8 @@
               {{ held === 'ok' ? line() : tr('An agent has to be signed in before I can go on.') }}
             </p>
             <ng-container [ngTemplateOutlet]="settle" />
+          } @else if (receipt(); as received) {
+            <p class="said companion-receipt" role="status" aria-atomic="true">{{ received }}</p>
           } @else if (exchange()?.handoff; as recipient) {
             <fauve-handoff-button
               [recipient]="recipient"

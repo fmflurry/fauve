@@ -182,6 +182,7 @@ describe('CompanionHome', () => {
   const messages = signal<readonly ChatMessage[]>([]);
   const places = new Map<string, Place>();
   const session = signal<string | null>(null);
+  const queued = signal(new Map<string, unknown>());
   const liveApproval = signal<Approval | null>(null);
   const chatApprovals = signal<readonly Approval[]>([]);
   const openTurns = signal<readonly BotTurn[]>([]);
@@ -218,6 +219,7 @@ describe('CompanionHome', () => {
     approvals.set([]);
     reshaping.set(false);
     messages.set([]);
+    queued.set(new Map());
     places.clear();
     session.set(null);
     liveApproval.set(null);
@@ -266,7 +268,7 @@ describe('CompanionHome', () => {
         },
         {
           provide: SessionsFacade,
-          useValue: { filter: session, clearFilter: () => session.set(null) },
+          useValue: { filter: session, queued, clearFilter: () => session.set(null) },
         },
         { provide: InsightUseCase, useValue: { bookmarks: () => of([]) } },
         provideRouter([
@@ -426,6 +428,28 @@ describe('CompanionHome', () => {
     expect(words()).not.toContain('Searching the web');
     press('Close the conversation');
     expect(session()).toBeNull();
+  });
+
+  it('keeps a queued receipt on folded Home until a worker picks up the request', () => {
+    const page = open();
+    messages.set([reply('Find a train', { role: 'user' })]);
+    queued.set(new Map([['r1', {}]]));
+    fixture.detectChanges();
+    const receipt = () => page.querySelector('.companion-receipt')?.textContent;
+    expect(receipt()).toContain('your turn');
+    const task: BotTurn = { id: 'one', kind: 'chat', label: 'Work', startedAt: inSeconds(-2) };
+    turnIds.set(new Set([mossId]));
+    openTurns.set([task]);
+    fixture.detectChanges();
+    expect(receipt()).toContain('your turn');
+    queued.set(new Map());
+    openTurns.set([{ ...task, receipts: [{ messageId: 'r1', intent: 'Checking trains.' }] }]);
+    fixture.detectChanges();
+    expect(receipt()).toContain('Checking trains.');
+    openTurns.set([]);
+    turnIds.set(new Set());
+    fixture.detectChanges();
+    expect(receipt()).toBeUndefined();
   });
 
   it('shows only observed steps, counts from send and resets even on back-to-back requests', () => {

@@ -3,7 +3,8 @@ import { computerControlSchema, type ComputerControl } from './computers.js';
 import { activityChangedSchema, type ActivityChanged } from './activity.js';
 import { botContextSchema, type BotContext } from './context.js';
 import { placeSchema } from './places.js';
-import type { ParseResult } from './protocol.js';
+import type { ChatMessage, ParseResult, ServerEvent } from './protocol.js';
+import { stripHiddenText } from './hidden-text.js';
 
 const botChangedSchema = z.object({
   type: z.literal('bot.changed'),
@@ -27,6 +28,36 @@ export type BotWorking = z.infer<typeof botWorkingSchema>;
 
 export const botTurnKinds = ['chat', 'resume', 'routine', 'ask', 'tag', 'other'] as const;
 
+const receiptLimit = 32;
+const receiptSchema = z.object({
+  messageId: z.string().min(1).max(200),
+  intent: z.string().min(1).max(200).optional(),
+});
+export type RequestReceipt = z.infer<typeof receiptSchema>;
+
+export function acceptMessage(receipts: RequestReceipt[], message: ChatMessage): RequestReceipt[] {
+  if (
+    message.role !== 'user' ||
+    message.spoken ||
+    message.origin === 'routine' ||
+    receipts.some((row) => row.messageId === message.id)
+  )
+    return receipts;
+  return [...receipts, { messageId: message.id }].slice(-receiptLimit);
+}
+
+export function nextReceipts(receipts: RequestReceipt[], event: ServerEvent): RequestReceipt[] {
+  if (event.type === 'chat.ack') return acceptMessage(receipts, event.userMessage);
+  if (event.type === 'chat.message') return acceptMessage(receipts, event.message);
+  const last = receipts.at(-1);
+  if (!last || last.intent || event.type !== 'chat.status' || event.kind !== 'intent')
+    return receipts;
+  const intent = stripHiddenText(event.status).trim();
+  return intent && intent.length <= 200
+    ? [...receipts.slice(0, -1), { ...last, intent }]
+    : receipts;
+}
+
 const botTurnSchema = z.object({
   id: z.string().min(1).max(100),
   kind: z.enum(botTurnKinds),
@@ -36,6 +67,7 @@ const botTurnSchema = z.object({
   boardId: z.string().min(1).max(100).optional(),
   status: z.string().min(1).max(200).optional(),
   preview: z.string().min(1).max(200).optional(),
+  receipts: z.array(receiptSchema).max(receiptLimit).optional(),
 });
 
 export type BotTurn = z.infer<typeof botTurnSchema>;

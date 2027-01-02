@@ -5,6 +5,7 @@ import type {
   DeviceDescriptor,
   OwnerFile,
   Place,
+  RequestReceipt,
   ServerEvent,
 } from '@fauve/shared';
 import type { WorkSource } from '../rules/work-activity';
@@ -12,6 +13,7 @@ import type { Observable } from 'rxjs';
 
 export type ChatTurnSnapshot = {
   messages: ChatMessage[];
+  receipts?: readonly RequestReceipt[];
   /** Rows from this request only. The snapshot also includes unrelated history. */
   requestMessageIds?: readonly string[];
   pendingApproval: Approval | null;

@@ -3,7 +3,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
-revision=1fc771085f0af77209781438bbda82a5049b4db7
+revision=af4457893dd904b9b25928ee68415de87679cf19
 repository=https://github.com/fmflurry/harness-manifesto.git
 variant=monolith
 

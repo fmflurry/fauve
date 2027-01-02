@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
+  nextReceipts,
+  type ServerEvent,
   statusWithoutLabel,
   type BotTurn,
   type BotTurnKind,
@@ -13,6 +15,7 @@ export type TurnInfo = {
   readonly sessionId?: string;
   readonly boardId?: string;
   readonly status?: string;
+  readonly receipts?: BotTurn['receipts'];
 };
 
 const fallbackTurn: TurnInfo = { kind: 'other', label: 'Working' };
@@ -86,6 +89,7 @@ export class BotTurns {
       ...(info.boardId ? { boardId: info.boardId } : {}),
       ...(info.sessionId === undefined ? {} : { sessionId: info.sessionId }),
       ...(status.length === 0 ? {} : { status }),
+      ...(info.receipts?.length ? { receipts: info.receipts } : {}),
     };
     turns.set(summary.id, { stop, summary });
     if (started) {
@@ -131,8 +135,25 @@ export class BotTurns {
       boardId,
       label: turnLabel(content),
       preview: undefined,
+      receipts: undefined,
       status: undefined,
     };
+    this.tellTurns(botId);
+  }
+
+  receive(botId: string, stop: AbortController, event: ServerEvent): void {
+    if (
+      event.type !== 'chat.ack' &&
+      event.type !== 'chat.message' &&
+      !(event.type === 'chat.status' && event.kind === 'intent')
+    )
+      return;
+    const turn = [...(this.running.get(botId)?.values() ?? [])].find((row) => row.stop === stop);
+    if (!turn) return;
+    const previous = turn.summary.receipts ?? [];
+    const receipts = nextReceipts(previous, event);
+    if (receipts === previous) return;
+    turn.summary = { ...turn.summary, receipts };
     this.tellTurns(botId);
   }
 

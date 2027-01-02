@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fauve · Une réponse par demande</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        background: #faf6ee;
+        color: #272922;
+        max-width: 1120px;
+        padding: 48px;
+        font: 18px/1.5 system-ui;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, serif;
+        font-weight: 400;
+        line-height: 1.07;
+      }
+      h1 {
+        font-size: clamp(38px, 6vw, 68px);
+        margin: 18px 0;
+      }
+      h2 {
+        font-size: 32px;
+        margin: 10px 0;
+      }
+      header,
+      b {
+        color: #8e421c;
+      }
+      header {
+        font-weight: bold;
+        letter-spacing: 2px;
+        font-size: 15px;
+      }
+      p {
+        margin: 10px 0 22px;
+      }
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin: 32px 0;
+      }
+      article {
+        padding: 22px;
+        border-radius: 20px;
+        background: #efe8d9;
+      }
+      article:last-child {
+        background: #dce9df;
+      }
+      small {
+        display: block;
+        color: #46534a;
+        margin-top: 16px;
+        overflow-wrap: anywhere;
+      }
+      footer {
+        margin-top: 24px;
+        padding-top: 24px;
+        border-top: 1px solid #cbc4b4;
+      }
+      @media (max-width: 740px) {
+        body {
+          padding: 22px;
+        }
+        .flow {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>FAUVE &nbsp; / &nbsp; COMPAGNON &nbsp; · &nbsp; 0.248.0</header>
+    <h1>Une réponse par demande</h1>
+    <p>
+      Quand deux tâches se chevauchent, la mascotte garde une seule animation. Chaque demande
+      acceptée reçoit désormais sa propre réponse courte, même si Jeff est déjà occupé.
+    </p>
+    <div class="flow">
+      <article>
+        <b>01 &nbsp; Réception</b>
+        <h2>Bien reçu</h2>
+        La gateway accepte le message. Une phrase traduite apparaît sous la demande, y compris pour
+        une pièce jointe ou une réponse citée.<small>session-dispatch.ts<br />events.ts</small>
+      </article>
+      <article>
+        <b>02 &nbsp; Intention</b>
+        <h2>« Je cherche un train direct… »</h2>
+        La première intention formulée par Jeff prend la place du texte initial. Chaque demande
+        conserve son identifiant.<small>bot-turns.ts<br />companion-receipt.ts</small>
+      </article>
+      <article>
+        <b>03 &nbsp; Résultat</b>
+        <h2>La réponse reste</h2>
+        Le message temporaire disparaît en fin de tâche. La réponse de Jeff suit son parcours
+        habituel, sans ajouter de tour au modèle.<small
+          >chat-page.component.html<br />companion-home.component.ts</small
+        >
+      </article>
+    </div>
+    <h2>Ce qu’on a vérifié</h2>
+    <p>
+      127 tests ciblés côté gateway et 386 côté client, dont une correction écrite pendant une tâche
+      vocale et une demande en attente sur l’accueil. Le scénario de conversation en cours passe
+      sous Chromium et WebKit au format téléphone. Les flux sont simulés. Le test d’épinglage attend
+      la sauvegarde de la liste avant de recharger la page. Le test de la carte attend que les
+      tuiles soient visibles avant de sélectionner un repère. Si le modèle ne donne pas son
+      intention, la confirmation initiale reste visible pendant le travail.
+    </p>
+    <footer>
+      <header>HARNESS MANIFESTO &nbsp; / &nbsp; 0.11.0</header>
+      <p>
+        <strong>pnpm ci:local</strong> lance les vérifications du dépôt, les tests navigateur et
+        ceux du superviseur Rust. Le résultat enregistré par Harness vaut pour un seul commit. Le
+        workflow général sur GitHub reste disponible sur demande. Les autres workflows conservent
+        leurs déclencheurs.
+      </p>
+    </footer>
+
+    <section id="kpi-metrics" style="margin-top: 28px">
+      <h2 style="font-size: 18px; margin: 0 0 8px">Metrics</h2>
+      <p style="margin: 0 0 10px; color: #57534e">
+        fmflurry/fauve feat/companion-request-receipts pr n/a. Status: complete.
+      </p>
+      <table
+        style="width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #d6d3d1"
+      >
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Wall
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">1h11m</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Active
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            50m44s (gaps over 5m excluded)
+          </td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Sessions
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            cursor 0, claude 0, opencode 0, agy 0, codex 1, vibe 0
+          </td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tokens
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">n/a</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Models
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Reasoning effort
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Token breakdown
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            input N/A, output N/A, cache read N/A, cache write N/A, reasoning N/A
+          </td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            User turns
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Model iterations
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">N/A</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Questions
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tools
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">Bash 319</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Skills
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">none</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Tool failures
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Guard blocks
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">1</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Review rounds
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+        <tr>
+          <th style="text-align: left; padding: 6px 10px; border-bottom: 1px solid #d6d3d1">
+            Fix rounds
+          </th>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #d6d3d1">0</td>
+        </tr>
+      </table>
+      <p style="margin: 4px 0 0">Agents: main 319</p>
+      <p style="margin: 4px 0 0">Failure tools: none. Durations: n/a.</p>
+    </section>
+  </body>
+</html>

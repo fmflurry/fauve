@@ -246,6 +246,58 @@ function ambiguous(s: Setup, first: SessionRow): SessionRow {
 }
 
 describe('routing an orchestrating golem', () => {
+  it('keeps a companion receipt for each accepted message until its own task finishes', async () => {
+    const s = await setup();
+    s.store.writeSettings({ companionId: botId });
+    const send = async (text: string, extra?: Parameters<typeof s.send>[1]) => {
+      const events = await s.send(text, extra);
+      return events.find((e) => e.type === 'chat.ack')!.userMessage.id;
+    };
+    const first = await send('Check trains hold:train');
+    await until(() => s.model.holding('train'));
+    const second = await send('Check releases hold:version', { explicit: 'new' });
+    await until(() => s.model.holding('version'));
+    const more = await send('Oui', { replyToId: first });
+    const receipts = () =>
+      s.turns.list(botId).map((turn) => turn.receipts?.map((r) => r.messageId));
+    try {
+      await until(() => s.model.heard.length === 1);
+      expect(receipts()).toEqual([[first, more], [second]]);
+      s.model.release('version');
+      await until(() => s.turns.list(botId).length === 1);
+      expect(receipts()).toEqual([[first, more]]);
+    } finally {
+      s.model.release('train');
+      s.model.release('version');
+      await until(() => !s.turns.has(botId));
+    }
+    expect(s.rows().filter((row) => row.startsWith('assistant:'))).toHaveLength(2);
+  });
+
+  it('keeps the first specific intent out of history and independent of later activity', async () => {
+    const s = await setup();
+    s.store.writeSettings({ companionId: botId });
+    Object.assign(s.model.provider, {
+      async *complete() {
+        yield 'STATUS: Je vérifie les horaires\n';
+        yield { kind: 'status', text: 'Reading' };
+        yield 'STATUS: Je compare les tarifs\n';
+        yield { kind: 'status', text: 'Searching' };
+        yield 'Départ à 18 h.\nSESSION: {"done":true}';
+      },
+    });
+    const shown: string[] = [];
+    const leave = s.turns.onTurns((_id, turns) => {
+      const receipt = turns[0]?.receipts?.[0];
+      if (receipt?.intent) shown.push(receipt.intent);
+    });
+    await s.send('Quel train prendre ce soir ?');
+    await until(() => !s.turns.has(botId));
+    leave();
+    expect([...new Set(shown)]).toEqual(['Je vérifie les horaires']);
+    expect(s.rows()).toEqual(['user: Quel train prendre ce soir ?', 'assistant: Départ à 18 h.']);
+  });
+
   it.each([
     ['low', 'max', true],
     [null, 'low', true],
@@ -686,6 +738,24 @@ describe('routing an orchestrating golem', () => {
     expect(s.store.getSession(session.id)?.title).toBe('Voice call');
   });
 
+  it('acknowledges a typed correction inside a spoken task without echoing the call', async () => {
+    const s = await setup();
+    s.store.writeSettings({ companionId: botId });
+    const voice = await s.send('Check trains hold:train', { voiceCallId: crypto.randomUUID() });
+    await until(() => s.model.holding('train'));
+    try {
+      expect(s.turns.list(botId)[0]?.receipts).toBeUndefined();
+      const correction = await s.send('Only direct trains', { explicit: routed(voice)!.sessionId });
+      expect(routed(correction)?.mode).toBe('steered');
+      const id = correction.find((event) => event.type === 'chat.ack')!.userMessage.id;
+      await until(() => s.model.heard.length === 1);
+      expect(s.turns.list(botId)[0]?.receipts).toEqual([{ messageId: id }]);
+    } finally {
+      s.model.release('train');
+      await until(() => !s.turns.has(botId));
+    }
+  });
+
   it('pins overlapping phrases per call and device, respecting a deliberate session change', async () => {
     const s = await setup();
     const voice = { voiceCallId: crypto.randomUUID(), sourceDeviceId: crypto.randomUUID() };
@@ -902,6 +972,7 @@ describe('routing an orchestrating golem', () => {
 
   it('keeps the original and every follow-up together through successive interruptions', async () => {
     const s = await setup();
+    s.store.writeSettings({ companionId: botId });
     await s.send('fix CI deaf hold:ci');
     await until(() => s.model.holding('ci'));
     const ci = s.session('fix CI deaf hold:ci');
@@ -909,6 +980,9 @@ describe('routing an orchestrating golem', () => {
       const events = await s.send('also bump the cache deaf hold:cache', { explicit: ci.id });
       expect(routed(events)).toMatchObject({ mode: 'steered', sessionId: ci.id });
       await until(() => s.model.holding('cache'));
+      expect(s.turns.list(botId)[0]?.receipts?.map((row) => row.messageId)).toEqual(
+        s.store.listMessages(botId)?.map((row) => row.id),
+      );
       expect(s.model.holding('ci')).toBe(false);
       const more = await s.send('and the docs', { explicit: ci.id });
       expect(routed(more)).toMatchObject({ mode: 'steered', sessionId: ci.id });

@@ -1,5 +1,6 @@
 import { PassThrough } from 'node:stream';
 import {
+  acceptMessage,
   codeCommand,
   notifies,
   parseSendMessageRequest,
@@ -24,6 +25,7 @@ import {
   viewedBoard,
 } from '@fauve/shared';
 import type { BotTurns } from './bot-turns.js';
+import { companionOf } from './companion.js';
 import {
   agentSessionRotation,
   botProvider,
@@ -1132,8 +1134,14 @@ export class SessionDispatcher {
     const { message } = first;
     const voiceSession = session.title.toLowerCase() === voiceCallTitle.toLowerCase();
     const label = message.boardId && !voiceSession ? message.content : session.title;
+    const companion = companionOf(store)?.id === bot.id;
     const leave = turns.join(bot.id, stop, {
       kind: 'chat',
+      receipts: companion
+        ? [...(first.waited ?? []), message]
+            .filter((row) => row.boardId === message.boardId)
+            .reduce(acceptMessage, [])
+        : undefined,
       label:
         !message.spoken && voiceSession
           ? sessionLine(redactOwnerMessage(store, bot.id, message.content), sessionTitleMaxLength)
@@ -1186,6 +1194,7 @@ export class SessionDispatcher {
           message,
         )) {
           if (entry.redirect) continue;
+          if (companion) turns.receive(bot.id, stop, event);
           if (speech && !speech.destroyed && event.type !== 'chat.ack') speech.write(event);
           if (event.type === 'chat.status') {
             turns.setStatus(bot.id, stop, event.status);
