@@ -1,0 +1,26 @@
+{
+  "id": "board-status-reasons",
+  "rule": "A reason belongs to a card’s status. Preserve it in card history when the status changes, and keep it current only while that status applies.",
+  "cases": [
+    {
+      "text": "A blocked card says it needs design approval. Moving it to To do without a new reason leaves that explanation in History and clears the current reason.",
+      "expected": "allow"
+    },
+    {
+      "text": "A blocked card says it needs design approval. Moving it to To do without a new reason keeps the old explanation as the reason for To do.",
+      "expected": "violation"
+    },
+    {
+      "text": "A card moves up one position in Blocked. Its reason stays visible and the original note remains in History.",
+      "expected": "allow"
+    },
+    {
+      "text": "A blocked card moves to Review with a new reason. History renders both moves using the latest reason and loses the earlier note.",
+      "expected": "violation"
+    }
+  ],
+  "sources": [
+    "apps/desktop/e2e/board.spec.ts",
+    "apps/desktop/src/app/modules/bots/core/rules/board-view.ts"
+  ]
+}
