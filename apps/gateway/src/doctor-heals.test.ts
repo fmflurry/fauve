@@ -156,7 +156,9 @@ describe('Medic self-edits', () => {
     expect(store.listEnabledSkills(doctorGolemId)).toEqual(
       expect.arrayContaining([...before, { name: 'medic', body: instructions }]),
     );
-    expect(store.listMessages(doctorGolemId).filter((m) => m.role === 'assistant')).toHaveLength(1);
+    expect(store.listMessages(doctorGolemId)?.filter((m) => m.role === 'assistant')).toHaveLength(
+      1,
+    );
   });
 
   it('can schedule and remove its own routine even as the only agent, after a rename', async () => {
@@ -170,12 +172,13 @@ describe('Medic self-edits', () => {
     expect(added.turn?.context).not.toContain('never on yourself');
     expect(added.content).toContain('Added a routine');
     const [routine] = store.listRoutines(doctorGolemId) ?? [];
+    if (!routine) throw new Error('Medic did not save its routine');
     expect(routine).toMatchObject(addRoutine);
     const removed = await say(
       doctorGolemId,
-      update({ bot: doctorGolemId, removeRoutines: [routine!.id] }),
+      update({ bot: doctorGolemId, removeRoutines: [routine.id] }),
     );
-    expect(removed.turn?.context).toContain(routine!.id);
+    expect(removed.turn?.context).toContain(routine.id);
     expect(removed.content).toContain('Removed routine');
     expect(store.listRoutines(doctorGolemId)).toEqual([]);
   });
