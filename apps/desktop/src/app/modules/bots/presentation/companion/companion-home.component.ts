@@ -423,10 +423,17 @@ export class CompanionHome {
     return serverActivity(this.turns(), since);
   });
   protected readonly receipt = computed(() => {
-    if (this.call() || this.side() === 'talk' || this.spoken() || !this.activity()) return null;
+    if (this.call() || this.side() === 'talk' || this.spoken() || this.offline() || this.stuck())
+      return null;
+    if (this.bots.selectedBotId() !== this.companion.id()) return null;
     const last = this.messages().at(-1);
     if (!last || last.role !== 'user') return null;
-    return companionReceipts([last], this.turns(), this.sending()?.receipts).get(last.id);
+    return companionReceipts(
+      [last],
+      this.turns(),
+      this.sending()?.receipts,
+      this.sessions.queued(),
+    ).get(last.id);
   });
   private readonly visibleWork = computed(() => {
     const activity = this.activity();

@@ -1134,7 +1134,7 @@ export class SessionDispatcher {
     const { message } = first;
     const voiceSession = session.title.toLowerCase() === voiceCallTitle.toLowerCase();
     const label = message.boardId && !voiceSession ? message.content : session.title;
-    const companion = !message.spoken && companionOf(store)?.id === bot.id;
+    const companion = companionOf(store)?.id === bot.id;
     const leave = turns.join(bot.id, stop, {
       kind: 'chat',
       receipts: companion

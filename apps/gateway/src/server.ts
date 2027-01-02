@@ -3575,7 +3575,7 @@ async function postMessage(
       stop.abort();
     }
   });
-  const companion = !voiceCall && companionOf(options.store)?.id === botId;
+  const companion = companionOf(options.store)?.id === botId;
   const leaveTurns = turns.join(botId, stop, {
     kind: 'chat',
     label: voiceCall ? 'Voice call' : turnLabel(parsed.data.content),

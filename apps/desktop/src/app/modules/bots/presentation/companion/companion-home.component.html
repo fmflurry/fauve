@@ -311,6 +311,8 @@
               {{ held === 'ok' ? line() : tr('An agent has to be signed in before I can go on.') }}
             </p>
             <ng-container [ngTemplateOutlet]="settle" />
+          } @else if (receipt(); as received) {
+            <p class="said companion-receipt" role="status" aria-atomic="true">{{ received }}</p>
           } @else if (exchange()?.handoff; as recipient) {
             <fauve-handoff-button
               [recipient]="recipient"
