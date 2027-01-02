@@ -1685,7 +1685,7 @@ async function* runTurn(
                 ? 'For requested lookups such as pull request status, you may run individual CLI commands on the gateway through normal approvals. Keep engineering work in start_code_session.'
                 : 'Leave commands to the coding session.',
               launch?.describe(deps.agents, !!input.checkout) ??
-                'No coding launcher is available. Use an ACP coordinator with HTTP MCP to launch sessions. Do not execute code or claim a session started.',
+                'No coding launcher is available. Use an ACP coordinator with HTTP MCP to launch sessions. Do not perform engineering work directly or claim a session started.',
             ].join('\n')
           : codeRouting(bots),
     },
@@ -5132,7 +5132,7 @@ async function* gateAgentPermission(
     input.requestId,
     bot.id,
     {
-      kind: `agent_tool_${permission.toolKind}`,
+      kind: command ? 'agent_tool_coder_execute' : `agent_tool_${permission.toolKind}`,
       riskLevel: 'high',
       argsSummary: permission.summary,
     },
