@@ -423,6 +423,7 @@ describe('members over HTTP', () => {
 
   it.each([
     'board_coder',
+    'agent_tool_coder_execute',
     'plugin_proposal',
     'agenda_invite',
     'agent_browser_reclaim',

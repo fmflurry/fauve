@@ -641,11 +641,7 @@ describe('Coder command approvals', () => {
       yield { kind: 'permission', toolKind: 'execute', summary: command, answer };
       yield 'Checked';
     };
-    return { ...state, answer };
-  }
-
-  it('audits one-time commands in owner chat and a quiet scheduled routine', async () => {
-    const { chat, coder, createdAt, store, deps, answer, turns } = commands(true);
+    const { coder, createdAt, store, deps } = state;
     const routine = store.insertRoutine({
       id: randomUUID(),
       botId: coder.id,
@@ -657,17 +653,25 @@ describe('Coder command approvals', () => {
       createdAt,
       nextRunAt: createdAt,
     });
+    return { ...state, answer, run: () => runRoutine(deps, routine) };
+  }
+
+  it('audits one-time commands in owner chat and a quiet scheduled routine', async () => {
+    const { chat, coder, store, deps, answer, turns, run } = commands(true);
     const wait = vi.fn(async () => 'deny' as const);
     deps.gate!.wait = wait;
     await chat(coder.id, command);
-    await runRoutine(deps, routine);
+    await run();
 
     expect(answer.mock.calls).toEqual([['allow_once'], ['allow_once']]);
     expect(wait).not.toHaveBeenCalled();
     expect(turns.map((turn) => turn.autonomous)).toEqual([true, true]);
     for (const turn of turns) expect(turn.context).toContain('individual CLI commands');
     const approvals = store.listApprovals({ botId: coder.id });
-    expect(approvals.map((a) => a.action)).toEqual(['agent_tool_execute', 'agent_tool_execute']);
+    expect(approvals.map((a) => a.action)).toEqual([
+      'agent_tool_coder_execute',
+      'agent_tool_coder_execute',
+    ]);
     expect(approvals.flatMap((a) => store.listAudit(a.id).map((e) => e.kind))).toEqual([
       'allowed_autonomous',
       'allowed_autonomous',
@@ -675,17 +679,25 @@ describe('Coder command approvals', () => {
   });
 
   it('asks each time in manual mode and respects denial and expiry', async () => {
-    const { chat, coder, deps, answer, store } = commands(false);
+    const { chat, coder, deps, answer, store, run } = commands(false);
     for (const decision of ['always_allow', 'deny', 'expired'] as const) {
       deps.gate!.wait = async () => decision;
       const events = await chat(coder.id, command);
       expect(events.find((e) => e.type === 'approval.required')?.approval).toMatchObject({
-        action: 'agent_tool_execute',
+        action: 'agent_tool_coder_execute',
         argsSummary: command,
       });
+      await run();
     }
-    expect(answer.mock.calls).toEqual([['allow_once'], ['reject'], ['reject']]);
-    expect(store.findAllowRule(coder.id, 'agent_tool_execute')).toBeNull();
+    expect(answer.mock.calls.flat()).toEqual([
+      'allow_once',
+      'allow_once',
+      'reject',
+      'reject',
+      'reject',
+      'reject',
+    ]);
+    expect(store.findAllowRule(coder.id, 'agent_tool_coder_execute')).toBeNull();
   });
 
   it('keeps command execution out of coding launches, webhooks and delegated turns', async () => {
